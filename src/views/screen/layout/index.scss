@@ -1,0 +1,101 @@
+.screen-layout-container {
+    height: 100%;
+    position: relative;
+    z-index: 100;
+    overflow: hidden;
+
+    &-bg {
+        height: 100%;
+        --animate-duration: 0.35s;
+    }
+}
+
+.screen-layout-container_bg {
+    background-color: #fff;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+}
+
+.screen-layout {
+    height: 100%;
+    color: $--color-text-primary;
+    position: relative;
+
+    &-header {
+        position: absolute;
+        z-index: 999;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: $screen-header-height;
+        background: url('~@/assets/common/bg_header.png') no-repeat center center;
+        background-size: 100% 100%;
+    }
+
+    &-content {
+        height: 100%;
+        padding-top: $screen-header-height;
+    }
+}
+
+.dimension-selectors {
+    background: rgba(26, 31, 60, 0.5);
+    border-radius: 6px;
+    border: 1px solid #5e6479;
+    width: fit-content;
+    margin-right: 10px;
+    display: flex;
+    gap: 20px;
+    // align-self: flex-start;
+
+    .dimension-group {
+        display: flex;
+        align-items: center;
+
+        .dimension-label {
+            width: 80px;
+            font-size: 14px;
+            color: #409EFF;
+        }
+
+        .dimension-options {
+            display: flex;
+            // gap: 12px;
+
+            .option {
+                // padding: 3px 10px;
+                cursor: pointer;
+                transition: all 0.3s;
+                font-size: 14px;
+                color: rgba(255, 255, 255, 0.7);
+                height: 28px;
+                padding: 0 15px;
+                line-height: 28px;
+                border-right: 1px solid #5e6479;
+
+                &:hover {
+                    background: rgba(64, 158, 255, 0.1);
+                }
+
+                &.active {
+                    background: linear-gradient(#7F59F3, #5D4AE8);
+                    // color: #409EFF;
+                    border-color: rgba(64, 158, 255, 0.2);
+                    box-shadow: 0 0 10px rgba(64, 158, 255, 0.1);
+                }
+
+                &.first {
+                    border-top-left-radius: 6px;
+                    border-bottom-left-radius: 6px;
+                }
+
+                &.last {
+                    border-top-right-radius: 6px;
+                    border-bottom-right-radius: 6px;
+                }
+            }
+        }
+    }
+}

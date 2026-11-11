@@ -1,0 +1,140 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"id": 259722,
+			"properties": {
+				"_draw_type": "point",
+				"name": "溧宁高速",
+				"ref": "G4012",
+				"level": 1.4
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [119.13959098, 28.94615711]
+			},
+			"bbox": [119.13959098, 28.94615711, 119.13959098, 28.94615711]
+		},
+		{
+			"type": "Feature",
+			"id": 260955,
+			"properties": {
+				"_draw_type": "point",
+				"name": "沪昆高速",
+				"ref": "G60",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.90199173, 29.00309104]
+			},
+			"bbox": [118.90199173, 29.00309104, 118.90199173, 29.00309104]
+		},
+		{
+			"type": "Feature",
+			"id": 262235,
+			"properties": {
+				"_draw_type": "point",
+				"name": "沪昆高速",
+				"ref": "G60",
+				"level": 2.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.51170689, 28.9260297]
+			},
+			"bbox": [118.51170689, 28.9260297, 118.51170689, 28.9260297]
+		},
+		{
+			"type": "Feature",
+			"id": 263312,
+			"properties": {
+				"_draw_type": "point",
+				"name": "沪昆高速",
+				"ref": "G60",
+				"level": 3
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [119.22288959, 29.07974146]
+			},
+			"bbox": [119.22288959, 29.07974146, 119.22288959, 29.07974146]
+		},
+		{
+			"type": "Feature",
+			"id": 265180,
+			"properties": {
+				"_draw_type": "point",
+				"name": "杭长高速",
+				"ref": "G6021",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.71202003, 29.15820822]
+			},
+			"bbox": [118.71202003, 29.15820822, 118.71202003, 29.15820822]
+		},
+		{
+			"type": "Feature",
+			"id": 265943,
+			"properties": {
+				"_draw_type": "point",
+				"name": "杭长高速",
+				"ref": "G6021",
+				"level": 2
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.2262097, 29.07735725]
+			},
+			"bbox": [118.2262097, 29.07735725, 118.2262097, 29.07735725]
+		},
+		{
+			"type": "Feature",
+			"id": 268033,
+			"properties": {
+				"_draw_type": "point",
+				"name": "京台高速",
+				"ref": "G3",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.62823416, 28.64620363]
+			},
+			"bbox": [118.62823416, 28.64620363, 118.62823416, 28.64620363]
+		},
+		{
+			"type": "Feature",
+			"id": 269414,
+			"properties": {
+				"_draw_type": "point",
+				"name": "京台高速",
+				"ref": "G3",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.40595305, 29.27689372]
+			},
+			"bbox": [118.40595305, 29.27689372, 118.40595305, 29.27689372]
+		},
+		{
+			"type": "Feature",
+			"id": 270364,
+			"properties": {
+				"_draw_type": "point",
+				"name": "京台高速",
+				"ref": "G3",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.59443616, 29.03597936]
+			},
+			"bbox": [118.59443616, 29.03597936, 118.59443616, 29.03597936]
+		}
+	]
+}

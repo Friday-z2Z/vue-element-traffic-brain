@@ -1,0 +1,26 @@
+// 工程在线：左（3 个面板） - 中（地图区，待补） - 右（3 个面板）
+$project-online-side-width: 500px;
+$project-online-gap: 20px;
+$project-online-panel-gap: 16px;
+
+.project-online {
+    height: 100%;
+    display: flex;
+    gap: $project-online-gap;
+    box-sizing: border-box;
+
+    &-side {
+        flex: 0 0 $project-online-side-width;
+        width: $project-online-side-width;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: $project-online-panel-gap;
+    }
+
+    &-center {
+        flex: 1;
+        min-width: 0;
+        // 地图与顶部检索区，内容待补
+    }
+}

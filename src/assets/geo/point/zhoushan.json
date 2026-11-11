@@ -1,0 +1,49 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"id": 232477,
+			"properties": {
+				"_draw_type": "point",
+				"name": "东海大桥",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [121.99913607, 30.67643779]
+			},
+			"bbox": [121.99913607, 30.67643779, 121.99913607, 30.67643779]
+		},
+		{
+			"type": "Feature",
+			"id": 234637,
+			"properties": {
+				"_draw_type": "point",
+				"name": "甬舟高速",
+				"ref": "G9211",
+				"level": 2.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [121.93987501, 30.08401245]
+			},
+			"bbox": [121.93987501, 30.08401245, 121.93987501, 30.08401245]
+		},
+		{
+			"type": "Feature",
+			"id": 235790,
+			"properties": {
+				"_draw_type": "point",
+				"name": "定岱高速",
+				"ref": "S6",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [122.00525355, 30.20244861]
+			},
+			"bbox": [122.00525355, 30.20244861, 122.00525355, 30.20244861]
+		}
+	]
+}

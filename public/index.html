@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			http-equiv="X-UA-Compatible"
+			content="IE=edge,chrome=1"
+		/>
+		<meta
+			name="renderer"
+			content="webkit"
+		/>
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+		/>
+		<meta
+			http-equiv="Cache-Control"
+			content="no-cache, no-store, must-revalidate"
+		/>
+		<link
+			rel="icon"
+			href="<%= BASE_URL %>favicon.ico"
+		/>
+
+		<title><%= webpackConfig.name %></title>
+		<script>
+			(function () {
+				var key = "provincial-service-area-version";
+				var url = "<%= BASE_URL %>updateTime.json?_t=" + Date.now();
+				var current = localStorage.getItem(key);
+				fetch(url, { cache: "no-cache" })
+					.then(function (r) {
+						return r.json();
+					})
+					.then(function (data) {
+						var ver = data.updateTime || JSON.stringify(data);
+						if (current && current !== ver) {
+							if (
+								confirm(
+									"系统已发布新版本，请点击确定刷新页面获取最新内容",
+								)
+							) {
+								localStorage.setItem(key, ver);
+								location.replace(
+									location.href.split("?")[0] +
+										"?_t=" +
+										Date.now(),
+								);
+							}
+						} else {
+							localStorage.setItem(key, ver);
+						}
+					})
+					.catch(function () {});
+			})();
+		</script>
+		<script src="./jessibuca.js"></script>
+		<style>
+			#loader-container {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				background: linear-gradient(
+					135deg,
+					#f0f7ff 0%,
+					#e8f1ff 50%,
+					#e0ebff 100%
+				);
+			}
+
+			.loader-circle {
+				width: 30px;
+				height: 30px;
+				border-radius: 50%;
+				-webkit-mask: radial-gradient(
+					circle,
+					transparent 53%,
+					#000 54%
+				);
+				mask: radial-gradient(circle, transparent 53%, #000 54%);
+				background: conic-gradient(
+					rgba(150, 150, 150, 0.05) 0%,
+					rgba(130, 130, 130, 0.2) 20%,
+					rgba(120, 120, 120, 0.5) 50%,
+					rgba(110, 110, 110, 0.8) 80%,
+					#999 98%,
+					rgba(150, 150, 150, 0.05) 100%
+				);
+				animation: rotate 0.4s linear infinite;
+			}
+
+			@keyframes rotate {
+				from {
+					transform: rotate(0deg);
+				}
+				to {
+					transform: rotate(360deg);
+				}
+			}
+
+			.loader-text {
+				color: #777;
+				font-size: 14px;
+				margin: 0;
+				padding: 20px 0;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="app">
+			<div id="loader-container">
+				<div class="loader-circle"></div>
+				<div class="loader-text">系统资源加载中...</div>
+			</div>
+		</div>
+		<!-- built files will be auto injected -->
+	</body>
+</html>

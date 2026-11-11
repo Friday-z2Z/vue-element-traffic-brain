@@ -1,0 +1,275 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"id": 205014,
+			"properties": {
+				"_draw_type": "point",
+				"name": "杭州湾环线高速",
+				"ref": "G92",
+				"level": 2
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.68398683, 30.08907743]
+			},
+			"bbox": [120.68398683, 30.08907743, 120.68398683, 30.08907743]
+		},
+		{
+			"type": "Feature",
+			"id": 205466,
+			"properties": {
+				"_draw_type": "point",
+				"name": "杭州湾环线高速",
+				"ref": "G92",
+				"level": 2
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.88391844, 30.05253864]
+			},
+			"bbox": [120.88391844, 30.05253864, 120.88391844, 30.05253864]
+		},
+		{
+			"type": "Feature",
+			"id": 206677,
+			"properties": {
+				"_draw_type": "point",
+				"name": "常台高速",
+				"ref": "G1522",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.84354246, 29.79999721]
+			},
+			"bbox": [120.84354246, 29.79999721, 120.84354246, 29.79999721]
+		},
+		{
+			"type": "Feature",
+			"id": 207867,
+			"properties": {
+				"_draw_type": "point",
+				"name": "常台高速",
+				"ref": "G1522",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.90160551, 29.42321466]
+			},
+			"bbox": [120.90160551, 29.42321466, 120.90160551, 29.42321466]
+		},
+		{
+			"type": "Feature",
+			"id": 208442,
+			"properties": {
+				"_draw_type": "point",
+				"name": "常台高速",
+				"ref": "G1522",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.77724736, 30.17790627]
+			},
+			"bbox": [120.77724736, 30.17790627, 120.77724736, 30.17790627]
+		},
+		{
+			"type": "Feature",
+			"id": 209746,
+			"properties": {
+				"_draw_type": "point",
+				"name": "苏台高速",
+				"ref": "S9",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.62764049, 29.75434266]
+			},
+			"bbox": [120.62764049, 29.75434266, 120.62764049, 29.75434266]
+		},
+		{
+			"type": "Feature",
+			"id": 210547,
+			"properties": {
+				"_draw_type": "point",
+				"name": "苏台高速",
+				"ref": "S9",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.48115473, 30.00298445]
+			},
+			"bbox": [120.48115473, 30.00298445, 120.48115473, 30.00298445]
+		},
+		{
+			"type": "Feature",
+			"id": 211235,
+			"properties": {
+				"_draw_type": "point",
+				"name": "苏台高速",
+				"ref": "S9",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.79037971, 29.40887039]
+			},
+			"bbox": [120.79037971, 29.40887039, 120.79037971, 29.40887039]
+		},
+		{
+			"type": "Feature",
+			"id": 212756,
+			"properties": {
+				"_draw_type": "point",
+				"name": "甬金高速",
+				"ref": "G1512",
+				"level": 4
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.78907513, 29.5409282]
+			},
+			"bbox": [120.78907513, 29.5409282, 120.78907513, 29.5409282]
+		},
+		{
+			"type": "Feature",
+			"id": 213710,
+			"properties": {
+				"_draw_type": "point",
+				"name": "甬金高速",
+				"ref": "G1512",
+				"level": 2
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.99759257, 29.55979658]
+			},
+			"bbox": [120.99759257, 29.55979658, 120.99759257, 29.55979658]
+		},
+		{
+			"type": "Feature",
+			"id": 214575,
+			"properties": {
+				"_draw_type": "point",
+				"name": "甬金高速",
+				"ref": "G1512",
+				"level": 2
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.62035424, 29.44431446]
+			},
+			"bbox": [120.62035424, 29.44431446, 120.62035424, 29.44431446]
+		},
+		{
+			"type": "Feature",
+			"id": 216977,
+			"properties": {
+				"_draw_type": "point",
+				"name": "杭州绕城西复线",
+				"ref": "S43",
+				"level": 4
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.16295346, 29.84947821]
+			},
+			"bbox": [120.16295346, 29.84947821, 120.16295346, 29.84947821]
+		},
+		{
+			"type": "Feature",
+			"id": 218766,
+			"properties": {
+				"_draw_type": "point",
+				"name": "绍诸高速",
+				"ref": "S24",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.69074623, 29.95416511]
+			},
+			"bbox": [120.69074623, 29.95416511, 120.69074623, 29.95416511]
+		},
+		{
+			"type": "Feature",
+			"id": 219630,
+			"properties": {
+				"_draw_type": "point",
+				"name": "绍诸高速",
+				"ref": "S24",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.4475264, 29.79882741]
+			},
+			"bbox": [120.4475264, 29.79882741, 120.4475264, 29.79882741]
+		},
+		{
+			"type": "Feature",
+			"id": 221717,
+			"properties": {
+				"_draw_type": "point",
+				"name": "绍诸高速",
+				"ref": "S24",
+				"level": 3
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.21356338, 29.60998019]
+			},
+			"bbox": [120.21356338, 29.60998019, 120.21356338, 29.60998019]
+		},
+		{
+			"type": "Feature",
+			"id": 222941,
+			"properties": {
+				"_draw_type": "point",
+				"name": "诸永高速",
+				"ref": "S26",
+				"level": 2
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.3400167, 29.56047309]
+			},
+			"bbox": [120.3400167, 29.56047309, 120.3400167, 29.56047309]
+		},
+		{
+			"type": "Feature",
+			"id": 224286,
+			"properties": {
+				"_draw_type": "point",
+				"name": "沪昆高速",
+				"ref": "G60",
+				"level": 1.5
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.17728215, 29.70583277]
+			},
+			"bbox": [120.17728215, 29.70583277, 120.17728215, 29.70583277]
+		},
+		{
+			"type": "Feature",
+			"id": 225266,
+			"properties": {
+				"_draw_type": "point",
+				"name": "沪昆高速",
+				"ref": "G60",
+				"level": 4
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.21254957, 29.91381229]
+			},
+			"bbox": [120.21254957, 29.91381229, 120.21254957, 29.91381229]
+		}
+	]
+}

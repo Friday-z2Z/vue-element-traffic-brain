@@ -1,0 +1,43 @@
+// 暗色主题 CSS 变量：必须与主题库 element-variables.scss 的颜色配置保持一致。
+// 色值由 mix($--color-primary #027aff, $--color-dark #0a1c33, N%) 推导：
+// primary=#027aff, dark=#0a1c33。各层级权重见对应变量后的注释。
+html.dark:root {
+    --el-color-white: #ffffff;
+    --el-color-black: #000000;
+    // 背景：panel/overlay 用 $--background-color(5%)；page 用最深基准色 $--color-dark
+    --el-bg-color: #16273d;
+    --el-bg-color-page: #0a1c33;
+    --el-bg-color-overlay: #16273d;
+    --el-bg-color-overlay-opacity: rgba(22, 39, 61, 0.9);
+    --el-background-color: #16273d;
+
+    // 文字色：取自 $--color-text-*
+    --el-text-color-primary: #e5eaf3;
+    --el-text-color-regular: #cfd3dc;
+    --el-text-color-secondary: #a3a6ad;
+    --el-text-color-placeholder: #8d9095;
+    --el-text-color-disabled: #6c6e72;
+
+    // 边框色：mix($--color-primary, $--color-dark, N%)
+    --el-border-color-darker: #074081; // 38%
+    --el-border-color-dark: #073c78; // 34%
+    --el-border-color: #083870; // 30% ($--border-color-base)
+    --el-border-color-light: #083364; // 24%
+    --el-border-color-lighter: #092d58; // 18%
+    --el-border-color-extra-light: #09274b; // 12%
+
+    // 填充色：mix($--color-primary, $--color-dark, N%)
+    --el-fill-color-darker: #083160; // 22%
+    --el-fill-color-dark: #082e5a; // 19%
+    --el-fill-color: #092b54; // 16% ($--fill-color)
+    --el-fill-color-light: #09284e; // 13%
+    --el-fill-color-lighter: #092547; // 10% ($--fill-color-lighter)
+    --el-fill-color-extra-light: #092341; // 7%
+    --el-fill-color-blank: transparent;
+
+    // 阴影：取自 $--box-*-shadow
+    --el-box-shadow: 0px 12px 32px 4px rgba(0, 0, 0, 0.36), 0px 8px 20px rgba(0, 0, 0, 0.72);
+    --el-box-shadow-light: 0px 0px 12px rgba(0, 0, 0, 0.72);
+    --el-box-shadow-lighter: 0px 0px 6px rgba(0, 0, 0, 0.72);
+    --el-box-shadow-dark: 0px 16px 48px 16px rgba(0, 0, 0, 0.72), 0px 12px 32px #000000, 0px 8px 16px -8px #000000;
+}

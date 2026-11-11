@@ -1,0 +1,6 @@
+build/*.js
+src/assets
+public
+dist
+# 压缩的第三方库（FreeSWITCH verto 客户端），不做 lint
+src/utils/verto.js

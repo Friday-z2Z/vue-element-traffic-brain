@@ -1,0 +1,9 @@
+.hljs {
+    color: var(--el-text-color-primary);
+    background: var(--el-bg-color);
+
+    &-string,
+    &-number {
+        color: $--color-primary;
+    }
+}

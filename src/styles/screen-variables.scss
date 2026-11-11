@@ -1,0 +1,15 @@
+// 辅助色 auxiliary
+$screen-color-auxiliary: #AF99FF;
+// 边框
+$screen-color-border: $--color-primary;
+$screen-color-border-light: mix(transparent, $screen-color-border, 50%) !default;
+$screen-color-border-lighter: mix(transparent, $screen-color-border, 80%) !default;
+
+// 默认色号
+$screen-color-text-primary: #fff;
+$screen-color-text-regular: #cfd3dc;
+// 背景色
+$screen-color-bg-overlay: #1d1e1f;
+
+// 头部高度
+$screen-header-height: 92px;

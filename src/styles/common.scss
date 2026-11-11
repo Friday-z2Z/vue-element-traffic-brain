@@ -1,0 +1,65 @@
+.clearfix {
+    &:after {
+        visibility: hidden;
+        display: block;
+        font-size: 0;
+        content: " ";
+        clear: both;
+        height: 0;
+    }
+}
+
+.cursor {
+    cursor: pointer;
+}
+
+.clickable {
+    cursor: pointer;
+
+    &:hover {
+        filter: contrast(85%);
+    }
+
+    &:active {
+        transition: transform 0.25s;
+        transform: translateY(2px);
+        filter: brightness(85%);
+    }
+
+    &.active {
+        filter: brightness(85%);
+    }
+}
+
+.colorWeakness {
+    filter: invert(1);
+}
+
+.overflow-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.text-linear-gradient {
+    background: -webkit-linear-gradient(#fff, $--color-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0px 4px 2px $screen-color-bg-overlay);
+}
+
+.custom-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid $--color-primary-light-7;
+
+    >tr>td {
+        padding: 10px;
+        border: 1px solid $--color-primary-light-7;
+
+        &.label {
+            text-align: center;
+            background-color: $--color-primary-light-9;
+        }
+    }
+}

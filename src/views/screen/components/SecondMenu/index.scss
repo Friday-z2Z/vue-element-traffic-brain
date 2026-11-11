@@ -1,0 +1,40 @@
+$second-menu-width: 169px;
+$second-menu-height: 53px;
+$second-menu-gap: 10px;
+
+.second-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+
+    &-item {
+        flex: 0 0 $second-menu-width;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: $second-menu-width;
+        height: $second-menu-height;
+        font-size: 16px;
+        color: $--color-white;
+        cursor: pointer;
+        user-select: none;
+        background: url('~@/assets/common/bg_second_menu.png') no-repeat center / 100% 100%;
+        transition: color 0.15s ease, filter 0.15s ease;
+
+        &+& {
+            margin-left: $second-menu-gap;
+        }
+
+        &:not(.active):hover {
+            color: #fff;
+            filter: brightness(1.1);
+        }
+
+        &.active {
+            color: #fff;
+            font-weight: bold;
+            background-image: url('~@/assets/common/bg_second_menu_selected.png');
+        }
+    }
+}

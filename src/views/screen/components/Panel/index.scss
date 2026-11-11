@@ -1,0 +1,121 @@
+// 颜色与尺寸统一走 CSS 变量；默认值写在 var() 的 fallback 里，
+// 外部在面板本身或其任意父级设置同名变量即可覆盖，无需穿透 scoped 样式。
+.screen-panel {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    color: var(--panel-text, #243f6b);
+    border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.9));
+    border-radius: var(--panel-radius, 12px);
+    background: var(--panel-bg, linear-gradient(160deg, rgba(219, 236, 255, 0.62), rgba(193, 222, 255, 0.38)));
+    box-shadow: 0 0 0 1px rgba(78, 138, 220, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 6px 18px rgba(38, 90, 170, 0.12);
+
+    &.is-fill {
+        flex: 1;
+        min-height: 0;
+    }
+
+    &-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: var(--panel-title-height, 44px);
+        margin: var(--panel-title-offset-top, 10px) var(--panel-title-offset-x, 12px) 0;
+        padding: 0;
+        // 切图固定 456×44 左对齐，不随 panel 宽度拉伸；
+        // 第二层细线铺满整行、右端橙色端点始终贴右边，适配任意 panel 宽度。
+        background-image: url('~@/assets/common/bg_panel_title.png'),
+            linear-gradient(to right, rgba(86, 158, 240, 0.35) 0, rgba(86, 158, 240, 0.35) 92%, #f5a623 92%, #f5a623 100%);
+        background-size: 456px 44px, 100% 1px;
+        background-position: left top, left top;
+        background-repeat: no-repeat;
+    }
+
+    // 斜切蓝块与右侧装饰线来自 bg_panel_title.png，这里只负责标题文字
+    &-title {
+        flex: 0 1 auto;
+        min-width: 0;
+        height: 100%;
+        padding: 0 12px 0 32px;
+        box-sizing: border-box;
+        line-height: var(--panel-title-height, 44px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: 'DT', sans-serif;
+        font-size: var(--panel-title-size, 24px);
+        font-weight: 400;
+        color: #fff;
+        text-shadow: 0 4px 4px rgba(20, 51, 112, 0.25);
+    }
+
+    &-extra {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    &-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px 0;
+        font-size: 13px;
+
+        &-left,
+        &-right {
+            min-width: 0;
+        }
+
+        &-right {
+            color: #38507a;
+            text-align: right;
+        }
+    }
+
+    &-tabs {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.65);
+    }
+
+    &-tab {
+        padding: 6px 18px;
+        border-radius: 7px;
+        font-size: 14px;
+        color: #4c5f7d;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        transition: color 0.15s ease, background 0.15s ease;
+
+        &:hover {
+            color: var(--panel-accent, #2b7cf3);
+        }
+
+        &.active {
+            color: #fff;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--panel-accent, #2b7cf3), #63bcff);
+            box-shadow: 0 2px 6px rgba(43, 124, 243, 0.35);
+        }
+    }
+
+    &-body {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        padding: var(--panel-body-padding, 12px);
+    }
+
+    &-footer {
+        flex: 0 0 auto;
+        padding: 0 var(--panel-body-padding, 12px) var(--panel-body-padding, 12px);
+    }
+}

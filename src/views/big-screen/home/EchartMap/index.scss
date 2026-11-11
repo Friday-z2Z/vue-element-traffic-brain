@@ -1,0 +1,108 @@
+.map-layout {
+	position: relative;
+	height: inherit;
+	.echart-map {
+		position: relative;
+		z-index: 1;
+		@extend .map-layout;
+	}
+	.tool {
+		position: absolute;
+		top: 0;
+		right: 0;
+		padding: 14px 10px;
+		border-radius: 20px;
+		backdrop-filter: blur(10px) hue-rotate(260deg);
+		// backdrop-filter: blur(10px);
+		background-color: var(--el-bg-color-page);
+		border-top: 2px solid $--color-primary;
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+		.el-button {
+			margin: 0;
+			& ~ .el-button {
+				margin-top: 10px;
+			}
+		}
+	}
+	.marker-view {
+		position: absolute;
+		bottom: 0;
+		right: 0;
+		padding: 12px 14px;
+		border-radius: 10px;
+		backdrop-filter: blur(10px) hue-rotate(260deg);
+		// backdrop-filter: blur(10px);
+		background-color: var(--el-bg-color-page);
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+		border-top: 2px solid $--color-primary;
+		.el-checkbox {
+			width: 100%;
+			margin: 0;
+			& ~ .el-checkbox {
+				margin-top: 5px;
+			}
+		}
+		::v-deep .el-checkbox__label {
+			width: 100%;
+			padding: 0;
+			color: var(--el-text-color-disabled);
+			text-decoration: line-through;
+			transition: all 0.25s;
+			display: flex;
+			align-items: center;
+		}
+		::v-deep .el-checkbox__input {
+			display: none;
+			&.is-checked + .el-checkbox__label {
+				color: inherit;
+				text-decoration: auto;
+			}
+		}
+		.marker-view-icon {
+			width: 20px;
+			vertical-align: bottom;
+			margin-right: 5px;
+		}
+		.marker-view-value {
+			font-weight: bold;
+			display: inline-block;
+			margin-left: auto;
+			padding-left: 20px;
+		}
+	}
+	.search-card {
+		width: calc(100% - (62px + 20px) * 2);
+		position: absolute;
+		top: 0;
+		left: 50%;
+		transform: translate(-50%, calc(-100% - 50px));
+		z-index: 3;
+		&.searchable {
+			transform: translate(-50%, 0);
+		}
+		.search-header {
+			display: flex;
+			align-items: center;
+			.icon-clear {
+				margin-left: auto;
+			}
+		}
+		.search-type-layout ~ .search-type-layout {
+			margin-top: 20px;
+		}
+		.el-form-item {
+			margin-bottom: 0;
+			margin-top: 10px;
+		}
+		::v-deep .el-checkbox {
+			margin: 0 10px 10px 0;
+			&__input {
+				display: none;
+			}
+		}
+	}
+}

@@ -1,0 +1,84 @@
+@import "./transition.scss";
+@import "./element-ui.scss";
+@import "./common.scss";
+@import "./flex.scss";
+@import "./color.scss";
+
+html,
+body {
+    height: 100%;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue",
+        sans-serif;
+    box-sizing: border-box;
+    font-size: 14px;
+    background-color: var(--el-bg-color);
+    color: var(--el-text-color-primary);
+    transition: background-color 0.25s;
+}
+
+/* 滚动条样式（适配深浅主题，避免深色下滚动槽过白） */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--el-fill-color-darker);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--el-border-color);
+}
+
+@font-face {
+    font-family: "DT";
+    src: url("~@/font/DingTalk-JinBuTi.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+}
+
+ul,
+p {
+    padding: 0;
+}
+
+li {
+    list-style: none;
+}
+
+#app {
+    height: 100%;
+    overflow: hidden;
+}
+
+*,
+*:before,
+*:after {
+    box-sizing: inherit;
+}
+
+a:focus,
+a:active {
+    outline: none;
+}
+
+a,
+a:focus,
+a:hover {
+    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
+}
+
+#nprogress .bar {
+    background: $--color-primary !important;
+}

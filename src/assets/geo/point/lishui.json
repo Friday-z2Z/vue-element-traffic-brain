@@ -1,0 +1,110 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"id": 294544,
+			"properties": {
+				"_draw_type": "point",
+				"name": "台金高速",
+				"ref": "S28",
+				"level": 4
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.29322506, 28.7751352]
+			},
+			"bbox": [120.29322506, 28.7751352, 120.29322506, 28.7751352]
+		},
+		{
+			"type": "Feature",
+			"id": 296961,
+			"properties": {
+				"_draw_type": "point",
+				"name": "长深高速",
+				"ref": "G25",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [119.23070743, 28.03330421]
+			},
+			"bbox": [119.23070743, 28.03330421, 119.23070743, 28.03330421]
+		},
+		{
+			"type": "Feature",
+			"id": 298950,
+			"properties": {
+				"_draw_type": "point",
+				"name": "长深高速",
+				"ref": "G25",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [119.88362563, 28.62035887]
+			},
+			"bbox": [119.88362563, 28.62035887, 119.88362563, 28.62035887]
+		},
+		{
+			"type": "Feature",
+			"id": 300711,
+			"properties": {
+				"_draw_type": "point",
+				"name": "浦武高速",
+				"ref": "S31",
+				"level": 4
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [118.88810035, 27.94769621]
+			},
+			"bbox": [118.88810035, 27.94769621, 118.88810035, 27.94769621]
+		},
+		{
+			"type": "Feature",
+			"id": 302445,
+			"properties": {
+				"_draw_type": "point",
+				"name": "溧宁高速",
+				"ref": "G4012",
+				"level": 1.7
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [119.63042063, 27.89544011]
+			},
+			"bbox": [119.63042063, 27.89544011, 119.63042063, 27.89544011]
+		},
+		{
+			"type": "Feature",
+			"id": 304429,
+			"properties": {
+				"_draw_type": "point",
+				"name": "溧宁高速",
+				"ref": "G4012",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [119.42087644, 28.47168271]
+			},
+			"bbox": [119.42087644, 28.47168271, 119.42087644, 28.47168271]
+		},
+		{
+			"type": "Feature",
+			"id": 306235,
+			"properties": {
+				"_draw_type": "point",
+				"name": "温丽高速",
+				"ref": "G1513",
+				"level": 1
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [120.18549686, 28.2608518]
+			},
+			"bbox": [120.18549686, 28.2608518, 120.18549686, 28.2608518]
+		}
+	]
+}

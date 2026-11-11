@@ -1,0 +1,226 @@
+.el-dialog__wrapper {
+    display: flex;
+}
+
+.el-dialog {
+    transform: none;
+    left: 0;
+    position: relative;
+    margin: 0 auto;
+    border-radius: 10px !important;
+
+    .el-dialog__header {
+        border-radius: 10px 10px 0 0;
+    }
+
+    .el-dialog__body {
+        padding: 20px;
+    }
+
+    &.center {
+        margin: auto !important;
+    }
+}
+
+.el-tooltip__popper {
+    max-width: 600px;
+}
+
+.el-descriptions {
+    .el-descriptions-item__label.is-bordered-label {
+        max-width: 120px;
+    }
+
+    .el-descriptions-item__content {
+        min-width: 60px;
+
+        &:empty::after {
+            content: "/";
+        }
+    }
+}
+
+.el-table {
+    // &.el-table--striped .el-table__body-wrapper tr.el-table__row--striped td.el-table__cell,
+    // &.el-table--enable-row-hover .el-table__body tr:hover>td.el-table__cell {
+    //     &:first-child {
+    //         border-radius: 6px 0 0 6px;
+    //     }
+
+    //     &:last-child {
+    //         border-radius: 0 6px 6px 0;
+    //     }
+    // }
+
+    &__fixed-right::before,
+    &__expanded-cell {
+        background-color: transparent !important;
+    }
+
+    &__fixed-right-patch {
+        background-color: var(--el-bg-color) !important;
+    }
+
+    // &::before {
+    // 	height: 0 !important;
+    // }
+
+    // &.el-table--striped {
+    // 	td.el-table__cell {
+    // 		border-bottom: none !important;
+    // 	}
+    // }
+
+    th.el-table__cell {
+        background-color: $--color-primary-light-8 !important;
+    }
+
+    .el-table__fixed {
+        // background-color: transparent !important;
+
+        &::before {
+            height: 0;
+        }
+    }
+
+    td.el-table__cell {
+        padding: 12px 0 !important;
+    }
+
+    .el-table__body td.el-table__cell:not(.el-table__expand-cell)>.cell {
+
+        &:empty::after,
+        .approval:empty::after,
+        div:empty::after,
+        .line-limit-length:empty::after {
+            content: "-";
+        }
+
+        .el-button.el-button--text {
+            padding: 0;
+        }
+    }
+}
+
+// dropdown
+.el-dropdown-menu {
+    max-height: 500px;
+    overflow-y: auto;
+
+    &::-webkit-scrollbar {
+        width: 0;
+    }
+
+    a {
+        display: block;
+    }
+}
+
+// fix date-picker ui bug in filter-item
+.el-range-editor.el-input__inner {
+    display: inline-flex !important;
+}
+
+input {
+
+    &:-webkit-autofill,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+        transition: background-color 50000s ease-in-out 0s;
+    }
+}
+
+// to fix el-date-picker css style
+.el-range-separator {
+    box-sizing: content-box;
+}
+
+.el-scrollbar {
+    height: 100%;
+}
+
+.scrollbar-wrapper {
+    overflow-x: hidden !important;
+
+    &::-webkit-scrollbar-thumb,
+    &::-webkit-scrollbar-track-piece {
+        background-color: transparent;
+    }
+}
+
+.el-scrollbar__bar {
+    &.is-vertical {
+        right: 0px;
+    }
+
+    &.is-horizontal {
+        z-index: -1;
+    }
+}
+
+.el-link~.el-link {
+    margin-left: 5px;
+}
+
+.el-drawer {
+    box-shadow: var(--el-box-shadow-light);
+
+    &__header {
+        color: var(--el-text-color-primary) !important;
+        padding-bottom: 32px;
+        margin: 0;
+        font-size: 16px;
+    }
+
+    &__body {
+        padding: 0 20px;
+    }
+
+    &.full {
+        .el-drawer__header {
+            background: rgba(240, 211, 255, 0.1);
+        }
+
+        .el-drawer__body {
+            background: linear-gradient(to top,
+                    rgba(105, 101, 234, 0.1),
+                    rgba(240, 211, 255, 0.1));
+        }
+    }
+}
+
+.el-page-header {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.el-tabs.el-tabs--card {
+    .el-tabs__nav {
+        border: none !important;
+
+        .el-tabs__item {
+            border-radius: 4px 4px 0 0;
+            border: 1px solid var(--el-border-color-light);
+
+            &:not(:first-child) {
+                margin-left: 5px;
+            }
+
+            &:not(.is-active) {
+                color: var(--el-text-color-regular);
+                background-color: var(--el-fill-color-dark);
+            }
+        }
+    }
+}
+
+.el-button {
+    &.is-circle {
+        padding: 5px;
+    }
+}
+
+.el-tag~.el-tag {
+    margin-left: 5px;
+}
