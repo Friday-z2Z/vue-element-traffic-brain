@@ -2,13 +2,23 @@
     <div class="project-online">
         <div class="project-online-side">
             <ScreenPanel v-for="panel in leftPanels" :key="panel.key" :title="panel.title" fill>
-                <component :is="panel.component" v-if="panel.component" />
+                <template #extra>
+                    <component :is="panel.extra" v-if="panel.extra" />
+                </template>
+                <template #default>
+                    <component :is="panel.component" v-if="panel.component" />
+                </template>
             </ScreenPanel>
         </div>
         <div class="project-online-center" />
         <div class="project-online-side">
             <ScreenPanel v-for="panel in rightPanels" :key="panel.key" :title="panel.title" fill>
-                <component :is="panel.component" v-if="panel.component" />
+                <template #extra>
+                    <component :is="panel.extra" v-if="panel.extra" />
+                </template>
+                <template #default>
+                    <component :is="panel.component" v-if="panel.component" />
+                </template>
             </ScreenPanel>
         </div>
     </div>

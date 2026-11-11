@@ -1,5 +1,6 @@
-// screen/pages 下各页面共用的内容区样式，由 screen/layout/index.vue 全局引入。
-// 限定在 .screen-layout-content 内，避免影响后台 AppMain 等同名 class。
+// screen 大屏公共样式入口，由 screen/layout/index.vue 以非 scoped 方式全局引入。
+// 每条规则都带作用域限定，避免影响后台 AppMain 等同名 class。
+@import './element-ui.scss';
 .screen-layout-content .view-content {
     padding: 0 20px 20px 20px;
     box-sizing: border-box;

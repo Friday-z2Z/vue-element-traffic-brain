@@ -1,15 +1,15 @@
 <template>
     <div :class="['screen-panel', { 'is-fill': fill }]" :style="panelStyle">
-        <div v-if="title || $slots.title || $slots.extra" class="screen-panel-header">
+        <div v-if="title || hasSlot('title') || hasSlot('extra')" class="screen-panel-header">
             <div class="screen-panel-title">
                 <slot name="title">{{ title }}</slot>
             </div>
-            <div v-if="$slots.extra" class="screen-panel-extra">
+            <div v-if="hasSlot('extra')" class="screen-panel-extra">
                 <slot name="extra" />
             </div>
         </div>
 
-        <div v-if="tabs.length || note || $slots.toolbar || $slots['toolbar-extra']" class="screen-panel-toolbar">
+        <div v-if="tabs.length || note || hasSlot('toolbar') || hasSlot('toolbar-extra')" class="screen-panel-toolbar">
             <div class="screen-panel-toolbar-left">
                 <slot name="toolbar">
                     <div v-if="tabs.length" class="screen-panel-tabs">
@@ -31,7 +31,7 @@
             <slot />
         </div>
 
-        <div v-if="$slots.footer" class="screen-panel-footer">
+        <div v-if="hasSlot('footer')" class="screen-panel-footer">
             <slot name="footer" />
         </div>
     </div>
@@ -131,6 +131,10 @@ export default {
         }
     },
     methods: {
+        // Vue 2.6 中 <template #xxx> 只注册到 $scopedSlots，普通 slot 只在 $slots
+        hasSlot(name) {
+            return Boolean(this.$slots[name] || this.$scopedSlots[name])
+        },
         selectTab(key) {
             if (key !== this.value) {
                 this.$emit('input', key)

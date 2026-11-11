@@ -81,10 +81,6 @@ export default {
                 resizeHandler()
             })
         }, 500)
-        this.$store.dispatch('settings/changeSetting', {
-            key: 'themeMode',
-            value: 'dark'
-        })
     },
     methods: {
         getScale() {

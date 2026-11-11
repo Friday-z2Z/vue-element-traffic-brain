@@ -1,0 +1,81 @@
+// 大屏 Element UI 组件覆盖（element-ui 2.15.14）
+// 统一带 .screen-layout-container 前缀：只对 ScreenLayout 内的页面生效，
+// 后台 @/layout 与 big-screen 地图大屏不受影响。
+.screen-layout-container {
+    .el-select {
+        .el-input__inner {
+            height: 28px;
+            line-height: 26px;
+            padding: 0 30px 0 12px;
+            border: 1px solid #b9d3f5;
+            border-radius: 4px;
+            background: #fff;
+            color: #424f6a;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        // element-ui 自带的 hover/focus 规则优先级较高，这里显式对齐
+        .el-input__inner:hover,
+        .el-input__inner:focus,
+        .el-input.is-focus .el-input__inner {
+            border-color: #7fb0ee;
+            box-shadow: 0 1px 6px rgba(70, 120, 200, 0.16);
+        }
+
+        .el-input__suffix {
+            right: 4px;
+        }
+
+        .el-input__icon {
+            line-height: 26px;
+        }
+
+        // 带一点点圆角的实心三角（CSS border 三角做不出圆角，用内联 SVG）
+        // 深色主题有 .dark .el-select .el-input .el-select__caret{transform:rotateZ(180deg)}，
+        // 优先级高于本选择器，故用 !important 固定：收起朝下，展开才翻转朝上。
+        .el-select__caret {
+            width: 18px;
+            color: #424f6a;
+            transform: none !important;
+
+            &::before {
+                content: '';
+                display: inline-block;
+                width: 11px;
+                height: 7px;
+                background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.6 2 L10.4 2 L6 6.2 Z' fill='%23424F6A' stroke='%23424F6A' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+            }
+
+            &.is-reverse {
+                transform: rotateZ(180deg) !important;
+            }
+        }
+    }
+}
+
+// 弹层默认 append-to-body，不在大屏容器内；
+// 大屏里的 el-select 传 popper-class="screen-select-dropdown" 才命中下面规则，
+// 因此不会泄漏到后台页面。
+.screen-select-dropdown {
+    border: 1px solid #b9d3f5;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(40, 90, 170, 0.14);
+
+    .el-select-dropdown__item {
+        font-size: 13px;
+        color: #424f6a;
+
+        &.hover,
+        &:hover {
+            background: rgba(43, 124, 243, 0.08);
+        }
+
+        &.selected {
+            color: #2b7cf3;
+            font-weight: 600;
+        }
+    }
+}

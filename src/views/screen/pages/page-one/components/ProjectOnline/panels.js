@@ -1,8 +1,10 @@
+import OverviewSelects from './components/OverviewSelects'
+
 // 工程在线左右两侧面板清单（对应设计稿位置，从上到下）
-// 布局阶段只声明标题；后续逐个补内容时，给对应项加上 component 即可，
-// 组件会作为 ScreenPanel 的默认插槽内容自动挂载。
+// component：面板主体内容；extra：标题栏右侧操作区（如筛选下拉框）
+// 后续逐个补内容时，给对应项加上组件即可，模板无需改动。
 export const leftPanels = [
-    { key: 'overview', title: '重点项目推进总览' },
+    { key: 'overview', title: '重点项目推进总览', extra: OverviewSelects },
     { key: 'trend', title: '开工完工趋势' },
     { key: 'region', title: '区域占比' }
 ]

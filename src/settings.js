@@ -1,5 +1,5 @@
 module.exports = {
-    themeMode: 'dark',
+    themeMode: 'light',
     /**
    * @type {boolean} true | false
    * @description Whether need tagsView
