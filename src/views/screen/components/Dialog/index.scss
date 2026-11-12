@@ -1,7 +1,8 @@
 // 大屏通用弹窗：外层切角边框 + 内层浅蓝渐变卡片（设计坐标，随 ScreenAdapter 缩放）
 
 .screen-dialog {
-    --chamfer: 20px; // 切角尺寸（左上、右下 45° 缺角）；其余两角为直角，描边随缺角走势
+    --chamfer: 12px; // 内框切角尺寸（左上、右下 45° 缺角）
+    --chamfer-frame: 16px; // 外框切角尺寸（比内框稍大，保留层次感）
     position: fixed;
     top: 0;
     left: 0;
@@ -37,12 +38,12 @@
     &__frame {
         position: relative;
         padding: 10px; // 外框与内框之间的间隙（透明，不铺背景）
-        clip-path: polygon(var(--chamfer) 0,
+        clip-path: polygon(var(--chamfer-frame) 0,
                 100% 0,
-                100% calc(100% - var(--chamfer)),
-                calc(100% - var(--chamfer)) 100%,
+                100% calc(100% - var(--chamfer-frame)),
+                calc(100% - var(--chamfer-frame)) 100%,
                 0 100%,
-                0 var(--chamfer));
+                0 var(--chamfer-frame));
         // 仅描边、内部透明：border-image 沿矩形四边描边（不含 45° 缺角对角线）
         background: rgba(248, 251, 255, 0.1);
         border: 2px solid transparent;
@@ -54,8 +55,8 @@
         &::after {
             content: '';
             position: absolute;
-            width: var(--chamfer);
-            height: var(--chamfer);
+            width: var(--chamfer-frame);
+            height: var(--chamfer-frame);
             pointer-events: none;
             background: linear-gradient(135deg,
                     transparent calc(50% - 1px),
