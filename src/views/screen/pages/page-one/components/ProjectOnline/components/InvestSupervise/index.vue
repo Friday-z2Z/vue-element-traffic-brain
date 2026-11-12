@@ -108,11 +108,13 @@ import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import {
     superviseTabs,
-    investSummary,
     industryOptions,
     investStatusTabs,
-    investProjects
+    buildInvestSummary,
+    buildInvestProjects
 } from './invest'
+import { filterBy } from '../../filterStore'
+import { aggregate } from '../../selectors'
 
 // 投资指标基准值（进度条按此归一，设计稿最长条约 85%）
 const BAR_REF = 62
@@ -124,10 +126,10 @@ export default {
         return {
             backIcon,
             tabs: superviseTabs,
-            summary: investSummary,
             industryOptions,
             statusTabs: investStatusTabs,
-            projects: investProjects,
+            // 本面板自己的类别筛选（与其他面板互不影响，默认全部）
+            category: 'all',
             activeTab: 'invest',
             industry: industryOptions[0],
             keyword: '',
@@ -135,6 +137,14 @@ export default {
         }
     },
     computed: {
+        // 汇总表随【本面板】类别（及全局所在地）联动
+        summary() {
+            return buildInvestSummary(aggregate(filterBy(this.category)))
+        },
+        // 项目卡片列表随本面板类别联动
+        projects() {
+            return buildInvestProjects(filterBy(this.category))
+        },
         filteredProjects() {
             const kw = this.keyword.trim()
             return this.projects.filter(project => {

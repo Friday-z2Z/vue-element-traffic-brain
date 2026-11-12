@@ -95,6 +95,36 @@
         grid-template-columns: 1.4fr 1fr 1.2fr 1.2fr 1fr 2.4fr;
     }
 
+    // 重点项目清单：表头固定，仅表体滚动（彻底规避 sticky 表头抖动）
+    &__table--list {
+        // 表头作为弹性列中的固定项，不随滚动移动
+        .progress-detail__row--head {
+            flex: 0 0 auto;
+            background: #eef4ff;
+            // 与表体滚动条占位（6px，scrollbar-gutter 预留）对齐，保证列不错位
+            padding-right: 22px;
+        }
+
+        // 表体独立滚动区
+        .progress-detail__list-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: 340px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-gutter: stable;
+
+            &::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: rgba(120, 150, 190, 0.4);
+                border-radius: 3px;
+            }
+        }
+    }
+
     &__table--list .progress-detail__row {
         grid-template-columns: 0.5fr 3.2fr 1.1fr 1fr 1fr;
     }

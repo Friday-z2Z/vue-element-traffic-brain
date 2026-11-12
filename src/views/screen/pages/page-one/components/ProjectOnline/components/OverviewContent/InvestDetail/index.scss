@@ -1,0 +1,250 @@
+.invest-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 4px;
+
+    // 筛选行
+    &__filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__label {
+        font-size: 12px;
+        color: #5b7295;
+    }
+
+    // 下拉宽度（外观由全局 .screen-select-dropdown 统一）
+    &__select {
+        width: 104px;
+        margin-right: 6px;
+
+        &.is-fund {
+            width: 90px;
+        }
+    }
+
+    // 小标题行（左标题 + 右注释）
+    &__section {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 2px;
+    }
+
+    &__section-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2d4066;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: $--color-primary;
+        transform: rotate(45deg);
+    }
+
+    &__section-note {
+        font-size: 12px;
+        color: #8697ad;
+    }
+
+    // 表格（与项目进度弹窗统一：圆角 + 内描边 + 斑马纹，无竖线）
+    &__table {
+        display: flex;
+        flex-direction: column;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(190, 213, 244, 0.5);
+    }
+
+    &__row {
+        display: grid;
+        align-items: center;
+        gap: 8px;
+        height: 34px;
+        padding: 0 16px;
+        font-size: 12.5px;
+        color: #2d4066;
+
+        &--head {
+            height: 38px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5b7295;
+            background: rgba(226, 238, 255, 0.6);
+        }
+
+        &--total {
+            font-weight: 700;
+            color: #1f4f9c;
+            background: rgba(226, 238, 255, 0.55);
+        }
+    }
+
+    // 项目类别投资：类别 / 总额 / 到位资金 / 已完成 / 完成率 / 进度
+    &__table--category .invest-detail__row {
+        grid-template-columns: 1.4fr 1fr 1.2fr 1.2fr 1fr 2.4fr;
+    }
+
+    // 项目投资明细：表头固定，仅表体滚动
+    &__table--list {
+        // 表头作为弹性列中的固定项，不随滚动移动
+        .invest-detail__row--head {
+            flex: 0 0 auto;
+            background: #eef4ff;
+            // 与表体滚动条占位（6px，scrollbar-gutter 预留）对齐，保证列不错位
+            padding-right: 22px;
+        }
+
+        // 表体独立滚动区
+        .invest-detail__list-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: 240px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-gutter: stable;
+
+            &::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: rgba(120, 150, 190, 0.4);
+                border-radius: 3px;
+            }
+        }
+    }
+
+    &__table--list .invest-detail__row {
+        grid-template-columns: 0.5fr 3.2fr 1.1fr 1.1fr 1.1fr 1fr;
+    }
+
+    // 斑马纹（排除表头与合计行）
+    &__row:not(.invest-detail__row--head):not(.invest-detail__row--total):nth-child(even) {
+        background: rgba(255, 255, 255, 0.34);
+    }
+
+    &__cell {
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+
+        &--name {
+            text-align: left;
+        }
+
+        &--ellipsis {
+            text-overflow: ellipsis;
+        }
+    }
+
+    // 完成率：达标（≥100%）绿色，未达标红色
+    &__rate {
+        font-weight: 600;
+
+        &.is-good {
+            color: $--color-success;
+        }
+
+        &.is-low {
+            color: #f56c6c;
+        }
+    }
+
+    // 进度条
+    &__bar {
+        display: block;
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        background: #e4edfb;
+        overflow: hidden;
+    }
+
+    &__bar-fill {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s ease;
+
+        &.is-good {
+            background: $--color-success;
+        }
+
+        &.is-low {
+            background: #f56c6c;
+        }
+    }
+
+    // 已完成胶囊
+    &__pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+
+        &.is-good {
+            color: $--color-success;
+            background: rgba(15, 158, 136, 0.1);
+        }
+
+        &.is-low {
+            color: #f56c6c;
+            background: rgba(245, 108, 108, 0.1);
+        }
+    }
+
+    // 弹窗底栏右侧操作按钮
+    &__footer-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__btn {
+        height: 30px;
+        padding: 0 18px;
+        border: 1px solid #dbe6f6;
+        border-radius: 6px;
+        background: #fff;
+        color: #5b7290;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        cursor: pointer;
+        transition: color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+
+        &:hover {
+            color: #2b7cf3;
+            border-color: #8cc5ff;
+        }
+
+        &.is-primary {
+            color: #fff;
+            border-color: transparent;
+            background: linear-gradient(180deg, #5596ff 0%, #3d7df6 100%);
+            box-shadow: 0 4px 10px -4px rgba(61, 125, 246, 0.7);
+
+            &:hover {
+                color: #fff;
+                filter: brightness(1.06);
+            }
+        }
+    }
+}

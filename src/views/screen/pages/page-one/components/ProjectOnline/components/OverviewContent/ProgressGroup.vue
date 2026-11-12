@@ -1,5 +1,9 @@
 <template>
-    <div :class="['progress-group', `progress-group--${group.theme}`]" :style="groupStyle">
+    <div
+        :class="['progress-group', `progress-group--${group.theme}`, { 'is-clickable': group.clickable }]"
+        :style="groupStyle"
+        @click="handleClick"
+    >
         <div class="progress-group__title">
             <img :src="group.icon" alt="">
             <span>{{ group.title }}</span>
@@ -25,6 +29,12 @@ export default {
     computed: {
         groupStyle() {
             return { backgroundImage: `url(${this.group.background})` }
+        }
+    },
+    methods: {
+        // 点击卡片触发弹窗（仅 clickable 的分组，如项目进度）
+        handleClick() {
+            if (this.group.clickable) this.$emit('title-click', this.group.key)
         }
     }
 }
@@ -69,6 +79,20 @@ export default {
             width: 18px;
             height: 18px;
             object-fit: contain;
+        }
+    }
+
+    // 可点击卡片（项目进度）：整卡可点，悬停高亮作为“醒目”提示
+    &.is-clickable {
+        cursor: pointer;
+        transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+        &:hover {
+            box-shadow: 0 0 0 2px #2b7cf3, 0 6px 16px -6px rgba(43, 124, 243, 0.5);
+        }
+
+        &:hover &__title span {
+            color: #2b7cf3;
         }
     }
 

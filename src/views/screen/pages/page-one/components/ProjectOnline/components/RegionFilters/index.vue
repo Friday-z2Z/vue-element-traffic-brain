@@ -18,21 +18,31 @@
 import YearPicker from '../YearPicker'
 import { chartTypes } from '../RegionContent/region'
 import { ScreenSegmenter } from '@/views/screen/components'
+import { filterState } from '../../filterStore'
 
 export default {
     name: 'RegionFilters',
     components: { YearPicker, ScreenSegmenter },
     data() {
         return {
-            types: chartTypes,
-            active: 'pie'
+            types: chartTypes
+        }
+    },
+    computed: {
+        // 切换饼图/柱状图：直接读写区域占比面板共享状态
+        active: {
+            get() {
+                return filterState.viewType
+            },
+            set(val) {
+                filterState.viewType = val
+            }
         }
     },
     methods: {
         handleChange(payload) {
             if (!payload || !payload.value) return
-            // 内容区在另一个组件里，用全局事件总线同步视图类型
-            this.$EventBus.$emit('region:view', payload.value)
+            filterState.viewType = payload.value
         }
     }
 }

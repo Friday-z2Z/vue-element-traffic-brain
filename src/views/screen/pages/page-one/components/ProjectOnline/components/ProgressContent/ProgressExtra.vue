@@ -5,13 +5,14 @@
 </template>
 
 <script>
-import { lagCount } from './progress'
+import { filterBy } from '../../filterStore'
 
 export default {
     name: 'ProgressExtra',
-    data() {
-        return {
-            lagCount
+    computed: {
+        // 滞后（红灯）项目数，随本面板所在地筛选变化（类别默认全部）
+        lagCount() {
+            return filterBy().filter(p => p.light === 'red').length
         }
     },
     methods: {

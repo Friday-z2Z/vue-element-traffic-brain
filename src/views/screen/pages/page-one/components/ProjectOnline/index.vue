@@ -6,7 +6,8 @@
                     <component :is="panel.extra" v-if="panel.extra" />
                 </template>
                 <template #default>
-                    <component :is="panel.component" v-if="panel.component" />
+                    <!-- 总览弹窗「查看投资监管」→ 右列切换到投资监管 -->
+                    <component :is="panel.component" v-if="panel.component" @view-supervise="rightDetail = 'progress'" />
                     <Empty v-else auto />
                 </template>
             </ScreenPanel>

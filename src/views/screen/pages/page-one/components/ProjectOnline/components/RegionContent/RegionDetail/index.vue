@@ -71,7 +71,9 @@
 </template>
 
 <script>
-import { regionDetails, detailMetrics, percentOf } from '../region'
+import { detailMetrics, percentOf } from '../region'
+import { getCategoryFiltered } from '../../../filterStore'
+import { aggregate } from '../../../selectors'
 
 export default {
     name: 'RegionDetail',
@@ -81,8 +83,9 @@ export default {
         }
     },
     computed: {
+        // 分区县分类统计明细：始终展示完整分类 breakdown（不随所在地/本面板类别变化）
         rows() {
-            return regionDetails
+            return aggregate(getCategoryFiltered('all')).regionDetails
         },
         metrics() {
             return detailMetrics.map(item => ({ ...item, count: this.totals[item.key] }))

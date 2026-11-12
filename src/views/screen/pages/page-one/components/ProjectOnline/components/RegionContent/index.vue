@@ -1,6 +1,6 @@
 <template>
     <div class="region-content">
-        <OverviewSegmenter @change="handleCategory" />
+        <OverviewSegmenter v-model="category" :options="segmenterOptions" />
 
         <div class="region-content__body">
             <div
@@ -31,7 +31,7 @@
             :visible.sync="dialogVisible"
             :width="900"
             title="区域占比 · 分区县分类统计"
-            subtitle="2026年·重点项目39个(续建27/促开工9/促开工转在建3)"
+            :subtitle="subtitle"
         >
             <RegionDetail @metric="handleDetailMetric" />
             <template #footer>
@@ -47,39 +47,51 @@ import OverviewSegmenter from '../OverviewSegmenter'
 import RegionChart from './RegionChart'
 import RegionDetail from './RegionDetail'
 import { ScreenDialog } from '@/views/screen/components'
-import { regions as baseRegions, categoryTotals, totalOf, percentOf, scaleRegions } from './region'
+import { percentOf } from './region'
+import { filterState, getRegionFiltered, getCategoryFiltered } from '../../filterStore'
+import { aggregate, categoryOptions } from '../../selectors'
 
 export default {
     name: 'RegionContent',
     components: { OverviewSegmenter, RegionChart, RegionDetail, ScreenDialog },
     data() {
         return {
+            // 本面板自己的类别筛选（与其他面板互不影响）
             category: 'all',
-            viewType: 'pie',
             dialogVisible: false,
             // 明细表“分布条归一”的最大值，随弹窗内所选分类更新
-            detailMax: 8
+            detailMax: 0
         }
     },
     computed: {
-        // 四个分类对应不同项目总数，各区域按原比例缩放
+        // 图表类型（饼图/柱状图）来自区域占比面板共享状态
+        viewType: {
+            get() {
+                return filterState.viewType
+            },
+            set(val) {
+                filterState.viewType = val
+            }
+        },
+        // 胶囊计数：始终反映各分类真实分布（受所在地影响，但不被本面板类别收窄）
+        segmenterOptions() {
+            return categoryOptions(aggregate(getRegionFiltered()).categoryTotals)
+        },
+        // 区域分布：按所选类别展示各区县占比；不受“所在地”筛选收窄（区域占比本身即分区县）
         regions() {
-            return scaleRegions(baseRegions, categoryTotals[this.category] || totalOf(baseRegions))
+            return aggregate(getCategoryFiltered(this.category)).regionData[this.category] || []
         },
         total() {
-            return totalOf(this.regions)
+            return this.regions.reduce((s, item) => s + item.value, 0)
+        },
+        // 弹窗副标题：所在地口径下的分类计数（不受本面板类别选择影响）
+        subtitle() {
+            const t = aggregate(getRegionFiltered()).categoryTotals
+            return `2026年·重点项目${t.all}个(续建${t.continued}/促开工${t.starting}/促开工转在建${t.toBuilding})`
         }
-    },
-    created() {
-        // 标题栏的饼视图/柱状图切换在另一个组件里，通过全局事件总线同步
-        this.$EventBus.$on('region:view', this.handleView)
-    },
-    beforeDestroy() {
-        this.$EventBus.$off('region:view', this.handleView)
     },
     methods: {
         percentOf,
-        // 点击饼图 / 柱状图打开明细弹窗
         openDetail() {
             this.dialogVisible = true
         },
@@ -87,14 +99,6 @@ export default {
             if (payload && typeof payload.max === 'number') {
                 this.detailMax = payload.max
             }
-        },
-        handleCategory(payload) {
-            if (payload && payload.value) {
-                this.category = payload.value
-            }
-        },
-        handleView(type) {
-            this.viewType = type
         }
     }
 }

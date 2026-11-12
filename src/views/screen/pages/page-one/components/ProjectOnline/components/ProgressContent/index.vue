@@ -7,7 +7,7 @@
             </div>
         </div>
 
-        <ProgressBars class="progress-content__bars" :items="bars" @click.native="openDetail" />
+        <ProgressBars class="progress-content__bars" :items="bars" />
 
         <div class="progress-content__status">
             <div class="progress-content__status-bar">
@@ -21,50 +21,35 @@
                 </div>
             </div>
         </div>
-
-        <ScreenDialog
-            :visible.sync="dialogVisible"
-            :width="900"
-            title="项目进度"
-            subtitle="全市 · 共 39 个项目"
-        >
-            <ProgressDetail />
-
-            <template #footer>
-                <span>数据口径：本年度计划完成情况</span>
-                <div class="progress-content__footer-actions">
-                    <button type="button" class="progress-content__btn" @click="dialogVisible = false">关闭</button>
-                    <button type="button" class="progress-content__btn is-primary" @click="handleViewAll">查看全部项目</button>
-                </div>
-            </template>
-        </ScreenDialog>
     </div>
 </template>
 
 <script>
-import { ScreenDialog } from '@/views/screen/components'
 import ProgressBars from './ProgressBars'
-import ProgressDetail from './ProgressDetail'
-import { stats, bars, status } from './progress'
+import { buildStats, buildBars, buildStatus } from './progress'
+import { filterBy } from '../../filterStore'
+import { aggregate } from '../../selectors'
 
 export default {
     name: 'ProgressContent',
-    components: { ProgressBars, ProgressDetail, ScreenDialog },
+    components: { ProgressBars },
     data() {
         return {
-            stats,
-            bars,
-            status,
-            dialogVisible: false
+            // 本面板自己的类别筛选（与其他面板互不影响，默认全部）
+            category: 'all'
         }
     },
-    methods: {
-        // 点击柱状图打开项目进度明细弹窗
-        openDetail() {
-            this.dialogVisible = true
+    computed: {
+        // 以下随【本面板】类别（及全局所在地）联动，不受其它面板影响
+        stats() {
+            const agg = aggregate(filterBy(this.category))
+            return buildStats(filterBy(this.category), agg.categoryTotals)
         },
-        handleViewAll() {
-            this.dialogVisible = false
+        bars() {
+            return buildBars(aggregate(filterBy(this.category)).categoryTotals)
+        },
+        status() {
+            return buildStatus(filterBy(this.category))
         }
     }
 }

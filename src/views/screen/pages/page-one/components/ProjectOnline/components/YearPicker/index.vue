@@ -14,9 +14,11 @@
 </template>
 
 <script>
+import { filterState, YEARS } from '../../filterStore'
+
 export default {
     name: 'YearPicker',
-    // 支持 v-model；不传时默认 2026
+    // 支持 v-model；同时与全局筛选状态联动（年份切换同步所有面板）
     props: {
         value: {
             type: String,
@@ -26,20 +28,22 @@ export default {
     computed: {
         currentYear: {
             get() {
-                return this.value
+                return filterState.year
             },
             set(val) {
+                filterState.year = val
                 this.$emit('input', val)
             }
         }
     },
     data() {
-        const currentYear = new Date().getFullYear()
+        // 仅允许选择数据集中实际存在的年份（当前数据仅 2026 年，
+        // 后续补充多年份数据后，YEARS 扩展即可自动放开）
+        const allowed = (YEARS || []).map(Number)
         return {
-            // 只允许选择今年及以前年份
             pickerOptions: {
                 disabledDate(time) {
-                    return time.getFullYear() > currentYear
+                    return !allowed.includes(time.getFullYear())
                 }
             }
         }

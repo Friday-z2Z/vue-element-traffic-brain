@@ -50,7 +50,6 @@
     &__bars {
         flex: 0 0 auto;
         min-height: 60px;
-        cursor: pointer;
     }
 
     // 底部推进条
@@ -82,43 +81,10 @@
         &.is-lag {
             background: linear-gradient(90deg, #ff906b, #ff673d);
         }
-    }
 
-    // 弹窗底栏右侧操作按钮
-    &__footer-actions {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    &__btn {
-        height: 30px;
-        padding: 0 18px;
-        border: 1px solid #dbe6f6;
-        border-radius: 6px;
-        background: #fff;
-        color: #5b7290;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1;
-        cursor: pointer;
-        transition: color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
-
-        &:hover {
-            color: #2b7cf3;
-            border-color: #8cc5ff;
-        }
-
-        &.is-primary {
-            color: #fff;
-            border-color: transparent;
-            background: linear-gradient(180deg, #5596ff 0%, #3d7df6 100%);
-            box-shadow: 0 4px 10px -4px rgba(61, 125, 246, 0.7);
-
-            &:hover {
-                color: #fff;
-                filter: brightness(1.06);
-            }
+        &.is-watch {
+            background: linear-gradient(90deg, #f7b733, #f5a623);
         }
     }
+
 }

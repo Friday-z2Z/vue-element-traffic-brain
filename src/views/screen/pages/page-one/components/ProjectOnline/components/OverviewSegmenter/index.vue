@@ -17,11 +17,14 @@
 import { ScreenSegmenter } from '@/views/screen/components'
 
 // 默认选项：区域占比的四个筛选胶囊（count 渲染为数字徽标）
+// 数据来源：battleData.categoryTotals（由 3 份 Excel「挂图作战」项目表解析生成）
+import { categoryTotals } from '../../data/battleData'
+
 const defaultOptions = [
-    { label: '全部项目', value: 'all', count: 39 },
-    { label: '续建', value: 'continued', count: 27 },
-    { label: '促开工', value: 'starting', count: 9 },
-    { label: '促开工转在建', value: 'toBuilding', count: 3 }
+    { label: '全部项目', value: 'all', count: categoryTotals.all },
+    { label: '续建', value: 'continued', count: categoryTotals.continued },
+    { label: '促开工', value: 'starting', count: categoryTotals.starting },
+    { label: '促开工转在建', value: 'toBuilding', count: categoryTotals.toBuilding }
 ]
 
 export default {

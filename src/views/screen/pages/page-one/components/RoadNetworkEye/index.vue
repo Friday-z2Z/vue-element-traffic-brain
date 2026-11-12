@@ -1,15 +1,10 @@
 <template>
-    <div class="page-section road-network-eye">
-        <Empty auto />
-    </div>
+    <div class="page-section road-network-eye" />
 </template>
 
 <script>
-import Empty from '@/components/Empty'
-
 export default {
-    name: 'RoadNetworkEye',
-    components: { Empty }
+    name: 'RoadNetworkEye'
 }
 </script>
 

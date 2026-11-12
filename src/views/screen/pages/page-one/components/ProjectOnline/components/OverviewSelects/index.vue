@@ -1,36 +1,34 @@
 <template>
     <div class="overview-selects">
-        <el-select v-model="city" popper-class="screen-select-dropdown" class="overview-select">
+        <el-select v-model="region" popper-class="screen-select-dropdown" class="overview-select" placeholder="所在地">
             <el-option
-                v-for="item in cities"
-                :key="item"
-                :label="item"
-                :value="item"
-            />
-        </el-select>
-        <el-select v-model="stage" popper-class="screen-select-dropdown" class="overview-select">
-            <el-option
-                v-for="item in stages"
-                :key="item"
-                :label="item"
-                :value="item"
+                v-for="item in regionOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
             />
         </el-select>
     </div>
 </template>
 
 <script>
-const cities = ['宁波', '杭州', '温州', '绍兴', '嘉兴', '台州']
-const stages = ['全部', '在建', '完工']
+import { filterState } from '../../filterStore'
+import { regionOptions } from '../../selectors'
 
 export default {
     name: 'OverviewSelects',
-    data() {
-        return {
-            cities,
-            stages,
-            city: cities[0],
-            stage: stages[0]
+    computed: {
+        // 所在地（区县）下拉框：直接读写全局筛选状态，联动所有数据面板
+        region: {
+            get() {
+                return filterState.region
+            },
+            set(val) {
+                filterState.region = val
+            }
+        },
+        regionOptions() {
+            return regionOptions
         }
     }
 }
@@ -42,7 +40,7 @@ export default {
     gap: 8px;
 
     .overview-select {
-        width: 88px;
+        width: 110px;
     }
 }
 </style>
