@@ -13,7 +13,7 @@ const port = process.env.port || process.env.npm_config_port || 9527
 
 // https://cli.vuejs.org/config/
 module.exports = {
-    publicPath: '/',
+    publicPath: '/apgczx/',
     outputDir: 'dist',
     assetsDir: 'static',
     lintOnSave: process.env.NODE_ENV === 'development',

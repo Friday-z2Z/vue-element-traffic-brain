@@ -11,9 +11,6 @@
                 </template>
             </ScreenPanel>
         </div>
-        <div class="project-online-center">
-            <Empty auto />
-        </div>
         <div class="project-online-side">
             <ScreenPanel v-for="panel in rightPanels" :key="panel.key" :title="panel.title" :fill="panel.fill">
                 <template #extra>

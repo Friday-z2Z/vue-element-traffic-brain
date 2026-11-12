@@ -5,13 +5,17 @@
     position: relative;
 
     // 二级菜单脱离文档流，保持顶部居中的视觉位置；
-    // 内容区因此从同一顶部开始，左右面板与菜单横向并排而非被挤到下方
+    // 内容区因此从同一顶部开始，左右面板与菜单横向并排而非被挤到下方。
+    // 容器收缩到内容宽度并自身居中（而非占满整屏宽），避免一张全宽透明顶条。
     &-menu {
         position: absolute;
         top: 0;
-        left: 0;
-        right: 0;
+        left: 50%;
+        transform: translateX(-50%);
         z-index: 5;
+        // 容器本身不拦截事件，仅中间的菜单标签(.second-menu)可交互，
+        // 否则其透明区域会盖住面板头部（如下拉框）导致无法点击
+        pointer-events: none;
     }
 
     &-content {

@@ -1,4 +1,4 @@
-// 工程在线：左（3 个面板） - 中（地图区，待补） - 右（3 个面板）
+// 工程在线：左（3 个面板） - 中（全局地图背景，透出） - 右（3 个面板）
 $project-online-side-width: 500px;
 $project-online-gap: 20px;
 $project-online-panel-gap: 12px;
@@ -6,6 +6,7 @@ $project-online-panel-gap: 12px;
 .project-online {
     height: 100%;
     display: flex;
+    justify-content: space-between;
     gap: $project-online-gap;
     box-sizing: border-box;
 
@@ -16,11 +17,5 @@ $project-online-panel-gap: 12px;
         display: flex;
         flex-direction: column;
         gap: $project-online-panel-gap;
-    }
-
-    &-center {
-        flex: 1;
-        min-width: 0;
-        // 地图与顶部检索区，内容待补
     }
 }

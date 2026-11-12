@@ -14,6 +14,9 @@
 			name="viewport"
 			content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
 		/>
+		<!-- 天地图瓦片服务启用防盗链/域名白名单：跨域请求携带 Referer 会被 403。
+		     same-origin 策略下：同源请求照常带 Referer，跨域（天地图瓦片）不带 Referer，瓦片可正常加载 -->
+		<meta name="referrer" content="same-origin" />
 		<meta
 			http-equiv="Cache-Control"
 			content="no-cache, no-store, must-revalidate"
