@@ -852,7 +852,7 @@ export default {
         .el-segmenter__item {
             box-sizing: border-box;
             line-height: 30px;
-            padding: 0 7px;
+            padding: 0 5px;
             color: #3a4a6b;
             font-size: 14px;
             font-weight: 400;

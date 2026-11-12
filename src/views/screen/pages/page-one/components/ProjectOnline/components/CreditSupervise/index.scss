@@ -1,0 +1,319 @@
+// 信用监管详情面板：整体替换右列，撑满高度（卡片外观由外层 ScreenPanel 提供）
+.credit-supervise {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    // 顶部返回（按图位于左上角）
+    &__header {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        padding: 10px 12px;
+    }
+
+    // 返回按钮：仅以 back.png 为背景图，无内边距/边框/圆角等额外样式
+    &__back {
+        width: 52px;
+        height: 36px;
+        padding: 0;
+        border: none;
+        background-color: transparent;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: contain;
+        cursor: pointer;
+    }
+
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 0 12px 12px;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(120, 160, 220, 0.5);
+        }
+
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    }
+
+    &__card {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        background: rgba(255, 255, 255, 0.78);
+        box-shadow: 0 6px 16px -12px rgba(43, 124, 243, 0.4);
+    }
+
+    &__card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: bold;
+        color: #2d4066;
+    }
+
+    &__diamond {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        background: $--color-primary;
+        transform: rotate(45deg);
+    }
+
+    &__tag {
+        flex: 0 0 auto;
+        height: 20px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        font-size: 11px;
+        color: #2b7cf3;
+        background: rgba(61, 125, 246, 0.12);
+    }
+
+    &__link {
+        flex: 0 0 auto;
+        font-size: 11px;
+        color: #2b7cf3;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    // 总览三列
+    &__overview {
+        display: flex;
+        align-items: center;
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    &__stat-label {
+        font-size: 12px;
+        color: #6b7f9e;
+    }
+
+    &__stat-value {
+        font-size: 22px;
+        font-weight: bold;
+        color: #1f3a5f;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #6b7f9e;
+        }
+
+        &.is-danger {
+            color: #f56c6c;
+
+            em {
+                color: #f56c6c;
+            }
+        }
+    }
+
+    &__foot {
+        font-size: 11px;
+        line-height: 1.5;
+        color: #93a4bb;
+
+        // 信用附加分：加分规则上方虚线间隔
+        &--dashed {
+            padding-top: 10px;
+            border-top: 1px dashed rgba(178, 205, 240, 0.7);
+        }
+    }
+
+    // 信用等级五档
+    &__levels {
+        display: flex;
+        gap: 6px;
+    }
+
+    &__level {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 4px;
+        border-radius: 8px;
+        color: #fff;
+
+        &-code {
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1.1;
+        }
+
+        &-count {
+            font-size: 12px;
+
+            em {
+                font-size: 10px;
+                font-style: normal;
+                opacity: 0.9;
+            }
+        }
+
+        &-name {
+            font-size: 10px;
+            opacity: 0.9;
+        }
+
+        &.is-aa {
+            background: linear-gradient(180deg, #5b9bff 0%, #3d7df6 100%);
+        }
+
+        &.is-a {
+            background: linear-gradient(180deg, #8fc0ff 0%, #6aa6ff 100%);
+        }
+
+        &.is-b {
+            background: linear-gradient(180deg, #5fd6c8 0%, #3bc4b4 100%);
+        }
+
+        &.is-c {
+            background: linear-gradient(180deg, #ffc061 0%, #f5a623 100%);
+        }
+
+        &.is-d {
+            background: linear-gradient(180deg, #ff8f8f 0%, #f56c6c 100%);
+        }
+    }
+
+    // 扣分 / 附加分列表
+    &__rows {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 8px 0;
+
+        &+& {
+            border-top: 1px dashed rgba(178, 205, 240, 0.6);
+        }
+    }
+
+    &__rows &__row {
+        &:first-child {
+            padding-top: 0;
+        }
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+
+    &__row-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__row-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1f3a5f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__row-right {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    &__row-sub {
+        font-size: 11px;
+        color: #8a9bb5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__score {
+        font-size: 14px;
+        font-weight: bold;
+
+        &.is-neg {
+            color: #f56c6c;
+        }
+
+        &.is-pos {
+            color: #17a06b;
+        }
+    }
+
+    &__status {
+        height: 20px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        border: 1px solid transparent;
+        font-size: 11px;
+        line-height: 1;
+
+        &.is-pending {
+            color: #b8832f;
+            background: #fdf4e6;
+            border-color: #f0d4a4;
+        }
+
+        &.is-done {
+            color: #3aa79b;
+            background: #e9f8f5;
+            border-color: #b3e4dc;
+        }
+    }
+}

@@ -1,0 +1,169 @@
+<template>
+    <ScreenPanel :fill="true" :body-padding="0">
+        <div class="invest-supervise">
+            <!-- 顶部页签 + 返回 -->
+            <div class="invest-supervise__header">
+                <ScreenSegmenter
+                    :value="activeTab"
+                    :options="tabs"
+                    block
+                    class="invest-supervise__tabs"
+                    @change="handleTabChange"
+                />
+                <button
+                    type="button"
+                    class="invest-supervise__back"
+                    :style="{ backgroundImage: `url(${backIcon})` }"
+                    aria-label="返回"
+                    @click="$emit('back')"
+                />
+            </div>
+
+            <div class="invest-supervise__body">
+                <template v-if="activeTab === 'invest'">
+                    <!-- 投资情况 -->
+                    <div class="invest-supervise__summary">
+                        <div class="invest-supervise__summary-row invest-supervise__summary-row--head">
+                            <span class="invest-supervise__summary-cell invest-supervise__summary-cell--name">投资情况</span>
+                            <span class="invest-supervise__summary-cell">计划（亿元）</span>
+                            <span class="invest-supervise__summary-cell">完成（亿元）</span>
+                            <span class="invest-supervise__summary-cell">完成率</span>
+                        </div>
+                        <div v-for="row in summary" :key="row.key" class="invest-supervise__summary-row">
+                            <span class="invest-supervise__summary-cell invest-supervise__summary-cell--name">{{ row.label }}</span>
+                            <span class="invest-supervise__summary-cell">{{ row.plan }}</span>
+                            <span class="invest-supervise__summary-cell">{{ row.done }}</span>
+                            <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ row.rate }}</span>
+                        </div>
+                    </div>
+
+                    <!-- 行业 + 搜索 -->
+                    <div class="invest-supervise__filters">
+                        <el-select
+                            v-model="industry"
+                            popper-class="screen-select-dropdown"
+                            class="invest-supervise__industry"
+                        >
+                            <el-option v-for="item in industryOptions" :key="item" :label="item" :value="item" />
+                        </el-select>
+                        <el-input
+                            v-model="keyword"
+                            class="invest-supervise__search"
+                            placeholder="输入项目名称进行搜索"
+                            prefix-icon="el-icon-search"
+                            clearable
+                        />
+                    </div>
+
+                    <!-- 投资进度标题 + 状态筛选 -->
+                    <div class="invest-supervise__section">
+                        <div class="invest-supervise__section-title">
+                            <i class="invest-supervise__diamond" />
+                            <span>投资进度</span>
+                        </div>
+                        <ScreenSegmenter
+                            :value="status"
+                            :options="statusTabs"
+                            variant="flat"
+                            track-bg="#fff"
+                            track-border="1px solid #BCDAFF"
+                            track-radius="6px"
+                            track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
+                            class="invest-supervise__seg"
+                            @change="handleStatusChange"
+                        />
+                    </div>
+
+                    <!-- 项目卡片列表 -->
+                    <div class="invest-supervise__list">
+                        <div v-for="project in filteredProjects" :key="project.id" class="invest-supervise__card">
+                            <div class="invest-supervise__card-head">
+                                <span class="invest-supervise__dot" :style="{ backgroundColor: dotColor(project.status) }" />
+                                <span class="invest-supervise__name" :title="project.name">{{ project.name }}</span>
+                                <span class="invest-supervise__tags">
+                                    <span v-for="tag in project.tags" :key="tag" class="invest-supervise__tag">{{ tag }}</span>
+                                </span>
+                            </div>
+                            <div class="invest-supervise__metrics">
+                                <div v-for="m in project.metrics" :key="m.key" class="invest-supervise__metric">
+                                    <span class="invest-supervise__metric-label">{{ m.label }}</span>
+                                    <span class="invest-supervise__metric-bar">
+                                        <i :style="{ width: barWidth(m.value), background: m.color }" />
+                                    </span>
+                                    <span class="invest-supervise__metric-value">{{ m.value.toFixed(2) }}亿</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <div v-else class="invest-supervise__empty">该模块建设中</div>
+            </div>
+        </div>
+    </ScreenPanel>
+</template>
+
+<script>
+import backIcon from '@/assets/page-one/back.png'
+import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
+import {
+    superviseTabs,
+    investSummary,
+    industryOptions,
+    investStatusTabs,
+    investProjects
+} from './invest'
+
+// 投资指标基准值（进度条按此归一，设计稿最长条约 85%）
+const BAR_REF = 62
+
+export default {
+    name: 'InvestSupervise',
+    components: { ScreenPanel, ScreenSegmenter },
+    data() {
+        return {
+            backIcon,
+            tabs: superviseTabs,
+            summary: investSummary,
+            industryOptions,
+            statusTabs: investStatusTabs,
+            projects: investProjects,
+            activeTab: 'invest',
+            industry: industryOptions[0],
+            keyword: '',
+            status: 'all'
+        }
+    },
+    computed: {
+        filteredProjects() {
+            const kw = this.keyword.trim()
+            return this.projects.filter(project => {
+                const matchStatus =
+                    this.status === 'all' ||
+                    (this.status === 'normal' && project.status === 'normal') ||
+                    (this.status === 'watch' && project.status !== 'normal')
+                const matchKeyword = !kw || project.name.includes(kw)
+                return matchStatus && matchKeyword
+            })
+        }
+    },
+    methods: {
+        handleTabChange(payload) {
+            if (payload && payload.value) this.activeTab = payload.value
+        },
+        handleStatusChange(payload) {
+            if (payload && payload.value) this.status = payload.value
+        },
+        dotColor(status) {
+            return { normal: '#22c7a5', watch: '#f5a623', lag: '#f56c6c' }[status] || '#22c7a5'
+        },
+        barWidth(value) {
+            return `${Math.min(100, (value / BAR_REF) * 100)}%`
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+@import './index.scss';
+</style>

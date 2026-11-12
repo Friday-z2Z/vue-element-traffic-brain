@@ -13,6 +13,31 @@ export const regions = [
     { name: '鄞州', value: 1, color: '#7f8c9b' }
 ]
 
+// 分区县分类明细（弹窗表格数据）。
+// 字段：all 全部 / continued 续建 / starting 促开工 / toBuilding 促开工转在建。
+// 顺序与设计稿弹窗一致；颜色沿用上方图例，保证与饼图配色统一。
+export const regionDetails = [
+    { name: '北仑', color: '#1f5fbf', all: 8, continued: 5, starting: 2, toBuilding: 1 },
+    { name: '宁海', color: '#f5a623', all: 6, continued: 4, starting: 2, toBuilding: 0 },
+    { name: '余姚', color: '#35c9c9', all: 6, continued: 3, starting: 2, toBuilding: 1 },
+    { name: '市级', color: '#6dc0f5', all: 4, continued: 4, starting: 0, toBuilding: 0 },
+    { name: '慈溪', color: '#4cc38a', all: 3, continued: 2, starting: 0, toBuilding: 1 },
+    { name: '海曙', color: '#8fd66a', all: 3, continued: 2, starting: 1, toBuilding: 0 },
+    { name: '镇海', color: '#3b82f6', all: 3, continued: 2, starting: 1, toBuilding: 0 },
+    { name: '奉化', color: '#f06292', all: 2, continued: 2, starting: 0, toBuilding: 0 },
+    { name: '象山', color: '#2c5f9e', all: 2, continued: 1, starting: 1, toBuilding: 0 },
+    { name: '鄞州', color: '#7f8c9b', all: 1, continued: 1, starting: 0, toBuilding: 0 },
+    { name: '前湾', color: '#8ec5ff', all: 1, continued: 1, starting: 0, toBuilding: 0 }
+]
+
+// 明细表格的四个分类列（顺序即表头顺序）；theme 对应 Element 主题色（info/primary/warning/success）
+export const detailMetrics = [
+    { key: 'all', label: '全部', theme: 'info' },
+    { key: 'continued', label: '续建', theme: 'primary' },
+    { key: 'starting', label: '促开工', theme: 'warning' },
+    { key: 'toBuilding', label: '促开工转在建', theme: 'success' }
+]
+
 // 分段器四个分类对应的项目总数（设计稿：39 / 27 / 9 / 3）
 export const categoryTotals = {
     all: 39,

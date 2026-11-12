@@ -94,6 +94,38 @@ const cubeTop = (name, data, color, offset) => ({
     z: 3
 })
 
+// 弹窗「月度明细」数据：每月计划/实际完成数（开工趋势按设计稿数值）
+export const monthlyData = {
+    start: {
+        plan: [510, 530, 590, 650, 690, 680, 620, 600, 565, 610, 680, 600],
+        actual: [370, 385, 405, 470, 565, 525, 455, 390, 385, 435, 535, 465]
+    },
+    done: {
+        plan: [300, 320, 350, 380, 420, 450, 480, 500, 520, 540, 560, 580],
+        actual: [210, 240, 260, 300, 360, 390, 430, 450, 470, 490, 520, 555]
+    }
+}
+
+// 逐月明细行：完成率 = 实际 / 计划，保留一位小数
+export function monthlyRows(type) {
+    const data = monthlyData[type] || monthlyData.start
+    return months.map((month, index) => {
+        const plan = data.plan[index] || 0
+        const actual = data.actual[index] || 0
+        const rate = plan ? Number(((actual / plan) * 100).toFixed(1)) : 0
+        return { month, plan, actual, rate }
+    })
+}
+
+// 年度汇总：合计计划 / 合计实际 / 整体完成率
+export function monthlySummary(type) {
+    const rows = monthlyRows(type)
+    const plan = rows.reduce((sum, row) => sum + row.plan, 0)
+    const actual = rows.reduce((sum, row) => sum + row.actual, 0)
+    const rate = plan ? Number(((actual / plan) * 100).toFixed(1)) : 0
+    return { plan, actual, rate }
+}
+
 export function buildOption(data) {
     return {
         animationDuration: 600,

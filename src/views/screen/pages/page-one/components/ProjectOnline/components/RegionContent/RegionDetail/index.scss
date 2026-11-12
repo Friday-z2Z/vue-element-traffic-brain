@@ -1,0 +1,199 @@
+.region-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 4px;
+
+    // 顶部：左侧分类胶囊 + 右侧导出
+    &__toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    &__segment {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    // 分类胶囊（与页面大屏分段器同风格）；边框按 info/primary/warning/success 主题色区分
+    &__pill {
+        height: 26px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.55) 100%);
+        box-shadow: inset 0 1px 0 0 #fff, 0 1px 2px 0 rgba(40, 80, 150, 0.07);
+        color: #3a4a6b;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        cursor: pointer;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+
+        b {
+            font-weight: 600;
+        }
+
+        &:hover {
+            filter: brightness(1.04);
+        }
+
+        // 默认（未选中）：用主题色描边
+        &.is-info {
+            border-color: $--color-info;
+        }
+
+        &.is-primary {
+            border-color: $--color-primary;
+        }
+
+        &.is-warning {
+            border-color: $--color-warning;
+        }
+
+        &.is-success {
+            border-color: $--color-success;
+        }
+
+        // 选中：填充对应主题色渐变 + 同色描边
+        &.is-active {
+            color: #fff;
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+                0 8px 16px -8px rgba(0, 0, 0, 0.25);
+        }
+
+        &.is-active.is-info {
+            background: linear-gradient(180deg, #a6a9ad 0%, #909399 100%);
+            border-color: #909399;
+        }
+
+        &.is-active.is-primary {
+            background: linear-gradient(180deg, #6a9dff 0%, #2d87ff 100%);
+            border-color: #2d87ff;
+        }
+
+        &.is-active.is-warning {
+            background: linear-gradient(180deg, #fbb868 0%, #fa9c37 100%);
+            border-color: #fa9c37;
+        }
+
+        &.is-active.is-success {
+            background: linear-gradient(180deg, #2fc0a8 0%, #0f9e88 100%);
+            border-color: #0f9e88;
+        }
+    }
+
+    // 导出按钮
+    &__export {
+        flex: 0 0 auto;
+        height: 26px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 6px;
+        background: linear-gradient(180deg, #4b93f5 0%, #2b7cf3 100%);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 6px 12px -6px rgba(43, 124, 243, 0.8);
+        transition: filter 0.15s ease;
+
+        &:hover {
+            filter: brightness(1.06);
+        }
+    }
+
+    // 表格：7 列网格
+    &__table {
+        display: flex;
+        flex-direction: column;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(190, 213, 244, 0.5);
+    }
+
+    &__row {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr 1fr 1.35fr 1fr 2.8fr;
+        align-items: center;
+        gap: 8px;
+        height: 34px;
+        padding: 0 16px;
+        font-size: 12.5px;
+        color: #2d4066;
+
+        &--head {
+            height: 38px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5b7295;
+            background: rgba(226, 238, 255, 0.6);
+        }
+
+        &--total {
+            font-weight: 700;
+            color: #1f4f9c;
+            background: rgba(226, 238, 255, 0.55);
+        }
+    }
+
+    // 斑马纹（排除表头与合计行）
+    &__row:not(.region-detail__row--head):not(.region-detail__row--total):nth-child(even) {
+        background: rgba(255, 255, 255, 0.34);
+    }
+
+    &__col {
+        text-align: center;
+        white-space: nowrap;
+
+        &--name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+        }
+
+        &--dist {
+            text-align: center;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+    }
+
+    &__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // 分布条：浅色轨道 + 彩色填充，按当前分类最大值归一
+    &__bar {
+        display: block;
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        background: #e4edfb;
+        overflow: hidden;
+    }
+
+    &__bar-fill {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s ease;
+    }
+}

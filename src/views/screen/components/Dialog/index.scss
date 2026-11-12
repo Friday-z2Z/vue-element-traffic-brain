@@ -1,0 +1,213 @@
+// 大屏通用弹窗：外层切角边框 + 内层浅蓝渐变卡片（设计坐标，随 ScreenAdapter 缩放）
+
+.screen-dialog {
+    --chamfer: 20px; // 切角尺寸（左上、右下 45° 缺角）；其余两角为直角，描边随缺角走势
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    box-sizing: border-box;
+    // 关键：抵消 .map-pass 下内容层继承的 pointer-events:none，使弹窗可交互
+    pointer-events: auto;
+    background: rgba(20, 42, 78, 0.34);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+
+    // 外层容器：仅负责投影（drop-shadow 会贴合内层被裁切后的缺角轮廓）
+    &__card {
+        position: relative;
+        max-width: 100%;
+        max-height: 100%;
+        filter: drop-shadow(0 26px 60px rgba(28, 66, 132, 0.32));
+        // 宽度由 inline style 注入（width 属性）
+    }
+
+    // 外层边框盒：再套一层，与内框留出间隙，同样左上/右下切角；仅描边、内部透明
+    &__frame {
+        position: relative;
+        padding: 10px; // 外框与内框之间的间隙（透明，不铺背景）
+        clip-path: polygon(var(--chamfer) 0,
+                100% 0,
+                100% calc(100% - var(--chamfer)),
+                calc(100% - var(--chamfer)) 100%,
+                0 100%,
+                0 var(--chamfer));
+        // 仅描边、内部透明：border-image 沿矩形四边描边（不含 45° 缺角对角线）
+        background: rgba(248, 251, 255, 0.1);
+        border: 2px solid transparent;
+        border-image: linear-gradient(135deg, rgba(248, 251, 255, 0.5) 0%, rgba(248, 251, 255, 0.5) 100%) 1;
+
+        // 补齐缺角对角线上的描边（border-image 不会沿 45° 切角描边）
+        // TL 缺角边沿反斜线（左上→右下），用 135° 渐变画一条带状线
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            width: var(--chamfer);
+            height: var(--chamfer);
+            pointer-events: none;
+            background: linear-gradient(135deg,
+                    transparent calc(50% - 1px),
+                    rgba(248, 251, 255, 0.5) calc(50% - 1px),
+                    rgba(248, 251, 255, 0.5) calc(50% + 1px),
+                    transparent calc(50% + 1px));
+        }
+
+        &::before {
+            top: -2px;
+            left: -2px;
+        }
+
+        // BR 缺角边沿反斜线（与左上同方向：左上→右下），同样用 135° 渐变画带状线
+        &::after {
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(135deg,
+                    transparent calc(50% - 1px),
+                    rgba(248, 251, 255, 0.5) calc(50% - 1px),
+                    rgba(248, 251, 255, 0.5) calc(50% + 1px),
+                    transparent calc(50% + 1px));
+        }
+    }
+
+    // 内层边框盒：clip-path 切角 + 渐变描边（外框），同时作为卡片底色承载
+    &__box {
+        position: relative;
+        clip-path: polygon(var(--chamfer) 0,
+                100% 0,
+                100% calc(100% - var(--chamfer)),
+                calc(100% - var(--chamfer)) 100%,
+                0 100%,
+                0 var(--chamfer));
+        // 渐变描边（border-box 层） + 卡片底色（padding-box 层）
+        background:
+            linear-gradient(180deg, #fdfeff 0%, #e9f1fe 100%) padding-box,
+            linear-gradient(135deg, rgba(125, 175, 255, 0.95) 0%, rgba(43, 124, 243, 0.8) 100%) border-box;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    &__header {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 22px 24px 14px;
+        border-bottom: 1px solid $--border-color-lighter;
+    }
+
+    &__icon {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        background: linear-gradient(135deg, #6db6ff 0%, #2b7cf3 100%);
+        box-shadow: 0 6px 14px rgba(43, 124, 243, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    &__titles {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-top: 2px;
+        padding-right: 40px;
+    }
+
+    &__title {
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: 0.2px;
+        color: #1f2d3d;
+    }
+
+    &__subtitle {
+        margin-top: 6px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: #8697ad;
+    }
+
+    // 关闭按钮：小圆角矩形（非圆形）
+    &__close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(150, 180, 220, 0.45);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.7);
+        color: #7d8ea6;
+        cursor: pointer;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+            color: #2b7cf3;
+            background: #eaf1fb;
+            border-color: #bcd6f5;
+        }
+    }
+
+    &__body {
+        flex: 1 1 auto;
+        min-height: 340px;
+        padding: 6px 24px 22px;
+        box-sizing: border-box;
+        overflow: auto;
+    }
+
+    &__footer {
+        flex: 0 0 64px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 24px;
+        box-sizing: border-box;
+        border-top: 1px solid rgba(163, 195, 235, 0.4);
+        background: rgba(255, 255, 255, 0.35);
+        font-size: 12px;
+        color: #8697ad;
+    }
+}
+
+// 过渡：打开更快（轻微上浮），关闭无动画（即时消失）
+.screen-dialog-enter-active {
+    transition: opacity 0.12s ease;
+
+    .screen-dialog__card {
+        transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+}
+
+.screen-dialog-leave-active {
+    // 关闭不播放动画：transition:none 让元素即时移除
+    transition: none;
+
+    .screen-dialog__card {
+        transition: none;
+    }
+}
+
+.screen-dialog-enter {
+    opacity: 0;
+
+    .screen-dialog__card {
+        transform: translateY(12px) scale(0.98);
+        opacity: 0;
+    }
+}

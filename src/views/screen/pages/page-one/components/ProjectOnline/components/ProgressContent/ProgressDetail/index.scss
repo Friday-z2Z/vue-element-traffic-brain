@@ -1,0 +1,192 @@
+.progress-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 4px;
+
+    // 筛选行
+    &__filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__label {
+        font-size: 12px;
+        color: #5b7295;
+    }
+
+    // 下拉宽度（外观由全局 .screen-select-dropdown 统一）
+    &__select {
+        width: 104px;
+        margin-right: 6px;
+
+        &.is-year {
+            width: 76px;
+        }
+    }
+
+    // 小标题行（左标题 + 右注释）
+    &__section {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 2px;
+    }
+
+    &__section-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2d4066;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: $--color-primary;
+        transform: rotate(45deg);
+    }
+
+    &__section-note {
+        font-size: 12px;
+        color: #8697ad;
+    }
+
+    // 表格（与区域占比/开工完工弹窗统一：圆角 + 内描边 + 斑马纹，无竖线）
+    &__table {
+        display: flex;
+        flex-direction: column;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(190, 213, 244, 0.5);
+    }
+
+    &__row {
+        display: grid;
+        align-items: center;
+        gap: 8px;
+        height: 34px;
+        padding: 0 16px;
+        font-size: 12.5px;
+        color: #2d4066;
+
+        &--head {
+            height: 38px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5b7295;
+            background: rgba(226, 238, 255, 0.6);
+        }
+
+        &--total {
+            font-weight: 700;
+            color: #1f4f9c;
+            background: rgba(226, 238, 255, 0.55);
+        }
+    }
+
+    // 两套列宽
+    &__table--category .progress-detail__row {
+        grid-template-columns: 1.4fr 1fr 1.2fr 1.2fr 1fr 2.4fr;
+    }
+
+    &__table--list .progress-detail__row {
+        grid-template-columns: 0.5fr 3.2fr 1.1fr 1fr 1fr;
+    }
+
+    // 斑马纹（排除表头与合计行）
+    &__row:not(.progress-detail__row--head):not(.progress-detail__row--total):nth-child(even) {
+        background: rgba(255, 255, 255, 0.34);
+    }
+
+    &__cell {
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+
+        &--name {
+            text-align: left;
+        }
+
+        &--ellipsis {
+            text-overflow: ellipsis;
+        }
+
+        &--progress {
+            font-weight: 600;
+        }
+    }
+
+    // 开工率：分类行绿色，合计橙色
+    &__rate {
+        font-weight: 600;
+        color: $--color-success;
+
+        &.is-total {
+            color: $--color-warning;
+        }
+    }
+
+    // 进度条
+    &__bar {
+        display: block;
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        background: #e4edfb;
+        overflow: hidden;
+    }
+
+    &__bar-fill {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        background: $--color-success;
+        transition: width 0.3s ease;
+
+        &.is-total {
+            background: $--color-warning;
+        }
+    }
+
+    // 状态胶囊（正常/滞后/关注）
+    &__status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+
+        &::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        &.is-normal {
+            color: $--color-success;
+            background: rgba(15, 158, 136, 0.1);
+        }
+
+        &.is-lag {
+            color: #f56c6c;
+            background: rgba(245, 108, 108, 0.1);
+        }
+
+        &.is-watch {
+            color: $--color-warning;
+            background: rgba(250, 156, 55, 0.12);
+        }
+    }
+}

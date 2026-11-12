@@ -39,6 +39,9 @@ export default {
         this.disposeChart()
     },
     methods: {
+        handleChartClick() {
+            this.$emit('chart-click')
+        },
         disposeChart() {
             const el = this.$refs.wrap
             if (el && this.$Erd) {
@@ -54,6 +57,8 @@ export default {
             if (!el) return
             if (!this.chart) {
                 this.chart = echarts.init(el)
+                // 点击画布任意区域（扇区/柱子/空白）都向外派发，供上层打开明细弹窗
+                this.chart.getZr().on('click', this.handleChartClick)
                 this.$Erd.listenTo(el, () => {
                     if (this.chart) this.chart.resize()
                 })

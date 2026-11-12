@@ -1,8 +1,13 @@
 <template>
     <ScreenSegmenter
-        v-model="active"
+        :value="displayValue"
         :options="options"
-        block
+        :block="block"
+        :variant="variant"
+        :track-bg="trackBg"
+        :track-border="trackBorder"
+        :track-radius="trackRadius"
+        :track-shadow="trackShadow"
         class="overview-segmenter"
         @change="handleChange"
     />
@@ -11,8 +16,8 @@
 <script>
 import { ScreenSegmenter } from '@/views/screen/components'
 
-// 设计稿中的四个筛选胶囊，count 渲染为数字徽标
-const options = [
+// 默认选项：区域占比的四个筛选胶囊（count 渲染为数字徽标）
+const defaultOptions = [
     { label: '全部项目', value: 'all', count: 39 },
     { label: '续建', value: 'continued', count: 27 },
     { label: '促开工', value: 'starting', count: 9 },
@@ -22,15 +27,50 @@ const options = [
 export default {
     name: 'OverviewSegmenter',
     components: { ScreenSegmenter },
+    props: {
+        // 可自定义选项；缺省沿用区域占比默认值
+        options: {
+            type: Array,
+            default: () => defaultOptions
+        },
+        // 受控值（v-model）；不传则由组件内部管理
+        value: {
+            type: [String, Number],
+            default: undefined
+        },
+        // 是否撑满父容器宽度（区域占比标题栏为 true）
+        block: {
+            type: Boolean,
+            default: true
+        },
+        // 外观皮肤：screen（默认，40px 大屏胶囊）/ flat（28px 扁平卡片，区域占比面板插槽同款）
+        variant: {
+            type: String,
+            default: 'screen'
+        },
+        // —— flat 皮肤轨道样式（与 RegionFilters 一致时传入）——
+        trackBg: { type: String, default: '' },
+        trackBorder: { type: String, default: '' },
+        trackRadius: { type: String, default: '' },
+        trackShadow: { type: String, default: '' }
+    },
     data() {
         return {
-            options,
             active: 'all'
+        }
+    },
+    computed: {
+        // 受控：传了 value 以 value 为准；否则用组件内部 active
+        displayValue() {
+            return this.value !== undefined ? this.value : this.active
         }
     },
     methods: {
         handleChange(payload) {
+            if (this.value === undefined) this.active = payload.value
             this.$emit('change', payload)
+            this.$emit('input', payload.value)
+            this.$emit('update:value', payload.value)
         }
     }
 }

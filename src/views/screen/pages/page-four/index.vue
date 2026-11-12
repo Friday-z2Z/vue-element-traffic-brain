@@ -1,14 +1,9 @@
 ﻿<template>
-    <div class="view-content">
-        <Empty auto />
-    </div>
+    <div class="view-content"></div>
 </template>
 
 <script>
-import Empty from '@/components/Empty'
-
 export default {
-    name: 'PageFour',
-    components: { Empty }
+    name: 'PageFour'
 }
 </script>

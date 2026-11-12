@@ -18,6 +18,7 @@
         flex: 0 0 46%;
         min-width: 0;
         height: 158px;
+        cursor: pointer;
 
         // 柱状图视图占满整行（此时右侧图例已隐藏）
         &.is-bar {

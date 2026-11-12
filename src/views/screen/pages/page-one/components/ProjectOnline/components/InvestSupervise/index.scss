@@ -1,0 +1,305 @@
+// 投资监管详情面板：整体替换右列，撑满高度（卡片外观由外层 ScreenPanel 提供）
+.invest-supervise {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    // 顶部页签 + 返回（该行无背景色，仅以分隔线收口）
+    &__header {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(178, 205, 240, 0.5);
+        border-radius: 4px 4px 0 0;
+    }
+
+    // 页签 Segmenter：宽度自适应内容（不撑满），露出自带激活态阴影
+    &__tabs {
+        min-width: 0;
+        flex: 1;
+
+        ::v-deep .el-segmenter-wrapper {
+            width: fit-content;
+        }
+    }
+
+    // 返回按钮：仅以 back.png 为背景图，无内边距/边框/圆角等额外样式
+    &__back {
+        width: 52px;
+        height: 36px;
+        padding: 0;
+        border: none;
+        background-color: transparent;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: contain;
+        cursor: pointer;
+    }
+
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        overflow: hidden;
+    }
+
+    // 投资情况汇总表
+    &__summary {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        border-radius: 10px;
+        border: 1px solid rgba(178, 205, 240, 0.6);
+        background: rgba(240, 246, 255, 0.7);
+        overflow: hidden;
+    }
+
+    &__summary-row {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr 1fr;
+        align-items: center;
+        height: 38px;
+        padding: 0 14px;
+        font-size: 13px;
+        color: #2d4066;
+
+        &+& {
+            border-top: 1px dashed rgba(178, 205, 240, 0.6);
+        }
+
+        &--head {
+            height: 34px;
+            font-size: 12px;
+            color: #5b7295;
+            background: rgba(226, 238, 255, 0.55);
+        }
+    }
+
+    &__summary-cell {
+        text-align: center;
+        white-space: nowrap;
+
+        &--name {
+            text-align: left;
+            font-weight: 500;
+        }
+
+        &--rate {
+            color: #2b7cf3;
+            font-weight: 600;
+        }
+    }
+
+    // 行业 + 搜索
+    &__filters {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__industry {
+        flex: 0 0 auto;
+        width: 110px;
+    }
+
+    &__search {
+        flex: 1 1 auto;
+        min-width: 0;
+
+        // 与全站 el-select 字段同外观（.screen-layout-container 内的字段统一规格）
+        ::v-deep .el-input__inner {
+            height: 28px;
+            line-height: 26px;
+            padding-left: 30px;
+            border: 1px solid #bcdaFF;
+            border-radius: 4px;
+            background: #fff;
+            color: #424f6a;
+            font-size: 13px;
+            box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+            &::placeholder {
+                color: #a6b6cc;
+            }
+
+            &:hover,
+            &:focus {
+                border-color: #7fb0ee;
+                box-shadow: 0 1px 6px rgba(70, 120, 200, 0.16);
+            }
+        }
+
+        ::v-deep .el-input__prefix {
+            left: 8px;
+            color: #8aa0bd;
+        }
+    }
+
+    // 投资进度标题 + 状态筛选
+    &__section {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    &__section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: bold;
+        color: #2d4066;
+    }
+
+    &__diamond {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        background: $--color-primary;
+        transform: rotate(45deg);
+    }
+
+    &__seg {
+        flex: 0 0 auto;
+    }
+
+    // 项目卡片列表
+    &__list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-right: 4px;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(120, 160, 220, 0.5);
+        }
+
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    }
+
+    &__card {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        background: linear-gradient(180deg, #f6faff 0%, #eaf2fe 100%);
+        box-shadow: 0 6px 16px -12px rgba(43, 124, 243, 0.5);
+    }
+
+    &__card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    &__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #1f3a5f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__tags {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 6px;
+    }
+
+    &__tag {
+        height: 20px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 5px;
+        font-size: 12px;
+        color: #4a86d8;
+        background: rgba(120, 170, 240, 0.16);
+    }
+
+    &__metrics {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    &__metric {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__metric-label {
+        flex: 0 0 52px;
+        font-size: 12px;
+        color: #7d8ea6;
+    }
+
+    &__metric-bar {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 8px;
+        border-radius: 4px;
+        background: #dfe8f6;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 4px;
+        }
+    }
+
+    &__metric-value {
+        flex: 0 0 52px;
+        text-align: right;
+        font-size: 12px;
+        font-weight: 500;
+        color: #3a4a6b;
+    }
+
+    &__empty {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: #8697ad;
+    }
+}
