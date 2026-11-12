@@ -1,28 +1,39 @@
 // 大屏 Element UI 组件覆盖（element-ui 2.15.14）
 // 统一带 .screen-layout-container 前缀：只对 ScreenLayout 内的页面生效，
 // 后台 @/layout 与 big-screen 地图大屏不受影响。
+
+// 下拉框与日期选择器共用的输入框外观，改一处即可让两者始终一致
+@mixin screen-field-inner {
+    width: 100%;
+    height: 28px;
+    line-height: 26px;
+    border: 1px solid #BCDAFF;
+    border-radius: 4px;
+    background: #fff;
+    color: #424f6a;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@mixin screen-field-focus {
+    border-color: #7fb0ee;
+    box-shadow: 0 1px 6px rgba(70, 120, 200, 0.16);
+}
+
 .screen-layout-container {
     .el-select {
         .el-input__inner {
-            height: 28px;
-            line-height: 26px;
+            @include screen-field-inner;
             padding: 0 30px 0 12px;
-            border: 1px solid #b9d3f5;
-            border-radius: 4px;
-            background: #fff;
-            color: #424f6a;
-            font-size: 14px;
-            font-weight: 600;
-            box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         // element-ui 自带的 hover/focus 规则优先级较高，这里显式对齐
         .el-input__inner:hover,
         .el-input__inner:focus,
         .el-input.is-focus .el-input__inner {
-            border-color: #7fb0ee;
-            box-shadow: 0 1px 6px rgba(70, 120, 200, 0.16);
+            @include screen-field-focus;
         }
 
         .el-input__suffix {
@@ -54,16 +65,54 @@
             }
         }
     }
+
+    // 日期选择器：与下拉框共用同一套输入框外观，日历图标移到右侧（对应设计稿）
+    // element-ui 给 .el-date-editor 固定了 220px 宽度，这里用 !important 收回；
+    // 需要不同宽度时在使用处设置 --screen-date-width（默认 96px）。
+    .el-date-editor.el-input {
+        width: var(--screen-date-width, 96px) !important;
+
+        .el-input__inner {
+            @include screen-field-inner;
+            padding: 0 30px 0 12px;
+        }
+
+        .el-input__inner:hover,
+        .el-input__inner:focus,
+        .el-input.is-focus .el-input__inner {
+            @include screen-field-focus;
+        }
+
+        .el-input__icon {
+            line-height: 28px;
+            color: #424f6a;
+        }
+
+        // element-ui 默认日历图标在左侧，这里改到右侧与下拉框箭头位置一致
+        .el-input__prefix {
+            left: auto;
+            right: 4px;
+            color: #424f6a;
+        }
+
+        .el-input__suffix {
+            right: 4px;
+        }
+    }
 }
 
 // 弹层默认 append-to-body，不在大屏容器内；
-// 大屏里的 el-select 传 popper-class="screen-select-dropdown" 才命中下面规则，
+// el-select 传 popper-class="screen-select-dropdown"、
+// el-date-picker 传 popper-class="screen-date-popper" 才命中，
 // 因此不会泄漏到后台页面。
-.screen-select-dropdown {
+.screen-select-dropdown,
+.screen-date-popper {
     border: 1px solid #b9d3f5;
     border-radius: 8px;
     box-shadow: 0 6px 18px rgba(40, 90, 170, 0.14);
+}
 
+.screen-select-dropdown {
     .el-select-dropdown__item {
         font-size: 13px;
         color: #424f6a;

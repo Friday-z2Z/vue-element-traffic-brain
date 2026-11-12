@@ -1,12 +1,15 @@
 <template>
     <div class="page-section facility-manager">
-        <span class="page-section-placeholder">设施管家</span>
+        <Empty auto />
     </div>
 </template>
 
 <script>
+import Empty from '@/components/Empty'
+
 export default {
-    name: 'FacilityManager'
+    name: 'FacilityManager',
+    components: { Empty }
 }
 </script>
 

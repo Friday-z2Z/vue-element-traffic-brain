@@ -1,0 +1,85 @@
+.progress-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    // 顶部两个统计卡（背景图来自设计稿切图）
+    &__stats {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 12px;
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        box-sizing: border-box;
+        background-image: url('~@/assets/page-one/bg-progress-stat.png');
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+    }
+
+    &__stat-label {
+        font-size: 14px;
+        color: #2b3f6b;
+    }
+
+    &__stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: $--color-primary;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-weight: 400;
+            font-style: normal;
+            color: $--color-primary;
+        }
+    }
+
+    // 中部伪3D 柱（固定高度：在原 104px 基础上减少 44px）
+    &__bars {
+        flex: 0 0 auto;
+        min-height: 60px;
+    }
+
+    // 底部推进条
+    &__status {
+        flex: 0 0 auto;
+        padding-top: 16px;
+        border-top: 1px dashed rgba(120, 160, 220, 0.4);
+    }
+
+    &__status-bar {
+        display: flex;
+        width: 100%;
+        height: 32px;
+        overflow: hidden;
+    }
+
+    &__status-fill {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        padding: 0 12px;
+        color: #fff;
+        white-space: nowrap;
+
+        &.is-normal {
+            background: linear-gradient(90deg, #169789, #12C5A9);
+        }
+
+        &.is-lag {
+            background: linear-gradient(90deg, #FF906B, #FF673D);
+        }
+    }
+}

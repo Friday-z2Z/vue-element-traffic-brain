@@ -6,11 +6,11 @@
     position: relative;
     box-sizing: border-box;
     width: 100%;
-    color: var(--panel-text, #243f6b);
-    border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.9));
-    border-radius: var(--panel-radius, 12px);
-    background: var(--panel-bg, linear-gradient(160deg, rgba(219, 236, 255, 0.62), rgba(193, 222, 255, 0.38)));
-    box-shadow: 0 0 0 1px rgba(78, 138, 220, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 6px 18px rgba(38, 90, 170, 0.12);
+    color: $--color-text-primary;
+    background: rgba(235, 244, 255, 0.6);
+    border-radius: var(--panel-radius, 4px);
+    box-shadow: 0px 8px 10px 0px rgba(0, 33, 117, 0.1);
+    border: 1px solid rgba(204, 226, 255, 0.5);
 
     &.is-fill {
         flex: 1;
@@ -27,8 +27,7 @@
         padding: 0;
         // 切图固定 456×44 左对齐，不随 panel 宽度拉伸；
         // 第二层细线铺满整行、右端橙色端点始终贴右边，适配任意 panel 宽度。
-        background-image: url('~@/assets/common/bg_panel_title.png'),
-            linear-gradient(to right, rgba(86, 158, 240, 0.35) 0, rgba(86, 158, 240, 0.35) 92%, #f5a623 92%, #f5a623 100%);
+        background-image: url('~@/assets/common/bg_panel_title.png');
         background-size: 456px 44px, 100% 1px;
         background-position: left top, left top;
         background-repeat: no-repeat;
@@ -108,10 +107,13 @@
     }
 
     &-body {
-        flex: 1;
+        // auto 基准：面板高度自适应时按内容高度，配置 fill 时仍能撑满剩余空间
+        flex: 1 1 auto;
         min-height: 0;
         position: relative;
         padding: var(--panel-body-padding, 12px);
+        display: flex;
+        flex-direction: column;
     }
 
     &-footer {

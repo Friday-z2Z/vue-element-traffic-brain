@@ -1,6 +1,8 @@
 ﻿<template>
     <div class="page-one view-content">
-        <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
+        <div class="page-one-menu u-flex-x-center">
+            <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
+        </div>
         <div class="page-one-content">
             <keep-alive>
                 <component :is="currentTab.component" :key="activeTab" />

@@ -1,13 +1,14 @@
 ﻿<template>
-    <div class="page-one view-content">1</div>
+    <div class="view-content">
+        <Empty auto />
+    </div>
 </template>
+
 <script>
+import Empty from '@/components/Empty'
+
 export default {
-    name: 'PageOne',
-    data() {
-        return {}
-    },
-    methods: {}
+    name: 'PageFive',
+    components: { Empty }
 }
 </script>
-<style lang="scss" scoped></style>

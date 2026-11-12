@@ -1,0 +1,208 @@
+.credit-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    // 顶部三个统计卡（浅蓝圆角卡底图）
+    &__stats {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 12px;
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 56px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 6px 17px;
+        box-sizing: border-box;
+        border-radius: 6px 6px 6px 6px;
+        border: 1px solid rgba(120, 165, 255, 0.5);
+    }
+
+    &__stat-label {
+        font-size: 13px;
+        color: #2b3f6b;
+    }
+
+    &__stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $--color-primary;
+
+        &.is-danger {
+            color: $--color-danger;
+        }
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-weight: 400;
+            font-style: normal;
+        }
+    }
+
+    // 企业信用等级
+    &__levels {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__levels-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    &__levels-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #2b3f6b;
+    }
+
+    &__levels-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: $--color-primary;
+        box-shadow: inset 0px 1px 0px 0px rgba(255, 255, 255, 0.5), 0px 2px 4px -1px rgba(47, 107, 255, 0.55);
+    }
+
+    &__levels-total {
+        font-size: 12px;
+        color: #5b7ba8;
+    }
+
+    &__levels-list {
+        display: flex;
+    }
+
+    // 单个等级卡：背景为整卡切图（上排实色 + 下排浅色）
+    &__level {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 56px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+
+        &.is-aa {
+            --level-color: #{$--color-primary};
+            background-image: url('~@/assets/page-one/bg-credit-aa.png');
+        }
+
+        &.is-a {
+            --level-color: #{$--color-success};
+            background-image: url('~@/assets/page-one/bg-credit-a.png');
+        }
+
+        &.is-b {
+            --level-color: #{$--color-info};
+            background-image: url('~@/assets/page-one/bg-credit-b.png');
+        }
+
+        &.is-c {
+            --level-color: #{$--color-warning};
+            background-image: url('~@/assets/page-one/bg-credit-c.png');
+        }
+
+        &.is-d {
+            --level-color: #{$--color-danger};
+            background-image: url('~@/assets/page-one/bg-credit-d.png');
+        }
+    }
+
+    &__level-head {
+        flex: 0 0 auto;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px;
+        color: #fff;
+    }
+
+    &__level-code {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    &__level-name {
+        font-size: 11px;
+        line-height: 1;
+    }
+
+    &__level-value {
+        display: flex;
+        align-items: flex-end;
+        font-size: 16px;
+        font-weight: 700;
+        padding: 0 10px;
+        color: var(--level-color, #2b3f6b);
+
+        em {
+            margin-left: 1px;
+            font-size: 11px;
+            font-weight: 400;
+            font-style: normal;
+        }
+    }
+
+    // 说明
+    &__remark {
+        flex: 0 0 auto;
+        font-size: 12px;
+        color: #7a8ba8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // 底部三列
+    &__deductions {
+        flex: 0 0 auto;
+        display: flex;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(120, 160, 220, 0.4);
+    }
+
+    &__deduction {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        white-space: nowrap;
+
+        &+& {
+            border-left: 1px solid rgba(120, 160, 220, 0.35);
+        }
+    }
+
+    &__deduction-value {
+        font-size: 24px;
+        font-weight: 700;
+
+        &.is-danger {
+            color: $--color-danger;
+        }
+
+        &.is-success {
+            color: $--color-success;
+        }
+    }
+}

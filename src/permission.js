@@ -1,14 +1,19 @@
 import router from './router'
-import store from './store'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
-import { getToken } from '@/utils/auth'
 import getPageTitle from '@/utils/get-page-title'
-import { checkRoutePermission } from '@/utils/route-permission'
-import { completePath } from '@/utils'
+
+// 恢复登录时，一并取消下面 4 行的注释
+// import store from './store'
+// import { getToken } from '@/utils/auth'
+// import { checkRoutePermission } from '@/utils/route-permission'
+// import { completePath } from '@/utils'
 
 NProgress.configure({ showSpinner: false })
 
+/*
+ * 登录与权限校验暂时关闭：进入系统直接访问「内畅外联」大屏。
+ * 恢复登录时：取消本段注释、恢复上方 import，并删除文件末尾的临时守卫。
 router.beforeEach(async(to, from, next) => {
     NProgress.start()
 
@@ -77,6 +82,20 @@ router.beforeEach(async(to, from, next) => {
         next(`/login/index`)
         NProgress.done()
     }
+})
+*/
+
+// 临时守卫：跳过登录校验，根路径直接进入「内畅外联」页面
+router.beforeEach((to, from, next) => {
+    NProgress.start()
+    document.title = getPageTitle()
+
+    if (to.path === '/' || to.path.startsWith('/login')) {
+        next({ path: '/screen/pages/page-one/index', replace: true })
+        NProgress.done()
+        return
+    }
+    next()
 })
 
 router.afterEach(() => {

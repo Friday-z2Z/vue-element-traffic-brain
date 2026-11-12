@@ -1,0 +1,103 @@
+.quality-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    // 顶部三个统计卡（背景图来自设计稿切图）
+    &__stats {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 8px;
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 52px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        box-sizing: border-box;
+        background-image: url('~@/assets/page-one/bg-quality-stat.png');
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+    }
+
+    &__stat-label {
+        font-size: 12px;
+        line-height: 1;
+        color: #5b7ba8;
+    }
+
+    &__stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $--color-primary;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-weight: 400;
+            font-style: normal;
+        }
+    }
+
+    // 中部面积折线图
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 130px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__chart-title {
+        flex: 0 0 auto;
+        padding-left: 2px;
+        font-size: 12px;
+        color: #4a5b7d;
+    }
+
+    // 底部三个自检项
+    &__inspects {
+        flex: 0 0 auto;
+        display: flex;
+    }
+
+    &__inspect {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+
+        &+& {
+            border-left: 1px dashed $--border-color-lighter;
+        }
+    }
+
+    &__inspect-label {
+        font-size: 12px;
+        color: #4a5b7d;
+        white-space: nowrap;
+    }
+
+    &__inspect-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #243f6b;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-weight: 400;
+            font-style: normal;
+            color: #5b7ba8;
+        }
+    }
+}

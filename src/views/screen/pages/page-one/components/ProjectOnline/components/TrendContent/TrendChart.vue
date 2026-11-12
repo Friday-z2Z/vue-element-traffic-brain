@@ -1,0 +1,62 @@
+<template>
+    <div ref="chart" class="trend-chart" />
+</template>
+
+<script>
+import { buildOption } from './trend'
+
+export default {
+    name: 'TrendChart',
+    props: {
+        data: {
+            type: Object,
+            required: true
+        }
+    },
+    data() {
+        return {
+            chart: null
+        }
+    },
+    watch: {
+        data: {
+            handler() {
+                this.render()
+            },
+            deep: true
+        }
+    },
+    mounted() {
+        this.chart = this.$Echarts.init(this.$refs.chart, 'purple-light')
+        this.render()
+        // 容器尺寸变化时重绘（大屏面板宽度/高度调整、内容增删等）
+        this.$Erd.listenTo(this.$refs.chart, this.resize)
+    },
+    beforeDestroy() {
+        this.$Erd.uninstall(this.$refs.chart)
+        if (this.chart) {
+            this.chart.dispose()
+            this.chart = null
+        }
+    },
+    methods: {
+        render() {
+            if (this.chart) {
+                this.chart.setOption(buildOption(this.data), true)
+            }
+        },
+        resize() {
+            if (this.chart) {
+                this.chart.resize()
+            }
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+.trend-chart {
+    width: 100%;
+    height: 150px;
+}
+</style>

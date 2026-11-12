@@ -21,6 +21,8 @@
         "crypto-js": "^4.2.0",
         "default-passive-events": "^2.0.0",
         "echarts": "^5.5.0",
+    "echarts-gl": "^2.0.9",
+    "claygl": "^1.2.1",
         "element-resize-detector": "^1.2.4",
         "element-ui": "^2.15.14",
         "file-saver": "2.0.1",

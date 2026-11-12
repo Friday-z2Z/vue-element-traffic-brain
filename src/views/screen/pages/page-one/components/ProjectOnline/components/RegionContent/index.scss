@@ -1,0 +1,115 @@
+.region-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    &__body {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 0;
+    }
+
+    &__chart-wrap {
+        position: relative;
+        flex: 0 0 46%;
+        min-width: 0;
+        height: 158px;
+
+        // 柱状图视图占满整行（此时右侧图例已隐藏）
+        &.is-bar {
+            flex: 1 1 100%;
+        }
+    }
+
+    // 中心总数圆盘：内孔（radius 0.75）在透视下是扁椭圆，这里用椭圆白盘贴合，避免上下露出深色内壁
+    &__center {
+        position: absolute;
+        top: 48%;
+        left: 50%;
+        width: 108px;
+        height: 72px;
+        margin: -35px 0 0 -54px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+
+        strong {
+            font-size: 23px;
+            font-weight: 700;
+            line-height: 1;
+            color: #17509e;
+        }
+
+        span {
+            margin-top: 3px;
+            font-size: 11px;
+            color: #5b7ba8;
+        }
+    }
+
+    // 两列行优先：每行正好是设计稿里左右对应的两个区域
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        align-content: center;
+    }
+
+    &__legend-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        font-size: 12px;
+        color: #3a5a8c;
+        white-space: nowrap;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+    }
+
+    &__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__value {
+        flex: 0 0 auto;
+        font-weight: 700;
+        color: #1f4f9c;
+    }
+
+    &__percent {
+        flex: 0 0 auto;
+        min-width: 40px;
+        text-align: right;
+        color: #5b7ba8;
+    }
+
+    // 说明文字：定位在饼图（左侧 46% 列）正下方并居中
+    &__note {
+        margin: 0;
+        width: 46%;
+        font-size: 12px;
+        color: #6b86ad;
+        text-align: center;
+    }
+}

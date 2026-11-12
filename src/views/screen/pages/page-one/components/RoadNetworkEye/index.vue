@@ -1,12 +1,15 @@
 <template>
     <div class="page-section road-network-eye">
-        <span class="page-section-placeholder">路网慧眼</span>
+        <Empty auto />
     </div>
 </template>
 
 <script>
+import Empty from '@/components/Empty'
+
 export default {
-    name: 'RoadNetworkEye'
+    name: 'RoadNetworkEye',
+    components: { Empty }
 }
 </script>
 

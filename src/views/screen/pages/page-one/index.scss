@@ -2,6 +2,17 @@
     height: 100%;
     display: flex;
     flex-direction: column;
+    position: relative;
+
+    // 二级菜单脱离文档流，保持顶部居中的视觉位置；
+    // 内容区因此从同一顶部开始，左右面板与菜单横向并排而非被挤到下方
+    &-menu {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 5;
+    }
 
     &-content {
         flex: 1;
