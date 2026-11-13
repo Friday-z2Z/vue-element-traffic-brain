@@ -76,7 +76,16 @@
 
                     <!-- 项目卡片列表 -->
                     <div class="invest-supervise__list">
-                        <div v-for="project in filteredProjects" :key="project.id" class="invest-supervise__card">
+                        <div
+                            v-for="project in filteredProjects"
+                            :key="project.id"
+                            class="invest-supervise__card"
+                            role="button"
+                            tabindex="0"
+                            :title="`查看${project.name}投资进度详情`"
+                            @click="openDetail(project)"
+                            @keyup.enter="openDetail(project)"
+                        >
                             <div class="invest-supervise__card-head">
                                 <span class="invest-supervise__dot" :style="{ backgroundColor: dotColor(project.status) }" />
                                 <span class="invest-supervise__name" :title="project.name">{{ project.name }}</span>
@@ -97,8 +106,20 @@
                     </div>
                 </template>
 
+                <PreProgress v-else-if="activeTab === 'pre'" />
+
+                <ProjectAdvance v-else-if="activeTab === 'advance'" />
+
+                <IssueMonitor v-else-if="activeTab === 'issue'" />
+
                 <div v-else class="invest-supervise__empty">该模块建设中</div>
             </div>
+
+            <!-- 点击具体投资进度项目 → 投资进度详情 -->
+            <InvestProjectDetail
+                :visible.sync="detailVisible"
+                :project-id="activeProjectId"
+            />
         </div>
     </ScreenPanel>
 </template>
@@ -106,6 +127,10 @@
 <script>
 import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
+import InvestProjectDetail from './InvestProjectDetail'
+import PreProgress from './PreProgress'
+import ProjectAdvance from './ProjectAdvance'
+import IssueMonitor from './IssueMonitor'
 import {
     superviseTabs,
     industryOptions,
@@ -121,7 +146,7 @@ const BAR_REF = 62
 
 export default {
     name: 'InvestSupervise',
-    components: { ScreenPanel, ScreenSegmenter },
+    components: { ScreenPanel, ScreenSegmenter, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
     data() {
         return {
             backIcon,
@@ -133,7 +158,10 @@ export default {
             activeTab: 'invest',
             industry: industryOptions[0],
             keyword: '',
-            status: 'all'
+            status: 'all',
+            // 投资进度详情弹窗
+            detailVisible: false,
+            activeProjectId: null
         }
     },
     computed: {
@@ -163,6 +191,11 @@ export default {
         },
         handleStatusChange(payload) {
             if (payload && payload.value) this.status = payload.value
+        },
+        openDetail(project) {
+            if (!project) return
+            this.activeProjectId = project.id
+            this.detailVisible = true
         },
         dotColor(status) {
             return { normal: '#22c7a5', watch: '#f5a623', lag: '#f56c6c' }[status] || '#22c7a5'

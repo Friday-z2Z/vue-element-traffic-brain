@@ -1,0 +1,401 @@
+// 项目推进页签：类别分段、筛选行、项目推进卡片列表
+.project-advance {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    // 类别分段（默认选中续建项目）
+    &__categories {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 8px;
+    }
+
+    &__category {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 40px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        border: 1px solid #d7e5fa;
+        border-radius: 8px;
+        background: rgba(226, 236, 252, 0.85);
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: filter 0.15s ease;
+
+        strong {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2d4066;
+        }
+
+        &.is-active {
+            border-color: #2b7cf3;
+            background: rgba(255, 255, 255, 0.95);
+            color: #2b7cf3;
+
+            strong {
+                color: #2b7cf3;
+            }
+        }
+
+        &:hover {
+            filter: brightness(1.06);
+        }
+    }
+
+    // 所在地 / 行业 / 搜索
+    &__filters {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__region {
+        flex: 0 0 100px;
+    }
+
+    &__industry {
+        flex: 0 0 110px;
+    }
+
+    &__search {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    &__filters ::v-deep .el-input__inner {
+        height: 36px;
+        line-height: 34px;
+        padding-left: 30px;
+        border: 1px solid #bcdaff;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.82);
+        color: #424f6a;
+        font-size: 13px;
+        box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+
+        &::placeholder {
+            color: #a6b6cc;
+        }
+    }
+
+    &__region ::v-deep .el-input__inner,
+    &__industry ::v-deep .el-input__inner {
+        padding-left: 10px;
+        padding-right: 24px;
+    }
+
+    &__filters ::v-deep .el-input__prefix {
+        left: 8px;
+        color: #8aa0bd;
+    }
+
+    // 促开工转在建：顶部汇总统计条
+    &__stats {
+        flex: 0 0 auto;
+        height: 54px;
+        display: flex;
+        align-items: center;
+        border: 1px solid #dbe8fb;
+        border-radius: 8px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(224, 236, 252, 0.92) 100%);
+        box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+
+        // 列间浅蓝虚线分隔（与设计稿一致，末列无）
+        & + & {
+            border-left: 1px dashed #b3cdec;
+        }
+
+        strong {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2b7cf3;
+            line-height: 1;
+
+            em {
+                margin-left: 2px;
+                font-style: normal;
+                font-size: 12px;
+                font-weight: 600;
+            }
+        }
+
+        span {
+            font-size: 12px;
+            color: #7b93b8;
+            line-height: 1;
+            white-space: nowrap;
+        }
+    }
+
+    // 卡片列表
+    &__list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 4px;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(120, 160, 220, 0.5);
+        }
+
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    }
+
+    &__card {
+        flex: 0 0 auto;
+        height: 128px;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: url('~@/assets/page-one/bg-advance-card.png') no-repeat center / 100% 100%;
+        transition: filter 0.15s ease;
+
+        &:hover {
+            filter: brightness(1.06);
+        }
+
+        // 促开工项目：单个项目使用专属背景图（含审批时间轴，卡片更高）
+        &.is-starting {
+            height: 140px;
+            background-image: url('~@/assets/page-one/bg-advance-starting-card.png');
+        }
+    }
+
+    &__card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__title {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    &__seq {
+        flex: 0 0 auto;
+        font-size: 14px;
+        font-weight: 800;
+        color: #2b7cf3;
+    }
+
+    &__name {
+        min-width: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: #243c60;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__amount {
+        flex: 0 0 auto;
+        font-size: 11px;
+        color: #8fa0ba;
+
+        strong {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2b7cf3;
+        }
+    }
+
+    &__tags {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    &__light {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+
+        i {
+            flex: 0 0 auto;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            // 高光球体与光晕由行内样式按绿/黄/红灯分别注入
+            background-color: currentColor;
+        }
+    }
+
+    &__tag {
+        height: 20px;
+        padding: 0 7px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        background: #2b7cf3;
+        color: #fff;
+        font-size: 11px;
+    }
+
+    // 促开工项目：前期审批节点时间轴
+    &__timeline {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        padding-top: 8px;
+        border-top: 1px dotted rgba(160, 190, 230, 0.8);
+    }
+
+    &__timeline-track {
+        position: absolute;
+        left: 10%;
+        right: 10%;
+        top: 34px;
+        height: 2px;
+        border-radius: 1px;
+        background: linear-gradient(90deg, #4b8cf5 0%, #6aa2f5 45%, rgba(140, 185, 245, 0.55) 100%);
+    }
+
+    &__stage {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        text-align: center;
+    }
+
+    &__stage-label {
+        height: 15px;
+        line-height: 15px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #3a4a6b;
+        white-space: nowrap;
+    }
+
+    &__stage-dot {
+        position: relative;
+        z-index: 1;
+        width: 16px;
+        height: 16px;
+        box-sizing: border-box;
+        border: 3px solid #fff;
+        border-radius: 50%;
+        background: #4b8cf5;
+        box-shadow: 0 0 5px rgba(80, 140, 240, 0.6);
+    }
+
+    &__stage-date {
+        height: 15px;
+        line-height: 15px;
+        font-size: 11px;
+        color: #7b96bd;
+        white-space: nowrap;
+    }
+
+    // 形象进度
+    &__progress {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    &__progress-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__progress-label {
+        flex: 0 0 104px;
+        text-align: right;
+        font-size: 11px;
+        font-weight: 600;
+        color: #2e4570;
+        white-space: nowrap;
+    }
+
+    &__bar {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 8px;
+        border-radius: 4px;
+        background: #d0e1fa;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 4px;
+        }
+
+        // 2026年形象进度计划：浅蓝实色（设计稿采样 #A5C5F3）
+        i.is-target {
+            background: #a5c5f3;
+        }
+
+        // 总体形象进度：中蓝实色（设计稿采样 #4B83E6），两条对比明显
+        i.is-actual {
+            background: #4b83e6;
+        }
+    }
+
+    &__rate {
+        flex: 0 0 42px;
+        text-align: right;
+        font-size: 12px;
+        font-weight: 700;
+        color: #2e4570;
+    }
+
+    &__empty {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: #8697ad;
+    }
+}

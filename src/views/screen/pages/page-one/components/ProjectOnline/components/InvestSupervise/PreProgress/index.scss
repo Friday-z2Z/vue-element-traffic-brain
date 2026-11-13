@@ -1,0 +1,417 @@
+// 前期进度页签：顶部指标、两块分布、前期谋划项目清单
+.pre-progress {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    // 四个统计指标（漏斗/底座为背景图）
+    &__stats {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 4px;
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    &__stat-figure {
+        width: 102px;
+        height: 72px;
+        box-sizing: border-box;
+        padding-top: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: url('~@/assets/page-one/bg-pre-stat.png') no-repeat center / 100% 100%;
+    }
+
+    &__stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.5px;
+        color: #2b7cf3;
+    }
+
+    &__stat-unit {
+        margin-top: 5px;
+        font-size: 11px;
+        color: #4a5f82;
+    }
+
+    &__stat-label {
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        color: #3a4a6b;
+    }
+
+    // 领域分布 / 投资规模分布
+    &__boards {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    &__board {
+        height: 132px;
+        box-sizing: border-box;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.42);
+    }
+
+    &__board-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        strong {
+            font-size: 14px;
+            font-weight: 700;
+            color: #243c60;
+        }
+
+        span {
+            font-size: 11px;
+            color: #8fa8c8;
+        }
+    }
+
+    &__domain-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    &__donut {
+        position: relative;
+        flex: 0 0 72px;
+        width: 72px;
+        height: 72px;
+
+        svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    &__donut-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        strong {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1;
+            color: #243c60;
+        }
+
+        span {
+            margin-top: 2px;
+            font-size: 10px;
+            color: #9fb2cc;
+        }
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            color: #3a4a6b;
+        }
+
+        i {
+            flex: 0 0 auto;
+            width: 6px;
+            height: 6px;
+            border-radius: 2px;
+        }
+    }
+
+    &__legend-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-value {
+        flex: 0 0 auto;
+        color: #5b7295;
+    }
+
+    &__legend-percent {
+        flex: 0 0 26px;
+        text-align: right;
+        font-weight: 600;
+        color: #243c60;
+    }
+
+    &__scales {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 11px;
+    }
+
+    &__scale-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+    }
+
+    &__scale-label {
+        flex: 0 0 54px;
+        color: #5b7295;
+    }
+
+    &__scale-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 8px;
+        border-radius: 4px;
+        background: #dfe9f8;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 4px;
+        }
+    }
+
+    &__scale-value {
+        flex: 0 0 18px;
+        text-align: right;
+        font-weight: 600;
+        color: #3a4a6b;
+    }
+
+    // 前期谋划项目标题
+    &__section {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 2px;
+    }
+
+    &__section-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__diamond {
+        width: 11px;
+        height: 11px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__section-extra {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: #8fa8c8;
+    }
+
+    &__delete-badge {
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(242, 100, 126, 0.13);
+        color: #e05a72;
+    }
+
+    // 项目清单
+    &__list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding-right: 4px;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(120, 160, 220, 0.5);
+        }
+
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    }
+
+    &__row {
+        flex: 0 0 auto;
+        height: 78px;
+        box-sizing: border-box;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: url('~@/assets/page-one/bg-pre-project-row.png') no-repeat center / 100% 100%;
+
+        &.is-delete {
+            height: 98px;
+            background-image: url('~@/assets/page-one/bg-pre-project-row-delete.png');
+        }
+    }
+
+    &__row-icon {
+        flex: 0 0 32px;
+        width: 32px;
+        height: 36px;
+    }
+
+    &__row-main {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    &__row-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #243c60;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__row-seq {
+        color: #2b7cf3;
+    }
+
+    &__row-meta {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        font-size: 11px;
+        color: #8fa0ba;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    &__tag {
+        flex: 0 0 auto;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #2b7cf3;
+        color: #fff;
+        font-size: 11px;
+    }
+
+    &__row-org {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__row-feedback {
+        font-size: 11px;
+        color: #8fa0ba;
+
+        b {
+            color: #e05a72;
+        }
+    }
+
+    &__row-side {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+    }
+
+    &__row-amount {
+        font-size: 12px;
+        color: #243c60;
+
+        strong {
+            font-size: 18px;
+            font-weight: 700;
+        }
+    }
+
+    &__row-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        color: #1a9e6a;
+        background: rgba(34, 181, 115, 0.14);
+
+        i {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        &.is-delete {
+            color: #e05a72;
+            background: rgba(242, 100, 126, 0.13);
+        }
+    }
+
+    // 待删除项目：序号、名称、金额标红
+    &__row.is-delete &__row-seq,
+    &__row.is-delete &__row-name,
+    &__row.is-delete &__row-amount {
+        color: #e05a72;
+    }
+}

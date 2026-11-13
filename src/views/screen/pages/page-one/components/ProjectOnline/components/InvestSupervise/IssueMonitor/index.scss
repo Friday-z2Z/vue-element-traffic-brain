@@ -1,0 +1,471 @@
+// 问题监测页签：亮灯总览 / 亮灯分类统计 / 项目问题分布 / 问题类型分布 / 重点关注项目
+.issue-monitor {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 3px;
+        background: rgba(120, 160, 220, 0.5);
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    // 统计模块卡（白底圆角卡）
+    &__board {
+        flex: 0 0 auto;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1px solid #d7e5fa;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+
+    &__head-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__head-sub {
+        font-size: 12px;
+        color: #7b93b8;
+    }
+
+    &__head-rate {
+        margin-left: auto;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1a9e6a;
+    }
+
+    &__head-extra {
+        margin-left: auto;
+        font-size: 12px;
+        color: #7b93b8;
+    }
+
+    // ── 亮灯总览 ────────────────────────────────────────────
+    &__overview {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    &__alert {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+
+        strong {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1;
+            color: #e0a028;
+        }
+
+        span {
+            font-size: 11px;
+            color: #7b93b8;
+            white-space: nowrap;
+        }
+    }
+
+    &__cells {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    &__cell {
+        width: 18px;
+        height: 14px;
+        border-radius: 3px;
+
+        &.is-green {
+            background: #2fc08d;
+        }
+
+        &.is-yellow {
+            background: #f5b93d;
+        }
+
+        &.is-red {
+            background: #ef6a6a;
+        }
+
+        // 黄灯及以上：粉色底强调（与设计稿警示条一致）
+        &.is-alert {
+            box-shadow: 0 0 0 2px rgba(240, 130, 145, 0.45);
+        }
+    }
+
+    &__legend {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+
+        span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+
+            i {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+            }
+        }
+    }
+
+    // ── 亮灯分类统计 ────────────────────────────────────────
+    &__cat {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    &__cat-row {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+    }
+
+    &__cat-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__cat-sub {
+        font-size: 11px;
+        color: #7b93b8;
+    }
+
+    &__cat-counts {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+
+        b {
+            font-size: 12px;
+            font-weight: 700;
+        }
+    }
+
+    &__cat-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #e6eefb;
+        overflow: hidden;
+        display: flex;
+
+        i {
+            height: 100%;
+
+            & + i {
+                margin-left: 2px;
+            }
+        }
+    }
+
+    // ── 项目问题分布 ────────────────────────────────────────
+    &__dist {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    &__donut {
+        flex: 0 0 auto;
+        position: relative;
+        width: 110px;
+        height: 110px;
+
+        svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    &__donut-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+
+        strong {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1;
+            color: #2b7cf3;
+        }
+
+        span {
+            font-size: 11px;
+            color: #7b93b8;
+        }
+    }
+
+    &__dist-legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+
+            i {
+                flex: 0 0 auto;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+            }
+        }
+    }
+
+    &__dist-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 12px;
+        color: #4a607f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__dist-value {
+        flex: 0 0 auto;
+        font-size: 14px;
+        font-weight: 700;
+        color: #2d4066;
+    }
+
+    // ── 问题类型分布 ────────────────────────────────────────
+    &__type-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__type-label {
+        flex: 0 0 84px;
+        text-align: right;
+        font-size: 12px;
+        font-weight: 600;
+        color: #2e4570;
+        white-space: nowrap;
+    }
+
+    &__type-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 8px;
+        border-radius: 4px;
+        background: #e6eefb;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 4px;
+        }
+    }
+
+    &__type-value {
+        flex: 0 0 20px;
+        text-align: right;
+        font-size: 13px;
+        font-weight: 700;
+        color: #2d4066;
+    }
+
+    // ── 重点关注项目 ────────────────────────────────────────
+    &__section {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    &__section-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #243c60;
+
+        span {
+            line-height: 1;
+        }
+    }
+
+    &__diamond {
+        width: 9px;
+        height: 9px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+        border-radius: 2px;
+    }
+
+    &__focus-count {
+        height: 20px;
+        padding: 0 9px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 10px;
+        background: #e05a5a;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    &__focus-list {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__card {
+        position: relative;
+        box-sizing: border-box;
+        padding: 10px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        background: url('~@/assets/page-one/bg-focus-card-normal.png') no-repeat center / 100% 100%;
+
+        // 红灯 / 黄灯项目：粉红警示底图
+        &.is-alert {
+            background-image: url('~@/assets/page-one/bg-focus-card-alert.png');
+        }
+    }
+
+    &__card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__card-light {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+
+        i {
+            flex: 0 0 auto;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            // 高光球体与光晕由行内样式按灯色注入（复用项目推进灯标签）
+            background-color: currentColor;
+        }
+    }
+
+    &__card-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__card-unit {
+        flex: 0 0 auto;
+        height: 20px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 5px;
+        background: #2b7cf3;
+        color: #fff;
+        font-size: 11px;
+    }
+
+    &__card-text {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #5b7295;
+    }
+
+    // 投资完成率徽章（红灯/黄灯卡底部居中悬浮）
+    &__card-rate {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translate(-50%, 50%);
+        height: 20px;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 10px;
+        background: #e05a5a;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 1px 4px rgba(224, 90, 90, 0.4);
+    }
+
+    &__empty {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: #8697ad;
+    }
+}

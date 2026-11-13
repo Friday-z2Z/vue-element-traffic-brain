@@ -4,3 +4,5 @@ public
 dist
 # 压缩的第三方库（FreeSWITCH verto 客户端），不做 lint
 src/utils/verto.js
+# 样式文件由 sass-loader 处理，避免 ESLint 按 JS 解析 SCSS
+**/*.scss

@@ -210,6 +210,13 @@
         border: 1px solid rgba(178, 205, 240, 0.7);
         background: linear-gradient(180deg, #f6faff 0%, #eaf2fe 100%);
         box-shadow: 0 6px 16px -12px rgba(43, 124, 243, 0.5);
+        cursor: pointer;
+        // 与菜单悬浮一致：只提高亮度，不加位移/描边/阴影
+        transition: filter 0.15s ease;
+
+        &:hover {
+            filter: brightness(1.03);
+        }
     }
 
     &__card-head {
