@@ -79,7 +79,7 @@ export default {
 
         small {
             margin-left: 2px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 400;
         }
     }

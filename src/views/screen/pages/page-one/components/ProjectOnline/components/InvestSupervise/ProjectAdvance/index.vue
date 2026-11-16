@@ -53,8 +53,16 @@
             <div
                 v-for="item in visibleProjects"
                 :key="item.id"
-                class="project-advance__card"
-                :class="{ 'is-starting': category === 'starting' }"
+                class="project-advance__card is-clickable"
+                :class="{
+                    'is-starting': category === 'starting',
+                    'is-red': item.lightKey === 'red'
+                }"
+                role="button"
+                tabindex="0"
+                :title="`查看${item.name}项目详情`"
+                @click="openDetail(item)"
+                @keyup.enter="openDetail(item)"
             >
                 <div class="project-advance__card-head">
                     <div class="project-advance__title">
@@ -71,13 +79,14 @@
                     <span v-for="tag in item.tags" :key="tag" class="project-advance__tag">{{ tag }}</span>
                 </div>
 
-                <!-- 促开工项目：前期审批节点时间轴 -->
+                <!-- 促开工项目：前期审批节点时间轴（已到达节点高亮，未到达置灰） -->
                 <div v-if="item.stages" class="project-advance__timeline">
                     <i class="project-advance__timeline-track" />
+                    <i class="project-advance__timeline-fill" :style="{ width: `${item.stageFill}%` }" />
                     <div v-for="stage in item.stages" :key="stage.key" class="project-advance__stage">
-                        <span class="project-advance__stage-label">{{ stage.label }}</span>
-                        <i class="project-advance__stage-dot" />
-                        <span class="project-advance__stage-date">{{ stage.date }}</span>
+                        <span class="project-advance__stage-label">{{ stage.shortLabel }}</span>
+                        <i class="project-advance__stage-dot" :class="{ 'is-pending': !stage.done }" />
+                        <span class="project-advance__stage-date">{{ stage.month }}</span>
                     </div>
                 </div>
 
@@ -101,6 +110,15 @@
             </div>
             <div v-if="!visibleProjects.length" class="project-advance__empty">暂无符合条件的项目</div>
         </div>
+
+        <!-- 续建项目详情弹窗 -->
+        <ProjectDetail :visible.sync="detailVisible" :project-id="activeProjectId" />
+
+        <!-- 促开工项目详情弹窗 -->
+        <StartingDetail :visible.sync="startingVisible" :project-id="startingProjectId" />
+
+        <!-- 促开工转在建详情弹窗 -->
+        <ToBuildingDetail :visible.sync="toBuildingVisible" :project-id="toBuildingProjectId" />
     </div>
 </template>
 
@@ -116,9 +134,13 @@ import {
 } from '../advance'
 import { filterBy, getRegionFiltered } from '../../../filterStore'
 import { aggregate } from '../../../selectors'
+import ProjectDetail from './ProjectDetail'
+import StartingDetail from './StartingDetail'
+import ToBuildingDetail from './ToBuildingDetail'
 
 export default {
     name: 'ProjectAdvance',
+    components: { ProjectDetail, StartingDetail, ToBuildingDetail },
     data() {
         return {
             categoryDefs: advanceCategories,
@@ -127,7 +149,16 @@ export default {
             category: 'continued',
             region: 'all',
             industry: INDUSTRY_ALL,
-            keyword: ''
+            keyword: '',
+            // 续建项目详情弹窗
+            detailVisible: false,
+            activeProjectId: null,
+            // 促开工项目详情弹窗
+            startingVisible: false,
+            startingProjectId: null,
+            // 促开工转在建详情弹窗
+            toBuildingVisible: false,
+            toBuildingProjectId: null
         }
     },
     computed: {
@@ -168,6 +199,19 @@ export default {
             if (value === this.category) return
             this.category = value
             this.industry = INDUSTRY_ALL
+        },
+        // 三类项目分别打开对应详情弹窗
+        openDetail(item) {
+            if (this.category === 'starting') {
+                this.startingProjectId = item.id
+                this.startingVisible = true
+            } else if (this.category === 'toBuilding') {
+                this.toBuildingProjectId = item.id
+                this.toBuildingVisible = true
+            } else {
+                this.activeProjectId = item.id
+                this.detailVisible = true
+            }
         }
     }
 }

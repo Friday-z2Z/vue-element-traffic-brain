@@ -1,0 +1,317 @@
+// 续建项目详情弹窗（沿用 screen/components/Dialog 通用样式，内容区独立排版）
+.continued-detail-dialog {
+    // 不参与筛选栏/列表的 flex 布局，避免多出一段间隙
+    display: contents;
+
+    // 弹窗内最小字号 14px（通用副标题默认 13px）
+    ::v-deep .screen-dialog__subtitle {
+        font-size: 14px;
+    }
+}
+
+.continued-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+
+    // ── 项目抬头 ────────────────────────────────────────────
+    &__project {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__project-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    // 高光发光球：与灯标签圆点同款质感
+    &__project-icon {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background:
+            radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 44%),
+            radial-gradient(circle at 62% 70%, #0e9e63 0%, #2ad48d 58%, #2ad48d 100%);
+        box-shadow: 0 0 6px rgba(26, 190, 120, 0.65);
+    }
+
+    &__name {
+        min-width: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: #1f3a5f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__tag {
+        flex: 0 0 auto;
+        height: 24px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        background: rgba(26, 158, 106, 0.12);
+        color: #1a9e6a;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        font-size: 14px;
+        color: #2d4066;
+
+        label {
+            color: #6b85a8;
+            font-weight: 400;
+        }
+    }
+
+    // ── 三项核心指标 ────────────────────────────────────────
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    &__stat {
+        height: 80px;
+        padding: 0 14px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #5a9bfb 0%, #2f74e8 58%, #2a6ade 100%);
+        box-shadow: 0 4px 10px rgba(43, 124, 243, 0.24);
+
+        // 第三项：1-6月完成占比使用橙色卡
+        &.is-orange {
+            background: linear-gradient(135deg, #f9cb72 0%, #eda21f 58%, #e29410 100%);
+            box-shadow: 0 4px 10px rgba(224, 155, 30, 0.26);
+        }
+    }
+
+    // 图标图片自带 64×64 白底圆角，直接按原尺寸使用
+    &__stat-icon {
+        flex: 0 0 auto;
+        width: 64px;
+        height: 64px;
+        display: block;
+    }
+
+    &__stat-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__stat-label {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.92);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+    }
+
+    // ── 两栏面板 ────────────────────────────────────────────
+    &__board {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        min-height: 300px;
+    }
+
+    &__col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+    }
+
+    &__col > &__panel {
+        flex: 1 1 0;
+    }
+
+    &__panel {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 14px 16px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.66);
+    }
+
+    &__panel-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__panel-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__panel-note {
+        font-size: 14px;
+        color: #8fa8c8;
+        white-space: nowrap;
+    }
+
+    &__rows {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    &__row-label {
+        flex: 0 0 118px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__row-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 10px;
+        border-radius: 5px;
+        background: #e9f1fb;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(90deg, #2f6fe0 0%, #9fc4f7 100%);
+        }
+
+        // 前置条件：绿色进度条
+        &.is-green {
+            background: #e4f2ec;
+
+            i {
+                background: #22b573;
+            }
+        }
+    }
+
+    &__row-value {
+        flex: 0 0 58px;
+        text-align: right;
+        font-weight: 700;
+        color: #2d4066;
+        white-space: nowrap;
+    }
+
+    // 前置条件标签更短，进度条起点相应左移
+    &__panel--cond &__row-label {
+        flex-basis: 78px;
+    }
+
+    &__panel--cond &__row-value {
+        flex: 0 0 100px;
+        font-weight: 600;
+    }
+
+    // ── 主要工程结构进度 ────────────────────────────────────
+    &__rings {
+        flex: 1 1 auto;
+        min-height: 132px;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        gap: 12px;
+        padding-top: 6px;
+    }
+
+    &__divider {
+        flex: 0 0 auto;
+        height: 1px;
+        margin: 10px 0;
+        background: rgba(178, 205, 240, 0.6);
+    }
+
+    &__panel-head--sub {
+        margin-bottom: 8px;
+    }
+
+    &__notes {
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: #5b7295;
+
+        li {
+            position: relative;
+            padding-left: 13px;
+
+            &::before {
+                content: '';
+                position: absolute;
+                left: 2px;
+                top: 9px;
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: #9fb6d4;
+            }
+        }
+    }
+
+    &__source {
+        padding-top: 2px;
+        font-size: 14px;
+        color: #8497b1;
+    }
+}

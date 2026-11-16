@@ -1,23 +1,28 @@
 <template>
     <div class="issue-monitor">
         <!-- 亮灯总览 -->
-        <section class="issue-monitor__board">
+        <section class="issue-monitor__board issue-monitor__board--overview">
             <div class="issue-monitor__head">
                 <strong class="issue-monitor__head-title">亮灯总览</strong>
                 <span class="issue-monitor__head-sub">全市 {{ overview.total }} 个项目</span>
-                <span class="issue-monitor__head-rate">绿灯率 {{ overview.greenRate }}%</span>
+                <span class="issue-monitor__head-rate">
+                    <em>绿灯率</em><strong>{{ overview.greenRate }}%</strong>
+                </span>
             </div>
             <div class="issue-monitor__overview">
                 <div class="issue-monitor__alert">
                     <strong>{{ overview.alertCount }}</strong>
                     <span>黄灯及以上</span>
                 </div>
-                <div class="issue-monitor__cells">
+                <div
+                    class="issue-monitor__cells"
+                    :style="{ gridTemplateColumns: 'repeat(' + gridColumns + ', minmax(0, 1fr))' }"
+                >
                     <i
-                        v-for="cell in alertCells"
+                        v-for="cell in overview.cells"
                         :key="cell.id"
                         class="issue-monitor__cell"
-                        :class="[`is-${cell.light}`, { 'is-alert': cell.isAlert }]"
+                        :class="`is-${cell.light}`"
                     />
                 </div>
             </div>
@@ -119,7 +124,7 @@
                 v-for="item in focusProjects"
                 :key="item.id"
                 class="issue-monitor__card"
-                :class="item.light === 'green' ? 'is-normal' : 'is-alert'"
+                :class="`is-${item.light}`"
             >
                 <div class="issue-monitor__card-head">
                     <span
@@ -132,7 +137,6 @@
                     <span class="issue-monitor__card-unit">{{ item.unit }}</span>
                 </div>
                 <div class="issue-monitor__card-text" :title="item.text">{{ item.text }}</div>
-                <span v-if="item.light !== 'green' && item.rate !== null" class="issue-monitor__card-rate">{{ item.rate }}%</span>
             </div>
             <div v-if="!focusProjects.length" class="issue-monitor__empty">暂无重点关注项目</div>
         </div>
@@ -189,12 +193,9 @@ export default {
         focusProjects() {
             return buildFocusProjects(this.list)
         },
-        // 黄灯及以上格子位于头部（红→黄→绿排序后前 alertCount 个）
-        alertCells() {
-            return this.overview.cells.map((cell, i) => ({
-                ...cell,
-                isAlert: i < this.overview.alertCount
-            }))
+        // 参考图为 3 行网格：按项目总数计算列数（向上取整，避免出现半行）
+        gridColumns() {
+            return Math.max(1, Math.ceil(this.overview.cells.length / 3))
         },
         donutSegments() {
             const circumference = 2 * Math.PI * DONUT_RADIUS

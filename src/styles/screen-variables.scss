@@ -13,3 +13,12 @@ $screen-color-bg-overlay: #1d1e1f;
 
 // 头部高度
 $screen-header-height: 92px;
+
+// 单项目卡片悬浮：统一轻微提亮，默认底色与红色告警底色一致
+@mixin screen-project-card-hover($amount: 1.06) {
+    transition: filter 0.15s ease;
+
+    &:hover {
+        filter: brightness($amount);
+    }
+}

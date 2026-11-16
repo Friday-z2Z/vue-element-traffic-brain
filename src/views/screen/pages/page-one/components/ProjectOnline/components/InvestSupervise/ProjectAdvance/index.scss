@@ -172,6 +172,7 @@
         }
     }
 
+    // 单项目卡片统一使用 focus-card 底图：红灯告警、其余默认
     &__card {
         flex: 0 0 auto;
         height: 128px;
@@ -180,17 +181,22 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        background: url('~@/assets/page-one/bg-advance-card.png') no-repeat center / 100% 100%;
-        transition: filter 0.15s ease;
+        background: url('~@/assets/page-one/bg-focus-card-normal.png') no-repeat center / 100% 100%;
+        @include screen-project-card-hover;
 
-        &:hover {
-            filter: brightness(1.06);
+        // 红灯项目：红色告警底图
+        &.is-red {
+            background-image: url('~@/assets/page-one/bg-focus-card-alert.png');
         }
 
-        // 促开工项目：单个项目使用专属背景图（含审批时间轴，卡片更高）
+        // 促开工项目：含审批时间轴，卡片更高
         &.is-starting {
             height: 140px;
-            background-image: url('~@/assets/page-one/bg-advance-starting-card.png');
+        }
+
+        // 续建项目：可点击查看详情
+        &.is-clickable {
+            cursor: pointer;
         }
     }
 
@@ -229,7 +235,7 @@
 
     &__amount {
         flex: 0 0 auto;
-        font-size: 11px;
+        font-size: 12px;
         color: #8fa0ba;
 
         strong {
@@ -252,7 +258,7 @@
         height: 20px;
         padding: 0 8px;
         border-radius: 5px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
 
         i {
@@ -273,7 +279,7 @@
         border-radius: 4px;
         background: #2b7cf3;
         color: #fff;
-        font-size: 11px;
+        font-size: 12px;
     }
 
     // 促开工项目：前期审批节点时间轴
@@ -285,6 +291,7 @@
         border-top: 1px dotted rgba(160, 190, 230, 0.8);
     }
 
+    // 底轨：未到达部分
     &__timeline-track {
         position: absolute;
         left: 10%;
@@ -292,7 +299,18 @@
         top: 34px;
         height: 2px;
         border-radius: 1px;
-        background: linear-gradient(90deg, #4b8cf5 0%, #6aa2f5 45%, rgba(140, 185, 245, 0.55) 100%);
+        background: #dbe7f6;
+    }
+
+    // 已到达部分：首末节点圆心分别在 10% / 90%，宽度由进度计算
+    &__timeline-fill {
+        position: absolute;
+        left: 10%;
+        top: 34px;
+        height: 2px;
+        border-radius: 1px;
+        background: linear-gradient(90deg, #4b8cf5 0%, #6aa2f5 100%);
+        transition: width 0.2s ease;
     }
 
     &__stage {
@@ -309,7 +327,7 @@
     &__stage-label {
         height: 15px;
         line-height: 15px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 700;
         color: #3a4a6b;
         white-space: nowrap;
@@ -325,12 +343,18 @@
         border-radius: 50%;
         background: #4b8cf5;
         box-shadow: 0 0 5px rgba(80, 140, 240, 0.6);
+
+        // 未到达节点：浅灰蓝、无光晕
+        &.is-pending {
+            background: #dfe9f7;
+            box-shadow: none;
+        }
     }
 
     &__stage-date {
         height: 15px;
         line-height: 15px;
-        font-size: 11px;
+        font-size: 12px;
         color: #7b96bd;
         white-space: nowrap;
     }
@@ -351,7 +375,7 @@
     &__progress-label {
         flex: 0 0 104px;
         text-align: right;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         color: #2e4570;
         white-space: nowrap;

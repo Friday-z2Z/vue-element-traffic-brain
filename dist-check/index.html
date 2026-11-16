@@ -1,0 +1,79 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge,chrome=1"><meta name=renderer content=webkit><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name=referrer content=same-origin><meta http-equiv=Cache-Control content="no-cache, no-store, must-revalidate"><link rel=icon href=/apgczx/favicon.ico><title>交通大脑</title><script>(function () {
+				var key = "provincial-service-area-version";
+				var url = "/apgczx/updateTime.json?_t=" + Date.now();
+				var current = localStorage.getItem(key);
+				fetch(url, { cache: "no-cache" })
+					.then(function (r) {
+						return r.json();
+					})
+					.then(function (data) {
+						var ver = data.updateTime || JSON.stringify(data);
+						if (current && current !== ver) {
+							if (
+								confirm(
+									"系统已发布新版本，请点击确定刷新页面获取最新内容",
+								)
+							) {
+								localStorage.setItem(key, ver);
+								location.replace(
+									location.href.split("?")[0] +
+										"?_t=" +
+										Date.now(),
+								);
+							}
+						} else {
+							localStorage.setItem(key, ver);
+						}
+					})
+					.catch(function () {});
+			})();</script><script src=./jessibuca.js></script><style>#loader-container {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				background: linear-gradient(
+					135deg,
+					#f0f7ff 0%,
+					#e8f1ff 50%,
+					#e0ebff 100%
+				);
+			}
+
+			.loader-circle {
+				width: 30px;
+				height: 30px;
+				border-radius: 50%;
+				-webkit-mask: radial-gradient(
+					circle,
+					transparent 53%,
+					#000 54%
+				);
+				mask: radial-gradient(circle, transparent 53%, #000 54%);
+				background: conic-gradient(
+					rgba(150, 150, 150, 0.05) 0%,
+					rgba(130, 130, 130, 0.2) 20%,
+					rgba(120, 120, 120, 0.5) 50%,
+					rgba(110, 110, 110, 0.8) 80%,
+					#999 98%,
+					rgba(150, 150, 150, 0.05) 100%
+				);
+				animation: rotate 0.4s linear infinite;
+			}
+
+			@keyframes rotate {
+				from {
+					transform: rotate(0deg);
+				}
+				to {
+					transform: rotate(360deg);
+				}
+			}
+
+			.loader-text {
+				color: #777;
+				font-size: 14px;
+				margin: 0;
+				padding: 20px 0;
+			}</style><link href=/apgczx/static/css/app.82597526.css rel=preload as=style><link href=/apgczx/static/css/chunk-libs.425d9102.css rel=preload as=style><link href=/apgczx/static/js/app.27a1a635.js rel=preload as=script><link href=/apgczx/static/js/chunk-elementUI.ea316c06.js rel=preload as=script><link href=/apgczx/static/js/chunk-libs.4785749c.js rel=preload as=script><link href=/apgczx/static/css/chunk-libs.425d9102.css rel=stylesheet><link href=/apgczx/static/css/app.82597526.css rel=stylesheet></head><body><div id=app><div id=loader-container><div class=loader-circle></div><div class=loader-text>系统资源加载中...</div></div></div><script>(function(e){function r(r){for(var n,l,i=r[0],a=r[1],p=r[2],c=0,s=[];c<i.length;c++)l=i[c],Object.prototype.hasOwnProperty.call(o,l)&&o[l]&&s.push(o[l][0]),o[l]=0;for(n in a)Object.prototype.hasOwnProperty.call(a,n)&&(e[n]=a[n]);f&&f(r);while(s.length)s.shift()();return u.push.apply(u,p||[]),t()}function t(){for(var e,r=0;r<u.length;r++){for(var t=u[r],n=!0,i=1;i<t.length;i++){var a=t[i];0!==o[a]&&(n=!1)}n&&(u.splice(r--,1),e=l(l.s=t[0]))}return e}var n={},o={runtime:0},u=[];function l(r){if(n[r])return n[r].exports;var t=n[r]={i:r,l:!1,exports:{}};return e[r].call(t.exports,t,t.exports,l),t.l=!0,t.exports}l.m=e,l.c=n,l.d=function(e,r,t){l.o(e,r)||Object.defineProperty(e,r,{enumerable:!0,get:t})},l.r=function(e){"undefined"!==typeof Symbol&&Symbol.toStringTag&&Object.defineProperty(e,Symbol.toStringTag,{value:"Module"}),Object.defineProperty(e,"__esModule",{value:!0})},l.t=function(e,r){if(1&r&&(e=l(e)),8&r)return e;if(4&r&&"object"===typeof e&&e&&e.__esModule)return e;var t=Object.create(null);if(l.r(t),Object.defineProperty(t,"default",{enumerable:!0,value:e}),2&r&&"string"!=typeof e)for(var n in e)l.d(t,n,function(r){return e[r]}.bind(null,n));return t},l.n=function(e){var r=e&&e.__esModule?function(){return e["default"]}:function(){return e};return l.d(r,"a",r),r},l.o=function(e,r){return Object.prototype.hasOwnProperty.call(e,r)},l.p="/apgczx/";var i=window["webpackJsonp"]=window["webpackJsonp"]||[],a=i.push.bind(i);i.push=r,i=i.slice();for(var p=0;p<i.length;p++)r(i[p]);var f=a;t()})([]);</script><script src=/apgczx/static/js/chunk-elementUI.ea316c06.js></script><script src=/apgczx/static/js/chunk-libs.4785749c.js></script><script src=/apgczx/static/js/app.27a1a635.js></script></body></html>

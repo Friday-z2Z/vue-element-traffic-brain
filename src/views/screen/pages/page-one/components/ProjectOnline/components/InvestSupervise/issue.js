@@ -52,8 +52,8 @@ export function buildLightOverview(list) {
             .map((p, i) => ({ id: `${p.id}-${i}`, light: p.light })),
         legend: [
             { key: 'green', label: '绿灯', value: counts.green, percent: percent(counts.green), color: '#1a9e6a' },
-            { key: 'yellow', label: '黄灯', value: counts.yellow, percent: percent(counts.yellow), color: '#cf9218' },
-            { key: 'red', label: '红灯', value: counts.red, percent: percent(counts.red), color: '#e05a5a' }
+            { key: 'yellow', label: '黄灯', value: counts.yellow, percent: percent(counts.yellow), color: '#d69518' },
+            { key: 'red', label: '红灯', value: counts.red, percent: percent(counts.red), color: '#e35a72' }
         ]
     }
 }
@@ -118,7 +118,7 @@ export function buildIssueTypes(list) {
 }
 
 // ── 重点关注项目（有问题的项目，红→黄→绿排序） ───────────────
-// 红灯/黄灯卡使用警示底图并展示投资完成率；绿灯（重点关注）卡使用普通底图
+// 红灯卡使用警示底图，黄灯/绿灯卡使用常规底图
 const FOCUS_LIGHT_TEXT = { red: '红灯', yellow: '黄灯', green: '重点关注' }
 
 export function buildFocusProjects(list) {
@@ -134,7 +134,6 @@ export function buildFocusProjects(list) {
             light: p.light,
             lightStyle: LIGHT_STYLE[p.light] || LIGHT_STYLE.green,
             lightText: FOCUS_LIGHT_TEXT[p.light],
-            text: String(p.problems || '').trim().replace(/\s+/g, ' '),
-            rate: p.totalInvest ? +((p.totalInvested || 0) / p.totalInvest * 100).toFixed(1) : null
+            text: String(p.problems || '').trim().replace(/\s+/g, ' ')
         }))
 }

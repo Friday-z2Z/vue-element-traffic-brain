@@ -1,0 +1,315 @@
+// 促开工项目详情弹窗（沿用 screen/components/Dialog 通用样式，内容区独立排版）
+.starting-detail-dialog {
+    // 不参与筛选栏/列表的 flex 布局
+    display: contents;
+
+    // 弹窗内最小字号 14px（通用副标题默认 13px）
+    ::v-deep .screen-dialog__subtitle {
+        font-size: 14px;
+    }
+}
+
+.starting-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+
+    // ── 项目抬头 ────────────────────────────────────────────
+    &__project {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__project-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    // 高光发光球：与灯标签圆点同款质感
+    &__project-icon {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background:
+            radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 44%),
+            radial-gradient(circle at 62% 70%, #0e9e63 0%, #2ad48d 58%, #2ad48d 100%);
+        box-shadow: 0 0 6px rgba(26, 190, 120, 0.65);
+    }
+
+    &__name {
+        min-width: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: #1f3a5f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__tag {
+        flex: 0 0 auto;
+        height: 24px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        background: rgba(26, 158, 106, 0.12);
+        color: #1a9e6a;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 26px;
+        font-size: 14px;
+        color: #2d4066;
+
+        label {
+            color: #6b85a8;
+            font-weight: 400;
+        }
+    }
+
+    // ── 关键批复节点 ────────────────────────────────────────
+    &__panel {
+        box-sizing: border-box;
+        padding: 14px 16px 10px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.66);
+    }
+
+    &__panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__panel-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__red-note {
+        height: 22px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        background: rgba(224, 90, 90, 0.1);
+        color: #e05a5a;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    // 时间轴：标签 / 序号圆点 / 月份 三段式，蓝色连线穿过圆点中心
+    &__timeline {
+        position: relative;
+        display: flex;
+        padding: 14px 0 2px;
+    }
+
+    // 与列表卡片时间轴一致：浅色底轨 + 已到达段蓝色填充
+    &__timeline-track {
+        position: absolute;
+        left: 10%;
+        right: 10%;
+        top: 55px;
+        height: 2px;
+        border-radius: 1px;
+        background: #dbe7f6;
+    }
+
+    &__timeline-fill {
+        position: absolute;
+        left: 10%;
+        top: 55px;
+        height: 2px;
+        border-radius: 1px;
+        background: linear-gradient(90deg, #4b8cf5 0%, #6aa2f5 100%);
+        transition: width 0.2s ease;
+    }
+
+    &__node {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+    }
+
+    &__node-label {
+        max-width: 100%;
+        font-size: 14px;
+        line-height: 20px;
+        color: #3a5478;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // 与列表卡片节点完全一致：16px 实色圆点 + 白色外圈 + 光晕，未到达置灰
+    &__node-dot {
+        position: relative;
+        z-index: 1;
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        border: 3px solid #fff;
+        border-radius: 50%;
+        background: #4b8cf5;
+        box-shadow: 0 0 5px rgba(80, 140, 240, 0.6);
+
+        &.is-pending {
+            background: #dfe9f7;
+            box-shadow: none;
+        }
+    }
+
+    &__node-month {
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 20px;
+        color: #2d4066;
+        white-space: nowrap;
+    }
+
+    // ── 三项规模指标 ────────────────────────────────────────
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.72);
+        overflow: hidden;
+    }
+
+    &__stat {
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        & + & {
+            border-left: 1px solid rgba(178, 205, 240, 0.6);
+        }
+    }
+
+    &__stat-label {
+        font-size: 14px;
+        color: #8ba0bb;
+    }
+
+    &__stat-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: #2b7cf3;
+
+        em {
+            margin-left: 4px;
+            font-style: normal;
+            font-size: 14px;
+            font-weight: 600;
+        }
+    }
+
+    // ── 存在问题 / 协调建议 ─────────────────────────────────
+    &__board {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    &__note {
+        box-sizing: border-box;
+        padding: 12px 16px;
+        border: 1px solid;
+        border-radius: 10px;
+
+        &.is-warning {
+            border-color: #f3d8ae;
+            background: linear-gradient(180deg, #fffbf2 0%, #fff6e6 100%);
+        }
+
+        &.is-advice {
+            border-color: #cfe0f7;
+            background: linear-gradient(180deg, #f9fcff 0%, #eef5ff 100%);
+        }
+    }
+
+    &__note-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__note-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+        font-weight: 700;
+
+        svg {
+            flex: 0 0 auto;
+        }
+    }
+
+    &__note-index {
+        font-size: 14px;
+        color: #b6c6da;
+    }
+
+    &__note-text {
+        margin: 8px 0 0;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    &__note.is-warning &__note-title {
+        color: #e0912a;
+    }
+
+    &__note.is-warning &__note-text {
+        color: #b07a34;
+    }
+
+    &__note.is-advice &__note-title {
+        color: #4b83e6;
+    }
+
+    &__note.is-advice &__note-text {
+        color: #4a6285;
+    }
+
+    &__source {
+        padding-top: 2px;
+        font-size: 14px;
+        color: #8497b1;
+    }
+}

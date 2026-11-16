@@ -1,0 +1,390 @@
+// 促开工转在建详情弹窗（沿用 screen/components/Dialog 通用样式）
+.to-building-detail-dialog {
+    display: contents;
+
+    ::v-deep .screen-dialog__subtitle {
+        font-size: 14px;
+    }
+}
+
+.to-building-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+
+    // ── 项目抬头 ────────────────────────────────────────────
+    &__project {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__project-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__project-icon {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background:
+            radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 44%),
+            radial-gradient(circle at 62% 70%, #0e9e63 0%, #2ad48d 58%, #2ad48d 100%);
+        box-shadow: 0 0 6px rgba(26, 190, 120, 0.65);
+    }
+
+    &__name {
+        min-width: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: #1f3a5f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // 转在建标签使用蓝色，与续建（绿色）区分
+    &__tag {
+        flex: 0 0 auto;
+        height: 24px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        background: rgba(43, 124, 243, 0.1);
+        color: #2b7cf3;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        font-size: 14px;
+        color: #2d4066;
+
+        label {
+            color: #6b85a8;
+            font-weight: 400;
+        }
+    }
+
+    // ── 三项指标 ────────────────────────────────────────────
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    &__stat {
+        height: 80px;
+        padding: 0 14px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #5a9bfb 0%, #2f74e8 58%, #2a6ade 100%);
+        box-shadow: 0 4px 10px rgba(43, 124, 243, 0.24);
+
+        &.is-orange {
+            background: linear-gradient(135deg, #f9cb72 0%, #eda21f 58%, #e29410 100%);
+            box-shadow: 0 4px 10px rgba(224, 155, 30, 0.26);
+        }
+    }
+
+    &__stat-icon {
+        flex: 0 0 auto;
+        width: 64px;
+        height: 64px;
+        display: block;
+    }
+
+    &__stat-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__stat-label {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.92);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+    }
+
+    // ── 两栏面板 ────────────────────────────────────────────
+    &__board {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    &__col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    // 左栏上下两块等高
+    &__col > &__panel {
+        flex: 1 1 0;
+    }
+
+    // 右栏为一块整体面板，分隔线区分结构进度与投资完成情况
+    &__divider {
+        flex: 0 0 auto;
+        height: 1px;
+        margin: 12px 0;
+        background: rgba(178, 205, 240, 0.6);
+    }
+
+    &__panel {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 14px 16px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.66);
+    }
+
+    &__panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__panel-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__panel-notes {
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    &__panel-note {
+        font-size: 14px;
+        color: #8fa8c8;
+        white-space: nowrap;
+
+        &.is-target {
+            color: #e05a5a;
+        }
+    }
+
+    // 形象进度 / 前置条件行；面板被拉伸时行距自适应分布
+    &__rows {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        gap: 14px;
+        margin-top: 14px;
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    &__row-label {
+        flex: 0 0 140px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__row-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 10px;
+        border-radius: 5px;
+        background: #e9f1fb;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(90deg, #2f6fe0 0%, #9fc4f7 100%);
+        }
+
+        &.is-green {
+            background: #e4f2ec;
+
+            i {
+                background: #22b573;
+            }
+        }
+    }
+
+    &__row-value {
+        flex: 0 0 58px;
+        text-align: right;
+        font-weight: 700;
+        color: #2d4066;
+        white-space: nowrap;
+    }
+
+    &__panel--cond &__row-label {
+        flex-basis: 78px;
+    }
+
+    &__panel--cond &__row-value {
+        flex: 0 0 100px;
+        font-weight: 600;
+    }
+
+    // 主要工程结构进度：横向进度条 + 实际值 + 二季度目标
+    &__structures {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        margin-top: 20px;
+    }
+
+    &__structure-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    &__structure-label {
+        flex: 0 0 44px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__structure-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 10px;
+        border-radius: 5px;
+        background: #e9f1fb;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(90deg, #2f6fe0 0%, #6aa2f5 100%);
+        }
+    }
+
+    &__structure-value {
+        flex: 0 0 48px;
+        text-align: right;
+        font-weight: 700;
+        color: #2d4066;
+        white-space: nowrap;
+    }
+
+    &__structure-target {
+        flex: 0 0 76px;
+        text-align: right;
+        font-weight: 600;
+        color: #cf5d54;
+        white-space: nowrap;
+    }
+
+    // 投资完成情况
+    &__invest {
+        display: flex;
+        flex-direction: column;
+        margin-top: 6px;
+    }
+
+    &__invest-row {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid rgba(178, 205, 240, 0.4);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    &__invest-label {
+        font-size: 14px;
+        color: #5b7295;
+    }
+
+    &__invest-value {
+        font-size: 14px;
+        font-weight: 600;
+        color: #2d4066;
+        white-space: nowrap;
+
+        &.is-strong {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        &.is-highlight {
+            color: #2b7cf3;
+            font-weight: 700;
+        }
+    }
+
+    // 底部：存在问题 + 数据来源
+    &__footer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 14px;
+        color: #8497b1;
+    }
+
+    &__footer-problem {
+        color: #6b85a8;
+    }
+
+    &__footer-dot {
+        width: 3px;
+        height: 3px;
+        margin: 0 4px;
+        border-radius: 50%;
+        background: #b6c6da;
+    }
+}

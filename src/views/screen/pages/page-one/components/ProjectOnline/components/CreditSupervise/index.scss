@@ -93,14 +93,14 @@
         display: inline-flex;
         align-items: center;
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
         color: #2b7cf3;
         background: rgba(61, 125, 246, 0.12);
     }
 
     &__link {
         flex: 0 0 auto;
-        font-size: 11px;
+        font-size: 12px;
         color: #2b7cf3;
         white-space: nowrap;
         cursor: pointer;
@@ -152,7 +152,7 @@
     }
 
     &__foot {
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.5;
         color: #93a4bb;
 
@@ -189,14 +189,14 @@
             font-size: 12px;
 
             em {
-                font-size: 10px;
+                font-size: 12px;
                 font-style: normal;
                 opacity: 0.9;
             }
         }
 
         &-name {
-            font-size: 10px;
+            font-size: 12px;
             opacity: 0.9;
         }
 
@@ -274,7 +274,7 @@
     }
 
     &__row-sub {
-        font-size: 11px;
+        font-size: 12px;
         color: #8a9bb5;
         white-space: nowrap;
         overflow: hidden;
@@ -301,7 +301,7 @@
         align-items: center;
         border-radius: 4px;
         border: 1px solid transparent;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1;
 
         &.is-pending {
