@@ -6,10 +6,9 @@ import Panel from '@/components/Panel'
 import Ribbon from '@/components/Ribbon'
 import Pagination from '@/components/Pagination'
 import Segmenter from '@/components/Segmenter'
-import JessibucaPlayer from '@/components/JessibucaPlayer'
 import UniversalUpload from '@/components/UniversalUpload'
 import SearchForm from '@/components/SearchForm'
 
 export {
-    BackTop, Breadcrumb, Divider, Empty, Panel, Ribbon, Pagination, Segmenter, UniversalUpload, JessibucaPlayer, SearchForm
+    BackTop, Breadcrumb, Divider, Empty, Panel, Ribbon, Pagination, Segmenter, UniversalUpload, SearchForm
 }
