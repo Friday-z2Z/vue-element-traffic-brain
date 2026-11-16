@@ -405,6 +405,466 @@
         color: #2b7cf3;
     }
 
+    // ── 试验检测 ────────────────────────────────────────────
+    &__section-note {
+        flex: 0 0 auto;
+        font-size: 12px;
+        color: #8fa8c8;
+        white-space: nowrap;
+    }
+
+    // 直报汇总：蓝色卡四列
+    &__report {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        padding: 17px 6px;
+        border-radius: 12px;
+        color: #fff;
+        background: linear-gradient(180deg, #4b8dff 0%, #3d7df6 100%);
+        box-shadow: 0 10px 24px -14px rgba(61, 125, 246, 0.9);
+    }
+
+    &__report-item {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    &__report-label {
+        font-size: 12px;
+        opacity: 0.85;
+        white-space: nowrap;
+    }
+
+    &__report-value {
+        font-size: 24px;
+        font-weight: bold;
+        line-height: 1.1;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            opacity: 0.85;
+        }
+    }
+
+    // 检测类别分布
+    &__card-block {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 10px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    }
+
+    &__card-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: bold;
+        color: #2d4066;
+    }
+
+    &__card-note {
+        flex: 0 0 auto;
+        font-size: 12px;
+        color: #8fa8c8;
+    }
+
+    // 线索类型分布右上角的胶囊标签
+    &__card-note.is-chip {
+        height: 22px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        border: 1px solid rgba(178, 205, 240, 0.7);
+        background: rgba(255, 255, 255, 0.9);
+        color: #5b7295;
+    }
+
+    &__diamond.is-sm {
+        width: 8px;
+        height: 8px;
+    }
+
+    &__dist {
+        display: flex;
+        align-items: flex-end;
+    }
+
+    &__dist-item {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    &__dist-value {
+        font-size: 22px;
+        font-weight: bold;
+        line-height: 1.1;
+        color: #2b7cf3;
+    }
+
+    &__dist-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #2d4066;
+    }
+
+    &__dist-bg {
+        width: 96px;
+        height: 70px;
+        display: block;
+    }
+
+    &__dist-tag {
+        height: 20px;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        background: #3d7df6;
+        color: #fff;
+        font-size: 12px;
+    }
+
+    // 不合格数据清单：与项目卡片统一使用 focus-card 底图 + 悬浮提亮
+    &__record {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 10px 12px;
+        background: url('~@/assets/page-one/bg-focus-card-normal.png') no-repeat center / 100% 100%;
+        @include screen-project-card-hover;
+    }
+
+    &__record-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__record-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.45;
+        color: #1f3a5f;
+    }
+
+    &__record-status {
+        flex: 0 0 auto;
+        height: 20px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+        font-size: 12px;
+
+        &.is-pending {
+            color: #d98a13;
+            background: #fdf1dd;
+        }
+
+        &.is-done {
+            color: #1a9e6a;
+            background: #e6f7ef;
+        }
+    }
+
+    &__record-meta {
+        font-size: 12px;
+        color: #7b93b8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        b {
+            font-weight: 600;
+            color: #2b7cf3;
+        }
+    }
+
+    &__record-foot {
+        font-size: 12px;
+        color: #93a4bb;
+    }
+
+    // ── 质量工单 ────────────────────────────────────────────
+    &__clues {
+        display: flex;
+        gap: 6px;
+    }
+
+    // 线索类型分布：整列使用 bg-pre-stat 底图，数值/名称压在圆台光晕之上
+    &__clue {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 72px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 2px;
+        background: url('~@/assets/page-one/bg-pre-stat.png') no-repeat center bottom / 82% auto;
+    }
+
+    &__clue-value {
+        font-size: 18px;
+        font-weight: bold;
+        line-height: 1.1;
+        color: #2b7cf3;
+
+        em {
+            margin-left: 1px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__clue-label {
+        margin-top: 2px;
+        font-size: 12px;
+        line-height: 1.3;
+        color: #2d4066;
+        white-space: nowrap;
+    }
+
+    // 工单卡片
+    // 工单列表项：与试验检测清单一致，使用 focus-card 底图 + 悬浮提亮
+    &__order {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+        background: url('~@/assets/page-one/bg-focus-card-normal.png') no-repeat center / 100% 100%;
+        @include screen-project-card-hover;
+    }
+
+    &__order-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__order-code {
+        font-size: 12px;
+        color: #5b7295;
+    }
+
+    &__order-status {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 4px;
+        font-size: 12px;
+
+        &.is-pending {
+            color: #d98a13;
+            background: #fdf1dd;
+        }
+
+        // 已整改：绿色圆点 + 绿字，无底色
+        &.is-done {
+            height: auto;
+            padding: 0;
+            color: #1a9e6a;
+
+            i {
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: #1a9e6a;
+            }
+        }
+    }
+
+    &__order-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.45;
+        color: #1f3a5f;
+    }
+
+    &__order-meta {
+        font-size: 12px;
+        color: #93a4bb;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // ── 工程管理预警 ────────────────────────────────────────
+    &__warn-types {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-around;
+        gap: 8px;
+        padding: 4px 0 2px;
+    }
+
+    &__warn-type {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    // 环形图：conic-gradient 由行内样式按类型配色与占比注入
+    &__warn-ring {
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    &__warn-ring-inner {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        color: #243c60;
+
+        em {
+            margin-left: 1px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #5b7295;
+        }
+    }
+
+    &__warn-type-label {
+        font-size: 12px;
+        line-height: 1.4;
+        color: #5b7295;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    // 预警列表项：focus-card 底图 + 悬浮提亮
+    &__warn-card {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 10px 12px;
+        background: url('~@/assets/page-one/bg-focus-card-normal.png') no-repeat center / 100% 100%;
+        @include screen-project-card-hover;
+    }
+
+    &__warn-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__warn-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1f3a5f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__warn-dot {
+        flex: 0 0 auto;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #f5a623;
+    }
+
+    &__warn-tag {
+        flex: 0 0 auto;
+        height: 22px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 5px;
+        border: 1px solid #f0d5ae;
+        background: #fdf6ec;
+        color: #c08a4a;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    &__warn-project {
+        font-size: 12px;
+        color: #3a5a8c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__warn-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        color: #93a4bb;
+    }
+
+    &__warn-meta-main {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__warn-meta-date {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
     &__empty {
         flex: 1 1 auto;
         display: flex;

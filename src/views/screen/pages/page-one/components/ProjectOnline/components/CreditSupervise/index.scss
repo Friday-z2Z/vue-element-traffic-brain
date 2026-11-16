@@ -180,7 +180,7 @@
         color: #fff;
 
         &-code {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: bold;
             line-height: 1.1;
         }
@@ -200,24 +200,25 @@
             opacity: 0.9;
         }
 
+        // AA 深蓝 / A 中蓝 / B 浅灰蓝 / C 橙 / D 玫红
         &.is-aa {
-            background: linear-gradient(180deg, #5b9bff 0%, #3d7df6 100%);
+            background: linear-gradient(180deg, #4b8bfa 0%, #3a76f0 100%);
         }
 
         &.is-a {
-            background: linear-gradient(180deg, #8fc0ff 0%, #6aa6ff 100%);
+            background: linear-gradient(180deg, #8ab8f8 0%, #6aa2f2 100%);
         }
 
         &.is-b {
-            background: linear-gradient(180deg, #5fd6c8 0%, #3bc4b4 100%);
+            background: linear-gradient(180deg, #c2d0ec 0%, #b0c1e2 100%);
         }
 
         &.is-c {
-            background: linear-gradient(180deg, #ffc061 0%, #f5a623 100%);
+            background: linear-gradient(180deg, #ffb84d 0%, #f5a01f 100%);
         }
 
         &.is-d {
-            background: linear-gradient(180deg, #ff8f8f 0%, #f56c6c 100%);
+            background: linear-gradient(180deg, #f4708a 0%, #ec5570 100%);
         }
     }
 

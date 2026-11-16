@@ -4,6 +4,7 @@ $project-online-gap: 20px;
 $project-online-panel-gap: 12px;
 
 .project-online {
+    position: relative;
     height: 100%;
     display: flex;
     justify-content: space-between;
@@ -17,5 +18,58 @@ $project-online-panel-gap: 12px;
         display: flex;
         flex-direction: column;
         gap: $project-online-panel-gap;
+        // 折叠时整列滑出屏幕：只动位移与透明度，面板内部不重排
+        transition: margin 0.35s ease, opacity 0.28s ease;
+    }
+
+    &.is-left-collapsed &-side--left {
+        margin-left: -$project-online-side-width;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &.is-right-collapsed &-side--right {
+        margin-right: -$project-online-side-width;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    // 折叠把手：贴在列内侧边缘，随折叠同步滑动
+    &__handle {
+        position: absolute;
+        top: 50%;
+        z-index: 10;
+        width: 32px;
+        height: 97px;
+        padding: 0;
+        border: 0;
+        background-color: transparent;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 100% 100%;
+        cursor: pointer;
+        pointer-events: auto;
+        transform: translateY(-50%);
+        transition: left 0.35s ease, right 0.35s ease, opacity 0.2s ease;
+
+        &:hover {
+            filter: brightness(1.06);
+        }
+
+        &--left {
+            left: $project-online-side-width;
+
+            &.is-collapsed {
+                left: 0;
+            }
+        }
+
+        &--right {
+            right: $project-online-side-width;
+
+            &.is-collapsed {
+                right: 0;
+            }
+        }
     }
 }

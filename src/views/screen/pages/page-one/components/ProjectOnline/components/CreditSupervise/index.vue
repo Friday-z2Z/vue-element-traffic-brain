@@ -106,12 +106,12 @@
                     </div>
                 </div>
 
-                <!-- 信用附加分 -->
+                <!-- 企业附加分 -->
                 <div class="credit-supervise__card">
                     <div class="credit-supervise__card-head">
                         <div class="credit-supervise__card-title">
                             <i class="credit-supervise__diamond" />
-                            <span>信用附加分</span>
+                            <span>企业附加分</span>
                         </div>
                         <a class="credit-supervise__link">奖励申请 ›</a>
                     </div>

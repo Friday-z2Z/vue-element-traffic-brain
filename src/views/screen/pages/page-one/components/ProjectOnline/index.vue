@@ -1,6 +1,9 @@
 <template>
-    <div class="project-online">
-        <div class="project-online-side">
+    <div
+        class="project-online"
+        :class="{ 'is-left-collapsed': leftCollapsed, 'is-right-collapsed': rightCollapsed }"
+    >
+        <div class="project-online-side project-online-side--left">
             <ScreenPanel v-for="panel in leftPanels" :key="panel.key" :title="panel.title" :fill="panel.fill">
                 <template #extra>
                     <component :is="panel.extra" v-if="panel.extra" />
@@ -12,7 +15,7 @@
                 </template>
             </ScreenPanel>
         </div>
-        <div class="project-online-side">
+        <div class="project-online-side project-online-side--right">
             <template v-if="!rightDetail">
                 <ScreenPanel v-for="panel in rightPanels" :key="panel.key" :title="panel.title" :fill="panel.fill">
                     <template #extra>
@@ -28,6 +31,24 @@
             <QualitySupervise v-else-if="rightDetail === 'quality'" @back="rightDetail = null" />
             <CreditSupervise v-else-if="rightDetail === 'credit'" @back="rightDetail = null" />
         </div>
+
+        <!-- 左右面板折叠把手：左侧固定 184、右侧固定 185 -->
+        <button
+            type="button"
+            class="project-online__handle project-online__handle--left"
+            :class="{ 'is-collapsed': leftCollapsed }"
+            :style="{ backgroundImage: `url('${handleLeft}')` }"
+            :aria-label="leftCollapsed ? '展开左侧面板' : '收起左侧面板'"
+            @click="leftCollapsed = !leftCollapsed"
+        />
+        <button
+            type="button"
+            class="project-online__handle project-online__handle--right"
+            :class="{ 'is-collapsed': rightCollapsed }"
+            :style="{ backgroundImage: `url('${handleRight}')` }"
+            :aria-label="rightCollapsed ? '展开右侧面板' : '收起右侧面板'"
+            @click="rightCollapsed = !rightCollapsed"
+        />
     </div>
 </template>
 
@@ -38,6 +59,8 @@ import InvestSupervise from './components/InvestSupervise'
 import QualitySupervise from './components/QualitySupervise'
 import CreditSupervise from './components/CreditSupervise'
 import { leftPanels, rightPanels } from './panels'
+import handleLeft from '@/assets/common/handle-panel-left.png'
+import handleRight from '@/assets/common/handle-panel-right.png'
 
 export default {
     name: 'ProjectOnline',
@@ -45,7 +68,12 @@ export default {
     data() {
         return {
             // 右列整体切换：null 三块面板；'progress' 投资监管；'quality' 甬路品质
-            rightDetail: null
+            rightDetail: null,
+            // 左右面板折叠状态
+            leftCollapsed: false,
+            rightCollapsed: false,
+            handleLeft,
+            handleRight
         }
     },
     computed: {
