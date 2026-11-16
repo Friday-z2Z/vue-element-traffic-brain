@@ -178,6 +178,12 @@
         padding: 8px 4px;
         border-radius: 8px;
         color: #fff;
+        cursor: pointer;
+        transition: filter 0.15s ease;
+
+        &:hover {
+            filter: brightness(1.06);
+        }
 
         &-code {
             font-size: 20px;

@@ -127,7 +127,7 @@
                         <span class="quality-supervise__card-title">
                             <i class="quality-supervise__diamond is-sm" />检测类别分布
                         </span>
-                        <span class="quality-supervise__card-note">按直报记录</span>
+                        <span class="quality-supervise__card-note is-chip">按直报记录</span>
                     </div>
                     <div class="quality-supervise__dist">
                         <div v-for="item in testCategories" :key="item.key" class="quality-supervise__dist-item">

@@ -500,6 +500,7 @@
     &__dist {
         display: flex;
         align-items: flex-end;
+        padding-top: 6px;
     }
 
     &__dist-item {
@@ -511,32 +512,38 @@
         gap: 4px;
     }
 
+    // 数值：浅蓝到深蓝的渐变字
     &__dist-value {
         font-size: 22px;
         font-weight: bold;
         line-height: 1.1;
-        color: #2b7cf3;
+        background: linear-gradient(180deg, #7fb0f8 0%, #2b7cf3 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 
     &__dist-label {
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 600;
         color: #2d4066;
     }
 
+    // 底图顶部有约 46% 的透明留白，用负边距裁掉，让圆台贴近文案
     &__dist-bg {
-        width: 96px;
-        height: 70px;
+        width: 68px;
+        height: auto;
         display: block;
+        margin-top: -20px;
     }
 
     &__dist-tag {
-        height: 20px;
+        height: 22px;
         padding: 0 10px;
         display: inline-flex;
         align-items: center;
         border-radius: 4px;
-        background: #3d7df6;
+        background: linear-gradient(180deg, #6aa8ff 0%, #3d7df6 100%);
         color: #fff;
         font-size: 12px;
     }

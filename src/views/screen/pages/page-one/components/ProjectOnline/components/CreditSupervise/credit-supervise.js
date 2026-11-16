@@ -23,6 +23,26 @@ export const levels = [
 
 export const levelFoot = '按公路水运建设市场从业单位信用评价细则评定，等级按半年度认定并公示；未数据按宁波真实分档比例折算'
 
+// 企业信用等级认定弹窗（节选：A 档按设计稿 10 条，其余档位补充示例）
+export const creditLevelRows = [
+    { id: 1, grade: 'A', name: '中交公路规划设计院有限公司', type: '设计', region: '北京市', score: null, date: '2025-12-10' },
+    { id: 2, grade: 'A', name: '中交一公局第五工程有限公司', type: '施工', region: '北京市', score: 1000, date: '2025-12-08' },
+    { id: 3, grade: 'A', name: '上海市政养护管理有限公司', type: '施工', region: '上海市闵行区', score: null, date: '2025-12-05' },
+    { id: 4, grade: 'A', name: '苏交科集团股份有限公司', type: '设计', region: '江苏省南京市建邺区', score: 1000, date: '2025-12-05' },
+    { id: 5, grade: 'A', name: '华设设计集团股份有限公司', type: '设计', region: '江苏省南京市', score: null, date: '2025-12-05' },
+    { id: 6, grade: 'A', name: '中交公路规划设计院有限公司', type: '设计', region: '北京市', score: null, date: '2025-12-10' },
+    { id: 7, grade: 'A', name: '中交一公局第五工程有限公司', type: '施工', region: '北京市', score: 1000, date: '2025-12-08' },
+    { id: 8, grade: 'A', name: '上海市政养护管理有限公司', type: '施工', region: '上海市闵行区', score: null, date: '2025-12-05' },
+    { id: 9, grade: 'A', name: '苏交科集团股份有限公司', type: '设计', region: '江苏省南京市建邺区', score: 1000, date: '2025-12-05' },
+    { id: 10, grade: 'A', name: '华设设计集团股份有限公司', type: '设计', region: '江苏省南京市', score: null, date: '2025-12-05' },
+    { id: 11, grade: 'AA', name: '浙江省交通规划设计研究院有限公司', type: '设计', region: '浙江省杭州市', score: 1200, date: '2025-12-10' },
+    { id: 12, grade: 'AA', name: '宁波市交通规划设计研究院有限公司', type: '设计', region: '浙江省宁波市', score: 1150, date: '2025-12-08' },
+    { id: 13, grade: 'B', name: '宁波路桥建设有限公司', type: '施工', region: '浙江省宁波市', score: 820, date: '2025-11-28' },
+    { id: 14, grade: 'B', name: '浙江海港建设有限公司', type: '施工', region: '浙江省宁波市', score: 800, date: '2025-11-26' },
+    { id: 15, grade: 'C', name: '宁波兴港交通工程有限公司', type: '施工', region: '浙江省余姚市', score: 690, date: '2025-11-20' },
+    { id: 16, grade: 'D', name: '浙江远通建设集团有限公司', type: '施工', region: '浙江省慈溪市', score: 560, date: '2025-11-18' }
+]
+
 // 从业单位扣分
 export const orgDeductions = [
     { name: '中交隧道工程局有限公司', score: '-4.00', status: '扣分审核中', project: 'S202镇海庄俞公路至澥浦北段公路工程（镇海一期）' },

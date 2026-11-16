@@ -40,13 +40,18 @@
                             <i class="credit-supervise__diamond" />
                             <span>信用等级</span>
                         </div>
-                        <a class="credit-supervise__link">企业信用等级认定 · 查看列表</a>
+                        <a class="credit-supervise__link" @click="openLevel('all')">企业信用等级认定 · 查看列表</a>
                     </div>
                     <div class="credit-supervise__levels">
                         <div
                             v-for="item in levels"
                             :key="item.key"
                             :class="['credit-supervise__level', `is-${item.theme}`]"
+                            role="button"
+                            tabindex="0"
+                            :title="`查看${item.code}档企业清单`"
+                            @click="openLevel(item.key)"
+                            @keyup.enter="openLevel(item.key)"
                         >
                             <span class="credit-supervise__level-code">{{ item.code }}</span>
                             <span class="credit-supervise__level-count">{{ item.value }}<em>{{ item.unit }}</em></span>
@@ -126,12 +131,16 @@
                 </div>
             </div>
         </div>
+
+        <!-- 企业信用等级认定 -->
+        <LevelDialog :visible.sync="levelVisible" :grade="levelGrade" />
     </ScreenPanel>
 </template>
 
 <script>
 import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel } from '@/views/screen/components'
+import LevelDialog from './LevelDialog'
 import {
     overview,
     levels,
@@ -143,7 +152,7 @@ import {
 
 export default {
     name: 'CreditSupervise',
-    components: { ScreenPanel },
+    components: { ScreenPanel, LevelDialog },
     data() {
         return {
             backIcon,
@@ -152,7 +161,17 @@ export default {
             levelFoot,
             orgDeductions,
             staffDeductions,
-            bonus
+            bonus,
+            // 企业信用等级认定弹窗
+            levelVisible: false,
+            levelGrade: 'a'
+        }
+    },
+    methods: {
+        // 打开等级认定弹窗：传档位 key（aa/a/b/c/d）或 all
+        openLevel(grade) {
+            this.levelGrade = grade
+            this.levelVisible = true
         }
     }
 }
