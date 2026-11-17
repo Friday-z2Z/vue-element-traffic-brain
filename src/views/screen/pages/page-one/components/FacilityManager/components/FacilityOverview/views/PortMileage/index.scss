@@ -1,0 +1,311 @@
+.port-mileage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+
+    &__section {
+        box-sizing: border-box;
+        border-radius: 12px;
+        padding: 12px 16px 14px;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    }
+
+    &__section--overview {
+        flex: 0 0 auto;
+    }
+
+    &__section--grade {
+        flex: 1 1 auto;
+        min-height: 260px;
+    }
+
+    &__section--top {
+        flex: 0 0 auto;
+    }
+
+    &__head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 17px;
+        font-weight: 700;
+        color: #243c60;
+        white-space: nowrap;
+    }
+
+    &__diamond {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__chip {
+        flex: 0 0 auto;
+        height: 26px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        background: rgba(246, 250, 255, 0.96);
+        border: 1px solid rgba(224, 235, 248, 0.95);
+        font-size: 13px;
+    }
+
+    // ── 水路港航里程概览 ──────────────────────────────────────
+    &__overview-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    &__overview-item {
+        position: relative;
+        min-width: 0;
+        height: 84px;
+        box-sizing: border-box;
+        padding: 6px 4px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 2px;
+        background-image: url('~@/assets/page-one/bg-pre-stat.png');
+        background-repeat: no-repeat;
+        background-position: center 6px;
+        background-size: 110px 76px;
+    }
+
+    &__overview-value {
+        position: relative;
+        z-index: 1;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: #2b7cf3;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__overview-label {
+        position: relative;
+        z-index: 1;
+        font-size: 13px;
+        font-weight: 600;
+        color: #4c6285;
+        white-space: nowrap;
+    }
+
+    // ── 航道等级里程分布 ──────────────────────────────────────
+    &__grade-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    &__chart {
+        position: relative;
+        flex: 0 0 55%;
+        height: 100%;
+        min-height: 200px;
+        min-width: 0;
+    }
+
+    &__chart-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 96px;
+        height: 60px;
+        margin: -30px 0 0 -48px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+
+        strong {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1;
+            color: #1b2438;
+        }
+
+        span {
+            margin-top: 4px;
+            font-size: 11px;
+            color: #6b85a8;
+            white-space: nowrap;
+        }
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    &__legend-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-value {
+        flex: 0 0 36px;
+        font-weight: 700;
+        color: #1b2438;
+    }
+
+    &__legend-percent {
+        flex: 0 0 44px;
+        text-align: right;
+        color: #8fa3c0;
+    }
+
+    // ── 行政区划里程分布 TOP5 ─────────────────────────────────
+    &__top-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__top-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 40px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        border-radius: 8px;
+        background: rgba(226, 238, 252, 0.72);
+    }
+
+    &__top-badge {
+        flex: 0 0 60px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 2px;
+        border: 1px solid;
+        color: #fff;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 0;
+
+        &.is-orange {
+            background: linear-gradient(180deg, #FF971E 0%, #FFC06C 100%);
+            box-shadow: 0px 2px 0px 0px #FFB052;
+            border-radius: 2px 2px 2px 2px;
+            border: 1px solid;
+            border-image: linear-gradient(180deg, rgba(254, 182, 90, 1), rgba(255, 255, 255, 1)) 1 1;
+        }
+
+        &.is-gray {
+            background: linear-gradient(180deg, #A3A3A3 0%, #CFCFCF 100%);
+            box-shadow: 0px 2px 0px 0px #CECAC9;
+            border-radius: 2px 2px 2px 2px;
+            border: 1px solid;
+            border-image: linear-gradient(180deg, rgba(194, 194, 194, 1), rgba(255, 255, 255, 1)) 1 1;
+        }
+
+        &.is-coral {
+            background: linear-gradient(180deg, #DD896F 0%, #FABEAB 100%);
+            box-shadow: 0px 2px 0px 0px #FE987A;
+            border-radius: 2px 2px 2px 2px;
+            border: 1px solid;
+            border-image: linear-gradient(180deg, rgba(252, 190, 171, 1), rgba(255, 255, 255, 1)) 1 1;
+        }
+
+        &.is-blue {
+            background: linear-gradient(180deg, #51A9F2 0%, #91CCFD 100%);
+            box-shadow: 0px 2px 0px 0px #79B8EE;
+            border-radius: 2px 2px 2px 2px;
+            border: 1px solid;
+            border-image: linear-gradient(180deg, rgba(134, 198, 251, 1), rgba(255, 255, 255, 1)) 1 1;
+        }
+    }
+
+    &__top-name {
+        flex: 0 0 62px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #64748b;
+        white-space: nowrap;
+    }
+
+    &__top-track {
+        flex: 1 1 auto;
+        height: 10px;
+        border-radius: 5px;
+        background: #dbe3ef;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(180deg, #BCD8FF 0%, #6DA1FF 44%, #2F77FF 100%);
+            border-radius: 3px 3px 3px 3px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        }
+    }
+
+    &__top-value {
+        flex: 0 0 34px;
+        text-align: right;
+        font-size: 16px;
+        font-weight: 700;
+        color: #1b2438;
+    }
+}

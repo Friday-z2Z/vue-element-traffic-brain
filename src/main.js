@@ -30,6 +30,9 @@ import Waves from 'vue-waves-effect'
 import '@/styles/vue-waves-effect.css'
 Vue.use(Waves)
 
+import VueEllipseProgress from 'vue-ellipse-progress'
+Vue.use(VueEllipseProgress)
+
 import App from './App'
 import store from './store'
 import router from './router'

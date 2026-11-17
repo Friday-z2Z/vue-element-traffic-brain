@@ -1,0 +1,205 @@
+.road-mileage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    &__banner {
+        flex: 0 0 88px;
+        height: 88px;
+        box-sizing: border-box;
+        padding-left: 20px;
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        background-color: #2f7cf0;
+        background-size: 100% 100%;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    &__banner-value {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        text-shadow: 0 2px 6px rgba(10, 50, 130, 0.25);
+
+        em {
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+    }
+
+    &__section {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 12px 12px;
+        box-sizing: border-box;
+        border-radius: 10px 10px 10px 10px;
+        background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    }
+
+    &__head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+
+        .screen-segmenter {
+            flex: 0 0 auto;
+            width: 160px;
+        }
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+        white-space: nowrap;
+
+        small {
+            font-size: 12px;
+            font-weight: 400;
+            color: #8fa8c8;
+        }
+    }
+
+    &__diamond {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__chart-col {
+        flex: 0 0 55%;
+        height: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__chart {
+        position: relative;
+        flex: 0 0 55%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__chart-col &__chart {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        width: 100%;
+    }
+
+    &__center {
+        position: absolute;
+        top: 48%;
+        left: 50%;
+        width: 88px;
+        height: 58px;
+        margin: -29px 0 0 -44px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+
+        strong {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1;
+            color: #1b2438;
+        }
+
+        span {
+            margin-top: 3px;
+            font-size: 11px;
+            color: #6b85a8;
+        }
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__legend-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        font-size: 12px;
+        color: #727d92;
+        white-space: nowrap;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 10px;
+    }
+
+    &__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__value {
+        flex: 0 0 48px;
+        text-align: right;
+        font-weight: 700;
+        color: #1b2438;
+    }
+
+    &__percent {
+        flex: 0 0 50px;
+        text-align: right;
+        color: #5b7ba8;
+    }
+
+    &__note {
+        flex: 0 0 auto;
+        margin: 2px 0 0;
+        width: 100%;
+        font-size: 12px;
+        color: #6b86ad;
+        text-align: center;
+    }
+}

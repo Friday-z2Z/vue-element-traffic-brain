@@ -1,0 +1,339 @@
+.inspection-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    &__section {
+        flex: 0 0 auto;
+        padding: 10px 12px 12px;
+        box-sizing: border-box;
+        border-radius: 10px 10px 10px 10px;
+        background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    }
+
+    &__section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__section-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__chip {
+        flex: 0 0 auto;
+        height: 22px;
+        line-height: 22px;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        color: #4a81ff;
+        font-size: 12px;
+        background: rgba(228, 239, 255, 0.96);
+        border-radius: 6px 6px 6px 6px;
+        border: 1px solid rgba(198, 219, 248, 0.92);
+    }
+
+    // ── 路况技术指标 ──────────────────────────────────────────
+    &__indicators {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    &__indicator {
+        min-width: 0;
+        min-height: 104px;
+        padding: 10px 10px 10px 12px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        border-radius: 8px;
+        background: #fff;
+        border-left: 4px solid var(--indicator-accent, #2b7cf3);
+        box-shadow: 0 2px 6px rgba(47, 107, 255, 0.08);
+    }
+
+    &__indicator-value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+        color: #1b2438;
+        white-space: nowrap;
+    }
+
+    &__indicator-name {
+        font-size: 14px;
+        color: #6b7a99;
+        line-height: 1.35;
+    }
+
+    &__indicator-trend {
+        font-size: 13px;
+        font-weight: 600;
+
+        &.is-up {
+            color: #1eb57a;
+        }
+
+        &.is-down {
+            color: #e4574c;
+        }
+    }
+
+    // ── 道路优良率 ────────────────────────────────────────────
+    &__excellence {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+    }
+
+    &__gauge {
+        width: 140px;
+        transform: translateY(20px);
+
+        // vue-ellipse-progress 半圆仪表盘的图例样式
+        ::v-deep .ep-legend--value,
+        ::v-deep .ep-legend__value {
+            line-height: 1;
+        }
+    }
+
+    &__gauge-value {
+        position: relative;
+        top: -10px;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: #0088ff;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__gauge-caption {
+        font-size: 12px;
+        color: #5b6b8c;
+        white-space: nowrap;
+    }
+
+    &__excellence-yoy {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 0 0 auto;
+
+        span {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1b2438;
+            white-space: nowrap;
+        }
+
+        strong {
+            color: #1eb57a;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+    }
+
+    // ── 桥梁检测情况 ──────────────────────────────────────────
+    &__bridge-meta {
+        margin-top: 8px;
+        font-size: 13px;
+        color: #8497b1;
+    }
+
+    &__sep {
+        margin: 0 8px;
+        color: #c4d3e8;
+    }
+
+    &__bridge-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    &__bridge-stat {
+        height: 84px;
+        padding: 10px 14px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #4f8df5 0%, #2f6fe0 100%);
+        box-shadow: 0 3px 8px rgba(43, 124, 243, 0.22);
+
+        &.is-orange {
+            background: linear-gradient(135deg, #ff9a3d 0%, #f5841f 100%);
+            box-shadow: 0 3px 8px rgba(235, 140, 25, 0.24);
+        }
+
+        &.is-cyan {
+            background: linear-gradient(135deg, #54b8f5 0%, #2b96e8 100%);
+            box-shadow: 0 3px 8px rgba(43, 150, 232, 0.24);
+        }
+    }
+
+    &__bridge-stat-label {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.92);
+    }
+
+    &__bridge-stat-value {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+
+        em {
+            margin-left: 3px;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    // 桥梁检测情况：占满剩余高度，仅表格数据区滚动，表头与统计保持固定
+    &__section--bridge {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__bridge-table {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__table-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        // 滚动条出现时仍与表头列对齐：预留等宽滚动条槽
+        scrollbar-gutter: stable;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(120, 160, 220, 0.5);
+        }
+
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    }
+
+    &__table-head,
+    &__table-row {
+        display: grid;
+        grid-template-columns: 44px 1.35fr 1.3fr 1fr 66px;
+        align-items: center;
+        gap: 4px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        // 斜切右端的浅蓝底：用伪元素随行绘制，避免影响文字布局
+        position: relative;
+        isolation: isolate;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0 12px 0 0;
+            z-index: -1;
+            background: linear-gradient(90deg, rgba(214, 230, 251, 0.95) 0%, rgba(226, 238, 255, 0.7) 100%);
+            clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+        }
+    }
+
+    &__table-head {
+        height: 34px;
+        flex: 0 0 auto;
+        font-size: 14px;
+        font-weight: 600;
+        color: #3a5680;
+        // 右侧多留 6px，与表格体的滚动条槽对齐
+        padding-right: 18px;
+
+        &::before {
+            background: rgba(214, 230, 251, 0.95);
+            right: 18px;
+        }
+    }
+
+    &__table-row {
+        height: 34px;
+        font-size: 14px;
+        color: #4c6285;
+
+        &:nth-child(even)::before {
+            background: linear-gradient(90deg, rgba(226, 238, 255, 0.7) 0%, rgba(236, 244, 255, 0.45) 100%);
+        }
+    }
+
+    &__table-no {
+        text-align: center;
+        color: #5b7295;
+    }
+
+    &__table-route,
+    &__table-bridge {
+        font-weight: 600;
+        color: #334d75;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__table-type {
+        color: #2b7cf3;
+        white-space: nowrap;
+    }
+
+    &__status {
+        justify-self: center;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid rgba(30, 181, 122, 0.5);
+        background: rgba(232, 250, 242, 0.9);
+        color: #1eb57a;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+}

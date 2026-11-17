@@ -120,4 +120,27 @@
         flex: 0 0 auto;
         padding: 0 var(--panel-body-padding, 12px) var(--panel-body-padding, 12px);
     }
+
+    // 副标题模式（mode="sub"）：仅头部背景与标题文字样式与默认模式不同
+    &.screen-panel--sub {
+        .screen-panel-header {
+            // 头部加高：上方放中文标题，背景图自带图标 + 英文副标题 + 装饰线 + 底部蓝线
+            height: var(--panel-title-height, 36px);
+            align-items: flex-start;
+            background-image: url('~@/assets/page-one/bg-panel-title-sub.png');
+            background-size: 100% 100%;
+            background-position: left top;
+            background-repeat: no-repeat;
+        }
+
+        .screen-panel-title {
+            height: auto;
+            padding: 0 12px 0 48px;
+            font-weight: 400;
+            font-size: 24px;
+            color: #1B2438;
+            line-height: 29px;
+            text-shadow: 0px 4px 4px rgba(20, 51, 112, 0.25);
+        }
+    }
 }

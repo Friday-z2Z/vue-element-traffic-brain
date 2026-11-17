@@ -1,0 +1,386 @@
+.road-facility {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    &__section {
+        box-sizing: border-box;
+        border-radius: 10px;
+        padding: 10px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    }
+
+    &__section--overview {
+        flex: 0 0 auto;
+    }
+
+    &__section--online {
+        // 高度由内容自适应
+        flex: 0 0 auto;
+    }
+
+    &__section--district {
+        // 占满剩余高度，列表不滚动
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    &__head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+        white-space: nowrap;
+
+        small {
+            font-size: 12px;
+            font-weight: 400;
+            color: #8fa8c8;
+        }
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__chip {
+        flex: 0 0 auto;
+        height: 26px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px 6px 6px 6px;
+        background: rgba(246, 250, 255, 0.96);
+        border: 1px solid rgba(224, 235, 248, 0.95);
+        font-size: 12px;
+    }
+
+    // ── 设备概览 ──────────────────────────────────────────────
+    &__overview-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    &__overview-item {
+        position: relative;
+        min-width: 0;
+        height: 84px;
+        box-sizing: border-box;
+        padding: 6px 4px 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px;
+        background-repeat: no-repeat;
+        background-position: center bottom;
+        background-size: 102px 72px;
+        overflow: hidden;
+    }
+
+    &__overview-value {
+        position: relative;
+        z-index: 1;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: #2b7cf3;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__overview-label {
+        position: relative;
+        z-index: 1;
+        font-size: 13px;
+        color: #3d4d66;
+        font-weight: 600;
+    }
+
+    &__overview-item.is-orange &__overview-value {
+        color: #EF4F6D;
+    }
+
+    // ── 设备在线情况分析 ──────────────────────────────────────
+    &__online-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__online-chart {
+        position: relative;
+        flex: 0 0 46%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__online-center {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        width: 160px;
+        margin-left: -80px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
+
+        strong {
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1;
+            color: #1b2438;
+        }
+
+        span {
+            margin-top: 4px;
+            font-size: 13px;
+            color: #5b7295;
+        }
+    }
+
+    &__state-list {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__state {
+        box-sizing: border-box;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+    }
+
+    &__state-top,
+    &__state-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__state-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #4c6285;
+    }
+
+    &__state-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    &__state-count {
+        font-size: 12px;
+        color: #8fa0ba;
+        white-space: nowrap;
+    }
+
+    &__state-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: #1b2438;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 400;
+            color: #8497b1;
+        }
+    }
+
+    &__state-percent {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1b2438;
+        white-space: nowrap;
+    }
+
+    &__state-track {
+        display: block;
+        height: 6px;
+        margin-top: 2px;
+        border-radius: 3px;
+        background: #e9f1fb;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 3px;
+        }
+    }
+
+    &__tip {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 0;
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: rgba(255, 244, 224, 0.7);
+        color: #8a6a33;
+        font-size: 13px;
+
+        strong {
+            color: #e8791c;
+            font-weight: 700;
+        }
+    }
+
+    &__tip-dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f0842c;
+    }
+
+    // ── 设备分布 ──────────────────────────────────────────────
+    &__district-grid {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: 8px 10px;
+        margin-top: 10px;
+        // 列表高度固定占据剩余空间，不允许滚动；行高按可用高度等分
+        overflow: hidden;
+    }
+
+    &__district {
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+    }
+
+    &__district-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 13px;
+    }
+
+    &__district-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #334d75;
+        font-weight: 700;
+    }
+
+    &__district-icon {
+        flex: 0 0 auto;
+        width: 14px;
+        height: 14px;
+        display: block;
+    }
+
+    &__district-percent {
+        flex: 0 0 auto;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+
+        &.is-good {
+            color: #1eb57a;
+            background: rgba(30, 181, 122, 0.1);
+        }
+
+        &.is-warn {
+            color: #f0842c;
+            background: rgba(240, 132, 44, 0.1);
+        }
+    }
+
+    &__district-value {
+        flex: 0 0 auto;
+        font-size: 16px;
+        font-weight: 700;
+        color: #1b2438;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 400;
+            color: #8497b1;
+        }
+    }
+
+    &__district-track {
+        flex: 0 0 3px;
+        display: block;
+        height: 3px;
+        border-radius: 3px;
+        background: rgba(190, 213, 244, 0.45);
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #6aa8ff, #2b7cf3);
+        }
+    }
+}

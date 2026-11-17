@@ -1,0 +1,291 @@
+.road-structure {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+
+    &__section {
+        box-sizing: border-box;
+        border-radius: 10px;
+        padding: 10px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    }
+
+    &__section--overview {
+        flex: 0 0 auto;
+    }
+
+    &__section--grade {
+        flex: 1 1 auto;
+        min-height: 0;
+        gap: 8px;
+    }
+
+    &__head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #243c60;
+        white-space: nowrap;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__chip {
+        flex: 0 0 auto;
+        height: 26px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        background: rgba(246, 250, 255, 0.96);
+        border: 1px solid rgba(224, 235, 248, 0.95);
+        font-size: 13px;
+
+    }
+
+    // ── 重点结构物概况 ────────────────────────────────────────
+    &__overview-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    &__overview-item {
+        position: relative;
+        min-width: 0;
+        height: 106px;
+        box-sizing: border-box;
+        padding: 4px 4px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 2px;
+        // 蓝色底座图：数值/标签浮在底座上方，重点行在底座下方
+        background-image: url('~@/assets/page-one/bg-pre-stat.png');
+        background-repeat: no-repeat;
+        background-position: center 6px;
+        background-size: 110px 76px;
+    }
+
+    &__overview-value {
+        position: relative;
+        z-index: 1;
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+        color: #2b7cf3;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__overview-label {
+        position: relative;
+        z-index: 1;
+        font-size: 14px;
+        font-weight: 600;
+        color: #4c6285;
+    }
+
+    &__overview-focus {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2b7cf3;
+        white-space: nowrap;
+
+        img {
+            box-sizing: border-box;
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+    }
+
+    // ── 技术状况等级分布 ──────────────────────────────────────
+    &__grade-item {
+        flex: 1 1 0;
+        min-height: 0;
+        box-sizing: border-box;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
+    }
+
+    &__grade-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 14px;
+    }
+
+    &__grade-name {
+        font-weight: 700;
+        color: #243c60;
+    }
+
+    &__grade-total {
+        color: #6b7a99;
+        font-size: 13px;
+    }
+
+    &__grade-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__chart {
+        position: relative;
+        flex: 0 0 55%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__chart-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 80px;
+        height: 56px;
+        margin: -28px 0 0 -40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+
+        strong {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1;
+            color: #1b2438;
+        }
+
+        span {
+            margin-top: 2px;
+            font-size: 11px;
+            color: #6b85a8;
+        }
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__legend-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+        color: #727d92;
+        white-space: nowrap;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    &__legend-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-value {
+        flex: 0 0 44px;
+        text-align: right;
+        font-weight: 700;
+        color: #1b2438;
+    }
+
+    &__legend-percent {
+        flex: 0 0 46px;
+        text-align: right;
+        color: #5b7ba8;
+    }
+
+    &__grade-foot {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(190, 213, 244, 0.45);
+        font-size: 13px;
+        color: #6b7a99;
+    }
+
+    &__grade-summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+
+        strong {
+            font-size: 16px;
+            color: #2b7cf3;
+        }
+
+        em {
+            font-size: 16px;
+            font-style: normal;
+            font-weight: 700;
+            color: #1eb57a;
+        }
+    }
+}

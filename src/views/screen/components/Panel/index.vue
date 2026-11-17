@@ -1,5 +1,5 @@
 <template>
-    <div :class="['screen-panel', { 'is-fill': fill }]" :style="panelStyle">
+    <div :class="['screen-panel', `screen-panel--${mode}`, { 'is-fill': fill }]" :style="panelStyle">
         <div v-if="title || hasSlot('title') || hasSlot('extra')" class="screen-panel-header">
             <div class="screen-panel-title">
                 <slot name="title">{{ title }}</slot>
@@ -50,6 +50,7 @@
  *   note         工具栏右侧说明文字
  *   bodyPadding  内容区内边距，数字自动补 px
  *   accent       主题色，覆盖 --panel-accent（选中页签等）
+ *   mode         头部模式：default 深蓝斜切白字 / sub 小标题切图深色字
  *
  * slots
  *   title / extra          标题条内容 / 标题栏右侧操作区（如日期选择器）
@@ -116,6 +117,10 @@ export default {
         accent: {
             type: String,
             default: ''
+        },
+        mode: {
+            type: String,
+            default: 'default'
         }
     },
     computed: {
