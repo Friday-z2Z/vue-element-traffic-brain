@@ -112,7 +112,7 @@
 
                 <IssueMonitor v-else-if="activeTab === 'issue'" />
 
-                <div v-else class="invest-supervise__empty">该模块建设中</div>
+                <Empty v-else auto image-size="0px" description="该模块建设中" />
             </div>
 
             <!-- 点击具体投资进度项目 → 投资进度详情 -->
@@ -127,6 +127,7 @@
 <script>
 import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import InvestProjectDetail from './InvestProjectDetail'
 import PreProgress from './PreProgress'
 import ProjectAdvance from './ProjectAdvance'
@@ -146,7 +147,7 @@ const BAR_REF = 62
 
 export default {
     name: 'InvestSupervise',
-    components: { ScreenPanel, ScreenSegmenter, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
+    components: { ScreenPanel, ScreenSegmenter, Empty, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
     data() {
         return {
             backIcon,

@@ -47,7 +47,8 @@ export default {
             if (!this.chart) {
                 this.chart = echarts.init(el)
                 this.$Erd.listenTo(el, () => {
-                    if (this.chart) this.chart.resize()
+                    // keep-alive 隐藏期间容器尺寸为 0，跳过以免 resize 成空图
+                    if (this.chart && el.offsetWidth > 0 && el.offsetHeight > 0) this.chart.resize()
                 })
             }
             this.chart.setOption(this.getOption(), true)

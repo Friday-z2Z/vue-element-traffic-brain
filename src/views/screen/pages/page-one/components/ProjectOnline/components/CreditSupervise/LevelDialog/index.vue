@@ -115,7 +115,7 @@ export default {
             return [
                 { key: 'all', label: '全部', count: this.totalCount, color: '#2f7df6' }
             ].concat(levels.map(item => ({
-                key: item.code.toLowerCase(),
+                key: String(item.code || '').toLowerCase(),
                 label: item.code,
                 count: item.value,
                 color: GRADE_COLORS[item.key] || '#3d7df6'
@@ -124,7 +124,7 @@ export default {
         rows() {
             const list = this.active === 'all'
                 ? creditLevelRows
-                : creditLevelRows.filter(row => row.grade.toLowerCase() === this.active)
+                : creditLevelRows.filter(row => String(row.grade || '').toLowerCase() === this.active)
             return list.map((row, index) => ({
                 ...row,
                 seq: String(index + 1).padStart(2, '0')

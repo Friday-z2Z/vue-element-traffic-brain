@@ -29,16 +29,31 @@ export default {
         }
     },
     watch: {
-        type: 'renderChart',
-        data: 'renderChart'
+        // type 与 data 可能同帧变化，合并为一个 watch，避免触发两次 render
+        type: 'scheduleRender',
+        data: 'scheduleRender'
+    },
+    beforeDestroy() {
+        this._destroyed = true
+        this._renderVersion = (this._renderVersion || 0) + 1
+        if (this._rafId) cancelAnimationFrame(this._rafId)
+        if (this._barRafId) cancelAnimationFrame(this._barRafId)
+        this.disposeChart()
     },
     mounted() {
         this.renderChart()
     },
-    beforeDestroy() {
-        this.disposeChart()
-    },
     methods: {
+        // 合并 type/data 的变更到一次渲染；rAF 回调校验版本，防止销毁后或旧帧覆盖新帧
+        scheduleRender() {
+            this._renderVersion = (this._renderVersion || 0) + 1
+            const version = this._renderVersion
+            if (this._rafId) cancelAnimationFrame(this._rafId)
+            this._rafId = requestAnimationFrame(() => {
+                if (this._destroyed || version !== this._renderVersion || !this.chart) return
+                this.renderChart()
+            })
+        },
         handleChartClick() {
             this.$emit('chart-click')
         },
@@ -68,8 +83,10 @@ export default {
                 // 先清空可能残留的 grid3D，下一帧再设置，确保柱状图升起（渲染）动画正常播放
                 // （从 3D 饼图切到柱状图时，grid3D→grid 同帧重建会吃掉 pictorialBar 的入场动画）
                 this.chart.clear()
-                requestAnimationFrame(() => {
-                    if (this.chart) this.chart.setOption(option)
+                const version = this._renderVersion || 0
+                this._barRafId = requestAnimationFrame(() => {
+                    if (this._destroyed || version !== this._renderVersion || !this.chart) return
+                    this.chart.setOption(option)
                 })
             } else {
                 this.chart.setOption(option, true)
@@ -133,8 +150,9 @@ export default {
             const radius = 0.75
             const minHeight = 0.2
             const maxHeight = 0.4
-            const maxValue = Math.max(...data.map(item => item.value), 1)
-            const step = Math.PI * 2 / 1200
+            const maxValue = Math.max(...data.map(item => Number(item.value) || 0), 1)
+            // 曲面采样密度：与 Pie3DChart 对齐，360 段已足够平滑，避免顶点过多导致切换卡顿
+            const step = Math.PI * 2 / 360
             // 与下一扇区轻微重叠的角度，用于盖住相邻 surface 接缝处透出的透明细缝
             const overlap = 0.008
             let startAngle = -Math.PI / 2
@@ -234,8 +252,14 @@ export default {
             const barColors = ['#4B93F5', '#F4A24A', '#22C7A5', '#88B5F8', '#F18C32', '#55BD79', '#3F6C89', '#F24E6B', '#A9C8F5', '#253E67', '#5B9CF5']
 
             // 由主色派生伪3D三色：顶面最浅、正面主色、右侧面偏暗
+            // 兼容 #rgb / #rrggbb，非法值回退为灰蓝
+            const normalizeHex = (hex) => {
+                const s = String(hex || '').replace('#', '')
+                const full = s.length === 3 ? s.split('').map(c => c + c).join('') : s
+                return /^[0-9a-f]{6}$/i.test(full) ? full : '8fa8c8'
+            }
             const mix = (hex, target, r) => {
-                const n = parseInt(hex.slice(1), 16)
+                const n = parseInt(normalizeHex(hex), 16)
                 const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
                 const t = target === 'white' ? [255, 255, 255] : [0, 0, 0]
                 const out = c.map((v, i) => Math.round(v + (t[i] - v) * r))
@@ -294,7 +318,7 @@ export default {
                         const p = params.find(x => x.value !== '-' && x.value !== undefined)
                         if (!p) return ''
                         const item = data[p.dataIndex] || {}
-                        const percent = total ? ((item.value / total) * 100).toFixed(1) : '0.0'
+                        const percent = total ? (((Number(item.value) || 0) / total) * 100).toFixed(1) : '0.0'
                         return `${item.name}：${item.value}个 ${percent}%`
                     }
                 },

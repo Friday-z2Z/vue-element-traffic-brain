@@ -22,3 +22,55 @@ $screen-header-height: 92px;
         filter: brightness($amount);
     }
 }
+
+// 大屏模块 section 卡片底：半透明白色渐变 + 圆角（5 个 Overview 视图通用）
+@mixin screen-section-card($radius: 12px, $padding: 12px 16px 14px) {
+    box-sizing: border-box;
+    border-radius: $radius;
+    padding: $padding;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+}
+
+// 模块标题头：菱形 icon + 标题 + chip
+// 调用方内部需包含 &__head / &__title / &__diamond / &__chip 四个选择器
+@mixin screen-section-head($title-size: 17px, $diamond-size: 9px, $gap: 9px) {
+    &__head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: $gap;
+        font-size: $title-size;
+        font-weight: 700;
+        color: #243c60;
+        white-space: nowrap;
+    }
+
+    &__diamond {
+        width: $diamond-size;
+        height: $diamond-size;
+        border-radius: 2px;
+        background: #2b7cf3;
+        transform: rotate(45deg);
+    }
+
+    &__chip {
+        flex: 0 0 auto;
+        height: 26px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        background: rgba(246, 250, 255, 0.96);
+        border: 1px solid rgba(224, 235, 248, 0.95);
+        font-size: 13px;
+    }
+}

@@ -19,11 +19,10 @@ export default {
         }
     },
     watch: {
-        data: {
-            handler() {
-                this.render()
-            },
-            deep: true
+        // 父级传入的是静态 chartData 中不同 key 的对象引用，切 tab 时引用即变化，
+        // 无需 deep 监听（deep 会对大对象逐字段追踪，数据变动时触发多余重绘）
+        data() {
+            this.render()
         }
     },
     mounted() {

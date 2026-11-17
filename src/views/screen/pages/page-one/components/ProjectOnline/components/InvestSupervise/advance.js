@@ -4,11 +4,15 @@ import { projects } from '../../data/battleData'
 import { industryOptions } from './invest'
 import { regionOptions } from '../../selectors'
 
-// 类别分段（计数沿用设计稿口径），默认选中「续建项目」
+// 类别分段：计数从台账真实分布计算（与重点项目推进总览同源），默认选中「续建项目」
+const countCategory = (cat) => cat === 'all'
+    ? projects.length
+    : projects.filter(p => p.category === cat).length
+
 export const advanceCategories = [
-    { label: '续建项目', value: 'continued', count: 27 },
-    { label: '促开工项目', value: 'starting', count: 9 },
-    { label: '促开工转在建', value: 'toBuilding', count: 3 }
+    { label: '续建项目', value: 'continued', count: countCategory('continued') },
+    { label: '促开工项目', value: 'starting', count: countCategory('starting') },
+    { label: '促开工转在建', value: 'toBuilding', count: countCategory('toBuilding') }
 ]
 
 // 所在地下拉：面板内首项按设计稿显示「宁波市」（全市）

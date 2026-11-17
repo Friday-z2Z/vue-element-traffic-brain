@@ -127,6 +127,7 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
+import { sumBy, trimYi, fixedYi } from '@/views/screen/utils/format'
 import { regionOptions } from '../../../selectors'
 import { filterBy } from '../../../filterStore'
 
@@ -135,11 +136,7 @@ const CATEGORY_ROWS = [
     { key: 'starting', label: '促开工' },
     { key: 'toBuilding', label: '促开工转在建' }
 ]
-const sum = (list, k) => list.reduce((s, p) => s + (p[k] || 0), 0)
-// 万元 → 亿元：整数不带小数（53），一位小数保留（1.1）
-const trimYi = wan => String(+((wan || 0) / 10000).toFixed(1))
-// 亿元固定一位小数（34.4 / 0.0）
-const fixedYi = wan => ((wan || 0) / 10000).toFixed(1)
+const sum = sumBy
 
 export default {
     name: 'InvestDetail',

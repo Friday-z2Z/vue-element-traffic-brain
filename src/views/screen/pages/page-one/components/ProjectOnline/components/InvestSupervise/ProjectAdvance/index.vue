@@ -108,7 +108,7 @@
                     </div>
                 </div>
             </div>
-            <div v-if="!visibleProjects.length" class="project-advance__empty">暂无符合条件的项目</div>
+            <Empty v-if="!visibleProjects.length" auto image-size="0px" description="暂无符合条件的项目" />
         </div>
 
         <!-- 续建项目详情弹窗 -->
@@ -134,13 +134,14 @@ import {
 } from '../advance'
 import { filterBy, getRegionFiltered } from '../../../filterStore'
 import { aggregate } from '../../../selectors'
+import Empty from '@/components/Empty'
 import ProjectDetail from './ProjectDetail'
 import StartingDetail from './StartingDetail'
 import ToBuildingDetail from './ToBuildingDetail'
 
 export default {
     name: 'ProjectAdvance',
-    components: { ProjectDetail, StartingDetail, ToBuildingDetail },
+    components: { Empty, ProjectDetail, StartingDetail, ToBuildingDetail },
     data() {
         return {
             categoryDefs: advanceCategories,

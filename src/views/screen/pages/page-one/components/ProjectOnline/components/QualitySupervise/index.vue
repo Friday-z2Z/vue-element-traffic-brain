@@ -257,7 +257,7 @@
                 </div>
             </div>
 
-            <div v-else class="quality-supervise__empty">该模块建设中</div>
+            <Empty v-else auto image-size="0px" description="该模块建设中" />
         </div>
     </ScreenPanel>
 </template>
@@ -266,6 +266,7 @@
 import backIcon from '@/assets/page-one/back.png'
 import testBg from '@/assets/page-one/bg-quality-category.png'
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import YearPicker from '../YearPicker'
 import {
     qualityTabs,
@@ -285,7 +286,7 @@ import {
 
 export default {
     name: 'QualitySupervise',
-    components: { ScreenPanel, ScreenSegmenter, YearPicker },
+    components: { ScreenPanel, ScreenSegmenter, Empty, YearPicker },
     data() {
         return {
             backIcon,

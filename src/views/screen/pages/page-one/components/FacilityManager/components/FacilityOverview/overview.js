@@ -38,7 +38,5 @@ export const mileageByDistrict = [
     { name: '其他', value: 4649, percent: '40.48', color: '#b8c6da' }
 ]
 
-export const percentOf = (value, total) => total ? ((value / total) * 100).toFixed(2) : '0.00'
-
-// 千分位
-export const formatNumber = (n) => Number(n).toLocaleString('en-US')
+// 统一走公共格式化工具（保留具名导出，引用方无需改动）
+export { percentOf, formatNumber } from '@/views/screen/utils/format'

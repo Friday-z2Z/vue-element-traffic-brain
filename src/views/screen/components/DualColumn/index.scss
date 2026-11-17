@@ -1,35 +1,30 @@
-// 工程在线：左（3 个面板） - 中（全局地图背景，透出） - 右（3 个面板）
-$project-online-side-width: 500px;
-$project-online-gap: 20px;
-$project-online-panel-gap: 12px;
-
-.project-online {
+.screen-dual-column {
     position: relative;
     height: 100%;
     display: flex;
     justify-content: space-between;
-    gap: $project-online-gap;
+    gap: var(--dual-gap, 20px);
     box-sizing: border-box;
 
-    &-side {
-        flex: 0 0 $project-online-side-width;
-        width: $project-online-side-width;
+    &__side {
+        flex: 0 0 var(--dual-side-width, 500px);
+        width: var(--dual-side-width, 500px);
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: $project-online-panel-gap;
+        gap: var(--dual-panel-gap, 12px);
         // 折叠时整列滑出屏幕：只动位移与透明度，面板内部不重排
         transition: margin 0.35s ease, opacity 0.28s ease;
     }
 
-    &.is-left-collapsed &-side--left {
-        margin-left: -$project-online-side-width;
+    &.is-left-collapsed &__side--left {
+        margin-left: calc(-1 * var(--dual-side-width, 500px));
         opacity: 0;
         pointer-events: none;
     }
 
-    &.is-right-collapsed &-side--right {
-        margin-right: -$project-online-side-width;
+    &.is-right-collapsed &__side--right {
+        margin-right: calc(-1 * var(--dual-side-width, 500px));
         opacity: 0;
         pointer-events: none;
     }
@@ -57,7 +52,7 @@ $project-online-panel-gap: 12px;
         }
 
         &--left {
-            left: $project-online-side-width;
+            left: var(--dual-side-width, 500px);
 
             &.is-collapsed {
                 left: 0;
@@ -65,7 +60,7 @@ $project-online-panel-gap: 12px;
         }
 
         &--right {
-            right: $project-online-side-width;
+            right: var(--dual-side-width, 500px);
 
             &.is-collapsed {
                 right: 0;

@@ -40,16 +40,22 @@ export default {
         }
     },
     computed: {
-        // 以下随【本面板】类别（及全局所在地）联动，不受其它面板影响
+        // 以下随【本面板】类别（及全局所在地）联动，不受其它面板影响；
+        // 列表与聚合各算一次，下游复用，避免重复 filter/aggregate
+        list() {
+            return filterBy(this.category)
+        },
+        agg() {
+            return aggregate(this.list)
+        },
         stats() {
-            const agg = aggregate(filterBy(this.category))
-            return buildStats(filterBy(this.category), agg.categoryTotals)
+            return buildStats(this.list, this.agg.categoryTotals)
         },
         bars() {
-            return buildBars(aggregate(filterBy(this.category)).categoryTotals)
+            return buildBars(this.agg.categoryTotals)
         },
         status() {
-            return buildStatus(filterBy(this.category))
+            return buildStatus(this.list)
         }
     }
 }

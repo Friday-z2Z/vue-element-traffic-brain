@@ -73,20 +73,27 @@ export default {
                 filterState.viewType = val
             }
         },
+        // 所在地口径聚合一次，胶囊计数与弹窗副标题复用
+        regionAgg() {
+            return aggregate(getRegionFiltered())
+        },
         // 胶囊计数：始终反映各分类真实分布（受所在地影响，但不被本面板类别收窄）
         segmenterOptions() {
-            return categoryOptions(aggregate(getRegionFiltered()).categoryTotals)
+            return categoryOptions(this.regionAgg.categoryTotals)
         },
         // 区域分布：按所选类别展示各区县占比；不受“所在地”筛选收窄（区域占比本身即分区县）
+        categoryAgg() {
+            return aggregate(getCategoryFiltered(this.category))
+        },
         regions() {
-            return aggregate(getCategoryFiltered(this.category)).regionData[this.category] || []
+            return this.categoryAgg.regionData[this.category] || []
         },
         total() {
             return this.regions.reduce((s, item) => s + item.value, 0)
         },
         // 弹窗副标题：所在地口径下的分类计数（不受本面板类别选择影响）
         subtitle() {
-            const t = aggregate(getRegionFiltered()).categoryTotals
+            const t = this.regionAgg.categoryTotals
             return `2026年·重点项目${t.all}个(续建${t.continued}/促开工${t.starting}/促开工转在建${t.toBuilding})`
         }
     },

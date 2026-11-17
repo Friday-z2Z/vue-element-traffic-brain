@@ -138,7 +138,7 @@
                 </div>
                 <div class="issue-monitor__card-text" :title="item.text">{{ item.text }}</div>
             </div>
-            <div v-if="!focusProjects.length" class="issue-monitor__empty">暂无重点关注项目</div>
+            <Empty v-if="!focusProjects.length" auto image-size="0px" description="暂无重点关注项目" />
         </div>
     </div>
 </template>
@@ -152,6 +152,7 @@ import {
     buildFocusProjects
 } from '../issue'
 import { filterBy } from '../../../filterStore'
+import Empty from '@/components/Empty'
 
 // 环形分布图：与前期进度页一致，以 100×100 viewBox 绘制多段圆弧，段间留少量间隙
 const DONUT_RADIUS = 38
@@ -166,6 +167,7 @@ const LIGHT_SEGMENTS = [
 
 export default {
     name: 'IssueMonitor',
+    components: { Empty },
     data() {
         return {
             lights: LIGHT_SEGMENTS,

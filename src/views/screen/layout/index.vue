@@ -71,13 +71,12 @@ export default {
                 if (newVal !== oldVal) {
                     this.$nextTick(() => {
                         this.animateCSS('#animate-bg', newVal ? 'slideInUp' : 'slideOutDown').then(() => {
-                            if (!newVal) {
-                                this.backgroundStyle = {}
-                                this.hasBackground = false
-                                setTimeout(() => {
-                                    this.hasBackground = true
-                                }, 0)
-                            }
+                            if (this.isDestroyed || newVal) return
+                            this.backgroundStyle = {}
+                            this.hasBackground = false
+                            this.showTimer = setTimeout(() => {
+                                if (!this.isDestroyed) this.hasBackground = true
+                            }, 0)
                         })
                     })
                 }
@@ -87,18 +86,26 @@ export default {
     },
     mounted() {
         this.initMap()
-        setTimeout(() => {
+        this.isDestroyed = false
+        this.initTimer = setTimeout(() => {
+            if (this.isDestroyed || !this.$refs['screen']) return
             this.setScale()
-            const resizeHandler = debounce(this.setScale, 500)
+            this.resizeHandler = debounce(this.setScale, 500)
             this.$Erd.listenTo(this.$refs['screen'], () => {
-                resizeHandler()
+                if (this.isDestroyed) return
+                this.resizeHandler()
                 this.onMapResize()
             })
         }, 500)
         window.addEventListener('resize', this.onMapResize)
     },
     beforeDestroy() {
+        this.isDestroyed = true
+        clearTimeout(this.initTimer)
+        clearTimeout(this.showTimer)
         window.removeEventListener('resize', this.onMapResize)
+        if (this.resizeHandler && this.resizeHandler.cancel) this.resizeHandler.cancel()
+        if (this.$refs['screen']) this.$Erd.uninstall(this.$refs['screen'])
     },
     methods: {
         // 初始化天地图（逻辑在地图服务层 mapService 中，这里只负责触发并传入容器）

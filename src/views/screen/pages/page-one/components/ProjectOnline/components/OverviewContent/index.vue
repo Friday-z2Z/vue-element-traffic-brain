@@ -53,16 +53,23 @@ export default {
     },
     computed: {
         // 胶囊上的数字：始终反映各分类真实分布（受所在地影响，但不被本面板类别收窄）
+        regionAgg() {
+            return aggregate(getRegionFiltered())
+        },
         segmenterOptions() {
-            return categoryOptions(aggregate(getRegionFiltered()).categoryTotals)
+            return categoryOptions(this.regionAgg.categoryTotals)
+        },
+        // 本面板类别 + 全局所在地聚合一次，下游复用，避免重复遍历大数组
+        agg() {
+            return aggregate(filterBy(this.category))
         },
         // 两列总览卡片：只随【本面板】类别（及全局所在地）聚合
         groups() {
-            return buildProgressGroups(aggregate(filterBy(this.category)).overview)
+            return buildProgressGroups(this.agg.overview)
         },
         // 弹窗副标题用的项目总数
         categoryTotals() {
-            return aggregate(filterBy(this.category)).categoryTotals
+            return this.agg.categoryTotals
         }
     },
     methods: {

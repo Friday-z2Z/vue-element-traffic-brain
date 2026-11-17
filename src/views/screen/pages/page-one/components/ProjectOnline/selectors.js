@@ -1,46 +1,63 @@
 import { REGION_COLORS } from './data/battleData'
 
-// 区县顺序（与 battleData 生成逻辑保持一致；末尾“其他”仅兜底）
-export const REGION_ORDER = ['北仑', '宁海', '余姚', '慈溪', '海曙', '镇海', '象山', '奉化', '前湾', '鄞州', '江北', '其他']
+// 区县顺序：直接取 REGION_COLORS 的键顺序（对象键有序），与生成数据单一来源，避免两处维护漂移
+export const REGION_ORDER = Object.keys(REGION_COLORS)
 
 // 由任意项目列表聚合出各模块所需数据（与 data/battleData.js 生成逻辑一致，但可随筛选条件变化）
+// 单次遍历分桶：regionBucket[地区][类别] 同时服务 regionData / regionDetails，避免对大数组反复 filter
 export function aggregate(list) {
     const categoryTotals = { all: list.length, continued: 0, starting: 0, toBuilding: 0 }
+    // 地区 × 类别 计数桶：key 为地区名，值为 { all, continued, starting, toBuilding }
+    const bucket = {}
+    const investSum = { yearPlan: 0, monthPlan: 0, monthActual: 0, cumPlan: 0, cumActual: 0 }
+    const CATS = ['continued', 'starting', 'toBuilding']
+
     list.forEach(p => {
         if (categoryTotals[p.category] != null) categoryTotals[p.category] += 1
+        const region = p.region
+        if (!bucket[region]) bucket[region] = { all: 0, continued: 0, starting: 0, toBuilding: 0 }
+        bucket[region].all += 1
+        if (CATS.indexOf(p.category) !== -1) bucket[region][p.category] += 1
+
+        investSum.yearPlan += p.yearPlan || 0
+        if (p.category !== 'starting') {
+            investSum.monthPlan += p.monthPlan || 0
+            investSum.monthActual += p.monthActual || 0
+            investSum.cumPlan += p.cumPlan || 0
+            investSum.cumActual += p.cumActual || 0
+        }
     })
 
-    const breakdown = cat => {
-        const m = {}
-        list.forEach(p => {
-            if (cat === 'all' || p.category === cat) m[p.region] = (m[p.region] || 0) + 1
-        })
-        return REGION_ORDER.filter(r => m[r]).map(r => ({ name: r, value: m[r], color: REGION_COLORS[r] }))
-    }
-    const regionData = {
-        all: breakdown('all'),
-        continued: breakdown('continued'),
-        starting: breakdown('starting'),
-        toBuilding: breakdown('toBuilding')
-    }
-    const regionDetails = REGION_ORDER.filter(r => regionData.all.find(x => x.name === r)).map(r => ({
-        name: r,
-        color: REGION_COLORS[r],
-        all: list.filter(p => p.region === r).length,
-        continued: list.filter(p => p.region === r && p.category === 'continued').length,
-        starting: list.filter(p => p.region === r && p.category === 'starting').length,
-        toBuilding: list.filter(p => p.region === r && p.category === 'toBuilding').length
-    }))
+    // 从分桶生成 regionData（按 REGION_ORDER 顺序、仅保留有值的地区）
+    const regionData = {}
+    const regionDetails = []
+    CATS.concat('all').forEach(cat => {
+        regionData[cat] = REGION_ORDER.filter(r => bucket[r] && bucket[r][cat]).map(r => ({
+            name: r,
+            value: bucket[r][cat],
+            color: REGION_COLORS[r]
+        }))
+    })
+    REGION_ORDER.forEach(r => {
+        if (bucket[r] && bucket[r].all) {
+            regionDetails.push({
+                name: r,
+                color: REGION_COLORS[r],
+                all: bucket[r].all,
+                continued: bucket[r].continued,
+                starting: bucket[r].starting,
+                toBuilding: bucket[r].toBuilding
+            })
+        }
+    })
 
-    const constr = list.filter(p => p.category !== 'starting')
-    const sum = (arr, k) => arr.reduce((s, p) => s + (p[k] || 0), 0)
     const invest = {
-        yearPlanYi: +(sum(list, 'yearPlan') / 10000).toFixed(2),
-        monthPlanYi: +(sum(constr, 'monthPlan') / 10000).toFixed(2),
-        monthActualYi: +(sum(constr, 'monthActual') / 10000).toFixed(2),
-        cumPlanYi: +(sum(constr, 'cumPlan') / 10000).toFixed(2),
-        cumActualYi: +(sum(constr, 'cumActual') / 10000).toFixed(2),
-        rate: sum(constr, 'cumPlan') ? (sum(constr, 'cumActual') / sum(constr, 'cumPlan') * 100).toFixed(1) + '%' : '0.0%'
+        yearPlanYi: +(investSum.yearPlan / 10000).toFixed(2),
+        monthPlanYi: +(investSum.monthPlan / 10000).toFixed(2),
+        monthActualYi: +(investSum.monthActual / 10000).toFixed(2),
+        cumPlanYi: +(investSum.cumPlan / 10000).toFixed(2),
+        cumActualYi: +(investSum.cumActual / 10000).toFixed(2),
+        rate: investSum.cumPlan ? (investSum.cumActual / investSum.cumPlan * 100).toFixed(1) + '%' : '0.0%'
     }
     const overview = {
         project: {
