@@ -248,10 +248,21 @@
         background: rgba(120, 170, 240, 0.16);
     }
 
+    // 投资指标：三组，组间间隔明显大于组内行距
     &__metrics {
         display: flex;
         flex-direction: column;
+    }
+
+    &__metric-group {
+        display: flex;
+        flex-direction: column;
         gap: 6px;
+
+        // 组与组之间留大间隔，区分「年度 / 累计 / 当月」
+        &+& {
+            margin-top: 14px;
+        }
     }
 
     &__metric {
@@ -270,8 +281,9 @@
         flex: 1 1 auto;
         min-width: 0;
         height: 8px;
-        border-radius: 4px;
-        background: #dfe8f6;
+        border-radius: 5px;
+        background: rgba(186, 209, 238, 0.52);
+        box-shadow: inset 0px 1px 2px 0px rgba(58, 92, 139, 0.14);
         overflow: hidden;
 
         i {

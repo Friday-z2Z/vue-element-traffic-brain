@@ -1,26 +1,7 @@
-// 投资进度详情弹窗（设计稿：浅蓝圆角卡片 + 两栏进度面板）
+// 投资进度详情弹窗（沿用通用弹窗的切角双层外框，与其他列表项弹窗一致）
 .invest-project-detail {
-    // 本弹窗按设计稿使用圆角卡片，覆盖通用弹窗的切角双层外框
-    ::v-deep .screen-dialog__frame {
-        padding: 0;
-        border: 0;
-        border-image: none;
-        clip-path: none;
-        border-radius: 16px;
-        background: transparent;
-
-        &::before,
-        &::after {
-            display: none;
-        }
-    }
-
-    ::v-deep .screen-dialog__box {
-        clip-path: none;
-        border: 1px solid rgba(163, 195, 235, 0.75);
-        border-radius: 14px;
-        background: linear-gradient(180deg, #fbfdff 0%, #e9f2ff 100%);
-    }
+    // 外层仅承载弹窗，不参与父级 flex 列布局，避免多出一段间隙
+    display: contents;
 
     &__content {
         display: flex;

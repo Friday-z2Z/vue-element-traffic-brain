@@ -94,12 +94,18 @@
                                 </span>
                             </div>
                             <div class="invest-supervise__metrics">
-                                <div v-for="m in project.metrics" :key="m.key" class="invest-supervise__metric">
-                                    <span class="invest-supervise__metric-label">{{ m.label }}</span>
-                                    <span class="invest-supervise__metric-bar">
-                                        <i :style="{ width: barWidth(m.value), background: m.color }" />
-                                    </span>
-                                    <span class="invest-supervise__metric-value">{{ m.value.toFixed(2) }}亿</span>
+                                <div
+                                    v-for="(group, gi) in project.metricGroups"
+                                    :key="gi"
+                                    class="invest-supervise__metric-group"
+                                >
+                                    <div v-for="m in group" :key="m.key" class="invest-supervise__metric">
+                                        <span class="invest-supervise__metric-label">{{ m.label }}</span>
+                                        <span class="invest-supervise__metric-bar">
+                                            <i :style="{ width: barWidth(m.value), background: m.color }" />
+                                        </span>
+                                        <span class="invest-supervise__metric-value">{{ m.value.toFixed(2) }}亿</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -8,7 +8,7 @@ export const regions = regionData.all
 
 // 按分类取区域分布（all / continued / starting / toBuilding）
 export function getRegionData(category) {
-  return regionData[category] || regionData.all
+    return regionData[category] || regionData.all
 }
 
 // 分区县分类明细（弹窗表格数据）。
@@ -26,9 +26,9 @@ export const detailMetrics = [
 // 分类项目总数（与各区县明细合计一致）
 export const categoryTotalsReal = categoryTotals
 
-// 视图切换：饼视图 / 柱状图
+// 视图切换：饼状图 / 柱状图
 export const chartTypes = [
-    { label: '饼视图', value: 'pie' },
+    { label: '饼状图', value: 'pie' },
     { label: '柱状图', value: 'bar' }
 ]
 

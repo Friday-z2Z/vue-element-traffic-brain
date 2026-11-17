@@ -25,13 +25,20 @@ export const investStatusTabs = [
     { label: '需关注', value: 'watch' }
 ]
 
-// 每张卡片的投资指标（亿元），与进度条基准对齐
+// 每张卡片的投资指标（亿元），与进度条基准对齐。
+// 按语义分 3 组：年度计划单独一组；累计、当月各为「计划 + 实际」对照组
 const metricsOf = p => ([
-    { key: 'yearPlan', label: '年度计划', value: toYi(p.yearPlan), color: '#3d7cf6' },
-    { key: 'totalPlan', label: '累计计划', value: toYi(p.cumPlan), color: '#22c7a5' },
-    { key: 'totalDone', label: '累计实际', value: toYi(p.cumActual), color: '#22c7a5' },
-    { key: 'monthPlan', label: '当月计划', value: toYi(p.monthPlan), color: '#f5a623' },
-    { key: 'monthDone', label: '当月实际', value: toYi(p.monthActual), color: '#ffc93c' }
+    [
+        { key: 'yearPlan', label: '年度计划', value: toYi(p.yearPlan), color: '#3d7cf6' }
+    ],
+    [
+        { key: 'totalPlan', label: '累计计划', value: toYi(p.cumPlan), color: '#22c7a5' },
+        { key: 'totalDone', label: '累计实际', value: toYi(p.cumActual), color: '#22c7a5' }
+    ],
+    [
+        { key: 'monthPlan', label: '当月计划', value: toYi(p.monthPlan), color: '#f5a623' },
+        { key: 'monthDone', label: '当月实际', value: toYi(p.monthActual), color: '#ffc93c' }
+    ]
 ])
 
 // status: normal 正常 / watch 需关注 / lag 滞后（用于圆点配色与筛选）
@@ -44,7 +51,7 @@ export function buildInvestProjects(list) {
             name: p.name,
             tags: [p.region, CAT_LABEL[p.category]],
             status: LIGHT_TO_STATUS[p.light] || 'watch',
-            metrics: metricsOf(p)
+            metricGroups: metricsOf(p)
         }))
 }
 

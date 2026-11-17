@@ -118,7 +118,7 @@
         gap: 3px;
 
         // 列间浅蓝虚线分隔（与设计稿一致，末列无）
-        & + & {
+        &+& {
             border-left: 1px dashed #b3cdec;
         }
 
@@ -176,7 +176,7 @@
         padding: 10px 12px;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        justify-content: space-around;
         background: url('~@/assets/page-one/bg-focus-card-normal.png') no-repeat center / 100% 100%;
         @include screen-project-card-hover;
 
@@ -362,24 +362,25 @@
         gap: 6px;
     }
 
+    // 用 grid 固定列宽：label 列宽不受文字长度影响，保证两行进度条起点严格对齐
     &__progress-row {
-        display: flex;
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr) 42px;
         align-items: center;
         gap: 8px;
     }
 
     &__progress-label {
-        flex: 0 0 104px;
         text-align: right;
         font-size: 12px;
         font-weight: 600;
         color: #2e4570;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     &__bar {
-        flex: 1 1 auto;
-        min-width: 0;
         height: 8px;
         border-radius: 4px;
         background: #d0e1fa;
@@ -403,7 +404,6 @@
     }
 
     &__rate {
-        flex: 0 0 42px;
         text-align: right;
         font-size: 12px;
         font-weight: 700;
