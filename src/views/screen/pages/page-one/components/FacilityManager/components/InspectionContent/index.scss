@@ -1,23 +1,13 @@
 .inspection-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    @include screen-flex-column-fill(10px);
 
     &__section {
+        @include screen-section-card(10px, 10px 12px 12px);
         flex: 0 0 auto;
-        padding: 10px 12px 12px;
-        box-sizing: border-box;
-        border-radius: 10px 10px 10px 10px;
-        background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
     }
 
     &__section-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
+        @include screen-flex-between;
     }
 
     &__section-title {
@@ -26,14 +16,14 @@
         gap: 9px;
         font-size: 17px;
         font-weight: 700;
-        color: #243c60;
+        color: $screen-title-color;
     }
 
     &__diamond {
         width: 9px;
         height: 9px;
         border-radius: 2px;
-        background: #2b7cf3;
+        background: $screen-blue;
         transform: rotate(45deg);
     }
 
@@ -70,7 +60,7 @@
         gap: 5px;
         border-radius: 8px;
         background: #fff;
-        border-left: 4px solid var(--indicator-accent, #2b7cf3);
+        border-left: 4px solid var(--indicator-accent, $screen-blue);
         box-shadow: 0 2px 6px rgba(47, 107, 255, 0.08);
     }
 
@@ -78,7 +68,7 @@
         font-size: 28px;
         font-weight: 700;
         line-height: 1;
-        color: #1b2438;
+        color: $screen-value-color;
         white-space: nowrap;
     }
 
@@ -93,7 +83,7 @@
         font-weight: 600;
 
         &.is-up {
-            color: #1eb57a;
+            color: $screen-success;
         }
 
         &.is-down {
@@ -151,12 +141,12 @@
         span {
             font-size: 15px;
             font-weight: 600;
-            color: #1b2438;
+            color: $screen-value-color;
             white-space: nowrap;
         }
 
         strong {
-            color: #1eb57a;
+            color: $screen-success;
             font-size: 15px;
             font-weight: 600;
             white-space: nowrap;
@@ -167,7 +157,7 @@
     &__bridge-meta {
         margin-top: 8px;
         font-size: 13px;
-        color: #8497b1;
+        color: $screen-text-aux-3;
     }
 
     &__sep {
@@ -225,10 +215,7 @@
 
     // 桥梁检测情况：占满剩余高度，仅表格数据区滚动，表头与统计保持固定
     &__section--bridge {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
+        @include screen-flex-column-fill;
     }
 
     &__bridge-table {
@@ -300,7 +287,7 @@
     &__table-row {
         height: 34px;
         font-size: 14px;
-        color: #4c6285;
+        color: $screen-text-label-2;
 
         &:nth-child(even)::before {
             background: linear-gradient(90deg, rgba(226, 238, 255, 0.7) 0%, rgba(236, 244, 255, 0.45) 100%);
@@ -309,7 +296,7 @@
 
     &__table-no {
         text-align: center;
-        color: #5b7295;
+        color: $screen-text-muted;
     }
 
     &__table-route,
@@ -322,7 +309,7 @@
     }
 
     &__table-type {
-        color: #2b7cf3;
+        color: $screen-blue;
         white-space: nowrap;
     }
 
@@ -332,7 +319,7 @@
         border-radius: 4px;
         border: 1px solid rgba(30, 181, 122, 0.5);
         background: rgba(232, 250, 242, 0.9);
-        color: #1eb57a;
+        color: $screen-success;
         font-size: 13px;
         white-space: nowrap;
     }

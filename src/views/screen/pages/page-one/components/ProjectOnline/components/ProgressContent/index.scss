@@ -1,15 +1,10 @@
 .progress-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    @include screen-flex-column-fill(12px);
 
     // 顶部两个统计卡（背景图来自设计稿切图）
     &__stats {
+        @include screen-flex-row-center(12px);
         flex: 0 0 auto;
-        display: flex;
-        gap: 12px;
     }
 
     &__stat {

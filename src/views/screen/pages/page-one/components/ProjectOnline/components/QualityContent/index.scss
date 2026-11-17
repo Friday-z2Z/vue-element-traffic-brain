@@ -1,15 +1,10 @@
 .quality-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    @include screen-flex-column-fill(8px);
 
     // 顶部三个统计卡（背景图来自设计稿切图）
     &__stats {
+        @include screen-flex-row-center(8px);
         flex: 0 0 auto;
-        display: flex;
-        gap: 8px;
     }
 
     &__stat {
@@ -30,7 +25,7 @@
     &__stat-label {
         font-size: 12px;
         line-height: 1;
-        color: #5b7ba8;
+        color: $screen-text-label;
     }
 
     &__stat-value {
@@ -97,7 +92,7 @@
             font-size: 12px;
             font-weight: 400;
             font-style: normal;
-            color: #5b7ba8;
+            color: $screen-text-label;
         }
     }
 }

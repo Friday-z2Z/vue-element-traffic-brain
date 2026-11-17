@@ -1,7 +1,3 @@
 .facility-overview {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    @include screen-flex-column-fill(10px);
 }

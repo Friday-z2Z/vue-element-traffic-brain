@@ -1,19 +1,15 @@
 // 信用监管详情面板：整体替换右列，撑满高度（卡片外观由外层 ScreenPanel 提供）
 .credit-supervise {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    @include screen-flex-column-fill;
     overflow: hidden;
 
     // 顶部返回（按图位于左上角）
     &__header {
+        @include screen-flex-row-center;
         flex: 0 0 auto;
-        display: flex;
-        align-items: center;
         padding: 10px 12px;
         // 与甬路品质详情面板一致：底部一条分隔线收口
-        border-bottom: 1px solid rgba(178, 205, 240, 0.5);
+        border-bottom: 1px solid $screen-card-border;
     }
 
     // 返回按钮：仅以 back.png 为背景图，无内边距/边框/圆角等额外样式
@@ -30,44 +26,23 @@
     }
 
     &__body {
-        flex: 1 1 auto;
-        min-height: 0;
         // 留白放在滚动容器外层：滚动时四周留边固定，不随内容滚走
-        display: flex;
-        flex-direction: column;
+        @include screen-flex-column-fill;
         padding: 12px;
         box-sizing: border-box;
     }
 
     &__scroll {
-        flex: 1 1 auto;
-        min-height: 0;
+        @include screen-flex-column-fill(10px);
         overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
         // 滚动条离内容留一点距离，四周观感与弹窗一致
         padding-right: 4px;
 
-        &::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        &::-webkit-scrollbar-thumb {
-            border-radius: 3px;
-            background: rgba(120, 160, 220, 0.5);
-        }
-
-        &::-webkit-scrollbar-track {
-            background: transparent;
-        }
+        @include screen-scrollbar;
     }
 
     &__card {
-        flex: 0 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
+        @include screen-flex-column-auto(10px);
         padding: 12px;
         border-radius: 10px;
         border: 1px solid rgba(178, 205, 240, 0.7);
@@ -88,14 +63,14 @@
         gap: 8px;
         font-size: 15px;
         font-weight: bold;
-        color: #2d4066;
+        color: $screen-subtitle-color;
     }
 
     &__diamond {
         width: 9px;
         height: 9px;
         border-radius: 2px;
-        background: $--color-primary;
+        background: $screen-blue;
         transform: rotate(45deg);
     }
 
@@ -107,14 +82,14 @@
         align-items: center;
         border-radius: 4px;
         font-size: 12px;
-        color: #2b7cf3;
+        color: $screen-blue;
         background: rgba(61, 125, 246, 0.12);
     }
 
     &__link {
         flex: 0 0 auto;
         font-size: 12px;
-        color: #2b7cf3;
+        color: $screen-blue;
         white-space: nowrap;
         cursor: pointer;
 
@@ -145,7 +120,7 @@
     &__stat-value {
         font-size: 22px;
         font-weight: bold;
-        color: #1f3a5f;
+        color: $screen-text-dark;
 
         em {
             margin-left: 2px;
@@ -156,10 +131,10 @@
         }
 
         &.is-danger {
-            color: #f56c6c;
+            color: $screen-danger;
 
             em {
-                color: #f56c6c;
+                color: $screen-danger;
             }
         }
     }
@@ -167,7 +142,7 @@
     &__foot {
         font-size: 12px;
         line-height: 1.5;
-        color: #93a4bb;
+        color: $screen-text-label-4;
 
         // 信用附加分：加分规则上方虚线间隔
         &--dashed {
@@ -254,7 +229,7 @@
         padding: 8px 0;
 
         &+& {
-            border-top: 1px dashed rgba(178, 205, 240, 0.6);
+            border-top: 1px dashed $screen-card-border-strong;
         }
     }
 
@@ -280,7 +255,7 @@
         min-width: 0;
         font-size: 13px;
         font-weight: 600;
-        color: #1f3a5f;
+        color: $screen-text-dark;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -306,7 +281,7 @@
         font-weight: bold;
 
         &.is-neg {
-            color: #f56c6c;
+            color: $screen-danger;
         }
 
         &.is-pos {

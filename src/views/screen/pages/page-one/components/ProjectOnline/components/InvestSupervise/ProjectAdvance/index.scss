@@ -1,10 +1,6 @@
 // 项目推进页签：类别分段、筛选行、项目推进卡片列表
 .project-advance {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    @include screen-flex-column-fill(10px);
 
     // 类别分段（默认选中续建项目）
     &__categories {

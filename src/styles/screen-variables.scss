@@ -11,6 +11,51 @@ $screen-color-text-regular: #cfd3dc;
 // 背景色
 $screen-color-bg-overlay: #1d1e1f;
 
+/* ── 大屏浅色面板色板（页面主体为浅色卡片，与上面深色大屏底色区分）──
+   数值取自现有实现的高频色，替换后视觉零变化；新增样式优先复用这些令牌 */
+// 主题蓝（图标、进度条、高亮数字；注意与 element 的 $--color-primary #2C87FF 不同，勿混用）
+$screen-blue: #2b7cf3;
+// 模块标题
+$screen-title-color: #243c60;
+// 详情区小标题
+$screen-subtitle-color: #2d4066;
+// 主要数值 / 强调文本
+$screen-value-color: #1b2438;
+// 正文深色
+$screen-text-dark: #1f3a5f;
+// 次级正文
+$screen-text-body: #424f6a;
+// 说明文字（最常用灰）
+$screen-text-muted: #5b7295;
+// 辅助说明
+$screen-text-aux: #6b85a8;
+$screen-text-aux-2: #7b93b8;
+$screen-text-aux-3: #8497b1;
+$screen-text-aux-4: #8697ad;
+$screen-text-aux-5: #8fa0ba;
+$screen-text-label: #5b7ba8;
+$screen-text-label-2: #4c6285;
+$screen-text-label-3: #3a5a8c;
+$screen-text-label-4: #93a4bb;
+$screen-text-label-5: #8fa8c8;
+$screen-text-form: #3a4a6b;
+
+// 浅色面板卡片底 / 分割线 / 虚线
+$screen-card-bg: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+$screen-card-border: rgba(178, 205, 240, 0.5);
+$screen-card-border-strong: rgba(178, 205, 240, 0.6);
+$screen-divider-dashed: 1px dashed rgba(120, 160, 220, 0.4);
+
+// 语义色（与 element 变量同值，便于浅色面板内直接引用）
+$screen-success: #1eb57a;
+$screen-success-deep: #1a9e6a;
+$screen-warning: #f5a623;
+$screen-danger: #f56c6c;
+$screen-danger-deep: #e05a72;
+
+// 主色渐变（按钮、进度条等常用起止）
+$screen-gradient-primary: linear-gradient(180deg, #3d7df6 0%, #2f6fe0 100%);
+
 // 头部高度
 $screen-header-height: 92px;
 
@@ -23,6 +68,74 @@ $screen-header-height: 92px;
     }
 }
 
+/* ── 布局 mixin（替代逐处手写 flex 声明）──
+   说明：模板里能用 .u-flex-* 工具类解决的（纯对齐），优先加 class；
+   SCSS 里带 flex 尺寸/收缩语义的，用下面这些 mixin，避免 class 无法表达 1 1 auto 等细节。 */
+
+// 填满高度的弹性列：flex: 1 1 auto + min-height: 0 + 纵向 flex（大屏内容区最常用）
+@mixin screen-flex-column-fill($gap: null) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+
+    @if $gap != null {
+        gap: $gap;
+    }
+}
+
+// 定高弹性列（不参与剩余空间分配）
+@mixin screen-flex-column-auto($gap: null) {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+
+    @if $gap != null {
+        gap: $gap;
+    }
+}
+
+// 横向 flex + 垂直居中
+@mixin screen-flex-row-center($gap: null) {
+    display: flex;
+    align-items: center;
+
+    @if $gap != null {
+        gap: $gap;
+    }
+}
+
+// 横向两端对齐 + 垂直居中（标题头最常用）
+@mixin screen-flex-between($gap: 10px) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $gap;
+}
+
+// 单行省略
+@mixin screen-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+// 细滚动条（6px，浅蓝滑块）
+@mixin screen-scrollbar($width: 6px) {
+    &::-webkit-scrollbar {
+        width: $width;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: $width * 0.5;
+        background: rgba(120, 160, 220, 0.5);
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+}
+
 // 大屏模块 section 卡片底：半透明白色渐变 + 圆角（5 个 Overview 视图通用）
 @mixin screen-section-card($radius: 12px, $padding: 12px 16px 14px) {
     box-sizing: border-box;
@@ -30,7 +143,7 @@ $screen-header-height: 92px;
     padding: $padding;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    background: $screen-card-bg;
 }
 
 // 模块标题头：菱形 icon + 标题 + chip
@@ -50,7 +163,7 @@ $screen-header-height: 92px;
         gap: $gap;
         font-size: $title-size;
         font-weight: 700;
-        color: #243c60;
+        color: $screen-title-color;
         white-space: nowrap;
     }
 
@@ -58,7 +171,7 @@ $screen-header-height: 92px;
         width: $diamond-size;
         height: $diamond-size;
         border-radius: 2px;
-        background: #2b7cf3;
+        background: $screen-blue;
         transform: rotate(45deg);
     }
 

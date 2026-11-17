@@ -1,20 +1,14 @@
 // 投资监管详情面板：整体替换右列，撑满高度（卡片外观由外层 ScreenPanel 提供）
 .invest-supervise {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    @include screen-flex-column-fill;
     overflow: hidden;
 
     // 顶部页签 + 返回（该行无背景色，仅以分隔线收口）
     &__header {
+        @include screen-flex-between(8px);
         flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
         padding: 10px 12px;
-        border-bottom: 1px solid rgba(178, 205, 240, 0.5);
+        border-bottom: 1px solid $screen-card-border;
         border-radius: 4px 4px 0 0;
     }
 
@@ -42,22 +36,16 @@
     }
 
     &__body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
+        @include screen-flex-column-fill(10px);
         padding: 12px;
         overflow: hidden;
     }
 
     // 投资情况汇总表
     &__summary {
-        flex: 0 0 auto;
-        display: flex;
-        flex-direction: column;
+        @include screen-flex-column-auto;
         border-radius: 10px;
-        border: 1px solid rgba(178, 205, 240, 0.6);
+        border: 1px solid $screen-card-border-strong;
         background: rgba(240, 246, 255, 0.7);
         overflow: hidden;
     }
@@ -69,16 +57,16 @@
         height: 38px;
         padding: 0 14px;
         font-size: 13px;
-        color: #2d4066;
+        color: $screen-subtitle-color;
 
         &+& {
-            border-top: 1px dashed rgba(178, 205, 240, 0.6);
+            border-top: 1px dashed $screen-card-border-strong;
         }
 
         &--head {
             height: 34px;
             font-size: 12px;
-            color: #5b7295;
+            color: $screen-text-muted;
             background: rgba(226, 238, 255, 0.55);
         }
     }
@@ -93,7 +81,7 @@
         }
 
         &--rate {
-            color: #2b7cf3;
+            color: $screen-blue;
             font-weight: 600;
         }
     }
@@ -123,7 +111,7 @@
             border: 1px solid #bcdaFF;
             border-radius: 4px;
             background: #fff;
-            color: #424f6a;
+            color: $screen-text-body;
             font-size: 13px;
             box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -161,14 +149,14 @@
         gap: 10px;
         font-size: 20px;
         font-weight: bold;
-        color: #2d4066;
+        color: $screen-subtitle-color;
     }
 
     &__diamond {
         width: 12px;
         height: 12px;
         border-radius: 2px;
-        background: $--color-primary;
+        background: $screen-blue;
         transform: rotate(45deg);
     }
 
@@ -237,7 +225,7 @@
         min-width: 0;
         font-size: 14px;
         font-weight: 600;
-        color: #1f3a5f;
+        color: $screen-text-dark;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -298,7 +286,7 @@
         text-align: right;
         font-size: 12px;
         font-weight: 500;
-        color: #3a4a6b;
+        color: $screen-text-form;
     }
 
     &__empty {
@@ -307,6 +295,6 @@
         align-items: center;
         justify-content: center;
         font-size: 13px;
-        color: #8697ad;
+        color: $screen-text-aux-4;
     }
 }

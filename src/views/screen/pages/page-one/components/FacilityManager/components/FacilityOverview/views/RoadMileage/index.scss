@@ -1,9 +1,5 @@
 .road-mileage {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    @include screen-flex-column-fill(20px);
 
     &__banner {
         flex: 0 0 88px;
@@ -58,7 +54,7 @@
         small {
             font-size: 12px;
             font-weight: 400;
-            color: #8fa8c8;
+            color: $screen-text-label-5;
         }
     }
 
@@ -114,13 +110,13 @@
             font-size: 24px;
             font-weight: 700;
             line-height: 1;
-            color: #1b2438;
+            color: $screen-value-color;
         }
 
         span {
             margin-top: 3px;
             font-size: 11px;
-            color: #6b85a8;
+            color: $screen-text-aux;
         }
     }
 
@@ -164,13 +160,13 @@
         flex: 0 0 48px;
         text-align: right;
         font-weight: 700;
-        color: #1b2438;
+        color: $screen-value-color;
     }
 
     &__percent {
         flex: 0 0 50px;
         text-align: right;
-        color: #5b7ba8;
+        color: $screen-text-label;
     }
 
     &__note {

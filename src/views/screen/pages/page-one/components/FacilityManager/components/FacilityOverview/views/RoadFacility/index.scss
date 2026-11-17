@@ -1,9 +1,5 @@
 .road-facility {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    @include screen-flex-column-fill(12px);
 
     &__section {
         @include screen-section-card(10px, 10px 12px 12px);
@@ -30,7 +26,7 @@
         small {
             font-size: 12px;
             font-weight: 400;
-            color: #8fa8c8;
+            color: $screen-text-label-5;
         }
     }
 
@@ -69,7 +65,7 @@
         font-size: 24px;
         font-weight: 700;
         line-height: 1;
-        color: #2b7cf3;
+        color: $screen-blue;
         white-space: nowrap;
 
         em {
@@ -123,13 +119,13 @@
             font-size: 28px;
             font-weight: 700;
             line-height: 1;
-            color: #1b2438;
+            color: $screen-value-color;
         }
 
         span {
             margin-top: 4px;
             font-size: 13px;
-            color: #5b7295;
+            color: $screen-text-muted;
         }
     }
 
@@ -170,7 +166,7 @@
         gap: 6px;
         font-size: 13px;
         font-weight: 600;
-        color: #4c6285;
+        color: $screen-text-label-2;
     }
 
     &__state-dot {
@@ -181,7 +177,7 @@
 
     &__state-count {
         font-size: 12px;
-        color: #8fa0ba;
+        color: $screen-text-aux-5;
         white-space: nowrap;
     }
 
@@ -189,7 +185,7 @@
         font-size: 20px;
         font-weight: 700;
         line-height: 1;
-        color: #1b2438;
+        color: $screen-value-color;
         white-space: nowrap;
 
         em {
@@ -197,14 +193,14 @@
             font-size: 11px;
             font-style: normal;
             font-weight: 400;
-            color: #8497b1;
+            color: $screen-text-aux-3;
         }
     }
 
     &__state-percent {
         font-size: 14px;
         font-weight: 700;
-        color: #1b2438;
+        color: $screen-value-color;
         white-space: nowrap;
     }
 
@@ -308,7 +304,7 @@
         white-space: nowrap;
 
         &.is-good {
-            color: #1eb57a;
+            color: $screen-success;
             background: rgba(30, 181, 122, 0.1);
         }
 
@@ -322,14 +318,14 @@
         flex: 0 0 auto;
         font-size: 16px;
         font-weight: 700;
-        color: #1b2438;
+        color: $screen-value-color;
 
         em {
             margin-left: 2px;
             font-size: 11px;
             font-style: normal;
             font-weight: 400;
-            color: #8497b1;
+            color: $screen-text-aux-3;
         }
     }
 
@@ -345,7 +341,7 @@
             display: block;
             height: 100%;
             border-radius: 3px;
-            background: linear-gradient(90deg, #6aa8ff, #2b7cf3);
+            background: linear-gradient(90deg, #6aa8ff, $screen-blue);
         }
     }
 }
