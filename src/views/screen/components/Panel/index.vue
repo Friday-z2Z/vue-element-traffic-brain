@@ -1,5 +1,8 @@
 <template>
-    <div :class="['screen-panel', `screen-panel--${mode}`, { 'is-fill': fill }]" :style="panelStyle">
+    <div
+        :class="['screen-panel', `screen-panel--${mode}`, { 'is-fill': fill, 'is-auto': autoHeight }]"
+        :style="panelStyle"
+    >
         <div v-if="title || hasSlot('title') || hasSlot('extra')" class="screen-panel-header">
             <div class="screen-panel-title">
                 <slot name="title">{{ title }}</slot>
@@ -98,6 +101,16 @@ export default {
             type: Boolean,
             default: false
         },
+        // fill 时面板在列中的 flex-grow 权重，默认 1；内容多的面板可调大
+        grow: {
+            type: Number,
+            default: 1
+        },
+        // 按内容高度：不参与列高分配，面板高度由内容决定，不被 flex 压缩
+        autoHeight: {
+            type: Boolean,
+            default: false
+        },
         tabs: {
             type: Array,
             default: () => []
@@ -128,6 +141,9 @@ export default {
             const style = {
                 width: toSize(this.width),
                 '--panel-body-padding': toSize(this.bodyPadding)
+            }
+            if (this.fill && this.grow !== 1) {
+                style['flex-grow'] = this.grow
             }
             if (this.accent) {
                 style['--panel-accent'] = this.accent

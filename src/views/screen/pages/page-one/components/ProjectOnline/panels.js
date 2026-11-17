@@ -16,13 +16,13 @@ import CreditExtra from './components/CreditContent/CreditExtra'
 // fill：设为 true 时面板撑满列高，默认按内容自适应高度
 // 后续逐个补内容时，给对应项加上组件即可，模板无需改动。
 export const leftPanels = [
-    { key: 'overview', title: '重点项目推进总览', extra: OverviewSelects, component: OverviewContent },
-    { key: 'trend', title: '开工完工趋势', extra: YearPicker, component: TrendContent },
-    { key: 'region', title: '区域占比', extra: RegionFilters, component: RegionContent }
+    { key: 'overview', title: '重点项目推进总览', extra: OverviewSelects, component: OverviewContent, autoHeight: true },
+    { key: 'trend', title: '开工完工趋势', extra: YearPicker, component: TrendContent, fill: true, grow: 1.2 },
+    { key: 'region', title: '区域占比', extra: RegionFilters, component: RegionContent, fill: true, grow: 1.2 }
 ]
 
 export const rightPanels = [
-    { key: 'progress', title: '项目进度监管', extra: ProgressExtra, component: ProgressContent },
-    { key: 'quality', title: '甬路品质', extra: QualityExtra, component: QualityContent },
-    { key: 'credit', title: '信用监管', extra: CreditExtra, component: CreditContent }
+    { key: 'progress', title: '项目进度监管', extra: ProgressExtra, component: ProgressContent, fill: true },
+    { key: 'quality', title: '甬路品质', extra: QualityExtra, component: QualityContent, fill: true },
+    { key: 'credit', title: '信用监管', extra: CreditExtra, component: CreditContent, fill: true }
 ]

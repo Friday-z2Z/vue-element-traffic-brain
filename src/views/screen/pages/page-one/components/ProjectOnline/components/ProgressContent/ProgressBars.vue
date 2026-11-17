@@ -36,8 +36,7 @@ const W = 46
 const S = W * 0.4
 const T = S * 0.5
 const Y0 = 96
-const MIN_H = 34
-const MAX_H = 48
+const MAX_H = 56
 
 export default {
     name: 'ProgressBars',
@@ -52,8 +51,8 @@ export default {
             const list = this.items
             const max = Math.max(...list.map(i => i.value), 1)
             return list.map(item => {
-                // 柱高在 MIN_H ~ MAX_H 间按数值比例取值，柱底统一对齐 Y0
-                const h = MIN_H + (item.value / max) * (MAX_H - MIN_H)
+                // 以最大值为 1 归一柱高（value/max × MAX_H），柱底统一对齐 Y0
+                const h = (item.value / max) * MAX_H
                 const y = Y0 - h
                 // 数字水平居中对齐整根伪3D柱（含右侧面）的视觉中心
                 const cx = X + W / 2 + S / 2

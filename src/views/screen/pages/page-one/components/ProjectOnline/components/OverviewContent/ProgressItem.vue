@@ -43,12 +43,6 @@ export default {
 
 <style lang="scss" scoped>
 .progress-item {
-    margin-bottom: 14px;
-
-    &:last-child {
-        margin-bottom: 0;
-    }
-
     &__head {
         display: flex;
         align-items: center;

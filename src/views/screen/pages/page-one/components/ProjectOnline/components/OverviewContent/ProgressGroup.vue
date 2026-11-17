@@ -101,7 +101,8 @@ export default {
         min-height: 0;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        justify-content: flex-start;
+        gap: 12px;
     }
 }
 </style>

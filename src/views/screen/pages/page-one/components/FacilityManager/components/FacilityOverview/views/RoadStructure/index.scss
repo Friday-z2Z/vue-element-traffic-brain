@@ -36,16 +36,16 @@
     &__title {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        font-size: 15px;
+        gap: 9px;
+        font-size: 17px;
         font-weight: 700;
         color: #243c60;
         white-space: nowrap;
     }
 
     &__diamond {
-        width: 8px;
-        height: 8px;
+        width: 9px;
+        height: 9px;
         border-radius: 2px;
         background: #2b7cf3;
         transform: rotate(45deg);

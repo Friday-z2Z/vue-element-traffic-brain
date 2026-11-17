@@ -46,9 +46,9 @@
         }
     }
 
-    // 中部伪3D 柱（固定高度：在原 104px 基础上减少 44px）
+    // 中部伪3D 柱：吸收剩余高度，随面板自适应
     &__bars {
-        flex: 0 0 auto;
+        flex: 1 1 auto;
         min-height: 60px;
     }
 

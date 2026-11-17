@@ -4,7 +4,14 @@
         :class="{ 'is-left-collapsed': leftCollapsed, 'is-right-collapsed': rightCollapsed }"
     >
         <div class="project-online-side project-online-side--left">
-            <ScreenPanel v-for="panel in leftPanels" :key="panel.key" :title="panel.title" :fill="panel.fill">
+            <ScreenPanel
+                v-for="panel in leftPanels"
+                :key="panel.key"
+                :title="panel.title"
+                :fill="panel.fill"
+                :grow="panel.grow"
+                :auto-height="panel.autoHeight"
+            >
                 <template #extra>
                     <component :is="panel.extra" v-if="panel.extra" />
                 </template>
@@ -17,7 +24,13 @@
         </div>
         <div class="project-online-side project-online-side--right">
             <template v-if="!rightDetail">
-                <ScreenPanel v-for="panel in rightPanels" :key="panel.key" :title="panel.title" :fill="panel.fill">
+                <ScreenPanel
+                    v-for="panel in rightPanels"
+                    :key="panel.key"
+                    :title="panel.title"
+                    :fill="panel.fill"
+                    :grow="panel.grow"
+                >
                     <template #extra>
                         <component :is="panel.extra" v-if="panel.extra" @view="handlePanelView(panel)" />
                     </template>
