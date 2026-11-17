@@ -28,5 +28,5 @@ export const leftPanels = [
 export const rightPanels = [
     { key: 'progress', title: '项目进度监管', extra: ProgressExtra, component: ProgressContent, fill: true },
     { key: 'quality', title: '甬路品质', extra: QualityExtra, component: QualityContent, fill: true },
-    { key: 'credit', title: '信用监管', extra: CreditExtra, component: CreditContent, fill: true }
+    { key: 'credit', title: '信用监管', extra: CreditExtra, component: CreditContent, autoHeight: true }
 ]

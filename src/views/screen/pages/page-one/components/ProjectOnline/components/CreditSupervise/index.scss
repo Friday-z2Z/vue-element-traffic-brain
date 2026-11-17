@@ -12,6 +12,8 @@
         display: flex;
         align-items: center;
         padding: 10px 12px;
+        // 与甬路品质详情面板一致：底部一条分隔线收口
+        border-bottom: 1px solid rgba(178, 205, 240, 0.5);
     }
 
     // 返回按钮：仅以 back.png 为背景图，无内边距/边框/圆角等额外样式
@@ -30,11 +32,22 @@
     &__body {
         flex: 1 1 auto;
         min-height: 0;
+        // 留白放在滚动容器外层：滚动时四周留边固定，不随内容滚走
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    &__scroll {
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 0 12px 12px;
+        // 滚动条离内容留一点距离，四周观感与弹窗一致
+        padding-right: 4px;
 
         &::-webkit-scrollbar {
             width: 6px;
