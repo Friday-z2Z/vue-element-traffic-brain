@@ -157,7 +157,7 @@
         }
 
         &.is-low {
-            color: #f56c6c;
+            color: $screen-danger;
         }
     }
 
@@ -182,7 +182,7 @@
         }
 
         &.is-low {
-            background: #f56c6c;
+            background: $screen-danger;
         }
     }
 
@@ -205,7 +205,7 @@
         }
 
         &.is-low {
-            color: #f56c6c;
+            color: $screen-danger;
             background: rgba(245, 108, 108, 0.1);
         }
     }
@@ -231,7 +231,7 @@
         transition: color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
 
         &:hover {
-            color: #2b7cf3;
+            color: $screen-blue;
             border-color: #8cc5ff;
         }
 

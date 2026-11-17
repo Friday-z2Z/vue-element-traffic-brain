@@ -31,7 +31,7 @@
         border: 1px solid #dbe7f6;
         border-radius: 4px;
         background: #fff;
-        color: #2d4066;
+        color: $screen-subtitle-color;
         font-size: 13px;
         line-height: 1;
         cursor: pointer;
@@ -49,7 +49,7 @@
 
         &:hover {
             border-color: #9cc2f5;
-            color: #2b7cf3;
+            color: $screen-blue;
         }
 
         &.is-active {
@@ -66,7 +66,7 @@
     &__note {
         flex: 0 0 auto;
         font-size: 12px;
-        color: #93a4bb;
+        color: $screen-text-label-4;
         white-space: nowrap;
     }
 
@@ -92,7 +92,7 @@
     &__thead {
         height: 38px;
         background: rgba(226, 238, 255, 0.6);
-        color: #5b7295;
+        color: $screen-text-muted;
         font-size: 12px;
         font-weight: 600;
     }
@@ -100,7 +100,7 @@
     &__tr {
         height: 34px;
         font-size: 12.5px;
-        color: #2d4066;
+        color: $screen-subtitle-color;
 
         &:nth-child(even) {
             background: rgba(255, 255, 255, 0.34);
@@ -110,7 +110,7 @@
     // 单元格：仅负责对齐/截断，列宽由 grid 控制
     .is-index {
         text-align: center;
-        color: #93a4bb;
+        color: $screen-text-label-4;
     }
 
     .is-name {
@@ -142,7 +142,7 @@
 
     .is-date {
         text-align: center;
-        color: #93a4bb;
+        color: $screen-text-label-4;
     }
 
     &__grade {
@@ -180,6 +180,6 @@
     }
 
     &__source {
-        color: #93a4bb;
+        color: $screen-text-label-4;
     }
 }

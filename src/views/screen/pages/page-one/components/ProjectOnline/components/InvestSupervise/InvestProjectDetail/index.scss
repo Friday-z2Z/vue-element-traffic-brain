@@ -45,7 +45,7 @@
     &__name {
         font-size: 21px;
         font-weight: 700;
-        color: #1f3a5f;
+        color: $screen-text-dark;
     }
 
     &__status {
@@ -58,7 +58,7 @@
         font-weight: 600;
 
         &.is-normal {
-            color: #1a9e6a;
+            color: $screen-success-deep;
             background: linear-gradient(90deg, #e9f9f1 0%, #d5f2e3 100%);
         }
 
@@ -78,11 +78,11 @@
         align-items: center;
         gap: 30px;
         font-size: 13px;
-        color: #2d4066;
+        color: $screen-subtitle-color;
 
         label {
             margin-right: 4px;
-            color: #5b7295;
+            color: $screen-text-muted;
             font-weight: 400;
         }
     }
@@ -156,18 +156,18 @@
     &__panel-title {
         font-size: 15px;
         font-weight: 700;
-        color: #243c60;
+        color: $screen-title-color;
     }
 
     &__panel-note {
         font-size: 13px;
-        color: #8fa8c8;
+        color: $screen-text-label-5;
     }
 
     &__subtitle {
         font-size: 16px;
         font-weight: 700;
-        color: #243c60;
+        color: $screen-title-color;
     }
 
     &__ring-area {
@@ -184,7 +184,7 @@
         flex: 0 0 auto;
         height: 1px;
         margin: 10px 0;
-        background: rgba(178, 205, 240, 0.6);
+        background: $screen-card-border-strong;
     }
 
     // 前置条件完成情况：与右栏提示区等高，保证两栏分隔线对齐
@@ -205,13 +205,13 @@
 
     &__bar-label {
         flex: 0 0 72px;
-        color: #5b7295;
+        color: $screen-text-muted;
     }
 
     &__bar-value {
         flex: 0 0 50px;
         font-weight: 600;
-        color: #2d4066;
+        color: $screen-subtitle-color;
     }
 
     &__bar-track {
@@ -262,6 +262,6 @@
     &__source {
         padding-top: 2px;
         font-size: 12px;
-        color: #8497b1;
+        color: $screen-text-aux-3;
     }
 }

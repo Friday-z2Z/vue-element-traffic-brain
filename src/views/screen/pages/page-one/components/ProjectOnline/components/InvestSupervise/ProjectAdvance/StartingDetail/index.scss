@@ -44,7 +44,7 @@
         min-width: 0;
         font-size: 18px;
         font-weight: 700;
-        color: #1f3a5f;
+        color: $screen-text-dark;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -58,7 +58,7 @@
         align-items: center;
         border-radius: 4px;
         background: rgba(26, 158, 106, 0.12);
-        color: #1a9e6a;
+        color: $screen-success-deep;
         font-size: 14px;
         font-weight: 600;
     }
@@ -69,10 +69,10 @@
         flex-wrap: wrap;
         gap: 8px 26px;
         font-size: 14px;
-        color: #2d4066;
+        color: $screen-subtitle-color;
 
         label {
-            color: #6b85a8;
+            color: $screen-text-aux;
             font-weight: 400;
         }
     }
@@ -81,7 +81,7 @@
     &__panel {
         box-sizing: border-box;
         padding: 14px 16px 10px;
-        border: 1px solid rgba(178, 205, 240, 0.7);
+        border: 1px solid $screen-card-border-strong;
         border-radius: 10px;
         background: rgba(255, 255, 255, 0.66);
     }
@@ -99,7 +99,7 @@
         gap: 8px;
         font-size: 15px;
         font-weight: 700;
-        color: #243c60;
+        color: $screen-title-color;
     }
 
     &__diamond {
@@ -192,7 +192,7 @@
         font-size: 14px;
         font-weight: 700;
         line-height: 20px;
-        color: #2d4066;
+        color: $screen-subtitle-color;
         white-space: nowrap;
     }
 
@@ -200,7 +200,7 @@
     &__stats {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        border: 1px solid rgba(178, 205, 240, 0.7);
+        border: 1px solid $screen-card-border-strong;
         border-radius: 8px;
         background: rgba(255, 255, 255, 0.72);
         overflow: hidden;
@@ -213,7 +213,7 @@
         gap: 6px;
 
         & + & {
-            border-left: 1px solid rgba(178, 205, 240, 0.6);
+            border-left: 1px solid $screen-card-border-strong;
         }
     }
 
@@ -226,7 +226,7 @@
         font-size: 20px;
         font-weight: 700;
         line-height: 1;
-        color: #2b7cf3;
+        color: $screen-blue;
 
         em {
             margin-left: 4px;
@@ -310,6 +310,6 @@
     &__source {
         padding-top: 2px;
         font-size: 14px;
-        color: #8497b1;
+        color: $screen-text-aux-3;
     }
 }

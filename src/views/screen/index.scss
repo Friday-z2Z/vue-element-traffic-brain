@@ -86,7 +86,7 @@
                             }
 
                             &.down {
-                                color: #F56C6C;
+                                color: $screen-danger;
                             }
                         }
                     }
@@ -306,7 +306,7 @@
                     }
 
                     &.down {
-                        color: #F56C6C;
+                        color: $screen-danger;
                     }
                 }
             }
@@ -380,7 +380,7 @@
                         }
 
                         &.fault {
-                            background-color: #F56C6C;
+                            background-color: $screen-danger;
                         }
                     }
 

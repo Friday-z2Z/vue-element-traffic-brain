@@ -393,11 +393,23 @@ html, body, #app { height: 100%; overflow: hidden; }
 | `rgba(178,205,240,.5)` | `$screen-card-border` |
 | `rgba(178,205,240,.6)` | `$screen-card-border-strong` |
 
-## 附录 B：待迁移清单（尚未替换的历史写法）
+## 附录 B：迁移进度与剩余项
 
-以下位置仍存在手写 flex / 字面量色，新增代码请按规范写，改动时顺手迁移：
+### 已完成（令牌 / mixin 已落地）
 
-- `InvestSupervise/PreProgress`、`ProjectAdvance`、`ProjectDetail`、`StartingDetail`、`ToBuildingDetail`、`InvestProjectDetail`、`IssueMonitor`：详情弹窗内部，flex 与色值较多。
-- `TrendContent/TrendDetail`、`RegionContent/RegionDetail`：明细弹窗。
-- `CreditSupervise/LevelDialog`：等级清单弹窗。
-- `views/screen/index.scss`、`layout/index.scss`、`components/*`：大屏外壳层，改动需回归全屏。
+| 范围 | 内容 |
+| --- | --- |
+| 3 个详情面板 | `InvestSupervise`、`QualitySupervise`、`CreditSupervise`：根容器、header、body、卡片改用 flex mixin，色值令牌化 |
+| 4 个右列面板 | `ProgressContent`、`QualityContent`、`CreditContent`、`InspectionContent` |
+| 5 个 Overview 视图 | `PortMileage`、`PortStructure`、`RoadMileage`、`RoadFacility`、`RoadStructure` |
+| 8 个详情/明细弹窗 | `PreProgress`、`ProjectAdvance`、`ProjectDetail`、`StartingDetail`、`ToBuildingDetail`、`InvestProjectDetail`、`IssueMonitor`、`LevelDialog` |
+| 2 个明细弹窗 | `TrendDetail`、`RegionDetail` |
+| 外壳层 | `components/Panel`、`components/Dialog`、`views/screen/index.scss`、`InvestDetail`、`ProgressDetail`、`TrendContent` |
+
+累计替换约 **240 处**（色值令牌 + 边框令牌 + 弹性列范式 + 菱形图标统一）。
+
+### 剩余项（改动时顺手迁移）
+
+- `views/screen/element-ui.scss`：Element 组件主题覆盖，应改用 Element 变量（`$--color-*`）而非大屏色板，单独处理。
+- 设计稿独有的一次性渐变色/中间色（如 `#3d7df6→#2f6fe0`、`#2ad48d`）：可保留字面量，必要时新增语义令牌。
+- `layout/index.scss`：全屏缩放外壳，改动需回归整屏适配。

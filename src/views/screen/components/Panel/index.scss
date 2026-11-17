@@ -101,13 +101,13 @@
         transition: color 0.15s ease, background 0.15s ease;
 
         &:hover {
-            color: var(--panel-accent, #2b7cf3);
+            color: var(--panel-accent, $screen-blue);
         }
 
         &.active {
             color: #fff;
             font-weight: bold;
-            background: linear-gradient(135deg, var(--panel-accent, #2b7cf3), #63bcff);
+            background: linear-gradient(135deg, var(--panel-accent, $screen-blue), #63bcff);
             box-shadow: 0 2px 6px rgba(43, 124, 243, 0.35);
         }
     }

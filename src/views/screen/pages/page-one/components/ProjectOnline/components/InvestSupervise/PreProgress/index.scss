@@ -33,7 +33,7 @@
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.5px;
-        color: #2b7cf3;
+        color: $screen-blue;
     }
 
     &__stat-unit {
@@ -47,7 +47,7 @@
         font-size: 13px;
         font-weight: 600;
         white-space: nowrap;
-        color: #3a4a6b;
+        color: $screen-text-form;
     }
 
     // 领域分布 / 投资规模分布
@@ -65,7 +65,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        border: 1px solid rgba(178, 205, 240, 0.7);
+        border: 1px solid $screen-card-border-strong;
         border-radius: 10px;
         background: rgba(255, 255, 255, 0.42);
     }
@@ -79,12 +79,12 @@
         strong {
             font-size: 14px;
             font-weight: 700;
-            color: #243c60;
+            color: $screen-title-color;
         }
 
         span {
             font-size: 12px;
-            color: #8fa8c8;
+            color: $screen-text-label-5;
         }
     }
 
@@ -121,7 +121,7 @@
             font-size: 18px;
             font-weight: 700;
             line-height: 1;
-            color: #243c60;
+            color: $screen-title-color;
         }
 
         span {
@@ -146,7 +146,7 @@
             align-items: center;
             gap: 3px;
             font-size: 12px;
-            color: #3a4a6b;
+            color: $screen-text-form;
         }
 
         i {
@@ -167,14 +167,14 @@
 
     &__legend-value {
         flex: 0 0 auto;
-        color: #5b7295;
+        color: $screen-text-muted;
     }
 
     &__legend-percent {
         flex: 0 0 26px;
         text-align: right;
         font-weight: 600;
-        color: #243c60;
+        color: $screen-title-color;
     }
 
     &__scales {
@@ -192,7 +192,7 @@
 
     &__scale-label {
         flex: 0 0 54px;
-        color: #5b7295;
+        color: $screen-text-muted;
     }
 
     &__scale-track {
@@ -214,7 +214,7 @@
         flex: 0 0 18px;
         text-align: right;
         font-weight: 600;
-        color: #3a4a6b;
+        color: $screen-text-form;
     }
 
     // 前期谋划项目标题
@@ -232,7 +232,7 @@
         gap: 9px;
         font-size: 18px;
         font-weight: 700;
-        color: #243c60;
+        color: $screen-title-color;
     }
 
     &__diamond {
@@ -248,14 +248,14 @@
         align-items: center;
         gap: 8px;
         font-size: 12px;
-        color: #8fa8c8;
+        color: $screen-text-label-5;
     }
 
     &__delete-badge {
         padding: 3px 8px;
         border-radius: 6px;
         background: rgba(242, 100, 126, 0.13);
-        color: #e05a72;
+        color: $screen-danger-deep;
     }
 
     // 项目清单
@@ -317,14 +317,14 @@
     &__row-title {
         font-size: 14px;
         font-weight: 600;
-        color: #243c60;
+        color: $screen-title-color;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
     &__row-seq {
-        color: #2b7cf3;
+        color: $screen-blue;
     }
 
     &__row-meta {
@@ -333,7 +333,7 @@
         gap: 5px;
         min-width: 0;
         font-size: 12px;
-        color: #8fa0ba;
+        color: $screen-text-aux-5;
         white-space: nowrap;
         overflow: hidden;
     }
@@ -342,7 +342,7 @@
         flex: 0 0 auto;
         padding: 2px 6px;
         border-radius: 4px;
-        background: #2b7cf3;
+        background: $screen-blue;
         color: #fff;
         font-size: 12px;
     }
@@ -355,10 +355,10 @@
 
     &__row-feedback {
         font-size: 12px;
-        color: #8fa0ba;
+        color: $screen-text-aux-5;
 
         b {
-            color: #e05a72;
+            color: $screen-danger-deep;
         }
     }
 
@@ -372,7 +372,7 @@
 
     &__row-amount {
         font-size: 12px;
-        color: #243c60;
+        color: $screen-title-color;
 
         strong {
             font-size: 18px;
@@ -387,7 +387,7 @@
         padding: 2px 8px;
         border-radius: 5px;
         font-size: 12px;
-        color: #1a9e6a;
+        color: $screen-success-deep;
         background: rgba(34, 181, 115, 0.14);
 
         i {
@@ -398,7 +398,7 @@
         }
 
         &.is-delete {
-            color: #e05a72;
+            color: $screen-danger-deep;
             background: rgba(242, 100, 126, 0.13);
         }
     }
@@ -407,6 +407,6 @@
     &__row.is-delete &__row-seq,
     &__row.is-delete &__row-name,
     &__row.is-delete &__row-amount {
-        color: #e05a72;
+        color: $screen-danger-deep;
     }
 }
