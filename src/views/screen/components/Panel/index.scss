@@ -134,7 +134,8 @@
             height: var(--panel-title-height, 36px);
             align-items: flex-start;
             background-image: url('~@/assets/page-one/bg-panel-title-sub.png');
-            background-size: 100% 100%;
+            // 用切图原始尺寸（446×36）左对齐绘制，不做缩放拉伸
+            background-size: auto;
             background-position: left top;
             background-repeat: no-repeat;
         }
