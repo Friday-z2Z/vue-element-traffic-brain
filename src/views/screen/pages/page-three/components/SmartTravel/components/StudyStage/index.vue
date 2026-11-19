@@ -1,7 +1,9 @@
 <template>
     <ScreenModule title="学时阶段申报" gap="5px">
-        <template #extra>
+        <template #title-after>
             <span class="study-stage__total-label">总数：<em>{{ total }}</em></span>
+        </template>
+        <template #extra>
             <el-date-picker
                 v-model="month"
                 type="month"

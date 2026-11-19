@@ -48,6 +48,7 @@
             </el-select>
             <el-input
                 v-model="keyword"
+                size="mini"
                 class="quality-supervise__search"
                 placeholder="请输入项目名称进行搜索"
                 prefix-icon="el-icon-search"

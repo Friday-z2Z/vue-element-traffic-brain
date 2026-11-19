@@ -82,17 +82,13 @@ export default {
         }
     }
 
-    // 可点击卡片（项目进度）：整卡可点，悬停高亮作为“醒目”提示
+    // 可点击卡片（项目进度 / 投资进度）：悬停只做整体提亮
     &.is-clickable {
         cursor: pointer;
-        transition: box-shadow 0.15s ease, transform 0.15s ease;
+        transition: filter 0.15s ease;
 
         &:hover {
-            box-shadow: 0 0 0 2px #2b7cf3, 0 6px 16px -6px rgba(43, 124, 243, 0.5);
-        }
-
-        &:hover &__title span {
-            color: #2b7cf3;
+            filter: brightness(1.1);
         }
     }
 

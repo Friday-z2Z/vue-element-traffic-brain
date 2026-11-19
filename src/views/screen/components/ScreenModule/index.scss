@@ -21,6 +21,13 @@
         gap: 10px;
     }
 
+    &__head-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
     &__title {
         display: flex;
         align-items: center;

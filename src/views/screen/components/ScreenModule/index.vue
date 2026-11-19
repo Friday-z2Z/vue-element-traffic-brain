@@ -5,9 +5,12 @@
         :style="{ '--module-gap': gap }"
     >
         <div class="screen-module__head">
-            <span class="screen-module__title">
-                <i class="screen-module__diamond" />{{ title }}
-            </span>
+            <div class="screen-module__head-left">
+                <span class="screen-module__title">
+                    <i class="screen-module__diamond" />{{ title }}
+                </span>
+                <slot name="title-after" />
+            </div>
             <div v-if="$slots.extra" class="screen-module__extra">
                 <slot name="extra" />
             </div>
