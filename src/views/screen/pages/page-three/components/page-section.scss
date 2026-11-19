@@ -1,0 +1,7 @@
+// 子页面共用的骨架样式，业务样式在各组件内追加
+.page-section {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

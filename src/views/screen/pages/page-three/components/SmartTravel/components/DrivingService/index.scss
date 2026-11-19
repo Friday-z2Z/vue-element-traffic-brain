@@ -1,0 +1,24 @@
+.driving-service {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    @include screen-scrollbar;
+
+    // flex 拉伸已让模块横向撑满；border-box 避免内边距把宽度撑出右边界
+    > * {
+        box-sizing: border-box;
+    }
+
+    &__empty {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: $screen-text-muted;
+    }
+}

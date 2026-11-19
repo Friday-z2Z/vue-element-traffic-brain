@@ -1,0 +1,53 @@
+.station-overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    &__item {
+        @include screen-flex-row-center(12px);
+
+        min-width: 0;
+        min-height: 92px;
+        padding: 0 24px;
+    }
+
+    &__icon {
+        flex: 0 0 62px;
+        width: 62px;
+        height: 62px;
+        box-sizing: border-box;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 62px 62px;
+    }
+
+    &__info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__label {
+        @include screen-ellipsis;
+
+        font-size: 13px;
+        color: $screen-text-muted;
+    }
+
+    &__value {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-value-color;
+        white-space: nowrap;
+
+        em {
+            margin-left: 4px;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+    }
+}

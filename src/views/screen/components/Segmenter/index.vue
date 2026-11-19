@@ -826,7 +826,7 @@ export default {
     .screen-segmenter.is-screen {
         .el-segmenter {
             height: 40px;
-            padding: 4px;
+            padding: 4px 0;
             gap: 6px;
             background-color: transparent;
             border-radius: 7px;

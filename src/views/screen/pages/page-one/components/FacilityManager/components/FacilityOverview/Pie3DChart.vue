@@ -17,6 +17,11 @@ export default {
         distance: {
             type: Number,
             default: 150
+        },
+        // tooltip 数量单位；默认沿用里程 km，传空串可只显示数值
+        unit: {
+            type: String,
+            default: 'km'
         }
     },
     data() {
@@ -61,7 +66,7 @@ export default {
                     formatter: (e) => {
                         const item = data.find(d => d.name === e.seriesName) || {}
                         const percent = total ? ((item.value / total) * 100).toFixed(2) : '0.00'
-                        return `${e.marker}${e.seriesName}<br />${item.value || 0} km ${percent}%`
+                        return `${e.marker}${e.seriesName}<br />${item.value || 0}${this.unit ? ' ' + this.unit : ''} ${percent}%`
                     }
                 },
                 xAxis3D: { min: -1, max: 1 },

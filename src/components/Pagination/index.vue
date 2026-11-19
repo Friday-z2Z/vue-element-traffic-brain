@@ -2,6 +2,7 @@
     <div :class="{'hidden':hidden}" class="pagination-container">
         <el-pagination
             :background="background"
+            :small="small"
             :current-page.sync="currentPage"
             :page-size.sync="limit"
             :layout="layout"
@@ -45,6 +46,11 @@ export default {
         background: {
             type: Boolean,
             default: true
+        },
+        // 小尺寸分页，适配面板内紧凑布局
+        small: {
+            type: Boolean,
+            default: false
         },
         autoScroll: {
             type: Boolean,

@@ -56,9 +56,11 @@ export default {
         }
     },
     computed: {
-        // 仅在该路由下开启中间区域地图交互（事件透传到底图）
+        // 这些页面采用「左右面板 + 中间地图透出」布局，内容层不拦截地图交互。
+        // 与 page-one（内畅外联）保持一致：page-three（人享其行）同样需要地图可操作。
         mapPass() {
-            return Boolean(this.$route.path) && this.$route.path.indexOf('page-one') !== -1
+            const path = this.$route.path || ''
+            return ['page-one', 'page-three'].some(key => path.indexOf(key) !== -1)
         }
     },
     watch: {
@@ -194,7 +196,8 @@ export default {
     }
     .screen-layout-header,
     .screen-panel,
-    .second-menu {
+    .second-menu,
+    .screen-dual-column__handle {
         pointer-events: auto;
     }
 }

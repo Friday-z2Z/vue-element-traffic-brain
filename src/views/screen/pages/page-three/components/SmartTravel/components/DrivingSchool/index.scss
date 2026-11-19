@@ -1,0 +1,226 @@
+.driving-school {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px;
+    border-radius: 8px;
+    background: linear-gradient(153deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+
+    &__head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 16px;
+        font-weight: 700;
+        color: $screen-title-color;
+    }
+
+    &__diamond {
+        width: 8px;
+        height: 8px;
+        background: $screen-blue;
+        transform: rotate(45deg);
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    &__summary {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 18px;
+        padding: 12px 16px;
+        border: 1px solid $screen-card-border;
+        border-radius: 8px;
+        background: linear-gradient(180deg, rgba(247, 251, 255, 0.96) 0%, rgba(240, 247, 255, 0.9) 100%);
+    }
+
+    &__total {
+        flex: 0 0 120px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 16px;
+        border-right: 1px solid $screen-card-border;
+    }
+
+    &__label {
+        font-size: 13px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__total-value {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-value-color;
+
+        em {
+            margin-left: 3px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-blue;
+        }
+    }
+
+    &__levels {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    &__bar {
+        display: flex;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+
+        i {
+            display: block;
+            height: 100%;
+
+            &+i {
+                border-left: 2px solid #fff;
+            }
+        }
+    }
+
+    &__legend {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 13px;
+            color: $screen-text-body;
+            white-space: nowrap;
+        }
+
+        em {
+            padding-left: 11px;
+            font-size: 17px;
+            font-style: normal;
+            font-weight: 700;
+            line-height: 1.2;
+            color: $screen-value-color;
+
+            small {
+                margin-left: 2px;
+                font-size: 12px;
+                font-weight: 400;
+                color: $screen-text-muted;
+            }
+        }
+    }
+
+    &__legend-label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 6px;
+        height: 6px;
+        border-radius: 2px;
+    }
+
+    &__subhead {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__chart-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        color: $screen-text-muted;
+
+        i {
+            font-size: 14px;
+            color: $screen-blue;
+        }
+    }
+
+    &__chart-tab {
+        padding: 2px 10px;
+        border-radius: 4px;
+        background: rgba(17, 123, 244, 0.12);
+        color: $screen-blue;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    &__item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 0 12px;
+    }
+
+    // 图标使用图片自身 62×62 尺寸，不再额外加底色框
+    &__icon {
+        flex: 0 0 62px;
+        width: 62px;
+        height: 62px;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 62px 62px;
+    }
+
+    &__info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-value-color;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+    }
+}

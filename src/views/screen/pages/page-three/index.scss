@@ -1,0 +1,29 @@
+.page-three {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+
+    // 二级菜单脱离文档流，保持顶部居中的视觉位置；
+    // 内容区因此从同一顶部开始，与内畅外联页一致。
+    &-menu {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        // 容器本身不拦截事件，仅中间的菜单标签(.second-menu)可交互
+        // （page-three 不在地图透传白名单内，需在此显式恢复菜单交互）
+        pointer-events: none;
+
+        .second-menu {
+            pointer-events: auto;
+        }
+    }
+
+    &-content {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+    }
+}
