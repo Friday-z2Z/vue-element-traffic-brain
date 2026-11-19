@@ -1,9 +1,6 @@
 <template>
-    <div class="repair-analysis">
-        <div class="repair-analysis__head">
-            <span class="repair-analysis__title">
-                <i class="repair-analysis__diamond" />机动车维修企业分析
-            </span>
+    <ScreenModule title="机动车维修企业分析">
+        <template #extra>
             <div class="repair-analysis__filters">
                 <el-select v-model="city" size="small" popper-class="screen-select-dropdown" class="repair-analysis__select">
                     <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -12,7 +9,7 @@
                     <el-option v-for="item in yearOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
             </div>
-        </div>
+        </template>
 
         <div class="repair-analysis__summary">
             <div class="repair-analysis__total">
@@ -53,16 +50,17 @@
         </div>
 
         <RepairTrendChart :values="trend" />
-    </div>
+    </ScreenModule>
 </template>
 
 <script>
+import { ScreenModule } from '@/views/screen/components'
 import RepairTrendChart from '../RepairTrendChart'
 import { repairTotal, repairLevels, repairTrend } from './data'
 
 export default {
     name: 'RepairAnalysis',
-    components: { RepairTrendChart },
+    components: { ScreenModule, RepairTrendChart },
     data() {
         return {
             total: repairTotal,

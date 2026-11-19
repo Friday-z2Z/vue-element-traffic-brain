@@ -1,12 +1,8 @@
 <template>
-    <div class="driving-school">
-        <div class="driving-school__head">
-            <span class="driving-school__title">
-                <i class="driving-school__diamond" />驾培企业分析
-            </span>
+    <ScreenModule title="驾培企业分析" gap="5px">
+        <template #extra>
             <DrivingSchoolSelects />
-        </div>
-
+        </template>
         <div class="driving-school__body">
             <div class="driving-school__summary">
                 <div class="driving-school__total">
@@ -55,16 +51,17 @@
                 </div>
             </div>
         </div>
-    </div>
+    </ScreenModule>
 </template>
 
 <script>
+import { ScreenModule } from '@/views/screen/components'
 import DrivingSchoolSelects from './HeaderSelects'
 import { schoolTotal, schoolLevels, indicators } from './data'
 
 export default {
     name: 'DrivingSchool',
-    components: { DrivingSchoolSelects },
+    components: { ScreenModule, DrivingSchoolSelects },
     data() {
         return {
             total: schoolTotal,

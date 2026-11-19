@@ -4,6 +4,7 @@ import ScreenPanel from './Panel'
 import ScreenSegmenter from './Segmenter'
 import ScreenDialog from './Dialog'
 import ScreenDualColumn from './DualColumn'
+import ScreenModule from './ScreenModule'
 
 export {
     ScreenHeader,
@@ -11,6 +12,7 @@ export {
     ScreenPanel,
     ScreenSegmenter,
     ScreenDialog,
-    ScreenDualColumn
+    ScreenDualColumn,
+    ScreenModule
 }
 

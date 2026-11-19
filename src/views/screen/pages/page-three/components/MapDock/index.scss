@@ -1,0 +1,64 @@
+.map-dock {
+    position: relative;
+    box-sizing: border-box;
+    width: 900px;
+    max-width: calc(100% - 24px);
+    height: 120px;
+    background: url('~@/assets/page-three/dock-bg.png') no-repeat center / 100% 100%;
+    pointer-events: auto;
+
+    &__items {
+        // 让整组内容按自身宽度居中，而不是让子项在整条轨道里分散
+        width: fit-content;
+        max-width: 100%;
+        height: 100%;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        transform: translateY(16px);
+        gap: 22px;
+    }
+
+    &__item {
+        min-width: 52px;
+        position: relative;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        cursor: pointer;
+        transition: filter 0.2s ease, transform 0.2s ease;
+
+        &:hover {
+            filter: brightness(1.18) drop-shadow(0 0 6px rgba(45, 135, 255, 0.35));
+        }
+    }
+
+    &__base {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 52px;
+        height: 32px;
+        background: url('~@/assets/page-three/dock-item-base.png') no-repeat center / 100% 100%;
+        transform: translate(-50%, 20px);
+    }
+
+    &__icon {
+        position: relative;
+        z-index: 1;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 10px;
+        object-fit: contain;
+    }
+
+    &__label {
+        font-size: 12px;
+        line-height: 1.2;
+        color: $screen-title-color;
+        white-space: nowrap;
+        margin-top: 5px;
+    }
+}

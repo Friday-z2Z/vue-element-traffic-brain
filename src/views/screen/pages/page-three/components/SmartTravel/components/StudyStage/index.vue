@@ -1,12 +1,7 @@
 <template>
-    <div class="study-stage">
-        <div class="study-stage__head">
-            <div class="study-stage__head-left">
-                <span class="study-stage__title">
-                    <i class="study-stage__diamond" />学时阶段申报
-                </span>
-                <span class="study-stage__total-label">总数：<em>{{ total }}</em></span>
-            </div>
+    <ScreenModule title="学时阶段申报" gap="5px">
+        <template #extra>
+            <span class="study-stage__total-label">总数：<em>{{ total }}</em></span>
             <el-date-picker
                 v-model="month"
                 type="month"
@@ -16,7 +11,7 @@
                 :clearable="false"
                 class="study-stage__month"
             />
-        </div>
+        </template>
 
         <div class="study-stage__table">
             <div class="study-stage__row study-stage__row--head">
@@ -36,14 +31,16 @@
                 </div>
             </div>
         </div>
-    </div>
+    </ScreenModule>
 </template>
 
 <script>
+import { ScreenModule } from '@/views/screen/components'
 import { studyTotal, studyRows } from './data'
 
 export default {
     name: 'StudyStage',
+    components: { ScreenModule },
     data() {
         return {
             total: studyTotal,

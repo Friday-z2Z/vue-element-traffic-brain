@@ -22,6 +22,11 @@ export default {
         unit: {
             type: String,
             default: 'km'
+        },
+        // 内圈半径比例：0.62 为环形，传 0 得到实心饼图
+        innerRadius: {
+            type: Number,
+            default: 0.62
         }
     },
     data() {
@@ -97,13 +102,14 @@ export default {
             }
         },
         getSeries(data, total) {
-            const radius = 0.62
+            const radius = Math.max(0, Math.min(this.innerRadius, 0.95))
             const minHeight = 0.16
             const maxHeight = 0.48
             const maxValue = Math.max(...data.map(item => item.value), 1)
             // 曲面采样段数：1200→360，视觉几乎一致但顶点数大幅减少，构建更快
-            const step = Math.PI * 2 / 360
-            const overlap = 0.008
+            const step = Math.PI * 2 / 720
+            // 相邻扇区多画一点重叠，避免拼接处因抗锯齿出现镂空缝隙
+            const overlap = 0.02
             let startAngle = -Math.PI / 2
             let endAngle = -Math.PI / 2
             const series = []
@@ -132,16 +138,19 @@ export default {
                         z: (u, v) => v
                     }
                 })
-                series.push({
-                    ...base,
-                    parametricEquation: {
-                        u: { min: startAngle, max: drawEnd, step },
-                        v: { min: 0, max: height, step: height },
-                        x: (u, v) => radius * Math.sin(u),
-                        y: (u, v) => radius * Math.cos(u),
-                        z: (u, v) => v
-                    }
-                })
+                // 实心饼图（innerRadius=0）时不需要内壁
+                if (radius > 0) {
+                    series.push({
+                        ...base,
+                        parametricEquation: {
+                            u: { min: startAngle, max: drawEnd, step },
+                            v: { min: 0, max: height, step: height },
+                            x: (u, v) => radius * Math.sin(u),
+                            y: (u, v) => radius * Math.cos(u),
+                            z: (u, v) => v
+                        }
+                    })
+                }
                 series.push({
                     ...base,
                     parametricEquation: {

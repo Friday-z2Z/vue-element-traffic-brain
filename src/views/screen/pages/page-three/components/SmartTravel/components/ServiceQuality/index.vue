@@ -1,9 +1,6 @@
 <template>
-    <div class="service-quality">
-        <div class="service-quality__head">
-            <span class="service-quality__title">
-                <i class="service-quality__diamond" />服务质量评估
-            </span>
+    <ScreenModule title="服务质量评估" gap="5px">
+        <template #extra>
             <div class="service-quality__filters">
                 <el-select v-model="city" size="small" popper-class="screen-select-dropdown" class="service-quality__select">
                     <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -21,7 +18,7 @@
                     class="service-quality__month"
                 />
             </div>
-        </div>
+        </template>
 
         <div class="service-quality__table">
             <div class="service-quality__row service-quality__row--head">
@@ -54,16 +51,17 @@
                 layout="prev, pager, next"
             />
         </div>
-    </div>
+    </ScreenModule>
 </template>
 
 <script>
+import { ScreenModule } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
 import { qualityRows } from './data'
 
 export default {
     name: 'ServiceQuality',
-    components: { Pagination },
+    components: { ScreenModule, Pagination },
     data() {
         return {
             city: 'all',
