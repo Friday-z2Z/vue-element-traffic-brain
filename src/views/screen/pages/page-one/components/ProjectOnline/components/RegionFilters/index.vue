@@ -1,6 +1,6 @@
 <template>
-    <div class="region-filters">
-        <ScreenSegmenter
+    <ScreenFilterBar class="region-filters">
+        <OverviewSegmenter
             v-model="active"
             :options="types"
             variant="flat"
@@ -8,21 +8,21 @@
             track-border="1px solid #BCDAFF"
             track-radius="4px"
             track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
-            @change="handleChange"
         />
         <YearPicker />
-    </div>
+    </ScreenFilterBar>
 </template>
 
 <script>
+import { ScreenFilterBar } from '@/views/screen/components'
+import OverviewSegmenter from '../OverviewSegmenter'
 import YearPicker from '../YearPicker'
 import { chartTypes } from '../RegionContent/region'
-import { ScreenSegmenter } from '@/views/screen/components'
 import { filterState } from '../../filterStore'
 
 export default {
     name: 'RegionFilters',
-    components: { YearPicker, ScreenSegmenter },
+    components: { ScreenFilterBar, OverviewSegmenter, YearPicker },
     data() {
         return {
             types: chartTypes
@@ -38,20 +38,12 @@ export default {
                 filterState.viewType = val
             }
         }
-    },
-    methods: {
-        handleChange(payload) {
-            if (!payload || !payload.value) return
-            filterState.viewType = payload.value
-        }
     }
 }
 </script>
 
 <style lang="scss" scoped>
 .region-filters {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    flex: 0 0 auto;
 }
 </style>

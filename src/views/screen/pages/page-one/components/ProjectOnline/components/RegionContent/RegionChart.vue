@@ -9,10 +9,15 @@
 // 导致 echarts-gl 注册到的实例与 init 用的实例不一致、grid3D 无法生效，3D 饼图空白。
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
+import EChartMixin from '@/views/screen/mixins/echarts'
+import { buildPie3DSeries } from '@/views/screen/utils/pie3D'
+import { cubeImage, darken, lighten } from '@/views/screen/utils/pseudo3D'
+import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { totalOf } from './region'
 
 export default {
     name: 'RegionChart',
+    mixins: [EChartMixin],
     props: {
         type: {
             type: String,
@@ -21,11 +26,6 @@ export default {
         data: {
             type: Array,
             default: () => []
-        }
-    },
-    data() {
-        return {
-            chart: null
         }
     },
     watch: {
@@ -38,9 +38,13 @@ export default {
         this._renderVersion = (this._renderVersion || 0) + 1
         if (this._rafId) cancelAnimationFrame(this._rafId)
         if (this._barRafId) cancelAnimationFrame(this._barRafId)
-        this.disposeChart()
+        this.destroyChart()
     },
     mounted() {
+        // echarts-gl 扩展的是 echarts/lib/echarts 实例，需用自定义 init 保持实例一致
+        this.initChart(this.$refs.wrap, undefined, el => echarts.init(el))
+        // 点击画布任意区域（扇区/柱子/空白）都向外派发，供上层打开明细弹窗
+        this.chart.getZr().on('click', this.handleChartClick)
         this.renderChart()
     },
     methods: {
@@ -57,27 +61,7 @@ export default {
         handleChartClick() {
             this.$emit('chart-click')
         },
-        disposeChart() {
-            const el = this.$refs.wrap
-            if (el && this.$Erd) {
-                this.$Erd.uninstall(el)
-            }
-            if (this.chart) {
-                this.chart.dispose()
-                this.chart = null
-            }
-        },
         renderChart() {
-            const el = this.$refs.wrap
-            if (!el) return
-            if (!this.chart) {
-                this.chart = echarts.init(el)
-                // 点击画布任意区域（扇区/柱子/空白）都向外派发，供上层打开明细弹窗
-                this.chart.getZr().on('click', this.handleChartClick)
-                this.$Erd.listenTo(el, () => {
-                    if (this.chart) this.chart.resize()
-                })
-            }
             const option = this.getOption()
             if (this.type === 'bar') {
                 // 先清空可能残留的 grid3D，下一帧再设置，确保柱状图升起（渲染）动画正常播放
@@ -141,102 +125,14 @@ export default {
                         intensity: 0.8 // 环境光
                     }
                 },
-                series: this.getPie3DSeries(data, total)
+                series: buildPie3DSeries(data, {
+                    innerRadius: 0.75,
+                    step: Math.PI * 2 / 360,
+                    overlap: 0.008,
+                    minHeight: 0.2,
+                    maxHeight: 0.4
+                })
             }
-        },
-        // 参考 service-area Panel03 的实现：每个扇区由正面（外立面）/ 背面（内立面）/
-        // 上面（顶环面）/ 左侧立面 / 右侧立面共 5 个参数曲面构成，与 echarts-gl 注册实例一致。
-        getPie3DSeries(data, total) {
-            const radius = 0.75
-            const minHeight = 0.2
-            const maxHeight = 0.4
-            const maxValue = Math.max(...data.map(item => Number(item.value) || 0), 1)
-            // 曲面采样密度：与 Pie3DChart 对齐，360 段已足够平滑，避免顶点过多导致切换卡顿
-            const step = Math.PI * 2 / 360
-            // 与下一扇区轻微重叠的角度，用于盖住相邻 surface 接缝处透出的透明细缝
-            const overlap = 0.008
-            let startAngle = -Math.PI / 2
-            let endAngle = -Math.PI / 2
-            const series = []
-            data.forEach((item, index) => {
-                const ratio = total ? item.value / total : 0
-                const angle = Math.PI * 2 * ratio
-                startAngle = endAngle
-                // 最后一块精确闭合到 2π - π/2，避免浮点误差留缝
-                endAngle = index >= data.length - 1 ? Math.PI * 2 - Math.PI / 2 : startAngle + angle
-                // 绘制范围向右多延伸 overlap，与下一扇区重叠，遮盖接缝透明缝
-                const drawEnd = endAngle + overlap
-                // 各扇区高度按数值大小在 minHeight~maxHeight 间取值
-                const height = minHeight + (item.value / maxValue) * (maxHeight - minHeight)
-                const base = {
-                    type: 'surface',
-                    name: item.name,
-                    wireframe: { show: false },
-                    parametric: true,
-                    shading: 'lambert',
-                    itemStyle: {
-                        color: item.color,
-                        shininess: 40,
-                        reflectivity: 0.3
-                    }
-                }
-                // 正面（外立面）
-                series.push({
-                    ...base,
-                    parametricEquation: {
-                        u: { min: startAngle, max: drawEnd, step },
-                        v: { min: 0, max: height, step: height },
-                        x: (u, v) => Math.sin(u),
-                        y: (u, v) => Math.cos(u),
-                        z: (u, v) => v
-                    }
-                })
-                // 背面（内立面）
-                series.push({
-                    ...base,
-                    parametricEquation: {
-                        u: { min: startAngle, max: drawEnd, step },
-                        v: { min: 0, max: height, step: height },
-                        x: (u, v) => radius * Math.sin(u),
-                        y: (u, v) => radius * Math.cos(u),
-                        z: (u, v) => v
-                    }
-                })
-                // 上面（顶环面）
-                series.push({
-                    ...base,
-                    parametricEquation: {
-                        u: { min: startAngle, max: drawEnd, step },
-                        v: { min: 0, max: height, step: height },
-                        x: (u, v) => v === 0 ? radius * Math.sin(u) : Math.sin(u),
-                        y: (u, v) => v === 0 ? radius * Math.cos(u) : Math.cos(u),
-                        z: (u, v) => height
-                    }
-                })
-                // 左侧立面
-                series.push({
-                    ...base,
-                    parametricEquation: {
-                        u: { min: 0, max: height, step: 0.01 },
-                        v: { min: 0, max: 1, step: 1 },
-                        x: (u, v) => v === 0 ? radius * Math.sin(startAngle) : Math.sin(startAngle),
-                        y: (u, v) => v === 0 ? radius * Math.cos(startAngle) : Math.cos(startAngle),
-                        z: (u, v) => u
-                    }
-                })
-                // 右侧立面
-                series.push({
-                    ...base,
-                    parametricEquation: {
-                        u: { min: 0, max: height, step: 0.01 },
-                        v: { min: 0, max: 1, step: 1 },
-                        x: (u, v) => v === 0 ? radius * Math.sin(drawEnd) : Math.sin(drawEnd),
-                        y: (u, v) => v === 0 ? radius * Math.cos(drawEnd) : Math.cos(drawEnd),
-                        z: (u, v) => u
-                    }
-                })
-            })
-            return series
         },
         // 区域占比柱状图：伪3D 柱，与「开工完工趋势」最初一版一致——
         // 顶面最浅(top) / 正面主色(front) / 右侧面偏暗(side)。
@@ -250,35 +146,6 @@ export default {
 
             // 左→右固定配色（按地区顺序）
             const barColors = ['#4B93F5', '#F4A24A', '#22C7A5', '#88B5F8', '#F18C32', '#55BD79', '#3F6C89', '#F24E6B', '#A9C8F5', '#253E67', '#5B9CF5']
-
-            // 由主色派生伪3D三色：顶面最浅、正面主色、右侧面偏暗
-            // 兼容 #rgb / #rrggbb，非法值回退为灰蓝
-            const normalizeHex = (hex) => {
-                const s = String(hex || '').replace('#', '')
-                const full = s.length === 3 ? s.split('').map(c => c + c).join('') : s
-                return /^[0-9a-f]{6}$/i.test(full) ? full : '8fa8c8'
-            }
-            const mix = (hex, target, r) => {
-                const n = parseInt(normalizeHex(hex), 16)
-                const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-                const t = target === 'white' ? [255, 255, 255] : [0, 0, 0]
-                const out = c.map((v, i) => Math.round(v + (t[i] - v) * r))
-                return '#' + out.map(x => x.toString(16).padStart(2, '0')).join('')
-            }
-            const lighten = (hex, r) => mix(hex, 'white', r)
-            const darken = (hex, r) => mix(hex, 'black', r)
-
-            // 三色伪3D柱：顶面最浅(top) / 正面主色(front) / 右侧面偏暗(side)
-            const cubeImage = (top, front, side) => {
-                const svg = [
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="100" viewBox="0 0 14 100" preserveAspectRatio="none">',
-                    `<path d="M0,2 L4,0 L14,0 L10,2 Z" fill="${top}"/>`,
-                    `<path d="M0,2 L10,2 L10,100 L0,100 Z" fill="${front}"/>`,
-                    `<path d="M10,2 L14,0 L14,98 L10,100 Z" fill="${side}"/>`,
-                    '</svg>'
-                ].join('')
-                return `image://data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-            }
 
             // 每根柱一个 pictorialBar 系列，stack 让它们重叠到同一 category 槽位（不并排）
             const series = data.map((region, idx) => {
@@ -310,9 +177,8 @@ export default {
             })
 
             return {
-                grid: { left: 4, right: 8, top: 22, bottom: 4, containLabel: true },
-                tooltip: {
-                    trigger: 'axis',
+                grid: grid({ left: 4, right: 8, top: 22, bottom: 4 }),
+                tooltip: tooltip({
                     axisPointer: { type: 'shadow' },
                     formatter: params => {
                         const p = params.find(x => x.value !== '-' && x.value !== undefined)
@@ -321,24 +187,18 @@ export default {
                         const percent = total ? (((Number(item.value) || 0) / total) * 100).toFixed(1) : '0.0'
                         return `${item.name}：${item.value}个 ${percent}%`
                     }
-                },
-                xAxis: {
-                    type: 'category',
-                    data: data.map(i => i.name),
-                    axisLine: { lineStyle: { color: '#a9c6ee' }},
-                    axisTick: { show: false },
-                    axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
-                },
-                yAxis: {
-                    type: 'value',
+                }),
+                xAxis: categoryAxis(data.map(i => i.name), {
+                    axisLine: axisLine(),
+                    axisLabel: axisLabel({ fontSize: 10, interval: 0 })
+                }),
+                yAxis: valueAxis({
                     min: 0,
                     max: axisMax,
                     interval: 2,
-                    axisLine: { show: false },
-                    axisTick: { show: false },
-                    axisLabel: { color: '#4a5b7d', fontSize: 10 },
-                    splitLine: { lineStyle: { color: 'rgba(150, 183, 232, 0.25)', type: 'dashed' }}
-                },
+                    axisLabel: axisLabel({ fontSize: 10 }),
+                    splitLine: splitLine('rgba(150, 183, 232, 0.25)')
+                }),
                 series
             }
         }

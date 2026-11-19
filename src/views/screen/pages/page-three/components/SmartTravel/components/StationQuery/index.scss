@@ -8,18 +8,7 @@
 
     &__filters {
         flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        gap: 10px;
         margin-top: 12px;
-
-        ::v-deep .el-input__inner {
-            height: 34px;
-            line-height: 34px;
-            border-color: $screen-card-border-strong;
-            background: rgba(255, 255, 255, 0.9);
-            color: $screen-text-dark;
-        }
 
         ::v-deep .el-button--primary {
             background: linear-gradient(180deg, #6A9DFF 0%, #2D87FF 100%);
@@ -42,52 +31,6 @@
     &__search {
         flex: 0 0 78px;
         width: 78px;
-    }
-
-    &__table {
-        // 表头固定、仅表体滚动：彻底规避 sticky 表头滚动时顶部漏出
-        // 表头 34px + 7 行 × 28px，第 8~10 行在表体内滚动查看
-        display: flex;
-        flex-direction: column;
-        flex: 0 1 230px;
-        height: 230px;
-        min-height: 0;
-        margin-top: 12px;
-        background: rgba(255, 255, 255, 0.28);
-        overflow: hidden;
-    }
-
-    // 表体独立滚动区，与「内畅外联」重点项目清单做法一致
-    &__list-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-        scrollbar-gutter: stable;
-        @include screen-scrollbar;
-    }
-
-    &__row {
-        display: grid;
-        grid-template-columns: 1.5fr 0.8fr 0.7fr 0.6fr;
-        align-items: center;
-        height: 28px;
-        padding: 0 12px;
-        font-size: 13px;
-        color: $screen-text-dark;
-
-        &--head {
-            flex: 0 0 auto;
-            height: 34px;
-            // 右侧补 6px 滚动条占位，保证表头与表体列对齐
-            padding-right: 18px;
-            color: $screen-text-muted;
-            background: #eef4ff;
-        }
-
-        &:not(&--head):nth-child(odd) {
-            background: rgba(219, 235, 254, 0.72);
-        }
     }
 
     &__name {
@@ -127,38 +70,5 @@
             color: $--color-danger;
             font-size: 14px;
         }
-    }
-
-    &__footer {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        min-height: 40px;
-
-        ::v-deep .pagination-container {
-            padding: 4px 0 0;
-
-            &::before {
-                display: none;
-            }
-        }
-
-        ::v-deep .el-pagination.is-background .el-pager li {
-            background: rgba(255, 255, 255, 0.92);
-            color: $screen-text-body;
-        }
-
-        ::v-deep .el-pagination.is-background .el-pager li.active {
-            background: $screen-blue;
-            color: $--color-white;
-        }
-    }
-
-    &__total {
-        font-size: 12px;
-        color: $screen-text-muted;
-        white-space: nowrap;
     }
 }

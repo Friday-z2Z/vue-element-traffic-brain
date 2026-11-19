@@ -1,17 +1,20 @@
 <template>
-    <div class="driving-school-selects">
-        <el-select v-model="city" size="small" popper-class="screen-select-dropdown" class="driving-school-select">
+    <ScreenFilterBar>
+        <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="driving-school-select">
             <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-select v-model="year" size="small" popper-class="screen-select-dropdown" class="driving-school-select">
+        <el-select v-model="year" size="mini" popper-class="screen-select-dropdown" class="driving-school-select">
             <el-option v-for="item in yearOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-    </div>
+    </ScreenFilterBar>
 </template>
 
 <script>
+import { ScreenFilterBar } from '@/views/screen/components'
+
 export default {
     name: 'DrivingSchoolSelects',
+    components: { ScreenFilterBar },
     data() {
         return {
             city: 'all',
@@ -32,18 +35,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.driving-school-selects {
-    display: flex;
-    gap: 8px;
-
-    .driving-school-select {
-        width: 84px;
-
-        ::v-deep .el-input__inner {
-            height: 30px;
-            line-height: 30px;
-            font-size: 12px;
-        }
-    }
+.driving-school-select {
+    width: 84px;
 }
 </style>

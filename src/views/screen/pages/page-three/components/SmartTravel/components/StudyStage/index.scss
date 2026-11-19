@@ -29,48 +29,6 @@
         }
     }
 
-    &__table {
-        display: flex;
-        flex-direction: column;
-        // 表头 32px + 7 行 × 28px
-        height: 228px;
-        border-radius: 4px;
-        background: rgba(255, 255, 255, 0.35);
-        overflow: hidden;
-    }
-
-    &__list-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-        scrollbar-gutter: stable;
-        @include screen-scrollbar;
-    }
-
-    &__row {
-        display: grid;
-        grid-template-columns: 1.6fr 0.9fr 0.8fr 0.8fr 0.8fr;
-        align-items: center;
-        height: 28px;
-        padding: 0 10px;
-        font-size: 12px;
-        color: $screen-text-dark;
-        text-align: center;
-
-        &--head {
-            flex: 0 0 auto;
-            height: 32px;
-            padding-right: 16px;
-            color: $screen-text-muted;
-            background: rgba(226, 238, 255, 0.6);
-        }
-
-        &:not(&--head):nth-child(odd) {
-            background: rgba(219, 235, 254, 0.5);
-        }
-    }
-
     &__name {
         @include screen-ellipsis;
 

@@ -10,8 +10,8 @@
         />
 
         <template v-if="activeTab === 'station'">
-            <div class="station-query__filters">
-                <el-select v-model="type" size="small" class="station-query__select">
+            <ScreenFilterBar class="station-query__filters">
+                <el-select v-model="type" size="mini" class="station-query__select">
                     <el-option
                         v-for="option in typeOptions"
                         :key="option.value"
@@ -21,58 +21,47 @@
                 </el-select>
                 <el-input
                     v-model="keyword"
-                    size="small"
+                    size="mini"
                     class="station-query__input"
                     placeholder="输入站点名称"
                     clearable
                     @keyup.enter.native="handleSearch"
                 />
-                <el-button type="primary" size="small" class="station-query__search" @click="handleSearch">查询</el-button>
-            </div>
+                <el-button type="primary" size="mini" class="station-query__search" @click="handleSearch">查询</el-button>
+            </ScreenFilterBar>
 
-            <div class="station-query__table">
-                <div class="station-query__row station-query__row--head">
-                    <span>名称</span>
-                    <span>类型</span>
-                    <span>区县</span>
-                    <span>定位</span>
-                </div>
-                <div class="station-query__list-body">
-                    <div v-for="row in pagedRows" :key="row.key" class="station-query__row">
-                        <span class="station-query__name" style="font-weight: 500">{{ row.name }}</span>
-                        <span class="station-query__type">{{ row.typeLabel }}</span>
-                        <span class="station-query__district">{{ row.district }}</span>
-                        <span class="station-query__locate"><i class="el-icon-location" /></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="station-query__footer">
-                <span class="station-query__total">共 {{ total }} 条 · {{ page }}/{{ totalPages }}页</span>
-                <Pagination
-                    :total="total"
-                    :page.sync="page"
-                    :page-size="pageSize"
-                    :pager-count="5"
-                    :small="true"
-                    :auto-scroll="false"
-                    layout="prev, pager, next"
-                />
-            </div>
+            <ScreenTable
+                :columns="columns"
+                :rows="pagedRows"
+                :row-height="28"
+                :header-height="34"
+                :body-height="196"
+                :show-pagination="true"
+                :total="total"
+                :page.sync="page"
+                :page-size="pageSize"
+                :pager-count="5"
+            >
+                <template #cell="{ row, column }">
+                    <span v-if="column.key === 'name'" class="station-query__name" style="font-weight: 500">{{ row.name }}</span>
+                    <span v-else-if="column.key === 'type'" class="station-query__type">{{ row.typeLabel }}</span>
+                    <span v-else-if="column.key === 'district'" class="station-query__district">{{ row.district }}</span>
+                    <span v-else class="station-query__locate"><i class="el-icon-location" /></span>
+                </template>
+            </ScreenTable>
         </template>
         <BusArrival v-else />
     </div>
 </template>
 
 <script>
-import Pagination from '@/components/Pagination'
-import { ScreenSegmenter } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenSegmenter, ScreenTable } from '@/views/screen/components'
 import BusArrival from './BusArrival'
 import { queryTabs, typeOptions, stationRows } from './data'
 
 export default {
     name: 'StationQuery',
-    components: { Pagination, ScreenSegmenter, BusArrival },
+    components: { ScreenFilterBar, ScreenSegmenter, ScreenTable, BusArrival },
     data() {
         return {
             tabs: queryTabs,
@@ -84,7 +73,13 @@ export default {
             appliedKeyword: '',
             page: 1,
             pageSize: 10,
-            total: 100
+            total: 100,
+            columns: [
+                { key: 'name', label: '名称', flex: 1.5 },
+                { key: 'type', label: '类型', flex: 0.8 },
+                { key: 'district', label: '区县', flex: 0.7 },
+                { key: 'locate', label: '定位', flex: 0.6 }
+            ]
         }
     },
     computed: {
@@ -100,9 +95,6 @@ export default {
                 ...base[index % base.length],
                 key: index
             }))
-        },
-        totalPages() {
-            return Math.ceil(this.total / this.pageSize)
         },
         pagedRows() {
             const start = (this.page - 1) * this.pageSize

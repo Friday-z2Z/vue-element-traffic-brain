@@ -1,0 +1,17 @@
+.screen-date-picker {
+    width: 112px;
+
+    ::v-deep .el-input__inner {
+        height: 28px;
+        line-height: 26px;
+        border: 1px solid #bcdaff;
+        border-radius: 4px;
+        background: #fff;
+        color: $screen-text-dark;
+        font-size: 12px;
+    }
+
+    ::v-deep .el-input__icon {
+        line-height: 26px;
+    }
+}

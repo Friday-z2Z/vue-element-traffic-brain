@@ -1,10 +1,12 @@
 <template>
     <ScreenModule title="维修企业评价" fill>
         <template #extra>
-            <el-select v-model="period" size="small" popper-class="screen-select-dropdown" class="repair-evaluation__period">
-                <el-option label="2026年上半年" value="2026h1" />
-                <el-option label="2025年下半年" value="2025h2" />
-            </el-select>
+            <ScreenFilterBar>
+                <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-evaluation__period">
+                    <el-option label="2026年上半年" value="2026h1" />
+                    <el-option label="2025年下半年" value="2025h2" />
+                </el-select>
+            </ScreenFilterBar>
         </template>
 
         <div class="repair-evaluation__body">
@@ -24,13 +26,13 @@
 </template>
 
 <script>
-import { ScreenModule } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import { evaluationData } from './data'
 
 export default {
     name: 'RepairEvaluation',
-    components: { ScreenModule, Pie3DChart },
+    components: { ScreenFilterBar, ScreenModule, Pie3DChart },
     data() {
         return {
             data: evaluationData,

@@ -1,14 +1,14 @@
 <template>
     <ScreenModule title="机动车维修企业分析">
         <template #extra>
-            <div class="repair-analysis__filters">
-                <el-select v-model="city" size="small" popper-class="screen-select-dropdown" class="repair-analysis__select">
+            <ScreenFilterBar class="repair-analysis__filters">
+                <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__select">
                     <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-select v-model="year" size="small" popper-class="screen-select-dropdown" class="repair-analysis__select">
+                <el-select v-model="year" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__select">
                     <el-option v-for="item in yearOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-            </div>
+            </ScreenFilterBar>
         </template>
 
         <div class="repair-analysis__summary">
@@ -43,10 +43,12 @@
         <div class="repair-analysis__subhead">
             <span class="repair-analysis__sub-label">危货类型统计</span>
             <span class="repair-analysis__chart-tab">数量趋势图</span>
-            <el-select v-model="period" size="small" popper-class="screen-select-dropdown" class="repair-analysis__period">
-                <el-option label="月度" value="month" />
-                <el-option label="年度" value="year" />
-            </el-select>
+            <ScreenFilterBar>
+                <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__period">
+                    <el-option label="月度" value="month" />
+                    <el-option label="年度" value="year" />
+                </el-select>
+            </ScreenFilterBar>
         </div>
 
         <RepairTrendChart :values="trend" />
@@ -54,13 +56,13 @@
 </template>
 
 <script>
-import { ScreenModule } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule } from '@/views/screen/components'
 import RepairTrendChart from '../RepairTrendChart'
 import { repairTotal, repairLevels, repairTrend } from './data'
 
 export default {
     name: 'RepairAnalysis',
-    components: { ScreenModule, RepairTrendChart },
+    components: { ScreenFilterBar, ScreenModule, RepairTrendChart },
     data() {
         return {
             total: repairTotal,

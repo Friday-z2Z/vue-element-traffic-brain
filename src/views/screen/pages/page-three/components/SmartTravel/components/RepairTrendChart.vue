@@ -3,8 +3,12 @@
 </template>
 
 <script>
+import EChartMixin from '@/views/screen/mixins/echarts'
+import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+
 export default {
     name: 'RepairTrendChart',
+    mixins: [EChartMixin],
     props: {
         values: {
             type: Array,
@@ -19,64 +23,31 @@ export default {
             default: '160px'
         }
     },
-    data() {
-        return { chart: null }
-    },
     watch: {
         values() {
             this.renderChart()
         }
     },
     mounted() {
-        const el = this.$refs.wrap
-        if (!el) return
-        this.chart = this.$Echarts.init(el, 'purple-light')
-        this.$Erd.listenTo(el, () => {
-            if (this.chart && el.offsetWidth > 0 && el.offsetHeight > 0) this.chart.resize()
-        })
+        this.initChart(this.$refs.wrap)
         this.renderChart()
-    },
-    activated() {
-        this.$nextTick(() => {
-            if (this.chart) this.chart.resize()
-        })
-    },
-    beforeDestroy() {
-        if (this.$refs.wrap && this.$Erd) this.$Erd.uninstall(this.$refs.wrap)
-        if (this.chart) {
-            this.chart.dispose()
-            this.chart = null
-        }
     },
     methods: {
         renderChart() {
             if (!this.chart) return
             this.chart.setOption({
-                grid: { left: 0, right: 8, top: 16, bottom: 0, containLabel: true },
-                tooltip: {
-                    trigger: 'axis',
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                    borderColor: '#b9d3f5',
-                    textStyle: { color: '#424f6a', fontSize: 12 }
-                },
-                xAxis: {
-                    type: 'category',
+                grid: grid({ left: 0, right: 8, top: 16, bottom: 0 }),
+                tooltip: tooltip(),
+                xAxis: categoryAxis(this.months, {
                     boundaryGap: false,
-                    data: this.months,
-                    axisLine: { lineStyle: { color: '#a9c6ee' }},
-                    axisTick: { show: false },
                     axisLabel: { color: '#4a5b7d', fontSize: 11 }
-                },
-                yAxis: {
-                    type: 'value',
+                }),
+                yAxis: valueAxis({
                     min: 0,
                     max: 100,
                     interval: 20,
-                    axisLine: { show: false },
-                    axisTick: { show: false },
-                    axisLabel: { color: '#4a5b7d', fontSize: 11 },
-                    splitLine: { lineStyle: { color: 'rgba(150, 183, 232, 0.28)', type: 'dashed' }}
-                },
+                    axisLabel: { color: '#4a5b7d', fontSize: 11 }
+                }),
                 series: [{
                     type: 'line',
                     data: this.values,

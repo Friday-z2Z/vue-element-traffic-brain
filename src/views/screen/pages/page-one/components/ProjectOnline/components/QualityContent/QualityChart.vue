@@ -7,6 +7,8 @@
 
 <script>
 import * as echarts from 'echarts/lib/echarts'
+import EChartMixin from '@/views/screen/mixins/echarts'
+import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { report } from './quality'
 
 // 右侧伪3D 厚度：横向厚度、顶部斜切高度（像素）
@@ -34,34 +36,18 @@ const THUMB = (() => {
 
 export default {
     name: 'QualityChart',
+    mixins: [EChartMixin],
     data() {
-        return {
-            report,
-            chart: null
-        }
+        return { report }
     },
     mounted() {
-        this.chart = echarts.init(this.$refs.chart)
+        this.initChart(this.$refs.chart, undefined, el => echarts.init(el))
         this.render()
-        // 容器尺寸变化时重绘
-        this.$Erd.listenTo(this.$refs.chart, this.resize)
-    },
-    beforeDestroy() {
-        this.$Erd.uninstall(this.$refs.chart)
-        if (this.chart) {
-            this.chart.dispose()
-            this.chart = null
-        }
     },
     methods: {
         render() {
             if (this.chart) {
                 this.chart.setOption(this.buildOption(), true)
-            }
-        },
-        resize() {
-            if (this.chart) {
-                this.chart.resize()
             }
         },
         buildOption() {
@@ -71,32 +57,20 @@ export default {
 
             return {
                 animationDuration: 700,
-                grid: { left: 2, right: 18, top: 28, bottom: 2, containLabel: true },
-                tooltip: {
-                    trigger: 'axis',
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                    borderColor: '#b9d3f5',
-                    textStyle: { color: '#424f6a', fontSize: 12 }
-                },
-                xAxis: {
-                    type: 'category',
-                    data: months,
+                grid: grid({ left: 2, right: 18, top: 28, bottom: 2 }),
+                tooltip: tooltip(),
+                xAxis: categoryAxis(months, {
                     boundaryGap: false,
                     axisLine: { lineStyle: { color: 'rgba(18, 191, 164, 0.42)' }},
-                    axisTick: { show: false },
                     // 隔月显示，与设计稿的 1/3/5/7/9 月一致
                     axisLabel: { color: '#4a5b7d', fontSize: 11, interval: 1 }
-                },
-                yAxis: {
-                    type: 'value',
+                }),
+                yAxis: valueAxis({
                     min: 0,
                     max: 240,
                     interval: 80,
-                    axisLine: { show: false },
-                    axisTick: { show: false },
-                    axisLabel: { color: '#4a5b7d', fontSize: 11 },
-                    splitLine: { lineStyle: { color: 'rgba(150, 183, 232, 0.28)', type: 'dashed' }}
-                },
+                    axisLabel: { color: '#4a5b7d', fontSize: 11 }
+                }),
                 series: [
                     {
                         name: '试验检测',

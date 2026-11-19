@@ -1,67 +1,43 @@
 <template>
     <ScreenModule title="服务质量评估" gap="5px">
         <template #extra>
-            <div class="service-quality__filters">
-                <el-select v-model="city" size="small" popper-class="screen-select-dropdown" class="service-quality__select">
+            <ScreenFilterBar>
+                <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="service-quality__select">
                     <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-select v-model="code" size="small" popper-class="screen-select-dropdown" class="service-quality__select">
+                <el-select v-model="code" size="mini" popper-class="screen-select-dropdown" class="service-quality__select">
                     <el-option v-for="item in codeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-date-picker
-                    v-model="month"
-                    type="month"
-                    size="small"
-                    format="yyyy年M月"
-                    value-format="yyyy-MM"
-                    :clearable="false"
-                    class="service-quality__month"
-                />
-            </div>
+                <ScreenDatePicker v-model="month" type="month" class="service-quality__month" />
+            </ScreenFilterBar>
         </template>
 
-        <div class="service-quality__table">
-            <div class="service-quality__row service-quality__row--head">
-                <span>序号</span>
-                <span>驾校名称</span>
-                <span>所属区县</span>
-                <span>评估结果</span>
-                <span>通过率</span>
-            </div>
-            <div class="service-quality__list-body">
-                <div v-for="row in pagedRows" :key="row.key" class="service-quality__row">
-                    <span>{{ row.seq }}</span>
-                    <span class="service-quality__name">{{ row.name }}</span>
-                    <span>{{ row.district }}</span>
-                    <span :class="['service-quality__code', `is-${row.tone}`]">{{ row.code }}</span>
-                    <span class="service-quality__rate">{{ row.rate }}%</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="service-quality__footer">
-            <span class="service-quality__total">共 {{ total }} 条 · {{ page }}/{{ totalPages }}页</span>
-            <Pagination
-                :total="total"
-                :page.sync="page"
-                :page-size="pageSize"
-                :pager-count="5"
-                :small="true"
-                :auto-scroll="false"
-                layout="prev, pager, next"
-            />
-        </div>
+        <ScreenTable
+            :columns="columns"
+            :rows="pagedRows"
+            :row-height="28"
+            :header-height="32"
+            :body-height="168"
+            :show-pagination="true"
+            :total="total"
+            :page.sync="page"
+            :page-size="pageSize"
+            :pager-count="5"
+        >
+            <template #cell="{ row, column }">
+                <span :class="cellClass(row, column.key)">{{ cellText(row, column.key) }}</span>
+            </template>
+        </ScreenTable>
     </ScreenModule>
 </template>
 
 <script>
-import { ScreenModule } from '@/views/screen/components'
-import Pagination from '@/components/Pagination'
+import { ScreenDatePicker, ScreenFilterBar, ScreenModule, ScreenTable } from '@/views/screen/components'
 import { qualityRows } from './data'
 
 export default {
     name: 'ServiceQuality',
-    components: { ScreenModule, Pagination },
+    components: { ScreenDatePicker, ScreenFilterBar, ScreenModule, ScreenTable },
     data() {
         return {
             city: 'all',
@@ -82,7 +58,14 @@ export default {
                 { label: '绿码', value: 'green' },
                 { label: '黄码', value: 'orange' }
             ],
-            rows: qualityRows
+            rows: qualityRows,
+            columns: [
+                { key: 'seq', label: '序号', flex: 0.5 },
+                { key: 'name', label: '驾校名称', flex: 2.3 },
+                { key: 'district', label: '所属区县', flex: 1 },
+                { key: 'code', label: '评估结果', flex: 0.9 },
+                { key: 'rate', label: '通过率', flex: 0.7 }
+            ]
         }
     },
     computed: {
@@ -96,9 +79,17 @@ export default {
         pagedRows() {
             const start = (this.page - 1) * this.pageSize
             return this.allRows.slice(start, start + this.pageSize)
+        }
+    },
+    methods: {
+        cellText(row, key) {
+            return key === 'rate' ? `${row.rate}%` : row[key]
         },
-        totalPages() {
-            return Math.ceil(this.total / this.pageSize)
+        cellClass(row, key) {
+            if (key === 'name') return 'service-quality__name'
+            if (key === 'code') return ['service-quality__code', `is-${row.tone}`]
+            if (key === 'rate') return 'service-quality__rate'
+            return ''
         }
     }
 }

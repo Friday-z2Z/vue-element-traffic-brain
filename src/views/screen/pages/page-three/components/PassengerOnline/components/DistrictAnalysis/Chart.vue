@@ -3,8 +3,12 @@
 </template>
 
 <script>
+import EChartMixin from '@/views/screen/mixins/echarts'
+import { grid, tooltip } from '@/views/screen/utils/chartOption'
+
 export default {
     name: 'DistrictAnalysisChart',
+    mixins: [EChartMixin],
     props: {
         data: {
             type: Object,
@@ -15,32 +19,12 @@ export default {
             required: true
         }
     },
-    data() {
-        return { chart: null }
-    },
     watch: {
         data: 'renderChart'
     },
     mounted() {
-        const el = this.$refs.wrap
-        if (!el) return
-        this.chart = this.$Echarts.init(el, 'purple-light')
-        this.$Erd.listenTo(el, () => {
-            if (this.chart && el.offsetWidth > 0 && el.offsetHeight > 0) this.chart.resize()
-        })
+        this.initChart(this.$refs.wrap)
         this.renderChart()
-    },
-    activated() {
-        this.$nextTick(() => {
-            if (this.chart) this.chart.resize()
-        })
-    },
-    beforeDestroy() {
-        if (this.$refs.wrap && this.$Erd) this.$Erd.uninstall(this.$refs.wrap)
-        if (this.chart) {
-            this.chart.dispose()
-            this.chart = null
-        }
     },
     methods: {
         renderChart() {
@@ -142,18 +126,14 @@ export default {
                     data: this.categories.map(item => item.name)
                 },
                 // 顶部为 ECharts 自带 legend 留出空间
-                grid: { left: 4, right: 40, top: 60, bottom: -6, containLabel: true },
-                tooltip: {
-                    trigger: 'axis',
+                grid: grid({ left: 4, right: 40, top: 60, bottom: -6 }),
+                tooltip: tooltip({
                     axisPointer: { type: 'none' },
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                    borderColor: '#b9d3f5',
-                    textStyle: { color: '#424f6a', fontSize: 12 },
                     formatter: params => {
                         const item = districts[params[0].dataIndex]
                         return `${item.name}<br/>合计：${item.total}`
                     }
-                },
+                }),
                 xAxis: {
                     type: 'value',
                     // 轨道固定到 800，彩色段占比与图中一致，右侧留出浅蓝轨道

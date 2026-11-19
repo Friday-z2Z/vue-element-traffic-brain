@@ -1,3 +1,6 @@
+import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
 // 分段器选项（开工趋势 / 完工趋势），value 对应 chartData 的 key
@@ -29,17 +32,6 @@ export const chartData = {
     }
 }
 
-const axisLabel = { color: '#4a5b7d', fontSize: 11 }
-
-// 把主色按比例调暗（用于左侧面）
-const darken = (hex, ratio) => {
-    const n = parseInt(hex.slice(1), 16)
-    const r = Math.round(((n >> 16) & 255) * (1 - ratio))
-    const g = Math.round(((n >> 8) & 255) * (1 - ratio))
-    const b = Math.round((n & 255) * (1 - ratio))
-    return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')
-}
-
 // 柱身：左侧面（左半）用主色调暗、右侧面（右半）用主色，
 // 且右半从上到下由主色渐变到 20% 透明度；中间一条明显分割线。
 // 顶部菱形切面已拆成独立 pictorialBar 系列（见 cubeTop），避免矮柱被压扁看不见。
@@ -59,7 +51,7 @@ const cubeImage = (color) => {
         '<path d="M7,0 L14,0 L14,100 L7,100 Z" fill="url(#side)"/>',
         '</svg>'
     ].join('')
-    return `image://data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    return svgImage(svg)
 }
 
 // 柱身：每根柱一个 symbol，宽度固定像素、高度 '100%' 按该数值对应的柱高精确拉伸。
@@ -72,6 +64,7 @@ const cubeBar = (name, data, color, offset) => ({
     symbolSize: [12, '100%'],
     barWidth: 14,
     symbolOffset: [offset, 0],
+    itemStyle: { color },
     z: 2
 })
 
@@ -129,47 +122,36 @@ export function monthlySummary(type) {
 export function buildOption(data) {
     return {
         animationDuration: 600,
-        grid: {
-            left: 0,
-            right: 0,
-            top: 20,
-            bottom: 0,
-            containLabel: true
-        },
-        tooltip: {
-            trigger: 'axis',
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-            borderColor: '#b9d3f5',
-            textStyle: { color: '#424f6a', fontSize: 12 }
-        },
-        xAxis: {
-            type: 'category',
-            data: data.months,
-            axisLine: { lineStyle: { color: '#a9c6ee' }},
-            axisTick: { show: false },
-            axisLabel: { ...axisLabel, interval: 0 }
-        },
+        grid: grid({ left: 0, right: 0, top: 20, bottom: 0 }),
+        tooltip: tooltip({
+            formatter: params => {
+                const visible = params.filter(item =>
+                    ['累计开工计划', '累计已开工', '累计完成率'].includes(item.seriesName)
+                )
+                return visible.map(item => {
+                    const unit = item.seriesName === '累计完成率' ? '%' : '个'
+                    return `${item.marker}${item.seriesName}：${item.value}${unit}`
+                }).join('<br/>')
+            }
+        }),
+        xAxis: categoryAxis(data.months, {
+            axisLabel: axisLabel({ interval: 0 })
+        }),
         yAxis: [
-            {
-                type: 'value',
+            valueAxis({
                 min: 0,
                 max: 8000,
                 interval: 2000,
-                axisLine: { show: false },
-                axisTick: { show: false },
-                axisLabel,
-                splitLine: { lineStyle: { color: 'rgba(150, 183, 232, 0.28)', type: 'dashed' }}
-            },
-            {
-                type: 'value',
+                axisLabel: axisLabel(),
+                splitLine: splitLine()
+            }),
+            valueAxis({
                 min: 0,
                 max: 100,
                 interval: 25,
-                axisLine: { show: false },
-                axisTick: { show: false },
-                axisLabel: { ...axisLabel, formatter: '{value}%' },
+                axisLabel: axisLabel({ formatter: '{value}%' }),
                 splitLine: { show: false }
-            }
+            })
         ],
         series: (() => {
             const groups = [

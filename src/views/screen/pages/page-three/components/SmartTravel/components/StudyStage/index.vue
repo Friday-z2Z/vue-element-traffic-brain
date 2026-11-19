@@ -4,50 +4,51 @@
             <span class="study-stage__total-label">总数：<em>{{ total }}</em></span>
         </template>
         <template #extra>
-            <el-date-picker
-                v-model="month"
-                type="month"
-                size="small"
-                format="yyyy年M月"
-                value-format="yyyy-MM"
-                :clearable="false"
-                class="study-stage__month"
-            />
+            <ScreenDatePicker v-model="month" type="month" class="study-stage__month" />
         </template>
 
-        <div class="study-stage__table">
-            <div class="study-stage__row study-stage__row--head">
-                <span>驾校名称</span>
-                <span>工单总数</span>
-                <span>未处理</span>
-                <span>已处理</span>
-                <span>异常作废</span>
-            </div>
-            <div class="study-stage__list-body">
-                <div v-for="row in rows" :key="row.name" class="study-stage__row">
-                    <span class="study-stage__name">{{ row.name }}</span>
-                    <span class="study-stage__num">{{ row.total }}</span>
-                    <span class="study-stage__pending">{{ row.pending }}</span>
-                    <span class="study-stage__num">{{ row.done }}</span>
-                    <span class="study-stage__invalid">{{ row.invalid }}</span>
-                </div>
-            </div>
-        </div>
+        <ScreenTable
+            :columns="columns"
+            :rows="rows"
+            :row-key="row => row.name"
+            :row-height="28"
+            :header-height="32"
+            :body-height="196"
+        >
+            <template #cell="{ row, column }">
+                <span :class="cellClass(column.key)">{{ row[column.key] }}</span>
+            </template>
+        </ScreenTable>
     </ScreenModule>
 </template>
 
 <script>
-import { ScreenModule } from '@/views/screen/components'
+import { ScreenDatePicker, ScreenModule, ScreenTable } from '@/views/screen/components'
 import { studyTotal, studyRows } from './data'
 
 export default {
     name: 'StudyStage',
-    components: { ScreenModule },
+    components: { ScreenDatePicker, ScreenModule, ScreenTable },
     data() {
         return {
             total: studyTotal,
             rows: studyRows,
-            month: '2026-05'
+            month: '2026-05',
+            columns: [
+                { key: 'name', label: '驾校名称', flex: 1.6 },
+                { key: 'total', label: '工单总数', flex: 0.9 },
+                { key: 'pending', label: '未处理', flex: 0.8 },
+                { key: 'done', label: '已处理', flex: 0.8 },
+                { key: 'invalid', label: '异常作废', flex: 0.8 }
+            ]
+        }
+    },
+    methods: {
+        cellClass(key) {
+            if (key === 'name') return 'study-stage__name'
+            if (key === 'pending') return 'study-stage__pending'
+            if (key === 'invalid') return 'study-stage__invalid'
+            return 'study-stage__num'
         }
     }
 }

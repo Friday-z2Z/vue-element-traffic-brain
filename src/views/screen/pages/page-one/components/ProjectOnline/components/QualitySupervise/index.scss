@@ -53,11 +53,7 @@
     }
 
     &__diamond {
-        width: 12px;
-        height: 12px;
-        border-radius: 2px;
-        background: $screen-blue;
-        transform: rotate(45deg);
+        @include screen-diamond(12px);
     }
 
     // 蓝色汇总卡

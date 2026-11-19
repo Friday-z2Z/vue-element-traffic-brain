@@ -1,12 +1,7 @@
 .screen-module {
-    display: flex;
-    flex-direction: column;
+    @include screen-module-shell;
+
     gap: var(--module-gap, 10px);
-    box-sizing: border-box;
-    padding: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.96);
-    border-radius: 8px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
 
     &.is-fill {
         flex: 1 1 0;
@@ -40,10 +35,7 @@
 
     &__diamond {
         flex: 0 0 auto;
-        width: 8px;
-        height: 8px;
-        background: $screen-blue;
-        transform: rotate(45deg);
+        @include screen-diamond(8px);
     }
 
     &__extra {

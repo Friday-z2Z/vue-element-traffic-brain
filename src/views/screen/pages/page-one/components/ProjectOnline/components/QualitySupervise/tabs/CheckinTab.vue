@@ -42,8 +42,8 @@
         </div>
 
         <!-- 筛选 -->
-        <div class="quality-supervise__filters">
-            <el-select v-model="section" popper-class="screen-select-dropdown" class="quality-supervise__select">
+        <ScreenFilterBar class="quality-supervise__filters">
+            <el-select v-model="section" size="mini" popper-class="screen-select-dropdown" class="quality-supervise__select">
                 <el-option v-for="item in sectionOptions" :key="item" :label="item" :value="item" />
             </el-select>
             <el-input
@@ -56,7 +56,7 @@
             />
             <button type="button" class="quality-supervise__btn" @click="handleReset">重置</button>
             <button type="button" class="quality-supervise__btn is-primary" @click="handleQuery">查询</button>
-        </div>
+        </ScreenFilterBar>
 
         <!-- 人员打卡列表 -->
         <div class="quality-supervise__list">
@@ -87,12 +87,13 @@
 </template>
 
 <script>
+import { ScreenFilterBar } from '@/views/screen/components'
 import YearPicker from '../../YearPicker'
 import { overview, sectionOptions, checkinList } from '../quality-supervise'
 
 export default {
     name: 'CheckinTab',
-    components: { YearPicker },
+    components: { ScreenFilterBar, YearPicker },
     data() {
         return {
             overview,

@@ -146,6 +146,30 @@ $screen-header-height: 92px;
     background: $screen-card-bg;
 }
 
+// 大屏内嵌小模块统一外壳：与 ScreenModule 组件共用同一套视觉
+@mixin screen-module-shell($radius: 8px, $padding: 12px, $gap: 10px, $bordered: true) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: $gap;
+    padding: $padding;
+    border-radius: $radius;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+
+    @if $bordered {
+        border: 1px solid rgba(255, 255, 255, 0.96);
+    }
+}
+
+// 统一菱形标题 icon
+@mixin screen-diamond($size: 8px) {
+    width: $size;
+    height: $size;
+    border-radius: 2px;
+    background: $screen-blue;
+    transform: rotate(45deg);
+}
+
 // 模块标题头：菱形 icon + 标题 + chip
 // 调用方内部需包含 &__head / &__title / &__diamond / &__chip 四个选择器
 @mixin screen-section-head($title-size: 17px, $diamond-size: 9px, $gap: 9px) {

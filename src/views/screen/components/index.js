@@ -5,6 +5,9 @@ import ScreenSegmenter from './Segmenter'
 import ScreenDialog from './Dialog'
 import ScreenDualColumn from './DualColumn'
 import ScreenModule from './ScreenModule'
+import ScreenTable from './ScreenTable'
+import ScreenFilterBar from './ScreenFilterBar'
+import ScreenDatePicker from './ScreenDatePicker'
 
 export {
     ScreenHeader,
@@ -13,6 +16,8 @@ export {
     ScreenSegmenter,
     ScreenDialog,
     ScreenDualColumn,
-    ScreenModule
+    ScreenModule,
+    ScreenTable,
+    ScreenFilterBar,
+    ScreenDatePicker
 }
-

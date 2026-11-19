@@ -3,17 +3,16 @@
 </template>
 
 <script>
+import EChartMixin from '@/views/screen/mixins/echarts'
 import { filterState } from '../../filterStore'
 import { districts, getValuesByType } from './data'
 import { buildOption } from './chart'
 
 export default {
     name: 'DistrictStat',
+    mixins: [EChartMixin],
     data() {
-        return {
-            districts,
-            chart: null
-        }
+        return { districts }
     },
     computed: {
         values() {
@@ -26,32 +25,12 @@ export default {
         }
     },
     mounted() {
+        this.initChart(this.$refs.wrap)
         this.renderChart()
-    },
-    activated() {
-        this.$nextTick(() => {
-            if (this.chart) this.chart.resize()
-        })
-    },
-    beforeDestroy() {
-        if (this.$refs.wrap && this.$Erd) this.$Erd.uninstall(this.$refs.wrap)
-        if (this.chart) {
-            this.chart.dispose()
-            this.chart = null
-        }
     },
     methods: {
         renderChart() {
-            const el = this.$refs.wrap
-            if (!el) return
-            if (!this.chart) {
-                this.chart = this.$Echarts.init(el, 'purple-light')
-                this.$Erd.listenTo(el, () => {
-                    if (this.chart && el.offsetWidth > 0 && el.offsetHeight > 0) {
-                        this.chart.resize()
-                    }
-                })
-            }
+            if (!this.chart) return
             this.chart.setOption(buildOption(this.districts, this.values), true)
         }
     }
