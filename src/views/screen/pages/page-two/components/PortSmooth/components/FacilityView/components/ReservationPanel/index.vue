@@ -1,0 +1,49 @@
+<template>
+    <ScreenModule title="预约情况" fill>
+        <template #extra>
+            <span class="reservation__note">
+                {{ config.note }} <em>{{ config.total }}</em>单
+            </span>
+        </template>
+
+        <div class="reservation__body">
+            <ul class="reservation__list">
+                <li v-for="item in rankedItems" :key="item.name" class="reservation__row">
+                    <span class="reservation__name">{{ item.name }}</span>
+                    <span class="reservation__track">
+                        <i :style="{ width: `${item.barWidth}%`, background: config.barGradient }" />
+                    </span>
+                    <strong class="reservation__value">{{ item.value }}</strong>
+                </li>
+            </ul>
+        </div>
+    </ScreenModule>
+</template>
+
+<script>
+import { ScreenModule } from '@/views/screen/components'
+
+export default {
+    name: 'ReservationPanel',
+    components: { ScreenModule },
+    props: {
+        config: {
+            type: Object,
+            required: true
+        }
+    },
+    computed: {
+        rankedItems() {
+            const max = Math.max(...this.config.items.map(item => item.value))
+            return this.config.items.map(item => ({
+                ...item,
+                barWidth: Math.round((item.value / max) * 78)
+            }))
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+@import './index.scss';
+</style>

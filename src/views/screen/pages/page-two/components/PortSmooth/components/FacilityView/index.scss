@@ -1,0 +1,138 @@
+.facility-view {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    // 县市区模块让出 20px 给设施模块，中间预约模块自动填充剩余（高度不变）。
+    // 容器可用高度 = 100% - 2*gap(12px) = 100% - 24px，基准占比 1 : 1 : 1.8 共 3.8 份。
+    >.facility-view__situation {
+        flex: 0 0 calc((100% - 24px) / 3.8 + 20px);
+    }
+
+    // 第三个模块内容较多（双统计卡 + 10 行条形榜），在 1.8 份基础上扣除 20px
+    >.facility-view__district {
+        flex: 0 0 calc((100% - 24px) * 1.8 / 3.8 - 20px);
+    }
+}
+
+.facility-situation {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    &__stat {
+        height: 64px;
+        box-sizing: border-box;
+        padding: 6px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        border-radius: 8px;
+        box-shadow: 0 6px 14px -6px rgba(30, 80, 160, 0.35);
+
+        &.is-blue {
+            background: linear-gradient(135deg, #4a8cff 0%, #2b6fe8 100%);
+        }
+
+        &.is-light {
+            background: linear-gradient(135deg, #63b0ff 0%, #3d8ef0 100%);
+        }
+
+        &.is-orange {
+            background: linear-gradient(135deg, #ffb049 0%, #f5851f 100%);
+        }
+    }
+
+    &__stat-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.9);
+        white-space: nowrap;
+    }
+
+    &__stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        white-space: nowrap;
+
+        em {
+            margin-left: 3px;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 500;
+        }
+    }
+
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__chart {
+        flex: 0 0 50%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: $screen-text-body;
+            white-space: nowrap;
+        }
+
+        em {
+            margin-left: auto;
+            font-style: normal;
+            font-weight: 700;
+            color: $screen-value-color;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    &__name {
+        min-width: 0;
+    }
+
+    &__percent {
+        flex: 0 0 52px;
+        text-align: right;
+        color: $screen-text-muted;
+    }
+}

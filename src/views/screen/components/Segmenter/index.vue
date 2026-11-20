@@ -151,6 +151,7 @@ export default {
         trackPadding: { type: String, default: '' },
         trackRadius: { type: String, default: '' },
         trackBorder: { type: String, default: '' },
+        trackShadow: { type: String, default: '' },
         // 选项圆角
         itemRadius: { type: String, default: '' },
         // 未选中文字色 / 背景
@@ -233,6 +234,7 @@ export default {
             if (this.trackPadding) s['--seg-track-padding'] = this.trackPadding
             if (this.trackRadius) s['--seg-track-radius'] = this.trackRadius
             if (this.trackBorder) s['--seg-track-border'] = this.trackBorder
+            if (this.trackShadow) s['--seg-track-shadow'] = this.trackShadow
             if (this.itemRadius) s['--seg-item-radius'] = this.itemRadius
             if (this.inactiveColor) s['--seg-inactive-color'] = this.inactiveColor
             if (this.inactiveBackground) s['--seg-inactive-bg'] = this.inactiveBackground
