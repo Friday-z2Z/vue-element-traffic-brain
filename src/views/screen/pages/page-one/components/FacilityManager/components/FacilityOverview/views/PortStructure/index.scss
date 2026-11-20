@@ -1,23 +1,25 @@
 .port-structure {
     @include screen-flex-column-fill(12px);
-    overflow-y: auto;
+    overflow: hidden;
 
     &__section {
         @include screen-section-card;
         flex: 0 0 auto;
     }
 
-    @include screen-section-head;
-
-    &__chip {
-        em {
-            font-style: normal;
-            font-weight: 700;
-            color: $screen-blue;
-        }
+    &__section--lock {
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
-    // ── 重点结构物概览 ────────────────────────────────────────
+    &__section--lock,
+    &__section--berth {
+        gap: 10px;
+    }
+
+    @include screen-section-head;
+
+    // ── 船闸与待泊区概览 ──────────────────────────────────────
     &__overview-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -35,7 +37,6 @@
         align-items: center;
         justify-content: flex-start;
         gap: 2px;
-        // 蓝色底座图：数值/标签浮在底座上方，重点行在底座下方
         background-image: url('~@/assets/page-one/bg-pre-stat.png');
         background-repeat: no-repeat;
         background-position: center 6px;
@@ -59,7 +60,7 @@
         }
     }
 
-    &__overview-item.is-orange &__overview-value {
+    &__overview-item.is-red &__overview-value {
         color: #EF4F6D;
     }
 
@@ -72,18 +73,153 @@
         white-space: nowrap;
     }
 
-    // ── 跨航桥梁·按航道等级 ───────────────────────────────────
-    &__grade-body {
+    // ── 船闸运行情况 ──────────────────────────────────────────
+    &__lock-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+
+        ::v-deep .scrollbar-wrapper {
+            overflow-x: hidden;
+        }
+
+        ::v-deep .el-scrollbar__view {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+
+        ::v-deep .el-scrollbar__bar.is-vertical {
+            right: 0;
+        }
+
+        ::v-deep .el-scrollbar__thumb {
+            background-color: rgba(111, 168, 255, 0.45);
+
+            &:hover {
+                background-color: rgba(111, 168, 255, 0.65);
+            }
+        }
+    }
+
+    &__lock-item {
+        position: relative;
+        flex: 0 0 auto;
+        box-sizing: border-box;
+        min-height: 112px;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 10px;
+        background-image: url('~@/assets/page-one/bg-ship-lock-card.png');
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 100% 100%;
+        @include screen-project-card-hover;
+    }
+
+    &__lock-main {
         display: flex;
         align-items: center;
-        gap: 20px;
-        height: 124px;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    &__lock-main,
+    &__lock-location {
+        margin-left: 56px;
+    }
+
+    &__lock-name {
+        font-size: 16px;
+        font-weight: bold;
+        color: $screen-blue;
+        white-space: nowrap;
+    }
+
+    &__lock-grade {
+        flex: 0 0 auto;
+        height: 20px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 5px;
+        background: #FBECEF;
+        color: #D9434B;
+        font-size: 11px;
+        font-weight: 600;
+        font-style: normal;
+        line-height: 1;
+    }
+
+    &__lock-status {
+        flex: 0 0 auto;
+        height: 20px;
+        margin-left: auto;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 5px;
+        background: #E6F7F1;
+        color: $screen-success-deep;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+
+        i {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #28AB88;
+        }
+    }
+
+    &__lock-location {
+        color: $screen-text-label-2;
+        font-weight: 500;
+    }
+
+    &__lock-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: auto;
+        font-size: 12px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+
+        em {
+            font-style: normal;
+            font-weight: bold;
+        }
+
+        span+span::before {
+            content: '';
+            display: inline-block;
+            width: 1px;
+            height: 10px;
+            margin: 0 8px;
+            background: #dbe6f5;
+            vertical-align: -1px;
+        }
+    }
+
+    // ── 待泊区·区县分布 ──────────────────────────────────────
+    &__berth-body {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        min-height: 190px;
     }
 
     &__chart {
         position: relative;
-        flex: 0 0 50%;
-        height: 100%;
+        flex: 0 0 46%;
+        height: 190px;
         min-width: 0;
     }
 
@@ -92,8 +228,8 @@
         top: 50%;
         left: 50%;
         width: 96px;
-        height: 60px;
-        margin: -30px 0 0 -48px;
+        height: 58px;
+        margin: -29px 0 0 -48px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -105,12 +241,20 @@
             font-weight: 700;
             line-height: 1;
             color: $screen-value-color;
+
+            em {
+                margin-left: 2px;
+                font-size: 12px;
+                font-style: normal;
+                font-weight: 400;
+            }
         }
 
         span {
-            margin-top: 4px;
+            margin-top: 5px;
             font-size: 11px;
             color: $screen-text-aux;
+            white-space: nowrap;
         }
     }
 
@@ -120,7 +264,7 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 10px;
+        gap: 18px;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -129,9 +273,7 @@
     &__legend-item {
         display: flex;
         align-items: center;
-        gap: 10px;
-        font-size: 12px;
-        color: $screen-text-muted;
+        gap: 12px;
         white-space: nowrap;
     }
 
@@ -139,159 +281,36 @@
         flex: 0 0 auto;
         width: 8px;
         height: 8px;
-        border-radius: 50%;
+        border-radius: 2px;
+    }
+
+    &__legend-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
     }
 
     &__legend-name {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.2;
+        color: #5d7194;
     }
 
-    &__legend-value {
-        flex: 0 0 44px;
-        text-align: right;
-        font-weight: 700;
-        color: $screen-value-color;
+    &__legend-detail {
+        font-size: 14px;
+        line-height: 1.2;
+        color: #8b9bb5;
     }
 
     &__legend-percent {
-        flex: 0 0 44px;
-        text-align: right;
-        color: #8fa3c0;
-    }
-
-    // ── 主要通航水域桥区一览 ──────────────────────────────────
-    &__table {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        margin-top: 6px;
-    }
-
-    &__table-head,
-    &__table-row {
-        display: grid;
-        grid-template-columns: 1.4fr 1.1fr 1fr 1fr;
-        align-items: center;
-        box-sizing: border-box;
-        padding: 0 12px;
-    }
-
-    &__table-head {
-        height: 32px;
-        font-size: 12px;
-        font-weight: 700;
-        color: $screen-text-muted;
-
-        span:nth-child(n+3) {
-            text-align: center;
-        }
-    }
-
-    &__table-row {
-        height: 32px;
-        border-radius: 2px;
-        background: linear-gradient(90deg, rgba(219, 235, 254, 0.95) 0%, rgba(232, 242, 255, 0.85) 100%);
-        font-size: 12px;
-        color: #334d75;
-
-        span:nth-child(n+3) {
-            text-align: center;
-            font-weight: 600;
-            color: $screen-blue;
-        }
-    }
-
-    // ── 行政区划里程分布 TOP5 ─────────────────────────────────
-    &__top-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin: 12px 0 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    &__top-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        height: 40px;
-        box-sizing: border-box;
-        padding: 0 12px;
-        border-radius: 8px;
-        background: rgba(226, 238, 252, 0.72);
-    }
-
-    &__top-badge {
-        flex: 0 0 60px;
-        height: 24px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 2px;
-        border: 1px solid;
-        color: #fff;
-        font-size: 12px;
-        font-weight: bold;
-        letter-spacing: 0;
-
-        &.is-orange {
-            background: linear-gradient(180deg, #FF971E 0%, #FFC06C 100%);
-            box-shadow: 0px 2px 0px 0px #FFB052;
-            border-image: linear-gradient(180deg, rgba(254, 182, 90, 1), rgba(255, 255, 255, 1)) 1 1;
-        }
-
-        &.is-gray {
-            background: linear-gradient(180deg, #A3A3A3 0%, #CFCFCF 100%);
-            box-shadow: 0px 2px 0px 0px #CECAC9;
-            border-image: linear-gradient(180deg, rgba(194, 194, 194, 1), rgba(255, 255, 255, 1)) 1 1;
-        }
-
-        &.is-coral {
-            background: linear-gradient(180deg, #DD896F 0%, #FABEAB 100%);
-            box-shadow: 0px 2px 0px 0px #FE987A;
-            border-image: linear-gradient(180deg, rgba(252, 190, 171, 1), rgba(255, 255, 255, 1)) 1 1;
-        }
-
-        &.is-blue {
-            background: linear-gradient(180deg, #51A9F2 0%, #91CCFD 100%);
-            box-shadow: 0px 2px 0px 0px #79B8EE;
-            border-image: linear-gradient(180deg, rgba(134, 198, 251, 1), rgba(255, 255, 255, 1)) 1 1;
-        }
-    }
-
-    &__top-name {
-        flex: 0 0 62px;
-        font-size: 14px;
-        font-weight: 500;
-        color: #64748b;
-        white-space: nowrap;
-    }
-
-    &__top-track {
-        flex: 1 1 auto;
-        height: 10px;
-        border-radius: 5px;
-        background: #dbe3ef;
-        overflow: hidden;
-
-        i {
-            display: block;
-            height: 100%;
-            border-radius: 3px;
-            background: linear-gradient(180deg, #BCD8FF 0%, #6DA1FF 44%, #2F77FF 100%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        }
-    }
-
-    &__top-value {
-        flex: 0 0 34px;
+        flex: 0 0 auto;
+        min-width: 48px;
         text-align: right;
         font-size: 16px;
         font-weight: 700;
-        color: $screen-value-color;
+        color: #22304c;
     }
 }

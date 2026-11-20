@@ -229,18 +229,14 @@
     &__section-title {
         display: flex;
         align-items: center;
-        gap: 9px;
-        font-size: 18px;
+        gap: 10px;
+        font-size: 20px;
         font-weight: 700;
-        color: $screen-title-color;
+        color: $screen-subtitle-color;
     }
 
     &__diamond {
-        width: 11px;
-        height: 11px;
-        border-radius: 2px;
-        background: $screen-blue;
-        transform: rotate(45deg);
+        @include screen-diamond(12px);
     }
 
     &__section-extra {
