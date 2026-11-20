@@ -3,24 +3,13 @@
     // 补 4px 底部留白，使总高度与场站查询（表格 + 分页行）完全一致
     padding-bottom: 4px;
 
+    // 查询行与场站查询共用 ScreenFilterBar，布局/高度（28px）完全一致
     &__filters {
         margin-top: 12px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-
-        ::v-deep .el-input__inner {
-            height: 34px;
-            line-height: 34px;
-            border-color: $screen-card-border-strong;
-            background: rgba(255, 255, 255, 0.9);
-            color: $screen-text-dark;
-        }
 
         ::v-deep .el-button--primary {
             background: linear-gradient(180deg, #6A9DFF 0%, #2D87FF 100%);
             border-color: #2D87FF;
-            border-radius: 4px 4px 4px 4px;
             font-weight: 600;
         }
     }

@@ -1,11 +1,21 @@
 .station-query {
-    // 高度由内容决定；两个页签结构一致，切换时高度自然保持一致
+    // 查询行 + 表格区固定高度：两个页签共用，切换时容器高度不跳动
     overflow: hidden;
 
     &__tabs {
         flex: 0 0 auto;
     }
 
+    // 两个页签共用的内容高度（取两者中较大的到站查询：查询行40 + 线路信息36 + 表格242 + 底部留白4）
+    // 场站查询实际 316px，底部自然留 6px 空白，切换时容器高度恒定不跳动
+    &__body {
+        height: 322px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+
+    // 查询行与到站查询共用 ScreenFilterBar，布局/高度（28px）完全一致
     &__filters {
         flex: 0 0 auto;
         margin-top: 12px;
@@ -13,9 +23,13 @@
         ::v-deep .el-button--primary {
             background: linear-gradient(180deg, #6A9DFF 0%, #2D87FF 100%);
             border-color: #2D87FF;
-            border-radius: 4px 4px 4px 4px;
             font-weight: 600;
         }
+    }
+
+    // 场站查询表格与查询行之间留 12px 间隔，与到站查询表格一致
+    &__table {
+        margin-top: 12px;
     }
 
     &__select {

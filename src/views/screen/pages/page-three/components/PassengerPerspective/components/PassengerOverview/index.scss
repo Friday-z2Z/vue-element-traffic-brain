@@ -1,0 +1,112 @@
+.passenger-overview {
+    display: flex;
+    flex-direction: column;
+    // 地图透传模式下重新开启面板内交互
+    pointer-events: auto;
+
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 0 12px;
+    }
+
+    &__stat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    &__icon {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 9px;
+        background: linear-gradient(168deg, #4D8BFF 0%, #1C60EA 100%);
+        box-shadow: 0 4px 10px rgba(45, 123, 255, 0.3);
+
+        img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+        }
+
+        // 总运营里程图标：渐变角度与配色按设计稿单独指定
+        &--mileage {
+            background: linear-gradient(168deg, #4DB6FF 0%, #1C91EA 100%);
+        }
+    }
+
+    &__stat-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    &__stat-label {
+        font-size: 13px;
+        line-height: 1.2;
+        color: #5a6b8c;
+        white-space: nowrap;
+    }
+
+    &__stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 4px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #7b8ba8;
+        }
+    }
+
+    &__table {
+        flex: 1 1 auto;
+        min-height: 0;
+        // 背景放在数据区而非整个表格容器，表头区域才能真正透明
+        overflow: hidden;
+
+        ::v-deep .screen-table__head {
+            padding: 0 10px;
+            color: #2c3e63;
+            font-size: 12px;
+            background: transparent;
+        }
+
+        ::v-deep .screen-table__body {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        ::v-deep .screen-table__row {
+            padding: 0 10px;
+            font-size: 12px;
+            color: #2c3e63;
+        }
+    }
+
+    &__transport {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        margin-right: 7px;
+        border-radius: 50%;
+    }
+}
