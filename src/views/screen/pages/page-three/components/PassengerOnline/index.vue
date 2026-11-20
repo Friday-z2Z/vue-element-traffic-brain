@@ -28,6 +28,39 @@
                     </div>
                 </ScreenPanel>
             </template>
+
+            <template #right>
+                <ScreenPanel title="预警总览" fill>
+                    <template #extra>
+                        <ScreenFilterBar>
+                            <el-select
+                                v-model="period"
+                                size="mini"
+                                popper-class="screen-select-dropdown"
+                                class="passenger-online-page__period"
+                            >
+                                <el-option label="近七天" value="week" />
+                                <el-option label="近三十天" value="month" />
+                            </el-select>
+                        </ScreenFilterBar>
+                    </template>
+                    <WarningOverview />
+                </ScreenPanel>
+
+                <ScreenPanel title="企业预警数量分析" fill>
+                    <template #extra>
+                        <span class="passenger-online-page__panel-note">{{ enterpriseWarningNote }}</span>
+                    </template>
+                    <EnterpriseWarningRanking />
+                </ScreenPanel>
+
+                <ScreenPanel title="注册地分析" auto-height>
+                    <template #extra>
+                        <span class="passenger-online-page__panel-note">{{ registrationNote }}</span>
+                    </template>
+                    <RegistrationAnalysis />
+                </ScreenPanel>
+            </template>
         </ScreenDualColumn>
 
         <MapDock class="passenger-online-page__dock" />
@@ -35,20 +68,40 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
+import { ScreenPanel, ScreenDualColumn, ScreenSegmenter, ScreenFilterBar } from '@/views/screen/components'
 import CapacityOverview from './components/CapacityOverview'
 import FormatAnalysis from './components/FormatAnalysis'
 import DistrictAnalysis from './components/DistrictAnalysis'
+import WarningOverview from './components/WarningOverview'
+import EnterpriseWarningRanking from './components/EnterpriseWarningRanking'
+import { enterpriseWarningNote } from './components/EnterpriseWarningRanking/ranking'
+import RegistrationAnalysis from './components/RegistrationAnalysis'
+import { registrationNote } from './components/RegistrationAnalysis/data'
 import MapDock from '../MapDock'
 import { topTabs, tabData } from './data'
 
 export default {
     name: 'PassengerOnline',
-    components: { ScreenPanel, ScreenDualColumn, ScreenSegmenter, CapacityOverview, FormatAnalysis, DistrictAnalysis, MapDock },
+    components: {
+        ScreenPanel,
+        ScreenDualColumn,
+        ScreenSegmenter,
+        ScreenFilterBar,
+        CapacityOverview,
+        FormatAnalysis,
+        DistrictAnalysis,
+        WarningOverview,
+        EnterpriseWarningRanking,
+        RegistrationAnalysis,
+        MapDock
+    },
     data() {
         return {
             tabs: topTabs,
-            activeKey: 'staff'
+            activeKey: 'staff',
+            period: 'week',
+            enterpriseWarningNote,
+            registrationNote
         }
     },
     computed: {

@@ -9,6 +9,25 @@
         z-index: 6;
         transform: translateX(-50%);
     }
+
+    &__period {
+        width: 88px;
+
+        ::v-deep .el-input__inner {
+            height: 30px;
+            line-height: 30px;
+            border-color: $screen-card-border-strong;
+            background: rgba(255, 255, 255, 0.92);
+            color: $screen-text-dark;
+            font-size: 12px;
+        }
+    }
+
+    &__panel-note {
+        font-size: 14px;
+        color: $screen-blue;
+        white-space: nowrap;
+    }
 }
 
 .passenger-online {
