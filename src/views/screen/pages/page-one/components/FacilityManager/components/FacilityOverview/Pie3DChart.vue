@@ -2,11 +2,11 @@
     <div ref="wrap" class="facility-pie" />
 </template>
 <script>
-// 复用「工程在线 - 区域占比」的 3D 饼图实现：surface 参数曲面拼装扇环，依赖 echarts-gl
+// 复用「工程在线 - 区域占比」的 3D 饼图实现：echarts-gl surface 参数曲面拼装扇环
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { buildPie3DSeries } from '@/views/screen/utils/pie3D'
+import { buildPie3DSeries, addPie3DListener } from '@/views/screen/utils/pie3D'
 
 export default {
     name: 'FacilityPie3DChart',
@@ -45,7 +45,9 @@ export default {
     methods: {
         renderChart() {
             if (!this.chart) return
-            this.chart.setOption(this.getOption(), true)
+            const option = this.getOption()
+            this.chart.setOption(option, true)
+            addPie3DListener(this.chart, option)
         },
         getOption() {
             const data = this.data

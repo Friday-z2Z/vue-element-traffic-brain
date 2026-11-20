@@ -10,7 +10,7 @@
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { buildPie3DSeries } from '@/views/screen/utils/pie3D'
+import { buildPie3DSeries, addPie3DListener } from '@/views/screen/utils/pie3D'
 import { cubeImage, darken, lighten } from '@/views/screen/utils/pseudo3D'
 import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { totalOf } from './region'
@@ -64,6 +64,10 @@ export default {
         renderChart() {
             const option = this.getOption()
             if (this.type === 'bar') {
+                // 切到柱状图时解绑饼图交互，避免残留的 click / mouseover 把旧 series 写回
+                this.chart.off('click')
+                this.chart.off('mouseover')
+                this.chart.off('globalout')
                 // 先清空可能残留的 grid3D，下一帧再设置，确保柱状图升起（渲染）动画正常播放
                 // （从 3D 饼图切到柱状图时，grid3D→grid 同帧重建会吃掉 pictorialBar 的入场动画）
                 this.chart.clear()
@@ -74,6 +78,7 @@ export default {
                 })
             } else {
                 this.chart.setOption(option, true)
+                addPie3DListener(this.chart, option)
             }
         },
         getOption() {
