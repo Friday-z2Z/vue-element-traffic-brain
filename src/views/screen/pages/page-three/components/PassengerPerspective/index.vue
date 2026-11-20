@@ -55,22 +55,93 @@
                     </template>
 
                     <div class="passenger-perspective-page__trend">
-                        <div class="passenger-perspective-page__legend">
-                            <span class="passenger-perspective-page__legend-item">
-                                <i class="passenger-perspective-page__legend-square" />
-                                客运量（万人次）
-                            </span>
-                            <span class="passenger-perspective-page__legend-item">
-                                <i class="passenger-perspective-page__legend-dot" />
-                                同比
-                            </span>
-                        </div>
                         <PassengerTrend :data="currentTrendData" />
                     </div>
                 </ScreenPanel>
 
                 <ScreenPanel title="区县分布" fill>
                     <DistrictDistribution />
+                </ScreenPanel>
+            </template>
+
+            <template #right>
+                <ScreenPanel title="城际客运总览" fill>
+                    <template #extra>
+                        <ScreenFilterBar>
+                            <el-select
+                                v-model="intercityYear"
+                                size="mini"
+                                popper-class="screen-select-dropdown"
+                                class="passenger-perspective-page__value"
+                            >
+                                <el-option
+                                    v-for="option in yearOptions"
+                                    :key="option.value"
+                                    :label="option.label"
+                                    :value="option.value"
+                                />
+                            </el-select>
+                        </ScreenFilterBar>
+                    </template>
+
+                    <IntercityOverview :data="intercityData" />
+                </ScreenPanel>
+
+                <ScreenPanel title="城际客运分析" fill>
+                    <template #extra>
+                        <ScreenFilterBar>
+                            <el-select
+                                v-model="analysisMode"
+                                size="mini"
+                                popper-class="screen-select-dropdown"
+                                class="passenger-perspective-page__value"
+                            >
+                                <el-option
+                                    v-for="option in modeOptions"
+                                    :key="option.value"
+                                    :label="option.label"
+                                    :value="option.value"
+                                />
+                            </el-select>
+                            <el-select
+                                v-model="analysisYear"
+                                size="mini"
+                                popper-class="screen-select-dropdown"
+                                class="passenger-perspective-page__value"
+                            >
+                                <el-option
+                                    v-for="option in yearOptions"
+                                    :key="option.value"
+                                    :label="option.label"
+                                    :value="option.value"
+                                />
+                            </el-select>
+                        </ScreenFilterBar>
+                    </template>
+
+                    <IntercityAnalysis :data="analysisData" />
+                </ScreenPanel>
+
+                <ScreenPanel title="重大节假日客流专题" fill>
+                    <template #extra>
+                        <ScreenFilterBar>
+                            <el-select
+                                v-model="holidayKey"
+                                size="mini"
+                                popper-class="screen-select-dropdown"
+                                class="passenger-perspective-page__holiday"
+                            >
+                                <el-option
+                                    v-for="option in holidayOptions"
+                                    :key="option.value"
+                                    :label="option.label"
+                                    :value="option.value"
+                                />
+                            </el-select>
+                        </ScreenFilterBar>
+                    </template>
+
+                    <HolidayPassengerFlow :data="holidayData" />
                 </ScreenPanel>
             </template>
         </ScreenDualColumn>
@@ -85,9 +156,15 @@ import OverviewSegmenter from '@/views/screen/pages/page-one/components/ProjectO
 import PassengerOverview from './components/PassengerOverview'
 import PassengerTrend from './components/PassengerTrend'
 import DistrictDistribution from './components/DistrictDistribution'
+import IntercityOverview from './components/IntercityOverview'
+import IntercityAnalysis from './components/IntercityAnalysis'
+import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
 import { periodOptions, monthOptions, yearOptions, getPassengerOverviewData } from './data'
 import { metricOptions, trendData } from './trend'
+import { getIntercityData } from './intercity'
+import { modeOptions, getIntercityAnalysisData } from './intercityAnalysis'
+import { holidayOptions, getHolidayFlowData } from './holidayFlow'
 
 export default {
     name: 'PassengerPerspective',
@@ -99,16 +176,25 @@ export default {
         PassengerOverview,
         PassengerTrend,
         DistrictDistribution,
+        IntercityOverview,
+        IntercityAnalysis,
+        HolidayPassengerFlow,
         MapDock
     },
     data() {
         return {
             periodOptions,
             metricOptions,
+            modeOptions,
+            holidayOptions,
             period: 'month',
             month: '7',
             year: '2026',
-            trendMetric: 'total'
+            trendMetric: 'total',
+            intercityYear: '2026',
+            analysisMode: 'road',
+            analysisYear: '2026',
+            holidayKey: 'spring2026'
         }
     },
     computed: {
@@ -129,6 +215,15 @@ export default {
         },
         currentTrendData() {
             return trendData[this.trendMetric] || trendData.total
+        },
+        intercityData() {
+            return getIntercityData(this.intercityYear)
+        },
+        analysisData() {
+            return getIntercityAnalysisData(this.analysisMode, this.analysisYear)
+        },
+        holidayData() {
+            return getHolidayFlowData(this.holidayKey)
         }
     }
 }

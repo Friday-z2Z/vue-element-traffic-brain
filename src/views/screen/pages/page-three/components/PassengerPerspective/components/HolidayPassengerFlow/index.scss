@@ -1,0 +1,73 @@
+.holiday-flow {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+    pointer-events: auto;
+
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__stat {
+        height: 64px;
+        box-sizing: border-box;
+        padding: 4px 4px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+
+        // 圆柱图标（切图 83×42，等比缩放），置于卡片底部
+        &::after {
+            content: '';
+            flex: 0 0 auto;
+            width: 62px;
+            height: 31px;
+            margin-top: -6px;
+            background-image: url('~@/assets/page-three/bg-pre-stat.png');
+            background-repeat: no-repeat;
+            background-position: center bottom;
+            background-size: contain;
+        }
+    }
+
+    &__stat-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 500;
+        }
+    }
+
+    &__stat-value--total {
+        color: #f5892a;
+
+        em {
+            color: #f5892a;
+        }
+    }
+
+    &__stat-label {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}

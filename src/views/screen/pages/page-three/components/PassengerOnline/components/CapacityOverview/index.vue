@@ -53,13 +53,14 @@ export default {
         renderChart() {
             if (!this.chart) return
             this.chart.setOption({
+                // data 仅用于排除辅助系列“顶面”
                 legend: {
-                    top: 0,
                     left: 0,
-                    itemWidth: 9,
-                    itemHeight: 9,
-                    itemGap: 14,
-                    textStyle: { color: '#3a5a8c', fontSize: 12 },
+                    top: 0,
+                    itemWidth: 14,
+                    itemHeight: 8,
+                    itemGap: 12,
+                    textStyle: { fontSize: 11 },
                     data: ['资质正常', '资质过期', '新增']
                 },
                 grid: grid({ left: 8, right: 8, top: 28, bottom: 0 }),

@@ -1,0 +1,146 @@
+.intercity-overview {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    pointer-events: auto;
+
+    // 顶部统计卡：背景图来自设计稿切图
+    &__stat {
+        position: relative;
+        flex: 0 0 auto;
+        height: 76px;
+        box-sizing: border-box;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background-image: url('~@/assets/page-three/bg-intercity-overview.png');
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 100% 100%;
+    }
+
+    &__stat-icon {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 9px;
+        background: linear-gradient(168deg, #4D8BFF 0%, #1C60EA 100%);
+        box-shadow: 0 4px 10px rgba(45, 123, 255, 0.3);
+
+        img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+        }
+    }
+
+    &__stat-main {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__stat-label {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__stat-value {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 4px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 500;
+            color: #5b7295;
+        }
+    }
+
+    &__stat-yoy {
+        margin-left: 14px;
+        font-size: 13px;
+        font-weight: 400;
+        color: #5b7295;
+        white-space: nowrap;
+
+        b {
+            margin-left: 4px;
+            color: #17b06e;
+            font-weight: 700;
+        }
+    }
+
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__chart {
+        position: relative;
+        flex: 0 0 50%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__legend-item {
+        display: grid;
+        grid-template-columns: 8px auto 1fr auto auto;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #3a5a8c;
+        white-space: nowrap;
+    }
+
+    &__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    &__name {
+        color: #3a5a8c;
+    }
+
+    &__value {
+        justify-self: end;
+        font-weight: 700;
+        color: #22304c;
+    }
+
+    &__percent {
+        color: #8aa0c0;
+    }
+
+    &__yoy {
+        color: #17b06e;
+        font-weight: 700;
+    }
+}

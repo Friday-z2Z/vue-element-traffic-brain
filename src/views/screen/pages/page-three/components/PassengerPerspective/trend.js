@@ -88,7 +88,17 @@ export function buildTrendOption(data) {
     }
     return {
         animationDuration: 600,
-        grid: grid({ left: 4, right: 4, top: 16, bottom: 0 }),
+        // data 仅用于合并两个同名的“客运量”系列
+        legend: {
+            left: 0,
+            top: 0,
+            itemWidth: 14,
+            itemHeight: 8,
+            itemGap: 12,
+            textStyle: { fontSize: 11 },
+            data: ['客运量', '同比']
+        },
+        grid: grid({ left: 4, right: 4, top: 32, bottom: 0 }),
         tooltip: tooltip({
             formatter: params => params.filter(item => ['客运量', '同比'].includes(item.seriesName))
                 .map(item => `${item.marker}${item.seriesName}：${item.value}${item.seriesName === '同比' ? '%' : '万人次'}`)
