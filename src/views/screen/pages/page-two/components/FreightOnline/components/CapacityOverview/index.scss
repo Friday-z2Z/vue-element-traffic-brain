@@ -1,0 +1,19 @@
+.capacity-overview {
+    &__year {
+        width: 84px;
+
+        ::v-deep .el-input__inner {
+            height: 30px;
+            line-height: 30px;
+            border-color: $screen-card-border-strong;
+            background: rgba(255, 255, 255, 0.9);
+            color: $screen-text-dark;
+            font-size: 12px;
+        }
+    }
+
+    &__chart {
+        width: 100%;
+        height: 175px;
+    }
+}
