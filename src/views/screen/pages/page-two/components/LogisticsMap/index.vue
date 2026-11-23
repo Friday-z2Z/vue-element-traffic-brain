@@ -1,18 +1,47 @@
 <template>
-    <div class="page-two-tab view-content">
-        <div class="page-two-tab__placeholder">
-            <div class="page-two-tab__title">物流图谱</div>
-            <div class="page-two-tab__hint">内容待补充</div>
-        </div>
+    <div class="logistics-map">
+        <ScreenDualColumn :panel-gap="12">
+            <template #left>
+                <component
+                    :is="panel.component"
+                    v-for="panel in leftPanels"
+                    :key="panel.key"
+                />
+            </template>
+
+            <template #right>
+                <component
+                    :is="panel.component"
+                    v-for="panel in rightPanels"
+                    :key="panel.key"
+                />
+            </template>
+        </ScreenDualColumn>
+
+        <TransportSwitchBar />
     </div>
 </template>
 
 <script>
+import { ScreenDualColumn } from '@/views/screen/components'
+import TransportSwitchBar from '../TransportSwitchBar'
+import { leftPanels, rightPanels } from './panels'
+
 export default {
-    name: 'LogisticsMap'
+    name: 'LogisticsMap',
+    components: { ScreenDualColumn, TransportSwitchBar },
+    data() {
+        return {
+            leftPanels,
+            rightPanels
+        }
+    }
 }
 </script>
 
 <style lang="scss" scoped>
-@import '../tab.scss';
+.logistics-map {
+    position: relative;
+    height: 100%;
+}
 </style>

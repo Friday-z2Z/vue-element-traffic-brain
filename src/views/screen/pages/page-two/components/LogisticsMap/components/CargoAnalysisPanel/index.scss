@@ -1,0 +1,100 @@
+.cargo-analysis {
+    overflow: hidden;
+
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    &__stat {
+        box-sizing: border-box;
+        height: 58px;
+        min-width: 0;
+        padding: 0 24px 4px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: url('~@/assets/page-two/bg-stat-card.png') no-repeat center / 100% 100%;
+    }
+
+    &__icon {
+        flex: 0 0 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: $screen-gradient-primary;
+        box-shadow: 0 3px 8px -2px rgba(43, 124, 243, 0.5);
+
+        &.is-alt {
+            background: linear-gradient(168deg, #4DB6FF 0%, #1C91EA 100%);
+        }
+
+        img {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+        }
+    }
+
+    &__info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__label {
+        font-size: 14px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+        @include screen-ellipsis;
+    }
+
+    &__value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 500;
+        }
+    }
+
+    &__chart-title {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 6px 0 2px;
+        font-size: 15px;
+        font-weight: 700;
+        color: $screen-text-body;
+        white-space: nowrap;
+
+        &::before,
+        &::after {
+            content: '';
+            flex: 1 1 auto;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(120, 160, 210, 0.7));
+        }
+
+        &::after {
+            background: linear-gradient(90deg, rgba(120, 160, 210, 0.7), transparent);
+        }
+    }
+
+    &__chart {
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+    }
+}

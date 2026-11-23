@@ -1,0 +1,207 @@
+.freight-facility {
+    overflow: hidden;
+
+    &__section {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        +.freight-facility__section {
+            margin-top: 14px;
+        }
+
+        &.is-road {
+            flex: 0 0 auto;
+        }
+
+        &.is-water {
+            flex: 0 0 auto;
+        }
+
+        &.is-card {
+            flex: 0 0 auto;
+        }
+    }
+
+    &__head {
+        flex: 0 0 auto;
+        @include screen-flex-between(10px);
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: $screen-title-color;
+        white-space: nowrap;
+    }
+
+    &__diamond {
+        @include screen-diamond(9px);
+    }
+
+    &__more {
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 13px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            color: $screen-blue;
+        }
+    }
+
+    &__road-grid {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, auto);
+        column-gap: 16px;
+        row-gap: 12px;
+    }
+
+    &__road-item {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    &__road-icon {
+        position: relative;
+        flex: 0 0 62px;
+        height: 62px;
+        background: url('~@/assets/page-two/stat-icon-base.png') no-repeat center bottom / 62px 40px;
+
+        img {
+            position: absolute;
+            top: 0;
+            left: 11px;
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+        }
+    }
+
+    &__water-grid,
+    &__card-grid {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        gap: 10px;
+    }
+
+    &__water-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: 59px;
+        align-content: start;
+    }
+
+    &__card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 58px;
+        align-content: start;
+    }
+
+    &__water-card {
+        box-sizing: border-box;
+        min-width: 0;
+        height: 59px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: url('~@/assets/page-two/bg-warning-stat.png') no-repeat center / 100% 100%;
+
+        .freight-facility__label {
+            font-size: 13px;
+        }
+    }
+
+    &__card {
+        box-sizing: border-box;
+        min-width: 0;
+        height: 58px;
+        padding: 0 24px 4px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: url('~@/assets/page-two/bg-stat-card.png') no-repeat center / 100% 100%;
+    }
+
+    &__water-icon {
+        flex: 0 0 28px;
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+    }
+
+    &__card-icon {
+        flex: 0 0 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: $screen-gradient-primary;
+        box-shadow: 0 3px 8px -2px rgba(43, 124, 243, 0.5);
+
+        &.is-alt {
+            background: linear-gradient(168deg, #4DB6FF 0%, #1C91EA 100%);
+        }
+
+        img {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+        }
+    }
+
+    &__card-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__label {
+        font-size: 14px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+        @include screen-ellipsis;
+    }
+
+    &__value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        &.is-road {
+            font-size: 22px;
+        }
+
+        &.is-water {
+            color: $screen-value-color;
+
+            em {
+                color: $screen-text-aux;
+            }
+        }
+
+        em {
+            margin-left: 2px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 500;
+        }
+    }
+}

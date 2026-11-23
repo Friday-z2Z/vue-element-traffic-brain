@@ -1,0 +1,35 @@
+.transport-switch-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+
+    &__item {
+        width: 102px;
+        height: 34px;
+        padding: 0 10px;
+        border: 0;
+        outline: none;
+        background: url('~@/assets/page-two/switch-normal.png') no-repeat center / 100% 100%;
+        font-size: 15px;
+        font-weight: 500;
+        color: #fff;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: filter 0.15s ease;
+
+        &:not(.is-active):hover {
+            filter: brightness(1.12);
+        }
+
+        &.is-active {
+            background-image: url('~@/assets/page-two/switch-selected.png');
+            font-weight: 700;
+        }
+    }
+}

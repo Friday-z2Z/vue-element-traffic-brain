@@ -35,11 +35,14 @@
                 <SupplyDemand class="freight-online__supply" />
             </template>
         </ScreenDualColumn>
+
+        <TransportSwitchBar />
     </div>
 </template>
 
 <script>
 import { ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
+import TransportSwitchBar from '../TransportSwitchBar'
 import CapacityOverview from './components/CapacityOverview'
 import FormatAnalysis from './components/FormatAnalysis'
 import DistrictAnalysis from './components/DistrictAnalysis'
@@ -59,7 +62,8 @@ export default {
         DistrictAnalysis,
         SafetyWarning,
         CreditRanking,
-        SupplyDemand
+        SupplyDemand,
+        TransportSwitchBar
     },
     data() {
         return {
