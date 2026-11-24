@@ -73,7 +73,7 @@ export function buildPie3DSeries(data, options = {}) {
     const overlapRatio = overlap / TAU
 
     let startValue = 0
-    return data.map(item => {
+    return data.map((item, index) => {
         const value = Number(item.value) || 0
         const startRatio = total ? startValue / total : 0
         const endValue = startValue + value
@@ -82,6 +82,7 @@ export function buildPie3DSeries(data, options = {}) {
         startValue = endValue
 
         const seriesItem = {
+            id: `pie3d-${index}`,
             name: item.name,
             type: 'surface',
             parametric: true,

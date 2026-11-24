@@ -7,7 +7,6 @@
                 <span class="inspection-content__section-title">
                     <i class="inspection-content__diamond" />路况技术指标
                 </span>
-                <span class="inspection-content__chip">高速公路</span>
             </div>
             <div class="inspection-content__indicators">
                 <div
@@ -75,7 +74,6 @@
                 <span class="inspection-content__section-title">
                     <i class="inspection-content__diamond" />桥梁检测情况
                 </span>
-                <span class="inspection-content__chip">全市口径</span>
             </div>
             <div class="inspection-content__bridge-meta">
                 数据周期：{{ data.bridge.period }}<span class="inspection-content__sep">|</span>上次更新：{{ data.bridge.updated }}

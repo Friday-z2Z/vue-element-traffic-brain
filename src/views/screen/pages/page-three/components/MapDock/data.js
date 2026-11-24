@@ -6,7 +6,6 @@ import sharedBikeIcon from '@/assets/page-three/dock-icon-shared-bike.png'
 import publicBikeIcon from '@/assets/page-three/dock-icon-public-bike.png'
 import coachIcon from '@/assets/page-three/dock-icon-coach.png'
 import shipIcon from '@/assets/page-three/dock-icon-ship.png'
-import parkingIcon from '@/assets/page-three/dock-icon-parking.png'
 
 export const dockItems = [
     { key: 'rail', label: '轨道交通', icon: railIcon },
@@ -16,6 +15,5 @@ export const dockItems = [
     { key: 'shared-bike', label: '互联网租赁自行车', icon: sharedBikeIcon },
     { key: 'public-bike', label: '公共自行车', icon: publicBikeIcon },
     { key: 'coach', label: '两客车', icon: coachIcon },
-    { key: 'ship', label: '客运船舶', icon: shipIcon },
-    { key: 'parking', label: '停车场', icon: parkingIcon }
+    { key: 'ship', label: '客运船舶', icon: shipIcon }
 ]

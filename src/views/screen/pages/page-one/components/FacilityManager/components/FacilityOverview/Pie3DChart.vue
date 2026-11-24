@@ -32,6 +32,11 @@ export default {
             default: 0.62
         }
     },
+    data() {
+        return {
+            prevData: null
+        }
+    },
     watch: {
         data: 'renderChart',
         distance: 'renderChart',
@@ -46,13 +51,20 @@ export default {
         renderChart() {
             if (!this.chart) return
             const option = this.getOption()
-            this.chart.setOption(option, true)
+            // 数据长度一致时按 series id 合并，交给 ECharts 自带动画过渡；
+            // 长度变化时整体替换，避免残留旧扇形。
+            const sameLength = Array.isArray(this.prevData) && this.prevData.length === this.data.length
+            this.chart.setOption(option, !sameLength)
             addPie3DListener(this.chart, option)
+            this.prevData = this.data.map(item => ({ value: Number(item.value) || 0 }))
         },
         getOption() {
             const data = this.data
             const total = data.reduce((sum, item) => sum + item.value, 0)
             return {
+                animationDuration: 800,
+                animationDurationUpdate: 600,
+                animationEasingUpdate: 'cubicOut',
                 tooltip: {
                     formatter: (e) => {
                         const item = data.find(d => d.name === e.seriesName) || {}

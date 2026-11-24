@@ -1,5 +1,5 @@
 export const routeOptions = [
-    { label: '线路', value: '' },
+    { label: '站点', value: '' },
     { label: '15路', value: '15' },
     { label: '2路', value: '2' },
     { label: '6路', value: '6' }

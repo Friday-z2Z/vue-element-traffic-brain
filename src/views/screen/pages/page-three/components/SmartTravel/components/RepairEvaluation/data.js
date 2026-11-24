@@ -6,3 +6,6 @@ export const evaluationData = [
     { name: 'C级', value: 2034, percent: '17.71%', color: '#F5A623' },
     { name: 'D级', value: 4649, percent: '40.48%', color: '#EF4F6D' }
 ]
+
+// 服务质量评价趋势（1-7 月，分值）
+export const serviceQualityTrend = [72, 78, 75, 83, 80, 88, 86]

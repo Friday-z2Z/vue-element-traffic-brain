@@ -41,7 +41,7 @@
         </div>
 
         <div class="repair-analysis__subhead">
-            <span class="repair-analysis__sub-label">危货类型统计</span>
+            <span class="repair-analysis__sub-label">危废类型统计</span>
             <span class="repair-analysis__chart-tab">数量趋势图</span>
             <ScreenFilterBar>
                 <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__period">

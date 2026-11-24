@@ -6,7 +6,6 @@
                 <span class="road-structure__title">
                     <i class="road-structure__diamond" />重点结构物概况
                 </span>
-                <span class="road-structure__chip">公路口径</span>
             </div>
             <div class="road-structure__overview-grid">
                 <div
@@ -31,7 +30,6 @@
                 <span class="road-structure__title">
                     <i class="road-structure__diamond" />技术状况等级分布
                 </span>
-                <span class="road-structure__chip road-structure__chip--blue">一类最优 → 五类最差</span>
             </div>
 
             <div

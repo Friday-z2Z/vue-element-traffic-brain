@@ -9,19 +9,28 @@ export const moduleTabs = [
     { label: '重点结构物', value: 'structure' }
 ]
 
-// 占比切换：行政分级 / 行政等级
-export const levelTabs = [
-    { label: '行政分级', value: 'level' },
-    { label: '行政等级', value: 'grade' }
+// 里程分析切换：技术分级 / 行政分级
+export const routeLevelTabs = [
+    { label: '技术分级', value: 'technical' },
+    { label: '行政分级', value: 'administrative' }
 ]
 
-// 里程分析：按路线分占比（路种）
+// 里程分析：技术分级占比（路种）
 export const mileageByRoute = [
     { name: '高速公路', value: 666, percent: '5.80', color: '#4b8cf5' },
     { name: '一级公路', value: 1138, percent: '10.95', color: '#22c7a5' },
     { name: '二级公路', value: 2034, percent: '17.71', color: '#f7a23c' },
     { name: '三级公路', value: 2879, percent: '25.07', color: '#7fb0f5' },
     { name: '四级公路', value: 4649, percent: '40.48', color: '#e94663' }
+]
+
+// 里程分析：行政分级占比
+export const mileageByAdministrative = [
+    { name: '国道', value: 1856, percent: '16.16', color: '#4b8cf5' },
+    { name: '省道', value: 2468, percent: '21.49', color: '#22c7a5' },
+    { name: '县道', value: 3215, percent: '27.99', color: '#f7a23c' },
+    { name: '乡道', value: 2687, percent: '23.39', color: '#7fb0f5' },
+    { name: '村道', value: 1260, percent: '10.97', color: '#e94663' }
 ]
 
 // 区县道路里程占比

@@ -9,9 +9,12 @@ const CYLINDER_STOPS = [
     ['100%', '#0F68D6']
 ]
 
-export function buildOption(districts, values) {
+export function buildOption(districts, values, options = {}) {
+    const { max = 600, interval = 100 } = options
     return {
-        animationDuration: 600,
+        animation: true,
+        animationDuration: 800,
+        animationEasing: 'cubicOut',
         tooltip: tooltip({ axisPointer: { type: 'shadow' } }),
         grid: grid({ left: 0, right: 0, top: 20, bottom: 0 }),
         xAxis: categoryAxis(districts, {
@@ -20,8 +23,8 @@ export function buildOption(districts, values) {
         }),
         yAxis: valueAxis({
             min: 0,
-            max: 600,
-            interval: 100,
+            max,
+            interval,
             axisLabel: axisLabel({ fontSize: 11 }),
             splitLine: splitLine()
         }),

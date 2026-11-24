@@ -71,14 +71,20 @@ export default {
                 // 先清空可能残留的 grid3D，下一帧再设置，确保柱状图升起（渲染）动画正常播放
                 // （从 3D 饼图切到柱状图时，grid3D→grid 同帧重建会吃掉 pictorialBar 的入场动画）
                 this.chart.clear()
+                this._lastType = 'bar'
                 const version = this._renderVersion || 0
                 this._barRafId = requestAnimationFrame(() => {
                     if (this._destroyed || version !== this._renderVersion || !this.chart) return
                     this.chart.setOption(option)
                 })
             } else {
-                this.chart.setOption(option, true)
+                // 饼图内切换类别时按 series id 替换，增减的扇形单独增删，
+                // 不清空 grid3D / 不整体重建场景，避免数据长度变化（促开工等分类）时闪屏。
+                const samePie = this._lastType === 'pie'
+                this.chart.setOption(option, samePie ? { replaceMerge: ['series'] } : true)
                 addPie3DListener(this.chart, option)
+                this._lastType = 'pie'
+                this._lastPieData = this.data.map(item => ({ value: item.value }))
             }
         },
         getOption() {

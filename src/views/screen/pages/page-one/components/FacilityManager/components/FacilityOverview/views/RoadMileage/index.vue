@@ -14,7 +14,7 @@
                 </span>
                 <ScreenSegmenter
                     v-model="routeLevel"
-                    :options="levelTabs"
+                    :options="routeTabs"
                     variant="flat"
                     block
                     track-bg="#fff"
@@ -49,8 +49,8 @@
                     <small>里程km · 占比%</small>
                 </span>
                 <ScreenSegmenter
-                    v-model="districtLevel"
-                    :options="levelTabs"
+                    v-model="districtChartType"
+                    :options="districtChartTabs"
                     variant="flat"
                     block
                     track-bg="#fff"
@@ -61,14 +61,15 @@
             </div>
             <div class="road-mileage__body">
                 <div class="road-mileage__chart-col">
-                    <div class="road-mileage__chart">
+                    <div v-if="districtChartType === 'pie'" class="road-mileage__chart">
                         <Pie3DChart :data="districtData" />
                         <div class="road-mileage__center">
                             <strong>{{ formatNumber(TOTAL_MILEAGE) }}</strong>
                             <span>总里程(km)</span>
                         </div>
                     </div>
-                    <p class="road-mileage__note">项目数（个） · 占比（%）</p>
+                    <DistrictBar v-else class="road-mileage__chart" :items="districtData" />
+                    <p v-if="districtChartType === 'pie'" class="road-mileage__note">项目数（个） · 占比（%）</p>
                 </div>
                 <ul class="road-mileage__legend">
                     <li v-for="item in districtData" :key="item.name" class="road-mileage__legend-item">
@@ -86,27 +87,37 @@
 <script>
 import { ScreenSegmenter } from '@/views/screen/components'
 import Pie3DChart from '../../Pie3DChart'
+import DistrictBar from './DistrictBar'
 import bannerBg from '@/assets/page-one/bg-facility-mileage.png'
 import {
     TOTAL_MILEAGE,
-    levelTabs,
+    routeLevelTabs,
     mileageByRoute,
+    mileageByAdministrative,
     mileageByDistrict,
     formatNumber
 } from '../../overview'
 
 export default {
     name: 'RoadMileage',
-    components: { ScreenSegmenter, Pie3DChart },
+    components: { ScreenSegmenter, Pie3DChart, DistrictBar },
     data() {
         return {
             bannerBg,
             TOTAL_MILEAGE,
-            routeLevel: 'grade',
-            districtLevel: 'grade',
-            levelTabs,
-            routeData: mileageByRoute,
+            routeLevel: 'technical',
+            districtChartType: 'pie',
+            routeTabs: routeLevelTabs,
+            districtChartTabs: [
+                { label: '饼状图', value: 'pie' },
+                { label: '柱状图', value: 'bar' }
+            ],
             districtData: mileageByDistrict
+        }
+    },
+    computed: {
+        routeData() {
+            return this.routeLevel === 'administrative' ? mileageByAdministrative : mileageByRoute
         }
     },
     methods: { formatNumber }

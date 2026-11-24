@@ -20,8 +20,8 @@ const bridgeRows = [
 export const inspectionData = {
     expressway: {
         indicators: [
-            { key: 'mqi', code: 'MQI', name: '路面使用性能指数', value: 93.4, change: '0.8', trend: 'up', accent: '#2b7cf3' },
-            { key: 'pqi', code: 'PQI', name: '路面损坏状况指数', value: 91.1, change: '1.2', trend: 'down', accent: '#12b886' },
+            { key: 'pqi', code: 'PQI', name: '路面使用性能指数', value: 93.4, change: '0.8', trend: 'up', accent: '#2b7cf3' },
+            { key: 'pci', code: 'PCI', name: '路面损坏状况指数', value: 91.1, change: '1.2', trend: 'down', accent: '#12b886' },
             { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', value: 92.5, change: '0.8', trend: 'up', accent: '#8b5cf6' }
         ],
         excellence: { value: 92.6, yoy: '+1.2个百分点' },
@@ -38,8 +38,8 @@ export const inspectionData = {
     },
     national: {
         indicators: [
-            { key: 'mqi', code: 'MQI', name: '路面使用性能指数', value: 90.8, change: '0.6', trend: 'up', accent: '#2b7cf3' },
-            { key: 'pqi', code: 'PQI', name: '路面损坏状况指数', value: 89.5, change: '0.9', trend: 'down', accent: '#12b886' },
+            { key: 'pqi', code: 'PQI', name: '路面使用性能指数', value: 90.8, change: '0.6', trend: 'up', accent: '#2b7cf3' },
+            { key: 'pci', code: 'PCI', name: '路面损坏状况指数', value: 89.5, change: '0.9', trend: 'down', accent: '#12b886' },
             { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', value: 91.2, change: '0.5', trend: 'up', accent: '#8b5cf6' }
         ],
         excellence: { value: 90.3, yoy: '+0.8个百分点' },
@@ -56,8 +56,8 @@ export const inspectionData = {
     },
     rural: {
         indicators: [
-            { key: 'mqi', code: 'MQI', name: '路面使用性能指数', value: 88.6, change: '1.1', trend: 'up', accent: '#2b7cf3' },
-            { key: 'pqi', code: 'PQI', name: '路面损坏状况指数', value: 87.9, change: '0.7', trend: 'down', accent: '#12b886' },
+            { key: 'pqi', code: 'PQI', name: '路面使用性能指数', value: 88.6, change: '1.1', trend: 'up', accent: '#2b7cf3' },
+            { key: 'pci', code: 'PCI', name: '路面损坏状况指数', value: 87.9, change: '0.7', trend: 'down', accent: '#12b886' },
             { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', value: 89.3, change: '0.9', trend: 'up', accent: '#8b5cf6' }
         ],
         excellence: { value: 88.7, yoy: '+1.5个百分点' },

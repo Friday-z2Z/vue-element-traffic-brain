@@ -27,20 +27,6 @@
         transform: rotate(45deg);
     }
 
-    &__chip {
-        flex: 0 0 auto;
-        height: 26px;
-        line-height: 26px;
-        padding: 0 12px;
-        display: inline-flex;
-        align-items: center;
-        color: #4a81ff;
-        font-size: 13px;
-        background: rgba(228, 239, 255, 0.96);
-        border-radius: 6px 6px 6px 6px;
-        border: 1px solid rgba(198, 219, 248, 0.92);
-    }
-
     // ── 路况技术指标 ──────────────────────────────────────────
     &__indicators {
         display: grid;

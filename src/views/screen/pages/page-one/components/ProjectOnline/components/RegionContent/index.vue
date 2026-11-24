@@ -8,7 +8,11 @@
                 :class="{ 'is-bar': viewType === 'bar' }"
                 @click="openDetail"
             >
-                <RegionChart :type="viewType" :data="regions" @chart-click="openDetail" />
+                <RegionChart
+                    :type="viewType"
+                    :data="viewType === 'pie' ? chartRegions : regions"
+                    @chart-click="openDetail"
+                />
                 <div v-if="viewType === 'pie'" class="region-content__center">
                     <strong>{{ total }}</strong>
                     <span>个项目</span>
@@ -47,9 +51,9 @@ import OverviewSegmenter from '../OverviewSegmenter'
 import RegionChart from './RegionChart'
 import RegionDetail from './RegionDetail'
 import { ScreenDialog } from '@/views/screen/components'
-import { percentOf } from './region'
+import { percentOf, REGION_COLORS } from './region'
 import { filterState, getRegionFiltered, getCategoryFiltered } from '../../filterStore'
-import { aggregate, categoryOptions } from '../../selectors'
+import { aggregate, categoryOptions, REGION_ORDER } from '../../selectors'
 
 export default {
     name: 'RegionContent',
@@ -87,6 +91,16 @@ export default {
         },
         regions() {
             return this.categoryAgg.regionData[this.category] || []
+        },
+        // 饼图专用：补齐所有区县（含 0 值），保持扇形数量与 id 稳定，
+        // 避免切到促开工 / 促开工转在建这类区县较少的分类时重建 3D 场景闪屏。
+        chartRegions() {
+            const map = new Map(this.regions.map(item => [item.name, item]))
+            return REGION_ORDER.map(name => map.get(name) || {
+                name,
+                value: 0,
+                color: REGION_COLORS[name]
+            })
         },
         total() {
             return this.regions.reduce((s, item) => s + item.value, 0)

@@ -1,15 +1,27 @@
 <template>
     <ScreenModule title="维修企业评价" fill>
         <template #extra>
-            <ScreenFilterBar>
-                <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-evaluation__period">
-                    <el-option label="2026年上半年" value="2026h1" />
-                    <el-option label="2025年下半年" value="2025h2" />
-                </el-select>
-            </ScreenFilterBar>
+            <div class="repair-evaluation__extra">
+                <ScreenSegmenter
+                    v-model="viewType"
+                    :options="viewOptions"
+                    variant="flat"
+                    track-bg="#fff"
+                    track-border="1px solid #BCDAFF"
+                    track-radius="4px"
+                    track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
+                    class="repair-evaluation__tabs"
+                />
+                <ScreenFilterBar>
+                    <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-evaluation__period">
+                        <el-option label="2026年上半年" value="2026h1" />
+                        <el-option label="2025年下半年" value="2025h2" />
+                    </el-select>
+                </ScreenFilterBar>
+            </div>
         </template>
 
-        <div class="repair-evaluation__body">
+        <div v-if="viewType === 'credit'" class="repair-evaluation__body">
             <div class="repair-evaluation__chart">
                 <Pie3DChart :data="data" :distance="128" unit="" />
             </div>
@@ -22,21 +34,32 @@
                 </li>
             </ul>
         </div>
+
+        <div v-else class="repair-evaluation__trend">
+            <RepairTrendChart :values="serviceTrend" height="100%" />
+        </div>
     </ScreenModule>
 </template>
 
 <script>
-import { ScreenFilterBar, ScreenModule } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { evaluationData } from './data'
+import RepairTrendChart from '../RepairTrendChart'
+import { evaluationData, serviceQualityTrend } from './data'
 
 export default {
     name: 'RepairEvaluation',
-    components: { ScreenFilterBar, ScreenModule, Pie3DChart },
+    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, Pie3DChart, RepairTrendChart },
     data() {
         return {
             data: evaluationData,
-            period: '2026h1'
+            serviceTrend: serviceQualityTrend,
+            period: '2026h1',
+            viewType: 'credit',
+            viewOptions: [
+                { value: 'credit', label: '信用评价' },
+                { value: 'quality', label: '服务质量评价' }
+            ]
         }
     }
 }
