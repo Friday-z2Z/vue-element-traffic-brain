@@ -3,24 +3,33 @@
         <div class="page-six-menu u-flex-x-center">
             <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
         </div>
-        <div class="page-six-content">
-            <BudgetExecution />
-            <AdministrativeApproval />
-            <AdministrativeApproval title="行政处罚" :show-stat="false" show-penalty />
-            <PartyStylePanel />
+        <div :class="['page-six-content', { 'page-six-content--three': activeTab === 'one-thing' }]">
+            <template v-if="activeTab === 'work-style'">
+                <BudgetExecution />
+                <AdministrativeApproval />
+                <AdministrativeApproval title="行政处罚" :show-stat="false" show-penalty />
+                <PartyStylePanel />
+            </template>
+
+            <template v-else-if="activeTab === 'one-thing'">
+                <SubmitOneThingPanel />
+                <ScreenPanel fill title="检查“一件事”" />
+                <ScreenPanel fill title="人员变动“一件事”" />
+            </template>
         </div>
     </div>
 </template>
 
 <script>
-import { ScreenSecondMenu } from '@/views/screen/components'
+import { ScreenPanel, ScreenSecondMenu } from '@/views/screen/components'
 import BudgetExecution from './components/BudgetExecution'
 import AdministrativeApproval from './components/AdministrativeApproval'
 import PartyStylePanel from './components/PartyStylePanel'
+import SubmitOneThingPanel from './components/SubmitOneThingPanel'
 
 export default {
     name: 'PageSix',
-    components: { ScreenSecondMenu, BudgetExecution, AdministrativeApproval, PartyStylePanel },
+    components: { ScreenPanel, ScreenSecondMenu, BudgetExecution, AdministrativeApproval, PartyStylePanel, SubmitOneThingPanel },
     data() {
         return {
             activeTab: 'work-style',

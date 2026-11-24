@@ -1,0 +1,82 @@
+<template>
+    <div ref="chart" class="submit-trend-chart" />
+</template>
+
+<script>
+import EChartMixin from '@/views/screen/mixins/echarts'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+
+export default {
+    name: 'SubmitTrendChart',
+    mixins: [EChartMixin],
+    props: {
+        config: {
+            type: Object,
+            required: true
+        }
+    },
+    mounted() {
+        this.initChart(this.$refs.chart)
+        this.renderChart()
+    },
+    methods: {
+        renderChart() {
+            if (!this.chart) return
+            const { months, values } = this.config
+            this.chart.setOption({
+                animationDuration: 800,
+                tooltip: tooltip({
+                    trigger: 'axis',
+                    formatter: params => {
+                        const item = params[0]
+                        return `${item.axisValue}<br />${item.marker}报送量：${item.value}`
+                    }
+                }),
+                grid: grid({ left: 4, right: 8, top: 12, bottom: 4, containLabel: true }),
+                xAxis: categoryAxis(months, {
+                    boundaryGap: false,
+                    axisLabel: axisLabel({ fontSize: 12 })
+                }),
+                yAxis: valueAxis({
+                    min: 0,
+                    max: 100,
+                    interval: 20,
+                    axisLabel: axisLabel({ fontSize: 12 }),
+                    splitLine: splitLine()
+                }),
+                series: [
+                    {
+                        name: '报送量',
+                        type: 'line',
+                        data: values,
+                        smooth: true,
+                        showSymbol: false,
+                        lineStyle: { color: '#357DFF', width: 2 },
+                        itemStyle: { color: '#357DFF' },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0,
+                                y: 0,
+                                x2: 0,
+                                y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(53, 125, 255, 0.36)' },
+                                    { offset: 1, color: 'rgba(53, 125, 255, 0.02)' }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }, true)
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+.submit-trend-chart {
+    width: 100%;
+    height: 100%;
+}
+</style>

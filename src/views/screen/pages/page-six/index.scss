@@ -47,5 +47,21 @@
         >* {
             min-height: 0;
         }
+
+        &--three {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            --panel-title-height: 42px;
+
+            ::v-deep .screen-panel-header {
+                background-image: url('~@/assets/page-six/title-one-thing.png');
+                background-size: 622px 42px;
+            }
+
+            ::v-deep .screen-panel-title {
+                padding-left: 48px;
+                font-size: 22px;
+                line-height: 32px;
+            }
+        }
     }
 }
