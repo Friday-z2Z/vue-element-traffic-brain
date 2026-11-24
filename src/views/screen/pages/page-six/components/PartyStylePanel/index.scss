@@ -7,6 +7,24 @@
         @include screen-scrollbar(6px);
     }
 
+    &__committee {
+        width: 216px;
+        height: 26px;
+        box-sizing: border-box;
+        padding: 0 10px 0 26px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: url('~@/assets/page-six/committee-badge.png') no-repeat center / 100% 100%;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        text-shadow: 0 1px 3px rgba(160, 70, 0, 0.35);
+        margin-top: 24px;
+    }
+
     &__link {
         font-size: 12px;
         color: $screen-text-muted;

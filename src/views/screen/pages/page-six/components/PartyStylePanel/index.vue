@@ -1,5 +1,8 @@
 <template>
     <ScreenPanel fill class="party-style-panel" title="党建风采">
+        <template #extra>
+            <span class="party-style-panel__committee">市交通运输局机关党委</span>
+        </template>
         <ScreenModule title="组织架构" fill class="party-style-panel__org-module">
             <template #extra>
                 <span class="party-style-panel__link">查看全图&gt;</span>
