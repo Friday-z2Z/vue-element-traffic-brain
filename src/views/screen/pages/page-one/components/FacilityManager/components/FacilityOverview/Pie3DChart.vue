@@ -34,7 +34,8 @@ export default {
     },
     data() {
         return {
-            prevData: null
+            prevData: null,
+            prevColors: null
         }
     },
     watch: {
@@ -52,11 +53,16 @@ export default {
             if (!this.chart) return
             const option = this.getOption()
             // 数据长度一致时按 series id 合并，交给 ECharts 自带动画过渡；
-            // 长度变化时整体替换，避免残留旧扇形。
+            // 长度或颜色变化时整体替换，避免残留旧扇形或旧材质颜色。
+            const colors = this.data.map(item => item.color)
             const sameLength = Array.isArray(this.prevData) && this.prevData.length === this.data.length
-            this.chart.setOption(option, !sameLength)
+            const sameColors = Array.isArray(this.prevColors) &&
+                this.prevColors.length === colors.length &&
+                this.prevColors.every((color, index) => color === colors[index])
+            this.chart.setOption(option, !(sameLength && sameColors))
             addPie3DListener(this.chart, option)
             this.prevData = this.data.map(item => ({ value: Number(item.value) || 0 }))
+            this.prevColors = colors.slice()
         },
         getOption() {
             const data = this.data

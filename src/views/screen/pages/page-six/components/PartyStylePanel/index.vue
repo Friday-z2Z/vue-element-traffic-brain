@@ -1,0 +1,128 @@
+<template>
+    <ScreenPanel fill class="party-style-panel" title="党建风采">
+        <ScreenModule title="组织架构" fill class="party-style-panel__org-module">
+            <template #extra>
+                <span class="party-style-panel__link">查看全图&gt;</span>
+            </template>
+
+            <div class="party-style-panel__org">
+                <div class="party-style-panel__org-root">宁波市交通运输局党组</div>
+
+                <div class="party-style-panel__org-summary">{{ summary }}</div>
+
+                <div class="party-style-panel__org-grid">
+                    <div v-for="unit in units" :key="unit.key" class="party-style-panel__org-card">
+                        <div class="party-style-panel__org-title">{{ unit.title }}</div>
+                        <div class="party-style-panel__org-count">{{ unit.count }}<em>个</em></div>
+                        <div class="party-style-panel__org-items">
+                            <div
+                                v-for="rowIndex in 2"
+                                :key="rowIndex"
+                                class="party-style-panel__org-row"
+                            >
+                                <span>
+                                    {{ unit.items[(rowIndex - 1) * 2].label }}<strong>{{ unit.items[(rowIndex - 1) * 2].value }}</strong>
+                                </span>
+                                <el-divider direction="vertical" />
+                                <span>
+                                    {{ unit.items[(rowIndex - 1) * 2 + 1].label }}<strong>{{ unit.items[(rowIndex - 1) * 2 + 1].value }}</strong>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </ScreenModule>
+
+        <ScreenModule title="品牌矩阵" class="party-style-panel__brand">
+            <div class="party-style-panel__brand-list">
+                <div v-for="item in brands" :key="item.key" class="party-style-panel__brand-card">
+                    <span class="party-style-panel__brand-badge">{{ item.badge }}</span>
+                    <div class="party-style-panel__brand-info">
+                        <div class="party-style-panel__brand-title">{{ item.title }}</div>
+                        <div class="party-style-panel__brand-sub">{{ item.subtitle }}</div>
+                    </div>
+                    <div v-if="item.count" class="party-style-panel__brand-count">
+                        {{ item.count }}<em>个</em>
+                    </div>
+                </div>
+            </div>
+        </ScreenModule>
+
+        <ScreenModule title="先锋模范" class="party-style-panel__model">
+            <template #extra>
+                <span class="party-style-panel__link">查看全部&gt;</span>
+            </template>
+            <el-scrollbar class="party-style-panel__model-scroll">
+                <ul class="party-style-panel__model-list">
+                    <li v-for="item in models" :key="item.key">
+                        <span :class="['party-style-panel__model-badge', `is-${item.tone}`]">{{ item.badge }}</span>
+                        <span class="party-style-panel__model-text" :title="item.text">{{ item.text }}</span>
+                    </li>
+                </ul>
+            </el-scrollbar>
+        </ScreenModule>
+
+        <ScreenModule title="风采展示" class="party-style-panel__gallery">
+            <template #extra>
+                <span class="party-style-panel__link">查看大图&gt;</span>
+            </template>
+            <swiper
+                ref="gallerySwiper"
+                class="party-style-panel__gallery-swiper"
+                :options="swiperOptions"
+            >
+                <swiper-slide v-for="slide in gallerySlides" :key="slide.key">
+                    <div :class="['party-style-panel__gallery-slide', `is-${slide.tone}`]">
+                        <span class="party-style-panel__gallery-caption">{{ slide.caption }}</span>
+                    </div>
+                </swiper-slide>
+            </swiper>
+            <div class="party-style-panel__gallery-pagination" />
+        </ScreenModule>
+    </ScreenPanel>
+</template>
+
+<script>
+import { ScreenPanel, ScreenModule } from '@/views/screen/components'
+import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
+import 'swiper/css/swiper.css'
+import { orgSummary, orgUnits, brandMatrix, modelRows, gallerySlides } from './data'
+
+export default {
+    name: 'PartyStylePanel',
+    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide },
+    data() {
+        return {
+            summary: orgSummary,
+            units: orgUnits,
+            brands: brandMatrix,
+            models: modelRows,
+            gallerySlides,
+            swiperOptions: {
+                slidesPerView: 'auto',
+                centeredSlides: true,
+                loop: true,
+                loopedSlides: 3,
+                loopAdditionalSlides: 1,
+                watchOverflow: false,
+                slideToClickedSlide: true,
+                spaceBetween: -40,
+                speed: 500,
+                autoplay: {
+                    delay: 4000,
+                    disableOnInteraction: false
+                },
+                pagination: {
+                    el: '.party-style-panel__gallery-pagination',
+                    clickable: true
+                }
+            }
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+@import './index.scss';
+</style>

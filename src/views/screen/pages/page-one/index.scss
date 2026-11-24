@@ -9,7 +9,7 @@
     // 容器收缩到内容宽度并自身居中（而非占满整屏宽），避免一张全宽透明顶条。
     &-menu {
         position: absolute;
-        top: 0;
+        top: 15px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 5;

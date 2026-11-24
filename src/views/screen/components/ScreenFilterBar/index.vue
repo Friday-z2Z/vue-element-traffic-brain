@@ -8,7 +8,7 @@
 export default {
     name: 'ScreenFilterBar',
     props: {
-        gap: { type: Number, default: 8 }
+        gap: { type: Number, default: 6 }
     }
 }
 </script>

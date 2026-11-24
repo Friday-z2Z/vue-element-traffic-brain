@@ -1,5 +1,5 @@
 <template>
-    <div ref="screen" class="screen-layout-container" :class="[ $route.name === '-screen-pages-manage-index' ? 'pointer-events-none': 'screen-layout-container_bg', { 'map-pass': mapPass } ]">
+    <div ref="screen" class="screen-layout-container" :class="[ $route.name === '-screen-pages-manage-index' ? 'pointer-events-none': 'screen-layout-container_bg', { 'map-pass': mapPass, 'no-map': hideMap } ]">
         <!-- 天地图背景层：铺满整个屏幕（含头部之下），头部横幅与两侧面板浮于其上 -->
         <div ref="tdtMap" class="screen-tianditu" />
         <!-- 左右两侧渐变淡出遮罩（带轻微模糊），让地图边缘过渡更柔和 -->
@@ -61,14 +61,22 @@ export default {
         mapPass() {
             const path = this.$route.path || ''
             return ['page-one', 'page-two', 'page-three'].some(key => path.indexOf(key) !== -1)
+        },
+        // 机关智治使用整页大背景，不显示天地图底图与两侧遮罩
+        hideMap() {
+            return (this.$route.path || '').indexOf('page-six') !== -1
         }
     },
     watch: {
         '$route.meta.background': {
             handler(newVal, oldVal) {
                 const background = newVal || (oldVal || '')
+                // 机关智治使用整页大背景，不加左右压暗遮罩
+                const overlay = this.hideMap
+                    ? ''
+                    : 'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.15) 30%, transparent, rgba(0, 0, 0, 0.15) 70%, rgba(0, 0, 0, 1) 100%), '
                 this.backgroundStyle = background ? {
-                    background: `linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.15) 30%, transparent, rgba(0, 0, 0, 0.15) 70%, rgba(0, 0, 0, 1) 100%), url(${background}) no-repeat center center`
+                    background: `${overlay}url(${background}) no-repeat center center`
                 } : {}
                 if (newVal !== oldVal) {
                     this.$nextTick(() => {
@@ -142,6 +150,13 @@ export default {
 </script>
 <style lang='scss' scoped>
 @import './index.scss';
+// 机关智治等整页背景页面不显示地图与两侧遮罩
+.screen-layout-container.no-map {
+    .screen-tianditu,
+    .screen-tianditu-mask {
+        display: none;
+    }
+}
 // 天地图背景层：铺满整个屏幕（含头部之下），头部横幅与两侧面板浮于其上
 .screen-tianditu {
     position: absolute;

@@ -1,0 +1,51 @@
+.page-six {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: url('~@/assets/page-six/content-bg.png') no-repeat center / 100% 100%;
+    --panel-title-height: 58px;
+
+    // 工作风采页面统一使用自定义 panel 标题背景
+    ::v-deep .screen-panel-header {
+        background-image: url('~@/assets/page-six/title.png');
+        background-size: 464px 56px;
+        background-position: left top;
+        background-repeat: no-repeat;
+        margin-top: 0;
+        margin-left: 0;
+    }
+
+    ::v-deep .screen-panel-title {
+        padding-left: 52px;
+        line-height: calc(var(--panel-title-height) + 6px);
+    }
+
+    // 二级菜单顶部居中，内容区从同一顶部开始
+    &-menu {
+        position: absolute;
+        top: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        pointer-events: none;
+
+        .second-menu {
+            pointer-events: auto;
+        }
+    }
+
+    &-content {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        padding-top: 85px;
+
+        >* {
+            min-height: 0;
+        }
+    }
+}
