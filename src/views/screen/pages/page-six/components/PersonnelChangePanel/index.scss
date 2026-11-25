@@ -1,0 +1,244 @@
+.personnel-change {
+    height: 100%;
+    overflow: hidden;
+
+    &__year {
+        width: 96px;
+
+        ::v-deep .el-input__inner {
+            height: 30px;
+            line-height: 30px;
+            border-color: rgba(175, 210, 250, 0.9);
+            background: rgba(255, 255, 255, 0.94);
+            color: $screen-text-dark;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+
+        ::v-deep .el-input__icon {
+            line-height: 30px;
+            color: $screen-blue;
+        }
+    }
+
+    &__grid {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__card {
+        box-sizing: border-box;
+        height: 76px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        background: url('~@/assets/page-six/personnel-stat-bg.png') no-repeat center / 100% 100%;
+    }
+
+    &__label {
+        font-size: 14px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-value-color;
+        white-space: nowrap;
+
+        &.is-danger {
+            color: #f0555f;
+        }
+
+        em {
+            margin-left: 3px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 500;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__module {
+        flex: 0 0 240px;
+        margin-top: 12px;
+    }
+
+    &__structure {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__donut {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        &.is-rate {
+            width: 130px;
+            height: 130px;
+            box-sizing: content-box;
+            padding: 7px;
+            border: 2px solid rgba(217, 232, 250, 0.3);
+            border-radius: 50%;
+        }
+
+        &.is-total {
+            width: 144px;
+            height: 144px;
+            background: url('~@/assets/page-six/donut-bg.png') no-repeat center / 136px 136px;
+        }
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0 12px;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: $screen-title-color;
+            white-space: nowrap;
+        }
+
+        i {
+            flex: 0 0 auto;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        em {
+            margin-left: auto;
+            font-style: normal;
+            font-weight: 700;
+            font-size: 16px;
+            color: $screen-value-color;
+        }
+    }
+
+    &__legend-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-percent {
+        flex: 0 0 52px;
+        text-align: right;
+        font-size: 15px;
+        font-weight: 700;
+        color: #2f80ff;
+    }
+
+    &__progress {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-top: 12px;
+    }
+
+    &__filter {
+        width: 112px;
+
+        ::v-deep .el-input__inner {
+            height: 28px;
+            line-height: 28px;
+            border-color: rgba(175, 210, 250, 0.9);
+            background: rgba(255, 255, 255, 0.94);
+            color: $screen-text-dark;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+    }
+
+    &__table {
+        flex: 1 1 auto;
+        min-height: 0;
+
+        ::v-deep .screen-table__head {
+            border-radius: 0;
+            background: #eef4ff;
+            color: #5b7295;
+            font-weight: 700;
+        }
+
+        ::v-deep .screen-table__row {
+            border-bottom: 1px solid rgba(190, 213, 244, 0.45);
+            font-size: 14px;
+            color: #2d4066;
+        }
+
+        ::v-deep .screen-table__cell {
+            text-align: center;
+        }
+
+        ::v-deep .screen-table__cell:first-child {
+            text-align: left;
+        }
+    }
+
+    &__person {
+        padding-left: 8px;
+        font-weight: 700;
+        color: #1f4f9c;
+    }
+
+    &__type {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 56px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 4px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1;
+
+        &.is-blue {
+            background: #eaf2ff;
+            color: #2f6fdf;
+        }
+
+        &.is-orange {
+            background: #fff3e6;
+            color: #f5a623;
+        }
+
+        &.is-purple {
+            background: #f1ecff;
+            color: #8b5cf6;
+        }
+    }
+
+    &__status {
+        font-weight: 600;
+
+        &.is-doing {
+            color: #f5a623;
+        }
+
+        &.is-done {
+            color: #22c7a5;
+        }
+    }
+}

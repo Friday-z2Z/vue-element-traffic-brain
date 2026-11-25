@@ -4,7 +4,7 @@
         :class="{ 'is-fill': fill }"
         :style="{ '--module-gap': gap }"
     >
-        <div class="screen-module__head">
+        <div v-if="!headless" class="screen-module__head">
             <div class="screen-module__head-left">
                 <span class="screen-module__title">
                     <i class="screen-module__diamond" />{{ title }}
@@ -38,6 +38,10 @@ export default {
             default: '10px'
         },
         fill: {
+            type: Boolean,
+            default: false
+        },
+        headless: {
             type: Boolean,
             default: false
         }

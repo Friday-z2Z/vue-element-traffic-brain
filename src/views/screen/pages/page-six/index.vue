@@ -13,23 +13,25 @@
 
             <template v-else-if="activeTab === 'one-thing'">
                 <SubmitOneThingPanel />
-                <ScreenPanel fill title="检查“一件事”" />
-                <ScreenPanel fill title="人员变动“一件事”" />
+                <InspectOneThingPanel />
+                <PersonnelChangePanel />
             </template>
         </div>
     </div>
 </template>
 
 <script>
-import { ScreenPanel, ScreenSecondMenu } from '@/views/screen/components'
+import { ScreenSecondMenu } from '@/views/screen/components'
 import BudgetExecution from './components/BudgetExecution'
 import AdministrativeApproval from './components/AdministrativeApproval'
 import PartyStylePanel from './components/PartyStylePanel'
 import SubmitOneThingPanel from './components/SubmitOneThingPanel'
+import InspectOneThingPanel from './components/InspectOneThingPanel'
+import PersonnelChangePanel from './components/PersonnelChangePanel'
 
 export default {
     name: 'PageSix',
-    components: { ScreenPanel, ScreenSecondMenu, BudgetExecution, AdministrativeApproval, PartyStylePanel, SubmitOneThingPanel },
+    components: { ScreenSecondMenu, BudgetExecution, AdministrativeApproval, PartyStylePanel, SubmitOneThingPanel, InspectOneThingPanel, PersonnelChangePanel },
     data() {
         return {
             activeTab: 'work-style',

@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="progress-detail__group">
         <div class="progress-detail__section">
             <div class="progress-detail__section-title">
                 <i class="progress-detail__diamond" />

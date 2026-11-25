@@ -103,6 +103,43 @@
             right: 4px;
         }
     }
+
+    // 日期范围选择器：与下拉框、单日期选择器共用同一套输入框外观
+    .el-date-editor.el-range-editor {
+        @include screen-field-inner;
+        width: var(--screen-range-width, 236px) !important;
+        padding: 0 12px;
+
+        &:hover,
+        &:focus,
+        &.is-active {
+            @include screen-field-focus;
+        }
+
+        .el-range-input {
+            font-size: 12px;
+            font-weight: 600;
+            color: #424f6a;
+        }
+
+        .el-range-separator {
+            line-height: 26px;
+            padding: 0 4px;
+            font-size: 12px;
+            color: #424f6a;
+        }
+
+        .el-input__icon {
+            line-height: 28px;
+            color: #424f6a;
+        }
+
+        .el-range__icon,
+        .el-range__close-icon {
+            line-height: 28px;
+            color: #424f6a;
+        }
+    }
 }
 
 // 弹层默认 append-to-body，不在大屏容器内；
