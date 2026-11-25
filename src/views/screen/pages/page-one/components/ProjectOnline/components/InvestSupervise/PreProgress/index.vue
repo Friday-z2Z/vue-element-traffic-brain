@@ -40,14 +40,16 @@
                             <span>个项目</span>
                         </div>
                     </div>
-                    <ul class="pre-progress__legend">
-                        <li v-for="item in domains" :key="item.key">
-                            <i :style="{ backgroundColor: item.color }" />
-                            <span class="pre-progress__legend-name">{{ item.name }}</span>
-                            <span class="pre-progress__legend-value">{{ item.value }}个</span>
-                            <span class="pre-progress__legend-percent">{{ item.percent }}%</span>
-                        </li>
-                    </ul>
+                    <el-scrollbar class="pre-progress__legend-scroll">
+                        <ul class="pre-progress__legend">
+                            <li v-for="item in domains" :key="item.key">
+                                <i :style="{ backgroundColor: item.color }" />
+                                <span class="pre-progress__legend-name">{{ item.name }}</span>
+                                <span class="pre-progress__legend-value">{{ item.value }}个</span>
+                                <span class="pre-progress__legend-percent">{{ item.percent }}%</span>
+                            </li>
+                        </ul>
+                    </el-scrollbar>
                 </div>
             </section>
 
@@ -74,8 +76,8 @@
                 <span>前期谋划项目</span>
             </div>
             <div class="pre-progress__section-extra">
-                <span>前{{ projects.length }} 个</span>
-                <span class="pre-progress__delete-badge">待删除 {{ deleteCount }}</span>
+                <span>共 {{ projects.length }} 个</span>
+                <span v-if="deleteCount" class="pre-progress__delete-badge">待删除 {{ deleteCount }}</span>
             </div>
         </div>
 
@@ -123,8 +125,8 @@ import {
 
 // 环形分布图：以 100×100 viewBox 绘制多段圆弧，段间留少量间隙
 const DONUT_RADIUS = 38
-const DONUT_STROKE = 13
-const SEGMENT_GAP = 2.2
+const DONUT_STROKE = 11
+const SEGMENT_GAP = 1.6
 
 export default {
     name: 'PreProgress',

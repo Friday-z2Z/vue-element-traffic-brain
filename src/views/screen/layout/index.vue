@@ -92,6 +92,14 @@ export default {
                 }
             },
             immediate: true
+        },
+        // 从机关智治进入其它页面时，地图容器刚恢复可见，主动触发一次 resize
+        '$route.path'() {
+            if (!this.hideMap) {
+                this.$nextTick(() => {
+                    setTimeout(() => this.onMapResize(), 350)
+                })
+            }
         }
     },
     mounted() {
@@ -150,11 +158,12 @@ export default {
 </script>
 <style lang='scss' scoped>
 @import './index.scss';
-// 机关智治等整页背景页面不显示地图与两侧遮罩
+// 机关智治等整页背景页面不显示地图与两侧遮罩。
+// 用 visibility 而不是 display:none，保证地图容器仍有尺寸，切回其它页面时不会因 0 尺寸变空白。
 .screen-layout-container.no-map {
     .screen-tianditu,
     .screen-tianditu-mask {
-        display: none;
+        visibility: hidden;
     }
 }
 // 天地图背景层：铺满整个屏幕（含头部之下），头部横幅与两侧面板浮于其上
