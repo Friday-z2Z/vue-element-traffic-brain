@@ -1,5 +1,5 @@
 import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 // 提箱单申报完成率分析：12 个月数据
 const monthly = [
@@ -65,6 +65,7 @@ export function buildBarOption(rows, color = '#2F6BFF') {
                 symbolSize: [14, '100%'],
                 barWidth: 16,
                 symbolOffset: [0, 0],
+                label: valueLabel({ color: '#2F6BFF' }),
                 itemStyle: { color },
                 z: 2
             },

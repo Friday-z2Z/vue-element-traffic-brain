@@ -177,7 +177,7 @@ export default {
                         show: true,
                         position: 'top',
                         color: '#3a4a6b',
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 600,
                         formatter: p => (p.value === '-' ? '' : p.value)
                     },

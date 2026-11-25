@@ -1,5 +1,5 @@
 import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
@@ -64,6 +64,7 @@ const cubeBar = (name, data, color, offset) => ({
     symbolSize: [12, '100%'],
     barWidth: 14,
     symbolOffset: [offset, 0],
+    label: valueLabel({ color: '#243c60' }),
     itemStyle: { color },
     z: 2
 })
@@ -172,6 +173,7 @@ export function buildOption(data) {
                 // ECharts 默认空心圆：中间空白，仅橙色描边
                 symbol: 'emptyCircle',
                 symbolSize: 7,
+                label: valueLabel({ color: '#f5a623', formatter: '{c}%' }),
                 lineStyle: { color: '#f5a623', width: 2 },
                 itemStyle: { color: '#f5a623', borderWidth: 2 },
                 z: 5

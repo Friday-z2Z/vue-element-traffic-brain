@@ -25,7 +25,7 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { volumeStats, volumeYears, volumeSeries } from './data'
 
 export default {
@@ -54,6 +54,10 @@ export default {
                 smooth: false,
                 symbol: 'emptyCircle',
                 symbolSize: 8,
+                label: valueLabel({
+                    color: item.color,
+                    formatter: params => params.value.toLocaleString()
+                }),
                 itemStyle: { color: item.color },
                 lineStyle: { color: item.color, width: 2 },
                 areaStyle: {

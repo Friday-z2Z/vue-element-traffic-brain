@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 const toRgba = (hex, alpha) => {
     const value = String(hex).replace('#', '')
@@ -73,6 +73,10 @@ export default {
                         symbol: 'emptyCircle',
                         symbolSize: 8,
                         showSymbol: true,
+                        label: valueLabel({
+                            color: item.color,
+                            formatter: params => params.value.toLocaleString()
+                        }),
                         lineStyle: { color: item.color, width: 2 },
                         itemStyle: { color: item.color },
                         emphasis: { scale: false }

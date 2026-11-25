@@ -1,5 +1,5 @@
 // 重大节假日客流专题：2026 年春节假（2/16~2/23）公铁水民航客流
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 export const holidayOptions = [
     { label: '2026年春节假', value: 'spring2026' },
@@ -67,6 +67,7 @@ export function buildHolidayFlowOption(data) {
             symbol: 'emptyCircle',
             symbolSize: 7,
             smooth: false,
+            label: valueLabel({ color: item.color }),
             lineStyle: { color: item.color, width: 2 },
             itemStyle: { color: item.color, borderColor: '#fff', borderWidth: 1 },
             z: 3

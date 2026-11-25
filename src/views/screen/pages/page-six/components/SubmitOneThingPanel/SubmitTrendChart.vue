@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 export default {
     name: 'SubmitTrendChart',
@@ -50,7 +50,11 @@ export default {
                         type: 'line',
                         data: values,
                         smooth: true,
-                        showSymbol: false,
+                        // 折线图的数值标签画在拐点元素上，showSymbol: false 会导致标签不渲染
+                        showSymbol: true,
+                        symbol: 'circle',
+                        symbolSize: 4,
+                        label: valueLabel({ color: '#357DFF' }),
                         lineStyle: { color: '#357DFF', width: 2 },
                         itemStyle: { color: '#357DFF' },
                         areaStyle: {

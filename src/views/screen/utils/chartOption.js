@@ -49,3 +49,12 @@ export const valueAxis = (overrides = {}) => ({
     splitLine: splitLine(),
     ...overrides
 })
+
+// 折线 / 柱状图数值标签：大屏统一显示且字号 12px
+export const valueLabel = (overrides = {}) => ({
+    show: true,
+    position: 'top',
+    fontSize: 12,
+    color: '#1b3a63',
+    ...overrides
+})

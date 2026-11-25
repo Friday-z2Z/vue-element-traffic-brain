@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
 
 const cubeImage = (color) => {
@@ -77,6 +77,7 @@ export default {
                         symbol: cubeImage(color),
                         symbolSize: [12, '100%'],
                         barWidth: 14,
+                        label: valueLabel({ color }),
                         itemStyle: { color },
                         z: 2
                     },

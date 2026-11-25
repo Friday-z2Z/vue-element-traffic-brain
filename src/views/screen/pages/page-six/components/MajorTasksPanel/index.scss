@@ -1,42 +1,20 @@
+// 重大任务追踪：第一行「事项结构 / 重点工作推进周趋势」（4:6），第二行「重点工作清单」
 .major-tasks {
     height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-height: 0;
-
-    &__cards {
-        flex: 0 0 auto;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    &__main {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) calc((100% - 48px) / 5);
-        gap: 12px;
-    }
-
-    &__left {
-        min-width: 0;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
 
     &__row {
         min-height: 0;
         display: grid;
         gap: 12px;
 
+        // 两行高度 4 : 6（扣除行间距后由第二行填满剩余）
         &--top {
-            flex: 0 0 240px;
-            // 前两列与第一行单卡等宽（左侧容器宽 L 时，单卡宽 = L/4 - 9px）
-            grid-template-columns: calc(25% - 9px) calc(25% - 9px) minmax(0, 1fr);
+            flex: 0 0 40%;
+            grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
         }
 
         &--bottom {
@@ -45,75 +23,155 @@
         }
     }
 
-    &__item {
-        height: 88px;
-        box-sizing: border-box;
-    }
-
-    &__card-row {
-        flex: 1 1 auto;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-    }
-
-    &__timeliness {
+    // 事项结构：顶部三张卡片 + 两条分布
+    &__structure {
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    &__structure-cards {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__structure-card {
+        box-sizing: border-box;
+        height: 76px;
+        padding: 0 10px 0 12px;
+        display: flex;
         align-items: center;
         gap: 6px;
+        background: url('~@/assets/page-six/Group 2036084347 (7).png') no-repeat center / 100% 100%;
     }
 
-    &__timeliness-chart {
+    // 图标底座；暂时没有图标的那张只显示底座
+    &__structure-icon {
         position: relative;
-        flex: 0 0 55%;
-        height: 100%;
-        min-height: 140px;
-        min-width: 0;
+        flex: 0 0 72px;
+        width: 72px;
+        height: 64px;
+        background: url('~@/assets/page-six/task-base.png') no-repeat center bottom / 72px 46px;
+
+        img {
+            position: absolute;
+            top: 0;
+            left: 14px;
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+        }
     }
 
-    &__timeliness-center {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+    &__structure-info {
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        pointer-events: none;
+        gap: 4px;
+    }
 
-        strong {
-            font-size: 28px;
-            font-weight: 700;
-            line-height: 1;
-            color: $screen-value-color;
+    &__structure-label {
+        font-size: 15px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__structure-value {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-value-color;
+        white-space: nowrap;
+
+        &.is-green {
+            color: #22C7A5;
         }
 
-        span {
-            font-size: 14px;
+        em {
+            margin-left: 3px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 500;
             color: $screen-text-muted;
         }
     }
 
-    &__timeliness-legend {
-        flex: 1 1 auto;
-        min-width: 0;
+    &__dist {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        // 两组分布之间间距加大
+        &+& {
+            margin-top: 10px;
+        }
+    }
+
+    // 第一组分布与上方卡片之间留出更大间隔
+    &__structure-cards+&__dist {
+        margin-top: 8px;
+    }
+
+    &__dist-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        strong {
+            font-size: 15px;
+            font-weight: 700;
+            color: $screen-title-color;
+        }
+
+        span {
+            font-size: 13px;
+            color: $screen-text-muted;
+        }
+    }
+
+    // 横向堆叠条：段间留白 + 整体圆角
+    &__dist-bar {
+        display: flex;
+        height: 28px;
+        border-radius: 14px;
+        overflow: hidden;
+
+        span {
+            flex-basis: 0;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+
+            &+span {
+                border-left: 3px solid #fff;
+            }
+        }
+    }
+
+    &__dist-legend {
         margin: 0;
         padding: 0;
         list-style: none;
         display: flex;
-        flex-direction: column;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 2px 16px;
+        line-height: 1.2;
+        font-size: 13px;
+        color: $screen-text-muted;
 
         li {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 14px;
-            color: $screen-title-color;
-            white-space: nowrap;
         }
 
         i {
@@ -124,151 +182,14 @@
         }
 
         em {
-            width: 20px;
-            margin-left: auto;
             font-style: normal;
             font-weight: 700;
-            text-align: right;
-            color: $screen-value-color;
+            color: $screen-title-color;
         }
     }
 
-    &__timeliness-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    &__timeliness-percent {
-        flex: 0 0 32px;
-        text-align: right;
+    &__dist-percent {
         color: $screen-text-muted;
-    }
-
-    &__trend {
-        flex: 1 1 auto;
-        width: 100%;
-        min-height: 0;
-    }
-
-    &__weekly {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    &__weekly-scroll {
-        flex: 1 1 auto;
-        min-height: 0;
-
-        ::v-deep .el-scrollbar__wrap {
-            overflow-x: hidden;
-        }
-    }
-
-    &__weekly-list {
-        position: relative;
-        padding: 4px 8px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-
-        &::before {
-            content: '';
-            position: absolute;
-            top: 31px;
-            bottom: 31px;
-            left: 24px;
-            border-left: 1px solid #bcd7f5;
-        }
-    }
-
-    &__weekly-card {
-        position: relative;
-        z-index: 1;
-        box-sizing: border-box;
-        height: 54px;
-        padding: 0 8px 0 10px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        border-radius: 11px;
-        background: linear-gradient(127deg, #ffffff 0%, #f0f6ff 100%);
-        box-shadow:
-            0 3px 8px 0 rgba(43, 89, 160, 0.11),
-            inset 0 -1px 2px 1px rgba(120, 150, 200, 0.07),
-            inset 0 1px 0 1px #ffffff;
-    }
-
-    &__weekly-dot {
-        flex: 0 0 12px;
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 32% 28%, #cfe3ff 0%, #7fb4ff 26%, #3a82ff 64%, #1e5fe0 100%);
-        box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.1), 0 0 8px rgba(47, 123, 255, 0.32);
-    }
-
-    &__weekly-label {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 14px;
-        font-weight: 600;
-        color: $screen-title-color;
-    }
-
-    &__weekly-pill {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 24px;
-        padding: 0 8px;
-        border: 1px solid #9cc4f5;
-        border-radius: 4px;
-        background: #f4f9ff;
-        color: #2f6fe0;
-        font-size: 13px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    &__weekly-percent {
-        flex: 0 0 34px;
-        text-align: right;
-        font-size: 12px;
-        color: $screen-text-muted;
-    }
-
-    &__weekly-footer {
-        flex: 0 0 auto;
-        margin-top: 12px;
-        padding-top: 12px;
-        border-top: 1px dashed #c9ddf5;
-        font-size: 12px;
-        color: $--color-text-secondary;
-
-        p {
-            margin: 0;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        strong {
-            font-weight: 700;
-            color: inherit;
-            color: $--color-primary;
-        }
-    }
-
-    &__weekly-deadline {
-        margin-top: 6px !important;
-        color: #8fa0ba;
     }
 
     &__filter {
@@ -366,73 +287,6 @@
         &.is-returned {
             background: #fff7e8;
             color: #f5a623;
-        }
-    }
-
-    &__icon {
-        position: relative;
-        flex: 0 0 72px;
-        width: 72px;
-        height: 64px;
-        background: url('~@/assets/page-six/task-base.png') no-repeat center bottom / 72px 46px;
-
-        img {
-            position: absolute;
-            top: 0;
-            left: 14px;
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-        }
-    }
-
-    &__info {
-        min-width: 0;
-        margin-left: 4px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-
-    &__label {
-        font-size: 14px;
-        color: $screen-text-muted;
-        white-space: nowrap;
-    }
-
-    &__value {
-        font-size: 26px;
-        font-weight: 700;
-        line-height: 1;
-        color: $screen-value-color;
-        white-space: nowrap;
-
-        em {
-            margin-left: 3px;
-            font-size: 12px;
-            font-style: normal;
-            font-weight: 500;
-            color: $screen-text-muted;
-        }
-    }
-
-    &__note {
-        margin-left: auto;
-        padding-left: 8px;
-        font-size: 12px;
-        text-align: right;
-        white-space: nowrap;
-
-        &.is-muted {
-            color: $screen-text-muted;
-        }
-
-        &.is-green {
-            color: #22c7a5;
-        }
-
-        &.is-red {
-            color: #f0555f;
         }
     }
 }

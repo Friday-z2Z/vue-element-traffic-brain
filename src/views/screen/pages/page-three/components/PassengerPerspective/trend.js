@@ -1,5 +1,5 @@
 import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
@@ -58,6 +58,7 @@ export function buildTrendOption(data) {
         symbol: cubeImage(BAR_COLOR),
         symbolSize: [14, '100%'],
         barWidth: 16,
+        label: valueLabel({ color: '#1b3a63' }),
         itemStyle: { color: BAR_COLOR },
         z: 2
     }
@@ -82,6 +83,7 @@ export function buildTrendOption(data) {
         data: data.yoy,
         symbol: 'emptyCircle',
         symbolSize: 7,
+        label: valueLabel({ color: '#f5a623', formatter: '{c}%' }),
         lineStyle: { color: '#f5a623', width: 2 },
         itemStyle: { color: '#f5a623', borderWidth: 2 },
         z: 5

@@ -1,5 +1,5 @@
 // 城际客运分析：公路/铁路/水路/民航口径下各区县的客运量与周转量
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { capSeries, cylinderImage, highlightImage } from '@/views/screen/utils/pseudo3D'
 
 export const modeOptions = [
@@ -76,6 +76,7 @@ export function buildAnalysisOption(rows) {
                 symbolSize: [14, '100%'],
                 barWidth: 16,
                 symbolOffset: [0, 0],
+                label: valueLabel({ color: '#1b3a63' }),
                 z: 2
             },
             capSeries('顶盖', values, 'end', '#6DBBFF', 4),

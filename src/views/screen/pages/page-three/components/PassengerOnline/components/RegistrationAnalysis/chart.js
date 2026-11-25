@@ -1,5 +1,5 @@
 // 注册地分析柱状图：复用「甬智畅行 - 区县市统计分析」的伪 3D 圆柱柱体实现
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { capSeries, cylinderImage, highlightImage } from '@/views/screen/utils/pseudo3D'
 import { registrationData } from './data'
 
@@ -44,6 +44,7 @@ export function buildOption() {
                 symbolSize: [14, '100%'],
                 barWidth: 16,
                 symbolOffset: [0, 0],
+                label: valueLabel({ color: '#1b3a63' }),
                 z: 2
             },
             capSeries('顶盖', values, 'end', '#6DBBFF', 4),

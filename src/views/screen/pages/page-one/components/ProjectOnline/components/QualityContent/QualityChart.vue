@@ -8,7 +8,7 @@
 <script>
 import * as echarts from 'echarts/lib/echarts'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { report } from './quality'
 
 // 右侧伪3D 厚度：横向厚度、顶部斜切高度（像素）
@@ -79,6 +79,7 @@ export default {
                         symbol: THUMB,
                         symbolSize: 12,
                         data: values,
+                        label: valueLabel({ color: '#16a085' }),
                         lineStyle: { color: '#22c4a3', width: 3 },
                         itemStyle: { color: '#22c4a3' },
                         areaStyle: {

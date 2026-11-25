@@ -16,7 +16,7 @@
 <script>
 import { ScreenFilterBar, ScreenModule } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 const normal = [5200, 4800, 4600, 4700, 5000, 5200, 5400, 5600, 5800, 5500, 5200, 5000]
@@ -108,6 +108,12 @@ export default {
                         stack: 'capacity',
                         data: topBand,
                         barWidth: 18,
+                        // 堆叠柱只在最顶端显示一次合计，段内不再标数值
+                        label: valueLabel({
+                            color: '#1b3a63',
+                            distance: 6,
+                            formatter: params => normal[params.dataIndex] + expired[params.dataIndex]
+                        }),
                         itemStyle: { color: cappedGradient('#FFC17A', '#E89A4A') },
                         tooltip: { show: false },
                         z: 4
@@ -119,6 +125,7 @@ export default {
                         data: added,
                         smooth: false,
                         symbol: 'emptyCircle',
+                        label: valueLabel({ color: '#2D87FF' }),
                         lineStyle: { width: 2, color: '#2D87FF' },
                         itemStyle: { color: '#2D87FF' },
                         z: 5

@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { capSeries, cylinderImage, highlightImage } from '@/views/screen/utils/pseudo3D'
 
 const BLUE_STOPS = [
@@ -79,6 +79,10 @@ export default {
                         symbol: cylinderImage(BLUE_STOPS),
                         symbolSize: [14, '100%'],
                         barWidth: 16,
+                        label: valueLabel({
+                            color: '#0F68D6',
+                            formatter: params => (params.value === '-' || params.value === undefined ? '' : params.value)
+                        }),
                         z: 2
                     },
                     capSeries('蓝顶盖', blueData, 'end', '#6DBBFF', 3),
@@ -90,6 +94,10 @@ export default {
                         symbol: cylinderImage(ORANGE_STOPS),
                         symbolSize: [14, '100%'],
                         barWidth: 16,
+                        label: valueLabel({
+                            color: '#D87820',
+                            formatter: params => (params.value === '-' || params.value === undefined ? '' : params.value)
+                        }),
                         z: 2
                     },
                     capSeries('橙顶盖', orangeData, 'end', '#FFD08A', 3),

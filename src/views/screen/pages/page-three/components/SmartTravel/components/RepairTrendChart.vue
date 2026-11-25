@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 
 export default {
     name: 'RepairTrendChart',
@@ -53,6 +53,7 @@ export default {
                     data: this.values,
                     smooth: false,
                     symbol: 'emptyCircle',
+                    label: valueLabel({ color: '#117BF4' }),
                     itemStyle: { color: '#117BF4' },
                     lineStyle: { width: 2, color: '#117BF4' },
                     areaStyle: {
