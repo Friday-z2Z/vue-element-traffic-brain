@@ -48,6 +48,10 @@
             min-height: 0;
         }
 
+        &--full {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
         &--three {
             grid-template-columns: repeat(3, minmax(0, 1fr));
             --panel-title-height: 42px;

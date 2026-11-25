@@ -3,7 +3,15 @@
         <div class="page-six-menu u-flex-x-center">
             <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
         </div>
-        <div :class="['page-six-content', { 'page-six-content--three': activeTab === 'one-thing' }]">
+        <div
+            :class="[
+                'page-six-content',
+                {
+                    'page-six-content--three': activeTab === 'one-thing',
+                    'page-six-content--full': activeTab === 'task-tracking'
+                }
+            ]"
+        >
             <template v-if="activeTab === 'work-style'">
                 <BudgetExecution />
                 <AdministrativeApproval />
@@ -15,6 +23,10 @@
                 <SubmitOneThingPanel />
                 <InspectOneThingPanel />
                 <PersonnelChangePanel />
+            </template>
+
+            <template v-else-if="activeTab === 'task-tracking'">
+                <MajorTasksPanel />
             </template>
         </div>
     </div>
@@ -28,10 +40,11 @@ import PartyStylePanel from './components/PartyStylePanel'
 import SubmitOneThingPanel from './components/SubmitOneThingPanel'
 import InspectOneThingPanel from './components/InspectOneThingPanel'
 import PersonnelChangePanel from './components/PersonnelChangePanel'
+import MajorTasksPanel from './components/MajorTasksPanel'
 
 export default {
     name: 'PageSix',
-    components: { ScreenSecondMenu, BudgetExecution, AdministrativeApproval, PartyStylePanel, SubmitOneThingPanel, InspectOneThingPanel, PersonnelChangePanel },
+    components: { ScreenSecondMenu, BudgetExecution, AdministrativeApproval, PartyStylePanel, SubmitOneThingPanel, InspectOneThingPanel, PersonnelChangePanel, MajorTasksPanel },
     data() {
         return {
             activeTab: 'work-style',
