@@ -4,6 +4,7 @@ const getters = {
     breadcrumbView: state => state.settings.breadcrumbView,
     tagsView: state => state.settings.tagsView,
     openCache: state => state.settings.openCache,
+    acceptanceMode: state => state.settings.acceptanceMode,
     updateTime: state => state.app.updateTime,
     sysTitle: state => state.app.sysTitle,
     isFullscreen: state => state.app.isFullscreen,

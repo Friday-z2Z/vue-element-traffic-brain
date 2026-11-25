@@ -1,5 +1,9 @@
 <template>
-    <ScreenPanel fill class="submit-one-thing" title="报送“一件事”">
+    <ScreenPanel fill class="submit-one-thing">
+        <!-- 标题可点击：页面级「连续点击 3 下」用来显隐「检查一件事」 -->
+        <template #title>
+            <span class="submit-one-thing__title" @click="$emit('title-click')">报送“一件事”</span>
+        </template>
         <div class="submit-one-thing__grid">
             <div v-for="item in stats" :key="item.key" class="submit-one-thing__card">
                 <img class="submit-one-thing__icon" :src="icon" :alt="item.label">

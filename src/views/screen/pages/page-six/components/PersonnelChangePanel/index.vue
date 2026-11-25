@@ -37,6 +37,8 @@
                         :center-value="total.value"
                         :center-label="total.label"
                         :size="144"
+                        :ring-width="12"
+                        :outer-radius="100"
                     />
                 </div>
 

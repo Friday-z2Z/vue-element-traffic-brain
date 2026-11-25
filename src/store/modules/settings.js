@@ -2,7 +2,7 @@ import variables from '@/styles/element-variables.scss'
 import defaultSettings from '@/settings'
 import { key } from '@/config'
 
-const { themeMode, tagsView, menuSubject, breadcrumbView, openCache } = defaultSettings
+const { themeMode, tagsView, menuSubject, breadcrumbView, openCache, acceptanceMode } = defaultSettings
 const localVuex = localStorage.getItem(key)
 const localStorageVueXSettings = localVuex ? JSON.parse(localVuex)?.settings : {}
 
@@ -12,7 +12,9 @@ const state = {
     tagsView: localStorageVueXSettings?.tagsView || tagsView,
     openCache: localStorageVueXSettings?.openCache || openCache,
     menuSubject: localStorageVueXSettings?.menuSubject || menuSubject,
-    breadcrumbView: localStorageVueXSettings?.breadcrumbView || breadcrumbView
+    breadcrumbView: localStorageVueXSettings?.breadcrumbView || breadcrumbView,
+    // 验收模式：用 ?? 兜底，避免持久化的 false 被 || 覆盖回默认 true
+    acceptanceMode: localStorageVueXSettings?.acceptanceMode ?? (acceptanceMode !== false)
 }
 
 const mutations = {

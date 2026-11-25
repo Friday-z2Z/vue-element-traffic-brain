@@ -6,6 +6,17 @@ $menu-overlap: 10px;
     position: relative;
     height: $screen-header-height;
 
+    // 大标题「宁波交通大脑」点击热区：与 bg_header.png 中的标题位置对齐
+    &__title {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        z-index: 1;
+        width: 320px;
+        height: 52px;
+        transform: translateX(-50%);
+    }
+
     .menu {
         position: absolute;
         top: 0;

@@ -76,6 +76,8 @@
         min-height: 0;
         display: flex;
         align-items: center;
+        // 两个环形图与图例按可用宽度均匀铺开（面板占一半宽度时不会挤在左侧）
+        justify-content: space-around;
         gap: 8px;
     }
 
@@ -102,8 +104,10 @@
     }
 
     &__legend {
-        flex: 1 1 auto;
+        // 限制图例宽度，避免面板变宽后数值被 margin-left:auto 推到最右侧
+        flex: 0 1 220px;
         min-width: 0;
+        max-width: 220px;
         margin: 0;
         padding: 0 12px;
         list-style: none;

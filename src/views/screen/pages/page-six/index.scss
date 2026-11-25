@@ -70,6 +70,15 @@
         &--three {
             grid-template-columns: repeat(3, minmax(0, 1fr));
             --panel-title-height: 42px;
+            // 保留 3 条轨道，收起时把中间列过渡到 0，实现「检查一件事」显隐的宽度动画
+            transition: grid-template-columns 0.32s ease, column-gap 0.32s ease;
+
+            // 「检查一件事」隐藏后，报送 / 人员变动两栏平分整页
+            &.is-two-columns {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 0fr) minmax(0, 1fr);
+                // 中间列收起后两侧各 6px，两栏之间仍是 12px
+                column-gap: 6px;
+            }
 
             ::v-deep .screen-panel-header {
                 background-image: url('~@/assets/page-six/title-one-thing.png');
@@ -81,6 +90,19 @@
                 font-size: 22px;
                 line-height: 32px;
             }
+        }
+    }
+
+    // 「检查一件事」面板本体：列宽收合由上方 grid 过渡驱动，这里补淡出/缩放并裁剪 0 宽时的内容
+    .inspect-one-thing {
+        min-width: 0;
+        overflow: hidden;
+        transition: opacity 0.26s ease, transform 0.26s ease;
+
+        &.is-collapsed {
+            opacity: 0;
+            transform: scale(0.96);
+            pointer-events: none;
         }
     }
 }

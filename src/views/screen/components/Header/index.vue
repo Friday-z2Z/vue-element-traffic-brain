@@ -8,6 +8,8 @@
                 :class="['menu-item', { active: item.path === $route.path }]"
             >{{ item.title }}</router-link>
         </div>
+        <!-- 顶部大标题「宁波交通大脑」热区：大屏内的隐藏交互入口（如连续点击 3 下） -->
+        <div class="screen-header__title" @click="$EventBus.$emit('header-title-click')" />
     </div>
 </template>
 

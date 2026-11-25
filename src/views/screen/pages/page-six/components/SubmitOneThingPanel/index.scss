@@ -2,6 +2,11 @@
     height: 100%;
     overflow: hidden;
 
+    // 标题需支持连续点击（显隐「检查一件事」），避免三击选中文字
+    &__title {
+        user-select: none;
+    }
+
     &__grid {
         flex: 0 0 auto;
         display: grid;
@@ -83,6 +88,8 @@
         min-height: 0;
         display: flex;
         align-items: center;
+        // 面板变宽（占半屏）时环形图与图例均匀铺开，图例不会被拉散
+        justify-content: space-around;
         gap: 8px;
     }
 
@@ -119,8 +126,10 @@
     }
 
     &__legend {
-        flex: 1 1 auto;
+        // 限制图例宽度，避免数值被 margin-left:auto 推到面板最右侧
+        flex: 0 1 230px;
         min-width: 0;
+        max-width: 230px;
         margin: 0;
         padding: 0;
         list-style: none;
