@@ -17,6 +17,7 @@
 import { ScreenFilterBar, ScreenModule } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
+import { bar3DSeries } from '@/views/screen/utils/bar3d'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 const normal = [5200, 4800, 4600, 4700, 5000, 5200, 5400, 5600, 5800, 5500, 5200, 5000]
@@ -24,19 +25,7 @@ const expired = [300, 320, 280, 350, 400, 300, 360, 420, 450, 400, 380, 340]
 const added = [220, 180, 160, 280, 320, 240, 200, 420, 450, 300, 260, 180]
 const topBand = normal.map(() => 160)
 
-const cappedGradient = (main, dark) => ({
-    type: 'linear',
-    x: 0,
-    y: 0,
-    x2: 1,
-    y2: 0,
-    colorStops: [
-        { offset: 0, color: main },
-        { offset: 0.78, color: main },
-        { offset: 0.78, color: dark },
-        { offset: 1, color: dark }
-    ]
-})
+
 
 export default {
     name: 'CapacityOverview',
@@ -63,7 +52,17 @@ export default {
                     data: ['在册正常', '资质过期', '新增备案']
                 },
                 grid: grid({ left: 8, right: 8, top: 28, bottom: 0 }),
-                tooltip: tooltip(),
+                tooltip: tooltip({
+                    formatter: params => {
+                        const rows = params
+                            .filter(p => p.seriesName !== '顶面')
+                            .map(p => {
+                                const value = Array.isArray(p.value) ? p.value[2] : p.value
+                                return `${p.marker}${p.seriesName}：${value}`
+                            })
+                        return rows.length ? `${params[0].axisValue}<br />${rows.join('<br />')}` : ''
+                    }
+                }),
                 xAxis: categoryAxis(months, {
                     axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
                 }),
@@ -83,40 +82,38 @@ export default {
                     })
                 ],
                 series: [
-                    {
+                    bar3DSeries({
                         name: '在册正常',
-                        type: 'bar',
-                        stack: 'capacity',
                         data: normal,
-                        barWidth: 18,
-                        itemStyle: { color: cappedGradient('#40B4A5', '#2E9187') },
+                        color: '#40B4A5',
+                        barWidth: 22,
+                        solid: true,
                         z: 2
-                    },
-                    {
+                    }),
+                    bar3DSeries({
                         name: '资质过期',
-                        type: 'bar',
-                        stack: 'capacity',
                         data: expired,
-                        barWidth: 18,
-                        itemStyle: { color: cappedGradient('#FFAF63', '#E08F42') },
+                        base: normal,
+                        color: '#FFAF63',
+                        barWidth: 22,
+                        solid: true,
                         z: 3
-                    },
-                    {
+                    }),
+                    bar3DSeries({
                         name: '顶面',
-                        type: 'bar',
-                        stack: 'capacity',
                         data: topBand,
-                        barWidth: 18,
+                        base: normal.map((value, index) => value + expired[index]),
+                        color: '#FFC17A',
+                        barWidth: 22,
+                        solid: true,
                         // 堆叠柱只在最顶端显示一次合计，段内不再标数值
-                        label: valueLabel({
+                        label: {
                             color: '#1b3a63',
-                            distance: 6,
-                            formatter: params => normal[params.dataIndex] + expired[params.dataIndex]
-                        }),
-                        itemStyle: { color: cappedGradient('#FFC17A', '#E89A4A') },
-                        tooltip: { show: false },
-                        z: 4
-                    },
+                            formatter: (raw, top, index) => normal[index] + expired[index]
+                        },
+                        z: 4,
+                        seriesTooltip: { show: false }
+                    }),
                     {
                         name: '新增备案',
                         type: 'line',

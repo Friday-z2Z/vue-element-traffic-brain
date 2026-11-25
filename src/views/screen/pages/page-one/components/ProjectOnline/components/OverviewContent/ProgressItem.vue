@@ -7,8 +7,10 @@
         </div>
         <div class="progress-item__bar">
             <div class="progress-item__line">
-                <div v-if="hasProgress" class="progress-item__fill" :style="{ width: fillWidth }">
-                    <i class="progress-item__dot" />
+                <!-- 填充条常驻 DOM：percent 为 0 时宽度为 0，切分类时宽度变化才会走 transition；
+                     用 v-if 会在 0 → 非 0 时重建元素，导致没有动画 -->
+                <div class="progress-item__fill" :style="{ width: fillWidth }">
+                    <i v-show="hasProgress" class="progress-item__dot" />
                 </div>
             </div>
             <span class="progress-item__extra">{{ item.extra }}</span>

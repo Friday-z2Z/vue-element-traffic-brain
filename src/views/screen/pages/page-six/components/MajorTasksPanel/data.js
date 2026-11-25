@@ -1,4 +1,5 @@
 import keyIcon from '@/assets/page-six/task-key.png'
+import doingIcon from '@/assets/page-six/task-doing.png'
 import passIcon from '@/assets/page-six/task-pass.png'
 import rejectIcon from '@/assets/page-six/task-reject.png'
 import urgeIcon from '@/assets/page-six/task-urge.png'
@@ -12,10 +13,10 @@ export const weekTrend = {
     totals: [36, 26, 31, 29, 24, 21, 40, 34, 40, 33]
 }
 
-// 事项结构 - 顶部三张卡片（icon 为空的先留底座）
+// 事项结构 - 顶部三张卡片
 export const structureCards = [
     { key: 'key', label: '年度重点工作事项', value: 9, tone: 'normal', icon: keyIcon },
-    { key: 'doing', label: '进行中', value: 4, tone: 'green', icon: '' },
+    { key: 'doing', label: '进行中', value: 4, tone: 'green', icon: doingIcon },
     { key: 'done', label: '已办结', value: 1, tone: 'normal', icon: passIcon }
 ]
 

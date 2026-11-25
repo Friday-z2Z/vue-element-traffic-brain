@@ -1,5 +1,5 @@
-import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
+import { bar3DSeries } from '@/views/screen/utils/bar3d'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
@@ -32,61 +32,9 @@ export const chartData = {
     }
 }
 
-// 柱身：左侧面（左半）用主色调暗、右侧面（右半）用主色，
-// 且右半从上到下由主色渐变到 20% 透明度；中间一条明显分割线。
-// 顶部菱形切面已拆成独立 pictorialBar 系列（见 cubeTop），避免矮柱被压扁看不见。
-const cubeImage = (color) => {
-    const dark = darken(color, 0.10)
-    const svg = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="100" viewBox="0 0 14 100" preserveAspectRatio="none">',
-        '<defs>',
-        '<linearGradient id="side" x1="0" y1="0" x2="0" y2="1">',
-        `<stop offset="0%" stop-color="${color}" stop-opacity="1"/>`,
-        `<stop offset="100%" stop-color="${color}" stop-opacity="0.6"/>`,
-        '</linearGradient>',
-        '</defs>',
-        // 左半（左侧面）：主色调暗
-        `<path d="M0,0 L7,0 L7,100 L0,100 Z" fill="${dark}"/>`,
-        // 右半（右侧面）：主色 → 20% 透明
-        '<path d="M7,0 L14,0 L14,100 L7,100 Z" fill="url(#side)"/>',
-        '</svg>'
-    ].join('')
-    return svgImage(svg)
-}
-
-// 柱身：每根柱一个 symbol，宽度固定像素、高度 '100%' 按该数值对应的柱高精确拉伸。
-// pictorialBar 不会自动分配并排槽位，用 symbolOffset 手动把两组柱左右错开。
-const cubeBar = (name, data, color, offset) => ({
-    name,
-    type: 'pictorialBar',
-    data,
-    symbol: cubeImage(color),
-    symbolSize: [12, '100%'],
-    barWidth: 14,
-    symbolOffset: [offset, 0],
-    label: valueLabel({ color: '#243c60' }),
-    itemStyle: { color },
-    z: 2
-})
-
-// 顶部菱形切面：独立 series、symbolSize 固定像素，不随柱高缩放，矮柱也清晰可见。
-// 对应博客「pictorialBar + symbol:'diamond'」写法；用 barGap:'-100%' 让其与对应的柱身
-// 系列重叠到同一槽位（series 顺序为 柱身计划/顶面计划/柱身实际/顶面实际），
-// 否则多个 pictorialBar 会被并排分配到不同槽位，菱形就偏出柱身。
-const cubeTop = (name, data, color, offset) => ({
-    name,
-    type: 'pictorialBar',
-    data,
-    symbol: 'diamond',
-    symbolSize: [12, 9],
-    symbolPosition: 'end',
-    symbolOffset: [offset, '-50%'],
-    barWidth: 14,
-    barGap: '-100%',
-    itemStyle: { color },
-    tooltip: { show: false },
-    z: 3
-})
+// 两组并排柱：custom 系列不会自动分槽，用 offset 手动左右错开（负数靠左、正数靠右）
+const BAR_OFFSET = 8
+const BAR_WIDTH = 12
 
 // 弹窗「月度明细」数据：每月计划/实际完成数（开工趋势按设计稿数值）
 export const monthlyData = {
@@ -123,7 +71,7 @@ export function monthlySummary(type) {
 export function buildOption(data) {
     return {
         animationDuration: 600,
-        grid: grid({ left: 0, right: 0, top: 20, bottom: 0 }),
+        grid: grid({ left: 0, right: 0, top: 40, bottom: 0, containLabel: true }),
         tooltip: tooltip({
             formatter: params => {
                 const visible = params.filter(item =>
@@ -131,7 +79,8 @@ export function buildOption(data) {
                 )
                 return visible.map(item => {
                     const unit = item.seriesName === '累计完成率' ? '%' : '个'
-                    return `${item.marker}${item.seriesName}：${item.value}${unit}`
+                    const value = Array.isArray(item.value) ? item.value[2] : item.value
+                    return `${item.marker}${item.seriesName}：${value}${unit}`
                 }).join('<br/>')
             }
         }),
@@ -156,14 +105,35 @@ export function buildOption(data) {
         ],
         series: (() => {
             const groups = [
-                { name: '累计开工计划', data: data.plan, color: '#02CAFF', offset: -8 },
-                { name: '累计已开工', data: data.actual, color: '#2D93FA', offset: 8 }
+                { name: '累计开工计划', data: data.plan, color: '#02CAFF', offset: -BAR_OFFSET },
+                { name: '累计已开工', data: data.actual, color: '#2D93FA', offset: BAR_OFFSET }
             ]
             const arr = []
-            groups.forEach(g => {
-                arr.push(cubeBar(g.name, g.data, g.color, g.offset))
-                // 菱形顶面直接用主色
-                arr.push(cubeTop(g.name, g.data, g.color, g.offset))
+            groups.forEach((g, index) => {
+                // 另一组柱的同月数值，用于决定两根柱的 label 谁排上面
+                const other = groups[1 - index].data
+                arr.push(bar3DSeries({
+                    name: g.name,
+                    data: g.data,
+                    color: g.color,
+                    barWidth: BAR_WIDTH,
+                    offset: g.offset,
+                    label: {
+                        color: g.color,
+                        fontSize: 10,
+                        // 两行数值都对齐到类目中心，上下排列才整齐
+                        anchor: 'category',
+                        // 两行统一以较高柱顶为基准，行距固定为一行字高
+                        peer: dataIndex => other[dataIndex],
+                        // 两根并排柱的 label 上下错行：数值大的排上面一行（相等时固定本组在上，避免两个都上移而重叠）
+                        offsetY: (raw, top, dataIndex) => {
+                            const higher = index === 0
+                                ? g.data[dataIndex] >= other[dataIndex]
+                                : g.data[dataIndex] > other[dataIndex]
+                            return higher ? -10 : 0
+                        }
+                    }
+                }))
             })
             arr.push({
                 name: '累计完成率',

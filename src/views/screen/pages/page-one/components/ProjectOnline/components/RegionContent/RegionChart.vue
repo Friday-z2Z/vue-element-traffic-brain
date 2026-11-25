@@ -11,7 +11,7 @@ import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { buildPie3DSeries, addPie3DListener } from '@/views/screen/utils/pie3D'
-import { cubeImage, darken, lighten } from '@/views/screen/utils/pseudo3D'
+import { bar3DSeries } from '@/views/screen/utils/bar3d'
 import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { totalOf } from './region'
 
@@ -158,41 +158,23 @@ export default {
             // 左→右固定配色（按地区顺序）
             const barColors = ['#4B93F5', '#F4A24A', '#22C7A5', '#88B5F8', '#F18C32', '#55BD79', '#3F6C89', '#F24E6B', '#A9C8F5', '#253E67', '#5B9CF5']
 
-            // 每根柱一个 pictorialBar 系列，stack 让它们重叠到同一 category 槽位（不并排）
-            const series = data.map((region, idx) => {
-                const color = barColors[idx] || region.color || '#3a8bff'
-                const top = lighten(color, 0.4)
-                const front = color
-                const side = darken(color, 0.25) // 右侧面偏暗
-                return {
-                    name: region.name,
-                    type: 'pictorialBar',
-                    stack: 'region',
-                    symbol: cubeImage(top, front, side),
-                    symbolSize: ['55%', '100%'],
-                    symbolPosition: 'start',
-                    symbolClip: true,
-                    data: data.map(r => r.name === region.name ? r.value : '-'),
-                    label: {
-                        show: true,
-                        position: 'top',
-                        color: '#3a4a6b',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        formatter: p => (p.value === '-' ? '' : p.value)
-                    },
-                    animation: true,
-                    animationDuration: 900,
-                    animationEasing: 'cubicOut'
-                }
-            })
+            // 一根柱一种颜色：用 colors 按数据索引取色，无需再为每个地区建一个系列
+            const series = [
+                bar3DSeries({
+                    name: '区域占比',
+                    data: data.map(region => region.value),
+                    colors: data.map((region, idx) => barColors[idx] || region.color || '#3a8bff'),
+                    barWidth: '55%',
+                    label: { color: '#3a4a6b', fontSize: 12, fontWeight: 600 }
+                })
+            ]
 
             return {
                 grid: grid({ left: 4, right: 8, top: 22, bottom: 4 }),
                 tooltip: tooltip({
                     axisPointer: { type: 'shadow' },
                     formatter: params => {
-                        const p = params.find(x => x.value !== '-' && x.value !== undefined)
+                        const p = params.find(x => x.value && x.value[4] === 1)
                         if (!p) return ''
                         const item = data[p.dataIndex] || {}
                         const percent = total ? (((Number(item.value) || 0) / total) * 100).toFixed(1) : '0.0'

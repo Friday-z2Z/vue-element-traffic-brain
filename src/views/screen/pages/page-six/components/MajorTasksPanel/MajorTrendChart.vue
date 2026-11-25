@@ -4,22 +4,8 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { axisLabel, categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
-
-// 柱身与「客运车船在线 - 运力规模总览」一致：横向渐变 + 右侧压暗，做出轻微立体感
-const cappedGradient = (main, dark) => ({
-    type: 'linear',
-    x: 0,
-    y: 0,
-    x2: 1,
-    y2: 0,
-    colorStops: [
-        { offset: 0, color: main },
-        { offset: 0.78, color: main },
-        { offset: 0.78, color: dark },
-        { offset: 1, color: dark }
-    ]
-})
+import { bar3DSeries } from '@/views/screen/utils/bar3d'
+import { axisLabel, categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 
 export default {
     name: 'MajorTrendChart',
@@ -35,66 +21,73 @@ export default {
         this.renderChart()
     },
     methods: {
+        buildTooltip(params) {
+            if (!params || !params.length) return ''
+            const index = params[0].dataIndex
+            const { weeks, inProgress, completed, totals } = this.config
+            const row = (color, label, value) => `<div style="display:flex;align-items:center;line-height:20px;">
+                <span style="width:8px;height:8px;margin-right:6px;border-radius:2px;background:${color};"></span>
+                <span style="flex:1;color:#5b7295;">${label}</span>
+                <span style="margin-left:18px;color:#1b2438;font-weight:600;">${value}</span>
+            </div>`
+            return `<div style="min-width:136px;">
+                <div style="margin-bottom:4px;color:#243c60;font-weight:600;">${weeks[index] || ''}</div>
+                ${row('#c9d9ee', '总数', totals[index])}
+                ${row('#2D87FF', '进行中', inProgress[index])}
+                ${row('#FFC13F', '已办结', completed[index])}
+            </div>`
+        },
         renderChart() {
             if (!this.chart) return
             const { weeks, totals, inProgress, completed } = this.config
+
             this.chart.setOption({
                 animationDuration: 700,
+                animationEasing: 'cubicOut',
                 tooltip: tooltip({
-                    axisPointer: { type: 'shadow' }
+                    formatter: params => this.buildTooltip(params)
                 }),
-                legend: {
-                    top: 0,
-                    left: 'center',
-                    itemWidth: 10,
-                    itemHeight: 10,
-                    itemGap: 16,
-                    textStyle: { color: '#424f6a', fontSize: 12 },
-                    data: ['总数', '进行中', '已办结']
-                },
-                grid: grid({ left: 4, right: 8, top: 34, bottom: 0, containLabel: true }),
+                // 空对象即 ECharts 默认图例（顶部居中、默认可点击）
+                legend: {},
+                // 顶部留出图例 + 顶面尖角 + 柱顶数值
+                grid: grid({ left: 4, right: 12, top: 42, bottom: 0, containLabel: true }),
                 xAxis: categoryAxis(weeks, {
                     axisLabel: axisLabel({ fontSize: 12, color: '#5b7295' })
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 100,
-                    interval: 20,
+                    splitNumber: 5,
+                    max: value => Math.ceil((Math.max(value.max, 4) * 1.18) / 10) * 10,
                     axisLabel: axisLabel({ fontSize: 12, color: '#5b7295' })
                 }),
                 series: [
                     {
-                        // 灰色总数列：高度等于两段之和，被上面两段完全覆盖，仅用于图例与 tooltip
+                        // 只占图例与 tooltip 口径：总数 = 进行中 + 已办结，不单独绘制柱体
                         name: '总数',
-                        type: 'bar',
-                        stack: 'total',
-                        data: totals,
-                        barWidth: 18,
-                        // 总数标签显示在柱顶
-                        label: valueLabel({ color: '#3a4a6b', distance: 6 }),
-                        itemStyle: { color: '#c9d9ee', borderRadius: [3, 3, 0, 0] },
+                        type: 'custom',
+                        encode: { x: 0, y: 1 },
+                        data: totals.map((value, index) => [index, value, value, 0, 1]),
+                        renderItem: () => ({ type: 'group', children: [] }),
+                        itemStyle: { color: '#c9d9ee' },
                         z: 1
                     },
-                    {
+                    bar3DSeries({
                         name: '进行中',
-                        type: 'bar',
-                        stack: 'main',
-                        // 负间距让该组柱子与「总数」列重叠，而不是并排
-                        barGap: '-100%',
                         data: inProgress,
-                        barWidth: 18,
-                        itemStyle: { color: cappedGradient('#2D87FF', '#1F6FE0') },
+                        color: '#2D87FF',
+                        legendColor: '#2D87FF',
                         z: 2
-                    },
-                    {
+                    }),
+                    bar3DSeries({
                         name: '已办结',
-                        type: 'bar',
-                        stack: 'main',
                         data: completed,
-                        barWidth: 18,
-                        itemStyle: { color: cappedGradient('#FFC13F', '#E8A21A'), borderRadius: [3, 3, 0, 0] },
+                        base: inProgress,
+                        color: '#FFC13F',
+                        legendColor: '#FFC13F',
+                        // 已办结叠在进行中之上，柱顶数值即当周总数
+                        label: { formatter: (raw, top) => top },
                         z: 3
-                    }
+                    })
                 ]
             }, true)
         }

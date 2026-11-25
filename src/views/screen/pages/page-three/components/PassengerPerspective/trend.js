@@ -1,5 +1,5 @@
-import { darken, svgImage } from '@/views/screen/utils/pseudo3D'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
+import { bar3DSeries } from '@/views/screen/utils/bar3d'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
@@ -30,52 +30,16 @@ export const trendData = {
     }
 }
 
-// 柱身：左半暗、右半主色渐变，顶部菱形切面另起 series，避免矮柱被压扁
-const cubeImage = color => {
-    const dark = darken(color, 0.1)
-    const svg = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="100" viewBox="0 0 14 100" preserveAspectRatio="none">',
-        '<defs>',
-        '<linearGradient id="side" x1="0" y1="0" x2="0" y2="1">',
-        `<stop offset="0%" stop-color="${color}" stop-opacity="1"/>`,
-        `<stop offset="100%" stop-color="${color}" stop-opacity="0.65"/>`,
-        '</linearGradient>',
-        '</defs>',
-        `<path d="M0,0 L7,0 L7,100 L0,100 Z" fill="${dark}"/>`,
-        '<path d="M7,0 L14,0 L14,100 L7,100 Z" fill="url(#side)"/>',
-        '</svg>'
-    ].join('')
-    return svgImage(svg)
-}
-
 const BAR_COLOR = '#2D93FA'
 
 export function buildTrendOption(data) {
-    const bar = {
+    const bar = bar3DSeries({
         name: '客运量',
-        type: 'pictorialBar',
         data: data.volume,
-        symbol: cubeImage(BAR_COLOR),
-        symbolSize: [14, '100%'],
-        barWidth: 16,
-        label: valueLabel({ color: '#1b3a63' }),
-        itemStyle: { color: BAR_COLOR },
-        z: 2
-    }
-    const top = {
-        name: '客运量',
-        type: 'pictorialBar',
-        data: data.volume,
-        symbol: 'diamond',
-        symbolSize: [14, 10],
-        symbolPosition: 'end',
-        symbolOffset: [0, '-50%'],
-        barWidth: 16,
-        barGap: '-100%',
-        itemStyle: { color: '#5AB6FF' },
-        tooltip: { show: false },
-        z: 3
-    }
+        color: BAR_COLOR,
+        barWidth: 20,
+        label: { color: '#1b3a63' }
+    })
     const line = {
         name: '同比',
         type: 'line',
@@ -103,7 +67,10 @@ export function buildTrendOption(data) {
         grid: grid({ left: 4, right: 4, top: 32, bottom: 0 }),
         tooltip: tooltip({
             formatter: params => params.filter(item => ['客运量', '同比'].includes(item.seriesName))
-                .map(item => `${item.marker}${item.seriesName}：${item.value}${item.seriesName === '同比' ? '%' : '万人次'}`)
+                .map(item => {
+                    const value = Array.isArray(item.value) ? item.value[2] : item.value
+                    return `${item.marker}${item.seriesName}：${value}${item.seriesName === '同比' ? '%' : '万人次'}`
+                })
                 .join('<br/>')
         }),
         xAxis: categoryAxis(months, { axisLabel: axisLabel({ interval: 0 }) }),
@@ -123,6 +90,6 @@ export function buildTrendOption(data) {
                 splitLine: { show: false }
             })
         ],
-        series: [bar, top, line]
+        series: [bar, line]
     }
 }

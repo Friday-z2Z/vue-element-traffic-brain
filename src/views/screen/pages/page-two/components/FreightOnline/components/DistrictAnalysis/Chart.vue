@@ -1,4 +1,5 @@
 <template>
+
     <div ref="wrap" class="district-analysis-chart" />
 </template>
 
