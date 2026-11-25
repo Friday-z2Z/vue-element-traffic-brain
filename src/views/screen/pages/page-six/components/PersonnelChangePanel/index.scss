@@ -182,7 +182,7 @@
         }
 
         ::v-deep .screen-table__row {
-            border-bottom: 1px solid rgba(190, 213, 244, 0.45);
+            border-bottom: 1px solid $--border-color-lighter;
             font-size: 14px;
             color: #2d4066;
         }
@@ -197,7 +197,9 @@
     }
 
     &__person {
-        padding-left: 8px;
+        display: block;
+        width: 100%;
+        text-align: left;
         font-weight: 700;
         color: #1f4f9c;
     }
