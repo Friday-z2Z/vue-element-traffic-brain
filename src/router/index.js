@@ -51,12 +51,15 @@ export const constantRoutes = [
 ]
 
 // 自动读取文件配置路由
+// views/layouts 使用 lazy 模式：页面与布局组件按路由分包懒加载，
+// 避免 echarts / echarts-gl 等重依赖被同步打进首屏 chunk-libs
 const views = require.context(
     '../views',
     true,
-    /^(?!.*\/(components)\/).*\/index\.vue$/
+    /^(?!.*\/(components)\/).*\/index\.vue$/,
+    'lazy'
 )
-const layouts = require.context('../views', true, /\/layout\/index\.vue$/)
+const layouts = require.context('../views', true, /\/layout\/index\.vue$/, 'lazy')
 const pages = require.context('../views', true, /\page.js$/)
 const pageKeys = pages.keys()
 
@@ -70,6 +73,9 @@ const safeGetModule = (context, key) => {
         return null
     }
 }
+
+// 懒加载 context：返回异步组件工厂（vue-router 的 component 支持返回 Promise 的函数）
+const safeGetAsyncComponent = (context, key) => () => context(key)
 
 // 递归生成路由配置
 const generateRoutes = (path, module, defaultLayout = Layout) => {
@@ -86,7 +92,7 @@ const generateRoutes = (path, module, defaultLayout = Layout) => {
             .slice(0, i)
             .join('/')}/layout/index.vue`
         if (layouts.keys().includes(subPath)) {
-            currentLayout = safeGetModule(layouts, subPath)
+            currentLayout = safeGetAsyncComponent(layouts, subPath)
             break
         }
     }
@@ -94,7 +100,7 @@ const generateRoutes = (path, module, defaultLayout = Layout) => {
     // 基础路由配置
     const route = {
         path: path,
-        name: `${path.replace(/\//g, '-')}-${module.name || 'index'}`,
+        name: `${path.replace(/\//g, '-')}-index`,
         meta,
         component: currentLayout,
         children: []
@@ -122,7 +128,7 @@ const generateRoutes = (path, module, defaultLayout = Layout) => {
 const routes = views
     .keys()
     .map((item) => {
-        const module = safeGetModule(views, item)
+        const module = safeGetAsyncComponent(views, item)
         if (!module) return null
 
         const path = PATH.resolve(

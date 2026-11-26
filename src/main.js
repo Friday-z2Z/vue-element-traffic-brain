@@ -9,7 +9,10 @@ import 'normalize.css/normalize.css' // a modern alternative to CSS resets
 // import 'xsy-components/dist/xsy-components.css'
 // Vue.use(XsyComponents)
 
-import '../mock'
+// mock 只在开发环境引入（mockjs 会拦截 XHR 且约 110KB，生产包不应包含）
+if (process.env.NODE_ENV === 'development') {
+    require('../mock')
+}
 
 // 字典标签组件
 import DictTag from '@/components/DictTag'
@@ -70,12 +73,11 @@ require('@/assets/echarts-theme/purple-dark.js')
 import directive from '@/directive'
 Vue.use(directive)
 
-import moment from 'moment'
-moment.locale('zh-cn', {
-    weekdays: ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-})
-Object.defineProperty(Vue.prototype, '$moment', {
-    value: moment
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
+dayjs.locale('zh-cn')
+Object.defineProperty(Vue.prototype, '$dayjs', {
+    value: dayjs
 })
 
 Vue.use(Element, {

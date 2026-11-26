@@ -58,7 +58,7 @@ export default {
         testPushData() {
             const data = {
                 name: 'name',
-                time: this.$moment().format('YYYY-MM-DD HH:mm:ss'),
+                time: this.$dayjs().format('YYYY-MM-DD HH:mm:ss'),
                 position: 'position',
                 type: this.allType[Math.floor(Math.random() * 3)],
                 level: Math.floor(Math.random() * 3),

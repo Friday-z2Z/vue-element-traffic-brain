@@ -1,6 +1,6 @@
 const path = require('path')
 const fs = require('fs')
-const moment = require('moment')
+const dayjs = require('dayjs')
 
 class BuildPlugin {
     // eslint-disable-next-line no-useless-constructor
@@ -18,7 +18,7 @@ class BuildPlugin {
 
 function updateTime() {
     const d = new Date()
-    const _updateTime = moment().format('YYYY.MM.DD.HH.mm') + d.getTime()
+    const _updateTime = dayjs().format('YYYY.MM.DD.HH.mm') + d.getTime()
     fs.writeFileSync(path.join(__dirname, '../../public/updateTime.json'), JSON.stringify({ updateTime: _updateTime }))
 }
 
