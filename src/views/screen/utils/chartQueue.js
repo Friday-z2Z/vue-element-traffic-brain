@@ -3,17 +3,36 @@
  *
  * 首次切换页签时，一个页签里的全部图表会在同一次 patch 里同步创建
  * （echarts init + setOption 全量布局，3D 图还有 shader 编译），任务集中
- * 在一帧里执行就会明显卡顿。这里把每个图表的初始化排进队列，
- * 每帧只执行预算时间内的一批，让「页签骨架先画出来、图表逐帧跟上」。
+ * 在一帧里执行就会明显卡顿。这里把每个图表的初始化排进队列，浏览器空闲时
+ * 每批只执行预算时间内的一小部分，让「页面骨架与过渡动画先走、图表逐批跟上」。
  *
  * 用法：
  *   const cancel = scheduleChartTask(() => { ...init + render... })
  *   // 组件销毁时调用 cancel()（EChartMixin 已统一处理），防止销毁后还去创建图表
  */
-const FRAME_BUDGET = 10
+const FRAME_BUDGET = 8
+// 空闲回调的兜底时限：再忙也保证队列不至于一直饿着
+const IDLE_TIMEOUT = 500
+// 首批任务延迟起跑：给页面切换的过渡动画、进度条等 width 过渡（主线程动画）
+// 让出最开始的时间窗，图表初始化不再压在它们的过渡过程中
+const START_DELAY = 500
 
 const tasks = []
 let draining = false
+let startTimer = null
+
+// rIC 优先（浏览器空闲时执行，不与页面切换的过渡动画抢主线程），不支持时回退 rAF
+const scheduleIdle = fn => {
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        return window.requestIdleCallback(fn, { timeout: IDLE_TIMEOUT })
+    }
+    return requestAnimationFrame(fn)
+}
+
+function scheduleNext() {
+    draining = true
+    scheduleIdle(drain)
+}
 
 function drain() {
     draining = false
@@ -24,8 +43,7 @@ function drain() {
         tasks.shift().run()
     } while (tasks.length && performance.now() - start < FRAME_BUDGET)
     if (tasks.length) {
-        draining = true
-        requestAnimationFrame(drain)
+        scheduleNext()
     }
 }
 
@@ -42,10 +60,13 @@ export function scheduleChartTask(fn) {
         }
     }
     tasks.push(task)
-    if (!draining) {
+    if (!draining && startTimer == null) {
+        // 首批延迟起跑：等页面切换的过渡动画（含进度条首帧生长）先走完
         draining = true
-        // 两层 rAF：先让当前帧把页面骨架绘制出去，再开始逐帧消耗队列
-        requestAnimationFrame(() => requestAnimationFrame(drain))
+        startTimer = setTimeout(() => {
+            startTimer = null
+            scheduleNext()
+        }, START_DELAY)
     }
     return () => {
         task.cancelled = true
