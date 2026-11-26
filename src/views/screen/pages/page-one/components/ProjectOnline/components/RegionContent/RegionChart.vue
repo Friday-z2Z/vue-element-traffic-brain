@@ -42,11 +42,13 @@ export default {
         this.destroyChart()
     },
     mounted() {
-        // echarts-gl 扩展的是 echarts/lib/echarts 实例，需用自定义 init 保持实例一致
-        this.initChart(this.$refs.wrap, undefined, el => echarts.init(el))
-        // 点击画布任意区域（扇区/柱子/空白）都向外派发，供上层打开明细弹窗
-        this.chart.getZr().on('click', this.handleChartClick)
-        this.renderChart()
+        // echarts-gl 扩展的是 echarts/lib/echarts 实例，需用自定义 init 保持实例一致。
+        // 图表创建排进分帧队列，初始化完成后再绑定画布点击并渲染
+        this.initChartScheduled(this.$refs.wrap, () => {
+            // 点击画布任意区域（扇区/柱子/空白）都向外派发，供上层打开明细弹窗
+            this.chart.getZr().on('click', this.handleChartClick)
+            this.renderChart()
+        }, undefined, el => echarts.init(el))
     },
     methods: {
         // 合并 type/data 的变更到一次渲染；rAF 回调校验版本，防止销毁后或旧帧覆盖新帧

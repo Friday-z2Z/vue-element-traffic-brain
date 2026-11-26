@@ -25,8 +25,6 @@ const expired = [300, 320, 280, 350, 400, 300, 360, 420, 450, 400, 380, 340]
 const added = [220, 180, 160, 280, 320, 240, 200, 420, 450, 300, 260, 180]
 const topBand = normal.map(() => 160)
 
-
-
 export default {
     name: 'CapacityOverview',
     components: { ScreenFilterBar, ScreenModule },
@@ -35,8 +33,8 @@ export default {
         return { year: '2026' }
     },
     mounted() {
-        this.initChart(this.$refs.chart)
-        this.renderChart()
+        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
+        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
     },
     methods: {
         renderChart() {

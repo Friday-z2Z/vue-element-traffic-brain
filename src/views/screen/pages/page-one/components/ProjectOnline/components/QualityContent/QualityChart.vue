@@ -41,8 +41,8 @@ export default {
         return { report }
     },
     mounted() {
-        this.initChart(this.$refs.chart, undefined, el => echarts.init(el))
-        this.render()
+        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
+        this.initChartScheduled(this.$refs.chart, () => this.render(), undefined, el => echarts.init(el))
     },
     methods: {
         render() {

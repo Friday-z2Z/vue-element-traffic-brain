@@ -4,6 +4,8 @@
  * - echarts-gl 等需要自定义 init 的场景可通过 initFn 覆盖
  * - keep-alive 恢复时自动 resize；组件可重写 resizeChart() 做特殊防抖/版本守卫
  */
+import { scheduleChartTask } from '../utils/chartQueue'
+
 export default {
     data() {
         return {
@@ -26,6 +28,20 @@ export default {
                 this.$Erd.listenTo(el, this.chartResizeHandler)
             }
             return this.chart
+        },
+        /**
+         * 分帧初始化：把 init + 首次渲染排进分帧队列（utils/chartQueue）。
+         * 页签首次切换时一个页面会同步创建大量图表，逐帧创建可明显减轻卡顿；
+         * 页签骨架先绘制出来，图表在随后几帧里逐个出现。
+         * @param {Element|Function} el 容器或返回容器的函数
+         * @param {Function} [render] 初始化完成后执行的渲染（一般传 () => this.renderChart()）
+         */
+        initChartScheduled(el, render, theme = 'purple-light', initFn = null) {
+            return scheduleChartTask(() => {
+                if (this._destroyed) return
+                this.initChart(el, theme, initFn)
+                if (typeof render === 'function') render()
+            })
         },
         /**
          * 等容器有实际宽高后再初始化并渲染。
@@ -84,6 +100,8 @@ export default {
         this.$nextTick(() => this.resizeChart())
     },
     beforeDestroy() {
+        // 队列里还没执行到的初始化任务不再运行，避免销毁后还去创建图表
+        this._destroyed = true
         this.destroyChart()
     }
 }

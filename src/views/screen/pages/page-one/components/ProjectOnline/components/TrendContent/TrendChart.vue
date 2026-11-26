@@ -22,10 +22,12 @@ export default {
         }
     },
     mounted() {
-        this.initChart(this.$refs.chart)
-        // 点击画布（柱状图/折线/空白）都向外派发，供上层打开明细弹窗
-        this.chart.getZr().on('click', this.handleChartClick)
-        this.render()
+        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
+        this.initChartScheduled(this.$refs.chart, () => {
+            // 点击画布（柱状图/折线/空白）都向外派发，供上层打开明细弹窗
+            this.chart.getZr().on('click', this.handleChartClick)
+            this.render()
+        })
     },
     methods: {
         handleChartClick() {

@@ -1,3 +1,5 @@
+import { scheduleChartTask } from '../utils/chartQueue'
+
 /**
  * 伪 3D 圆柱柱状图渲染 mixin（配合 utils/cylinderBar 使用）。
  *
@@ -41,6 +43,8 @@ const toZeroOption = option => ({
 export default {
     beforeDestroy() {
         this.cancelBarChartRaf()
+        if (this.cancelBarChartTask) this.cancelBarChartTask()
+        this.cancelBarChartTask = null
     },
     methods: {
         cancelBarChartRaf() {
@@ -51,11 +55,13 @@ export default {
         },
         /**
          * 等容器有实际尺寸后初始化，并按 getOption() 的当前结果渲染一次。
+         * 图表创建排进分帧队列（utils/chartQueue）：首次切换页签时多个图表逐帧出现。
          * @param {Element|Function} el 容器或返回容器的函数
          * @param {Function} getOption 返回完整 option
          */
         initBarChart(el, getOption) {
             this.cancelBarChartRaf()
+            if (this.cancelBarChartTask) this.cancelBarChartTask()
             this._barInitTries = 0
             const tick = () => {
                 const wrap = typeof el === 'function' ? el() : el
@@ -68,8 +74,11 @@ export default {
                 // 极端情况（容器长时间不可见）不再空转：按当前尺寸先初始化，
                 // 尺寸恢复后由 element-resize-detector 的 resize 兜底
                 this._barInitRaf = null
-                this.initChart(wrap)
-                this.renderBarChart(getOption())
+                this.cancelBarChartTask = scheduleChartTask(() => {
+                    if (this._destroyed) return
+                    this.initChart(wrap)
+                    this.renderBarChart(getOption())
+                })
             }
             this._barInitRaf = requestAnimationFrame(tick)
         },

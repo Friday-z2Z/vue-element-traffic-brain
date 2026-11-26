@@ -44,9 +44,9 @@ export default {
         innerRadius: 'renderChart'
     },
     mounted() {
-        // echarts-gl 扩展的是 echarts/lib/echarts 实例，需保持同一 init 实例
-        this.initChart(this.$refs.wrap, undefined, el => echarts.init(el))
-        this.renderChart()
+        // echarts-gl 扩展的是 echarts/lib/echarts 实例，需保持同一 init 实例。
+        // 图表创建排进分帧队列：3D 饼图（shader 编译 + 参数曲面几何）是页签里最重的部分
+        this.initChartScheduled(this.$refs.wrap, () => this.renderChart(), undefined, el => echarts.init(el))
     },
     beforeDestroy() {
         // 取消未播完的入场动画，避免销毁后还去 setOption

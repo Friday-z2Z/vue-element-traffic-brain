@@ -40,8 +40,8 @@ export default {
         }
     },
     mounted() {
-        this.initChart(this.$refs.chart)
-        this.renderChart()
+        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
+        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
     },
     methods: {
         renderChart() {
@@ -82,7 +82,7 @@ export default {
                     min: 0,
                     max: 15000,
                     interval: 3000,
-                    axisLine: { lineStyle: { color: '#a9c6ee' } },
+                    axisLine: { lineStyle: { color: '#a9c6ee' }},
                     axisTick: { show: false },
                     axisLabel: {
                         color: '#4a5b7d',
