@@ -23,7 +23,7 @@
                                 r="18"
                                 :stroke="config.gaugeColor"
                                 :stroke-dasharray="gaugeCircumference"
-                                :stroke-dashoffset="gaugeOffset"
+                                :stroke-dashoffset="barsGrown ? gaugeOffset : gaugeCircumference"
                             />
                         </svg>
                     </div>
@@ -40,10 +40,10 @@
 
             <div class="district-panel__list-wrap">
                 <ul class="district-panel__list">
-                    <li v-for="item in rankedItems" :key="item.name" class="district-panel__row">
+                    <li v-for="(item, index) in rankedItems" :key="item.name" class="district-panel__row">
                         <span class="district-panel__name">{{ item.name }}</span>
                         <span class="district-panel__track">
-                            <i :style="{ width: `${item.barWidth}%`, background: config.barGradient }" />
+                            <i :style="[barGrowStyle(item.barWidth, index), { background: config.barGradient }]" />
                         </span>
                         <strong class="district-panel__value">{{ item.value }}</strong>
                     </li>
@@ -55,10 +55,12 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 
 export default {
     name: 'DistrictPanel',
     components: { ScreenModule },
+    mixins: [BarGrowInMixin],
     props: {
         config: {
             type: Object,

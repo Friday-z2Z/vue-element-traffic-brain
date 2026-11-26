@@ -8,10 +8,10 @@
 
         <div class="reservation__body">
             <ul class="reservation__list">
-                <li v-for="item in rankedItems" :key="item.name" class="reservation__row">
+                <li v-for="(item, index) in rankedItems" :key="item.name" class="reservation__row">
                     <span class="reservation__name">{{ item.name }}</span>
                     <span class="reservation__track">
-                        <i :style="{ width: `${item.barWidth}%`, background: config.barGradient }" />
+                        <i :style="[barGrowStyle(item.barWidth, index), { background: config.barGradient }]" />
                     </span>
                     <strong class="reservation__value">{{ item.value }}</strong>
                 </li>
@@ -22,10 +22,12 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 
 export default {
     name: 'ReservationPanel',
     components: { ScreenModule },
+    mixins: [BarGrowInMixin],
     props: {
         config: {
             type: Object,

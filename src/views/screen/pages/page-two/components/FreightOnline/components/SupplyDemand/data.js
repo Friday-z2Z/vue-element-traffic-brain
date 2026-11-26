@@ -1,5 +1,5 @@
-import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { capSeries, cylinderImage, highlightImage } from '@/views/screen/utils/pseudo3D'
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
+import { CYLINDER_TONES, cylinderBarSeries, cylinderHighlight } from '@/views/screen/utils/cylinderBar'
 
 // 供需运行：3 个统计卡
 export const supplyStats = [
@@ -22,20 +22,11 @@ export const freightRows = [
     { name: '象山县', value: 1.3 }
 ]
 
-const CYLINDER_STOPS = [
-    ['0%', '#3d8ef0'],
-    ['20%', '#6dbbff'],
-    ['50%', '#a3d4ff'],
-    ['80%', '#6dbbff'],
-    ['100%', '#3d8ef0']
-]
-
-// 立体圆柱柱状图（同区县市统计分析所用 pseudo3D 工具）
+// 立体圆柱柱状图（复用 utils/cylinderBar 公共柱体组装）
 export function buildFreightOption(rows) {
     const names = rows.map(item => item.name)
     const values = rows.map(item => item.value)
     return {
-        animationDuration: 600,
         grid: grid({ left: 2, right: 4, top: 20, bottom: 0 }),
         tooltip: tooltip({
             axisPointer: { type: 'shadow' },
@@ -52,37 +43,13 @@ export function buildFreightOption(rows) {
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
         series: [
-            {
+            ...cylinderBarSeries({
                 name: '日均货运量',
-                type: 'pictorialBar',
                 data: values,
-                symbol: cylinderImage(CYLINDER_STOPS),
-                symbolSize: [14, '100%'],
-                barWidth: 16,
-                symbolOffset: [0, 0],
-                label: {
-                    show: true,
-                    position: 'top',
-                    distance: 6,
-                    color: '#3a5680',
-                    fontSize: 12,
-                    fontWeight: 700
-                },
-                z: 2
-            },
-            capSeries('顶盖', values, 'end', '#a3d4ff', 4),
-            {
-                name: '高光',
-                type: 'pictorialBar',
-                data: values,
-                symbol: highlightImage(),
-                symbolSize: [14, '100%'],
-                barWidth: 16,
-                symbolOffset: [0, 0],
-                barGap: '-100%',
-                tooltip: { show: false },
-                z: 3
-            }
+                tone: CYLINDER_TONES.sky,
+                label: valueLabel({ color: '#3a5680', fontWeight: 700, distance: 6 })
+            }),
+            cylinderHighlight({ data: values })
         ]
     }
 }

@@ -67,7 +67,7 @@
                 </div>
             </ScreenModule>
             <ScreenModule fill title="重点工作推进周趋势">
-                <MajorTrendChart :config="weekTrend" />
+                <MajorTrendChart :config="weekTrend" :active="active" />
             </ScreenModule>
         </div>
 
@@ -128,6 +128,14 @@ import { keyTaskRows, weekTrend, structureCards, timelinessData, importanceData 
 export default {
     name: 'MajorTasksPanel',
     components: { ScreenModule, ScreenTable, MajorTrendChart },
+    props: {
+        // 所在页签是否处于显示状态：page-six 会预挂载其它页签，
+        // 隐藏期间先不画图，切过来时再画，入场动画才看得到
+        active: {
+            type: Boolean,
+            default: true
+        }
+    },
     data() {
         return {
             weekTrend,

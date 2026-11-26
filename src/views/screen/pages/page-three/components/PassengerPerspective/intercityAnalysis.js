@@ -1,6 +1,6 @@
 // 城际客运分析：公路/铁路/水路/民航口径下各区县的客运量与周转量
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
-import { capSeries, cylinderImage, highlightImage } from '@/views/screen/utils/pseudo3D'
+import { CYLINDER_TONES, cylinderBarSeries, cylinderHighlight } from '@/views/screen/utils/cylinderBar'
 
 export const modeOptions = [
     { label: '公路', value: 'road' },
@@ -39,19 +39,10 @@ export function getIntercityAnalysisData(mode = 'road', year = '2026') {
     }
 }
 
-const CYLINDER_STOPS = [
-    ['0%', '#0F68D6'],
-    ['20%', '#2793FF'],
-    ['50%', '#6DBBFF'],
-    ['80%', '#2793FF'],
-    ['100%', '#0F68D6']
-]
-
 export function buildAnalysisOption(rows) {
     const names = rows.map(item => item.name)
     const values = rows.map(item => item.value)
     return {
-        animationDuration: 600,
         tooltip: tooltip({
             axisPointer: { type: 'shadow' },
             formatter: params => `${params[0].axisValue}<br />${params[0].value}万人次`
@@ -68,31 +59,13 @@ export function buildAnalysisOption(rows) {
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
         series: [
-            {
+            ...cylinderBarSeries({
                 name: '客运量',
-                type: 'pictorialBar',
                 data: values,
-                symbol: cylinderImage(CYLINDER_STOPS),
-                symbolSize: [14, '100%'],
-                barWidth: 16,
-                symbolOffset: [0, 0],
-                label: valueLabel({ color: '#1b3a63' }),
-                z: 2
-            },
-            capSeries('顶盖', values, 'end', '#6DBBFF', 4),
-            capSeries('底盖', values, 'start', '#0F68D6', 2),
-            {
-                name: '高光',
-                type: 'pictorialBar',
-                data: values,
-                symbol: highlightImage(),
-                symbolSize: [14, '100%'],
-                barWidth: 16,
-                symbolOffset: [0, 0],
-                barGap: '-100%',
-                tooltip: { show: false },
-                z: 3
-            }
+                tone: CYLINDER_TONES.blue,
+                label: valueLabel({ color: '#1b3a63' })
+            }),
+            cylinderHighlight({ data: values })
         ]
     }
 }

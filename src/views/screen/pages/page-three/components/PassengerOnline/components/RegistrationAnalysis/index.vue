@@ -4,20 +4,21 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
 import { buildOption } from './chart'
 
 export default {
     name: 'RegistrationAnalysis',
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, CylinderBarMixin],
     mounted() {
-        this.initChart(this.$refs.chart)
-        this.renderChart()
+        this.initBarChart(this.$refs.chart, buildOption)
     },
-    methods: {
-        renderChart() {
+    activated() {
+        // 大屏菜单切换走 keep-alive：首次的生长动画早播完了，切回来时重播
+        this.$nextTick(() => {
             if (!this.chart) return
-            this.chart.setOption(buildOption(), true)
-        }
+            this.renderBarChart(buildOption())
+        })
     }
 }
 </script>

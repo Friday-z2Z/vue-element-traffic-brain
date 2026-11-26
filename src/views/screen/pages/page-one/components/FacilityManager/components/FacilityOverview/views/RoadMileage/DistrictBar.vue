@@ -4,11 +4,12 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
 import { buildOption } from '@/views/screen/pages/page-three/components/SmartTravel/components/DistrictStat/chart'
 
 export default {
     name: 'RoadDistrictBar',
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, CylinderBarMixin],
     props: {
         items: {
             type: Array,
@@ -16,28 +17,24 @@ export default {
         }
     },
     watch: {
-        items: 'renderChart'
+        items() {
+            this.renderChart()
+        }
     },
     mounted() {
-        // 等切换过渡挂载完成、容器具备实际尺寸后再初始化，保证首次柱状图动画正常播放
-        this.$nextTick(() => {
-            this.initChart(this.$refs.wrap)
-            if (!this.chart) return
-            this.chart.resize()
-            this.renderChart()
-        })
+        this.initBarChart(this.$refs.wrap, () => this.getOption())
     },
     methods: {
-        renderChart() {
-            if (!this.chart || !this.items.length) return
-            const values = this.items.map(item => item.value)
+        getOption() {
+            const names = this.items.map(item => item.name)
+            const values = this.items.map(item => Number(item.value) || 0)
             const maxValue = Math.max(...values)
             const interval = Math.max(500, Math.ceil(maxValue / 5 / 500) * 500)
-            this.chart.setOption(buildOption(
-                this.items.map(item => item.name),
-                values,
-                { max: interval * 5, interval }
-            ), true)
+            return buildOption(names, values, { max: interval * 5, interval })
+        },
+        renderChart() {
+            if (!this.chart || !this.items.length) return
+            this.renderBarChart(this.getOption())
         }
     }
 }

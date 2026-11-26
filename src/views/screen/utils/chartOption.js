@@ -58,3 +58,18 @@ export const valueLabel = (overrides = {}) => ({
     color: '#1b3a63',
     ...overrides
 })
+
+// 内置系列（bar / pictorialBar / line / pie 等）的原生入场动画：逐项错峰。
+// custom 系列不走这里，它在 utils/bar3d 里用元素级 enterFrom / enterAnimation。
+export const entryAnimation = (step = 40) => ({
+    // pictorialBar 的 itemModel 必须显式开 animation，否则只有 duration/delay 不会生效
+    animation: true,
+    animationDuration: 700,
+    animationEasing: 'cubicOut',
+    animationDelay: index => 60 + index * step,
+    // 更新动画同一节奏：pictorialBar 的入场动画是「从元素中心放大」，
+    // 要柱体从基线长出来，需要先铺 0 值再更新为真实值，由下面的 update 配置驱动。
+    animationDurationUpdate: 700,
+    animationEasingUpdate: 'cubicOut',
+    animationDelayUpdate: index => 60 + index * step
+})

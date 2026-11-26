@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { grid, tooltip } from '@/views/screen/utils/chartOption'
+import { entryAnimation, grid, tooltip } from '@/views/screen/utils/chartOption'
 
 export default {
     name: 'DistrictAnalysisChart',
@@ -23,14 +23,16 @@ export default {
         data: 'renderChart'
     },
     mounted() {
-        this.initChart(this.$refs.wrap)
-        this.renderChart()
+        // 等容器有实际尺寸再初始化，避免按 0 尺寸绘制后只剩最终状态、入场动画被吃掉
+        this.initChartWhenReady(this.$refs.wrap, () => this.renderChart())
     },
     methods: {
         renderChart() {
             if (!this.chart) return
             const districts = this.data.districts
             const maxTotal = Math.max(...districts.map(item => item.total), 1)
+            // 条形从左侧基线长出：每行一段错峰
+            const anim = entryAnimation()
 
             // 小数值用开方压缩，让低值也有可辨识的长度；标签/tooltip 仍显示真实值。
             // 首段至少保留 24 个坐标单位，避免矮柱的左端圆角被 ECharts 压掉。
@@ -86,7 +88,7 @@ export default {
                     itemStyle: { color: category.color },
                     emphasis: { disabled: true },
                     tooltip: { show: index === 0 },
-                    animationDuration: 500
+                    ...anim
                 }
             })
 
@@ -113,7 +115,7 @@ export default {
             })
 
             this.chart.setOption({
-                animationDuration: 500,
+                ...anim,
                 legend: {
                     type: 'plain',
                     top: 0,

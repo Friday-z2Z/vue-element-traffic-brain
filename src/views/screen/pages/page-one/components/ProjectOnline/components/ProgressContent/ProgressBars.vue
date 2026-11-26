@@ -1,15 +1,21 @@
 <template>
     <div class="progress-bars">
-        <div v-for="bar in rendered" :key="bar.key" class="progress-bars__item">
+        <div v-for="(bar, index) in rendered" :key="bar.key" class="progress-bars__item">
             <svg class="progress-bars__svg" viewBox="0 0 80 100" preserveAspectRatio="xMidYMax meet">
-                <!-- 顶面（最浅） -->
-                <polygon :points="bar.top" :fill="bar.light" />
-                <!-- 右侧面（偏暗） -->
-                <polygon :points="bar.side" :fill="bar.dark" />
-                <!-- 正面（主色，纯色，与区域占比 cubeImage 一致） -->
-                <rect :x="bar.x" :y="bar.y" :width="bar.w" :height="bar.h" :fill="bar.main" />
-                <!-- 柱顶数值 -->
-                <text class="progress-bars__value" :x="bar.cx" :y="bar.textY" text-anchor="middle">{{ bar.value }}</text>
+                <g
+                    :key="`${bar.key}-${bar.value}`"
+                    class="progress-bars__group"
+                    :style="{ animationDelay: `${60 + index * 40}ms` }"
+                >
+                    <!-- 顶面（最浅） -->
+                    <polygon :points="bar.top" :fill="bar.light" />
+                    <!-- 右侧面（偏暗） -->
+                    <polygon :points="bar.side" :fill="bar.dark" />
+                    <!-- 正面（主色，纯色，与区域占比 cubeImage 一致） -->
+                    <rect :x="bar.x" :y="bar.y" :width="bar.w" :height="bar.h" :fill="bar.main" />
+                    <!-- 柱顶数值 -->
+                    <text class="progress-bars__value" :x="bar.cx" :y="bar.textY" text-anchor="middle">{{ bar.value }}</text>
+                </g>
             </svg>
             <div class="progress-bars__label">{{ bar.label }}</div>
         </div>
@@ -106,6 +112,13 @@ export default {
         display: block;
     }
 
+    // 整根 3D 柱包在一个 g 里，从柱底向上生长；fill-box 保证 transform-origin 贴合柱底
+    &__group {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: progress-bar-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     &__value {
         font-size: 13px;
         font-weight: 600;
@@ -118,6 +131,18 @@ export default {
         font-size: 12px;
         color: #3a5a8c;
         white-space: nowrap;
+    }
+}
+
+@keyframes progress-bar-grow {
+    from {
+        transform: scaleY(0);
+        opacity: 0;
+    }
+
+    to {
+        transform: scaleY(1);
+        opacity: 1;
     }
 }
 </style>

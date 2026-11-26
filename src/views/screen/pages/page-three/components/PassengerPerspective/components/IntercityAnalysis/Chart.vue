@@ -4,11 +4,12 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
 import { buildAnalysisOption } from '../../intercityAnalysis'
 
 export default {
     name: 'IntercityAnalysisChart',
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, CylinderBarMixin],
     props: {
         rows: {
             type: Array,
@@ -21,14 +22,15 @@ export default {
         }
     },
     mounted() {
-        this.initChart(this.$refs.chart)
-        this.renderChart()
+        this.initBarChart(this.$refs.chart, () => this.getOption())
     },
     methods: {
+        getOption() {
+            return buildAnalysisOption(this.rows)
+        },
         renderChart() {
-            if (this.chart) {
-                this.chart.setOption(buildAnalysisOption(this.rows), true)
-            }
+            if (!this.chart) return
+            this.renderBarChart(this.getOption())
         }
     }
 }

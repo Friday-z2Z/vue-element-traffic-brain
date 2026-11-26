@@ -4,13 +4,14 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
 import { filterState } from '../../filterStore'
 import { districts, getValuesByType } from './data'
 import { buildOption } from './chart'
 
 export default {
     name: 'DistrictStat',
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, CylinderBarMixin],
     data() {
         return { districts }
     },
@@ -25,13 +26,15 @@ export default {
         }
     },
     mounted() {
-        this.initChart(this.$refs.wrap)
-        this.renderChart()
+        this.initBarChart(this.$refs.wrap, () => this.getOption())
     },
     methods: {
+        getOption() {
+            return buildOption(this.districts, this.values)
+        },
         renderChart() {
             if (!this.chart) return
-            this.chart.setOption(buildOption(this.districts, this.values), true)
+            this.renderBarChart(this.getOption())
         }
     }
 }

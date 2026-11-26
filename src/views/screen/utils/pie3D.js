@@ -17,8 +17,9 @@ const TAU = Math.PI * 2
  * @param {boolean} isHovered 是否高亮（保留入参以兼容调用；当前悬浮不放大）
  * @param {number} k 内孔系数，k=(1-innerRadius)/(1+innerRadius)
  * @param {number} height 柱高，z 从 0 拉伸到 height
+ * @param {number} progress 生长进度 0~1：同时缩放半径与柱高，用于入场动画的起始态
  */
-export function getParametricEquation(startRatio, endRatio, isSelected, isHovered, k, height = 0.4) {
+export function getParametricEquation(startRatio, endRatio, isSelected, isHovered, k, height = 0.4, progress = 1) {
     const midRatio = (startRatio + endRatio) / 2
     const startRadian = startRatio * TAU
     const endRadian = endRatio * TAU
@@ -27,14 +28,15 @@ export function getParametricEquation(startRatio, endRatio, isSelected, isHovere
     // 只有一个完整扇形时，不做选中弹出
     if (startRatio === 0 && endRatio === 1) isSelected = false
 
-    const offsetX = isSelected ? Math.cos(midRadian) * 0.1 : 0
-    const offsetY = isSelected ? Math.sin(midRadian) * 0.1 : 0
+    const grow = typeof progress === 'number' && progress >= 0 ? progress : 1
+    const offsetX = (isSelected ? Math.cos(midRadian) * 0.1 : 0) * grow
+    const offsetY = (isSelected ? Math.sin(midRadian) * 0.1 : 0) * grow
     const hoverRate = 1 // 悬浮时保持原位，不做放大/外扩（isHovered 仅保留兼容性）
-    const h = typeof height === 'number' && height >= 0 ? height : 0.4
+    const h = (typeof height === 'number' && height >= 0 ? height : 0.4) * grow
     // 外半径归一化为 1，内半径归一化为 innerRadius，避免超出 axis 的 [-1, 1]
     const scale = 1 / (1 + k)
 
-    const radius = v => (1 + Math.cos(v) * k) * scale
+    const radius = v => (1 + Math.cos(v) * k) * scale * grow
     const angle = u => (u < startRadian ? startRadian : u > endRadian ? endRadian : u)
     // z 基准映射：参考方案用 [-1, 1]，这里平移到 [0, h] 以贴合调用方的 zAxis3D [0, 1]
     const baseZ = v => (Math.sin(v) > 0 ? h : 0)
@@ -159,4 +161,75 @@ export function addPie3DListener(myChart, option, handlers = {}) {
         commit()
         if (typeof click === 'function') click(option.series[index].pieData, index, isSelected)
     })
+}
+
+/**
+ * 3D 饼图入场动画（从中心展开）。
+ *
+ * echarts-gl 的 surface 没有「从无到有」的入场动画，但它支持顶点形变：
+ * SurfaceView 每次 render 会把上一帧的网格留作 prevSurfaceMesh，只要顶点数一致、
+ * series 上开着 animation 且 animationDurationUpdate > 0，就会用 prevPosition → position
+ * 把顶点插值过去（见 echarts-gl 的 updateVertexAnimation）。
+ *
+ * 所以做法是两步：
+ *   1) 先把所有扇形按 progress 压到很小的比例（半径、柱高同时缩小）并关掉动画，
+ *      让这一帧瞬间落到「初始态」，成为下一次渲染的 prevSurfaceMesh；
+ *   2) 下一帧提交真实的参数方程并打开动画，顶点就从这个初始态展开到目标位置。
+ * 两次的 u/v 采样步长没变（顶点数一致），形变才会生效。
+ *
+ * @param {Object} chart echarts 实例
+ * @param {Array} series 当前 option 的 series（含 pieData / parametricEquation）
+ * @param {Object} [options] duration / easing / settleDuration / progress
+ * @returns {Function} 取消函数：组件销毁或下一次播放前调用
+ */
+export function playPie3DEnter(chart, series, options = {}) {
+    const {
+        duration = 700,
+        easing = 'cubicOut',
+        // 弹回 ECharts 默认的更新时长，避免点击扇形的弹出过渡被拖慢
+        settleDuration = 300,
+        progress = 0.15
+    } = options
+    const pies = (Array.isArray(series) ? series : []).filter(item => item && item.pieData && item.pieStatus)
+    if (!chart || !pies.length) return () => {}
+
+    // 1) 初始态：半径与柱高按 progress 收缩，且本帧不做动画
+    chart.setOption({
+        series: pies.map(item => ({
+            id: item.id,
+            animation: false,
+            parametricEquation: getParametricEquation(
+                item.pieData.startRatio, item.pieData.endRatio,
+                item.pieStatus.selected, false, item.pieStatus.k,
+                item.pieData.height, progress
+            )
+        }))
+    })
+
+    let settleTimer = null
+    const raf = requestAnimationFrame(() => {
+        // 2) 目标态：打开更新动画，echarts-gl 会把顶点从初始态插值过来
+        chart.setOption({
+            series: pies.map(item => ({
+                id: item.id,
+                animation: true,
+                animationDurationUpdate: duration,
+                animationEasingUpdate: easing,
+                parametricEquation: item.parametricEquation
+            }))
+        })
+        settleTimer = setTimeout(() => {
+            settleTimer = null
+            if (!chart.getZr || chart.isDisposed()) return
+            chart.setOption({
+                series: pies.map(item => ({ id: item.id, animationDurationUpdate: settleDuration }))
+            })
+        }, duration + 80)
+    })
+
+    return () => {
+        cancelAnimationFrame(raf)
+        if (settleTimer) clearTimeout(settleTimer)
+        settleTimer = null
+    }
 }

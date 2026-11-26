@@ -14,11 +14,22 @@ export default {
         config: {
             type: Object,
             required: true
+        },
+        // 所在页签是否可见：page-six 会提前挂载其它页签（visibility: hidden），
+        // 隐藏期间不画，切到该页签时再画，3D 柱体的入场动画才看得到
+        active: {
+            type: Boolean,
+            default: true
+        }
+    },
+    watch: {
+        active(val) {
+            if (val) this.renderChart()
         }
     },
     mounted() {
         this.initChart(this.$refs.chart)
-        this.renderChart()
+        if (this.active) this.renderChart()
     },
     methods: {
         buildTooltip(params) {

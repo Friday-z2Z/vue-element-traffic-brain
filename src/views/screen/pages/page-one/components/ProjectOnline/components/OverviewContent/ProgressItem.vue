@@ -9,7 +9,7 @@
             <div class="progress-item__line">
                 <!-- 填充条常驻 DOM：percent 为 0 时宽度为 0，切分类时宽度变化才会走 transition；
                      用 v-if 会在 0 → 非 0 时重建元素，导致没有动画 -->
-                <div class="progress-item__fill" :style="{ width: fillWidth }">
+                <div class="progress-item__fill" :style="{ width: displayWidth }">
                     <i v-show="hasProgress" class="progress-item__dot" />
                 </div>
             </div>
@@ -27,6 +27,12 @@ export default {
             required: true
         }
     },
+    data() {
+        return {
+            // 首屏从 0 长到目标宽度，之后跟随 fillWidth 变化
+            displayWidth: '0%'
+        }
+    },
     computed: {
         hasProgress() {
             const percent = Number(this.item.percent)
@@ -39,6 +45,19 @@ export default {
             }
             return `${Math.min(percent, 100)}%`
         }
+    },
+    watch: {
+        fillWidth(value) {
+            this.displayWidth = value
+        }
+    },
+    mounted() {
+        // 等 0% 渲染完再赋值，才能触发已有的 width transition
+        this.$nextTick(() => {
+            requestAnimationFrame(() => {
+                this.displayWidth = this.fillWidth
+            })
+        })
     }
 }
 </script>

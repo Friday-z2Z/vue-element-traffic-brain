@@ -10,7 +10,7 @@
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { buildPie3DSeries, addPie3DListener } from '@/views/screen/utils/pie3D'
+import { buildPie3DSeries, addPie3DListener, playPie3DEnter } from '@/views/screen/utils/pie3D'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
 import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { totalOf } from './region'
@@ -38,6 +38,7 @@ export default {
         this._renderVersion = (this._renderVersion || 0) + 1
         if (this._rafId) cancelAnimationFrame(this._rafId)
         if (this._barRafId) cancelAnimationFrame(this._barRafId)
+        if (this._cancelPieEnter) this._cancelPieEnter()
         this.destroyChart()
     },
     mounted() {
@@ -68,6 +69,9 @@ export default {
                 this.chart.off('click')
                 this.chart.off('mouseover')
                 this.chart.off('globalout')
+                // 饼图入场动画还没播完就切走：先取消，避免后续 setOption 命不存在的 series
+                if (this._cancelPieEnter) this._cancelPieEnter()
+                this._cancelPieEnter = null
                 // 先清空可能残留的 grid3D，下一帧再设置，确保柱状图升起（渲染）动画正常播放
                 // （从 3D 饼图切到柱状图时，grid3D→grid 同帧重建会吃掉 pictorialBar 的入场动画）
                 this.chart.clear()
@@ -85,6 +89,9 @@ export default {
                 addPie3DListener(this.chart, option)
                 this._lastType = 'pie'
                 this._lastPieData = this.data.map(item => ({ value: item.value }))
+                // 入场动画：从中心展开（echarts-gl 顶点形变，见 pie3D.playPie3DEnter）
+                if (this._cancelPieEnter) this._cancelPieEnter()
+                this._cancelPieEnter = playPie3DEnter(this.chart, option.series)
             }
         },
         getOption() {

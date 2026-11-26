@@ -10,14 +10,14 @@
         <el-scrollbar class="credit-ranking__scroll" wrap-class="scrollbar-wrapper">
             <div class="credit-ranking__list">
                 <div
-                    v-for="item in rankedRows"
+                    v-for="(item, index) in rankedRows"
                     :key="item.name"
                     :class="['credit-ranking__row', `is-${item.tone}`, { 'is-top3': item.rank <= 3 }]"
                 >
                     <span class="credit-ranking__rank">{{ item.rank }}</span>
                     <span class="credit-ranking__name">{{ item.name }}</span>
                     <span class="credit-ranking__track">
-                        <i :style="{ width: `${item.barWidth}%` }" />
+                        <i :style="barGrowStyle(item.barWidth, index)" />
                     </span>
                     <strong class="credit-ranking__score">{{ item.score }}<em>分</em></strong>
                 </div>
@@ -28,11 +28,13 @@
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
+import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 import { creditRows, creditNote } from './data'
 
 export default {
     name: 'CreditRanking',
     components: { ScreenPanel },
+    mixins: [BarGrowInMixin],
     data() {
         return {
             note: creditNote,

@@ -75,11 +75,24 @@ const verticalGradient = stops => {
     return { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: stops }
 }
 
-// 入场动画：淡入 + 上浮（同原文 enterFrom）
+// 入场动画：淡入 + 上浮（柱顶数值等文字元素用）
 const enterAnimation = delay => ({
     enterFrom: { style: { opacity: 0 }, y: 16 },
     enterAnimation: { duration: 700, delay }
 })
+
+// 柱身生长动画：初始把顶端压到基线，zrender 插值 points 数组，效果与原生柱状图从底部长出一致
+const growAnimation = (delay, points) => {
+    const shape = { points: points }
+    return {
+        enterFrom: { shape: shape },
+        enterAnimation: { duration: 700, delay }
+    }
+}
+
+// 保持水平/垂直坐标不变，只把另一端收拢到基线
+const collapseY = (points, y) => points.map(point => [point[0], y])
+const collapseX = (points, x) => points.map(point => [x, point[1]])
 
 // 字符串百分比宽度（如 '55%'）按类目带宽换算成像素（用相邻类目的坐标差求带宽）
 const resolveWidth = (barWidth, api, index, horizontal) => {
@@ -170,13 +183,25 @@ export const createBar3DRenderItem = ({
                     [center, baseY],
                     [center, topY]
                 ]
+                const rightPoints = [
+                    [center, topY],
+                    [center, baseY],
+                    [center + half, baseY],
+                    [center + half, topY - oblique]
+                ]
+                const topPoints = [
+                    [center, topY],
+                    [center + half, topY - oblique],
+                    [center, topY - oblique * 2],
+                    [center - half, topY - oblique]
+                ]
 
                 children.push({
                     // 左面：柱心左侧一半，顶部左下角被斜切
                     type: 'polygon',
                     shape: { points: leftPoints },
                     style: { fill: solid ? solidFill : faceFill.body },
-                    ...enterAnimation(delay)
+                    ...growAnimation(delay, collapseY(leftPoints, baseY))
                 })
 
                 // 纯色模式不叠高光，整根柱保持同一个颜色
@@ -186,7 +211,7 @@ export const createBar3DRenderItem = ({
                         type: 'polygon',
                         shape: { points: leftPoints },
                         style: { fill: faceFill.highlight },
-                        ...enterAnimation(delay)
+                        ...growAnimation(delay, collapseY(leftPoints, baseY))
                     })
                 }
 
@@ -194,30 +219,16 @@ export const createBar3DRenderItem = ({
                     {
                         // 右面：柱心右侧一半，顶部右上角被斜切
                         type: 'polygon',
-                        shape: {
-                            points: [
-                                [center, topY],
-                                [center, baseY],
-                                [center + half, baseY],
-                                [center + half, topY - oblique]
-                            ]
-                        },
+                        shape: { points: rightPoints },
                         style: { fill: solid ? solidFill : faceFill.body },
-                        ...enterAnimation(delay)
+                        ...growAnimation(delay, collapseY(rightPoints, baseY))
                     },
                     {
                         // 顶面：盖住左右两面的斜切口，并向上凸出一个尖顶
                         type: 'polygon',
-                        shape: {
-                            points: [
-                                [center, topY],
-                                [center + half, topY - oblique],
-                                [center, topY - oblique * 2],
-                                [center - half, topY - oblique]
-                            ]
-                        },
+                        shape: { points: topPoints },
                         style: { fill: solid ? solidFill : colorSet.top },
-                        ...enterAnimation(delay)
+                        ...growAnimation(delay, collapseY(topPoints, baseY))
                     }
                 )
             }
@@ -233,12 +244,25 @@ export const createBar3DRenderItem = ({
                     [baseX, center]
                 ]
 
+                const lowerPoints = [
+                    [baseX, center],
+                    [topX, center],
+                    [topX - oblique, center + half],
+                    [baseX, center + half]
+                ]
+                const endPoints = [
+                    [topX, center],
+                    [topX - oblique, center + half],
+                    [topX - oblique * 2, center],
+                    [topX - oblique, center - half]
+                ]
+
                 children.push({
                     // 上面：柱心上侧一半，右端上部被斜切
                     type: 'polygon',
                     shape: { points: upperPoints },
                     style: { fill: solid ? solidFill : faceFill.body },
-                    ...enterAnimation(delay)
+                    ...growAnimation(delay, collapseX(upperPoints, baseX))
                 })
 
                 if (!solid) {
@@ -247,7 +271,7 @@ export const createBar3DRenderItem = ({
                         type: 'polygon',
                         shape: { points: upperPoints },
                         style: { fill: faceFill.highlight },
-                        ...enterAnimation(delay)
+                        ...growAnimation(delay, collapseX(upperPoints, baseX))
                     })
                 }
 
@@ -255,30 +279,16 @@ export const createBar3DRenderItem = ({
                     {
                         // 下面：柱心下侧一半，右端下部被斜切
                         type: 'polygon',
-                        shape: {
-                            points: [
-                                [baseX, center],
-                                [topX, center],
-                                [topX - oblique, center + half],
-                                [baseX, center + half]
-                            ]
-                        },
+                        shape: { points: lowerPoints },
                         style: { fill: solid ? solidFill : faceFill.body },
-                        ...enterAnimation(delay)
+                        ...growAnimation(delay, collapseX(lowerPoints, baseX))
                     },
                     {
                         // 端面：盖住上下两面的斜切口，并向右凸出一个尖角
                         type: 'polygon',
-                        shape: {
-                            points: [
-                                [topX, center],
-                                [topX - oblique, center + half],
-                                [topX - oblique * 2, center],
-                                [topX - oblique, center - half]
-                            ]
-                        },
+                        shape: { points: endPoints },
                         style: { fill: solid ? solidFill : colorSet.top },
-                        ...enterAnimation(delay)
+                        ...growAnimation(delay, collapseX(endPoints, baseX))
                     }
                 )
             }

@@ -3,7 +3,7 @@
         <div class="page-six-menu u-flex-x-center">
             <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
         </div>
-        <!-- 三个页签叠在同一个网格单元内，首次访问后保持挂载，切换只改 visibility -->
+        <!-- 三个页签叠在同一个网格单元内：首次切过去才挂载（不预挂载），之后保留挂载、切换只改 visibility -->
         <div class="page-six-content-stack">
             <div
                 v-if="visitedTabs.includes('work-style')"
@@ -28,7 +28,7 @@
                 v-if="visitedTabs.includes('task-tracking')"
                 :class="['page-six-content', 'page-six-content--full', { 'is-hidden': activeTab !== 'task-tracking' }]"
             >
-                <MajorTasksPanel />
+                <MajorTasksPanel :active="activeTab === 'task-tracking'" />
             </div>
         </div>
     </div>
@@ -79,14 +79,11 @@ export default {
         }
     },
     mounted() {
-        this.preloadTimers = []
         this.submitTitleTimer = null
         // 顶部大标题「宁波交通大脑」的三连击由布局头部统一派发
         this.$EventBus.$on('header-title-click', this.handleHeaderTitleClick)
-        this.preloadTabs()
     },
     beforeDestroy() {
-        this.preloadTimers.forEach(timer => clearTimeout(timer))
         if (this.submitTitleTimer) clearTimeout(this.submitTitleTimer)
         this.$EventBus.$off('header-title-click', this.handleHeaderTitleClick)
     },
@@ -127,19 +124,6 @@ export default {
             this.submitTitleTimer = setTimeout(() => {
                 this.submitTitleClicks = 0
             }, 600)
-        },
-        // 首次渲染完成后在后台逐个预挂载其余页签，避免第一次点击时才同步创建大量图表
-        preloadTabs() {
-            const queue = ['one-thing', 'task-tracking']
-            const next = () => {
-                const key = queue.shift()
-                if (!key) return
-                if (!this.visitedTabs.includes(key)) {
-                    this.visitedTabs.push(key)
-                }
-                this.preloadTimers.push(setTimeout(next, 700))
-            }
-            this.preloadTimers.push(setTimeout(next, 900))
         }
     }
 }

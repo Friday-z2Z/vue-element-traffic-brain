@@ -6,7 +6,7 @@
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { buildPie3DSeries, addPie3DListener } from '@/views/screen/utils/pie3D'
+import { buildPie3DSeries, addPie3DListener, playPie3DEnter } from '@/views/screen/utils/pie3D'
 
 export default {
     name: 'FacilityPie3DChart',
@@ -48,6 +48,11 @@ export default {
         this.initChart(this.$refs.wrap, undefined, el => echarts.init(el))
         this.renderChart()
     },
+    beforeDestroy() {
+        // 取消未播完的入场动画，避免销毁后还去 setOption
+        if (this.cancelEnter) this.cancelEnter()
+        this.cancelEnter = null
+    },
     methods: {
         renderChart() {
             if (!this.chart) return
@@ -63,6 +68,9 @@ export default {
             addPie3DListener(this.chart, option)
             this.prevData = this.data.map(item => ({ value: Number(item.value) || 0 }))
             this.prevColors = colors.slice()
+            // 入场动画：从中心展开（echarts-gl 的顶点形变，见 pie3D.playPie3DEnter）
+            if (this.cancelEnter) this.cancelEnter()
+            this.cancelEnter = playPie3DEnter(this.chart, option.series)
         },
         getOption() {
             const data = this.data
