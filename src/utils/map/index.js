@@ -43,6 +43,14 @@ class MapService {
             this.checkResize()
             return this.map
         }
+        // 只创建一次：后续调用（含 ready()）共用同一个初始化 Promise
+        if (!this._initPromise) {
+            this._initPromise = this._createMap(container, options)
+        }
+        return this._initPromise
+    }
+
+    async _createMap(container, options = {}) {
         const T = await loadTianditu()
         this.T = T
         const {
@@ -67,6 +75,15 @@ class MapService {
         }
 
         return this.map
+    }
+
+    /**
+     * 地图就绪 Promise：初始化进行中则等待完成；从未调用过 init 时直接拒绝。
+     * 页面撒点前用它等待底图可用。
+     */
+    ready() {
+        if (this.map) return Promise.resolve(this.map)
+        return this._initPromise || Promise.reject(new Error('地图尚未初始化'))
     }
 
     /** 根据边界计算令其刚好入图的缩放等级并设为最小缩放（保留初始视图） */
@@ -118,6 +135,90 @@ class MapService {
     /** 批量撒点 */
     addMarkers(points = [], options = {}, group) {
         return points.map(p => this.addMarker(p, options, group))
+    }
+
+    // ---------------- POI（图标点 + 名称标签，页面通用撒点方式） ----------------
+    /**
+     * 生成 POI 图标：发光圆点（SVG data URI），无需切图资源。
+     * @param {object} [options] { color 图标色, size 像素尺寸 }
+     */
+    createPoiIcon({ color = '#2f7cf3', size = 26 } = {}) {
+        if (!this.T) return null
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 40 40">` +
+            `<circle cx="20" cy="20" r="15" fill="${color}" fill-opacity="0.25"/>` +
+            `<circle cx="20" cy="20" r="8" fill="${color}" stroke="#ffffff" stroke-width="2.5"/>` +
+            '</svg>'
+        const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+        return new this.T.Icon({
+            iconUrl,
+            iconSize: new this.T.Point(size, size),
+            iconAnchor: new this.T.Point(size / 2, size / 2)
+        })
+    }
+
+    /** 注入一次 POI 标签的公共样式（覆盖天地图 Label 默认白底样式） */
+    _ensurePoiStyles() {
+        if (this._poiStylesInjected || typeof document === 'undefined') return
+        this._poiStylesInjected = true
+        const style = document.createElement('style')
+        style.textContent = [
+            '.tdt-label{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;}',
+            '.map-poi-label{display:inline-block;transform:translateX(-50%);padding:2px 9px;border-radius:9px;',
+            'background:rgba(255,255,255,0.92);border:1px solid rgba(47,124,243,0.55);color:#1b3a63;',
+            'font-size:12px;line-height:16px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,80,160,0.25);}'
+        ].join('')
+        document.head.appendChild(style)
+    }
+
+    /**
+     * 撒一个 POI：图标点 + 名称标签 + 可选点击回调，全部计入 group。
+     * @param {object} point { lng, lat, name, color, iconUrl, onClick }
+     * @param {object} [options] { iconSize, labelOffsetY }
+     * @param {string} [group] 分组名
+     * @returns {{ marker, label }} marker / label（label 可能为 null）
+     */
+    addPoi(point, options = {}, group) {
+        if (!this.map || !point) return null
+        this._ensurePoiStyles()
+        const lnglat = new this.T.LngLat(point.lng, point.lat)
+        const icon = point.iconUrl
+            ? new this.T.Icon({
+                iconUrl: point.iconUrl,
+                iconSize: new this.T.Point(options.iconSize || 26, options.iconSize || 26),
+                iconAnchor: new this.T.Point((options.iconSize || 26) / 2, (options.iconSize || 26) / 2)
+            })
+            : this.createPoiIcon({ color: point.color, size: options.iconSize })
+
+        const marker = new this.T.Marker(lnglat, icon ? { icon } : {})
+        this.map.addOverLay(marker)
+        const items = [this._track(null, marker, group)]
+
+        if (point.name) {
+            const offsetY = options.labelOffsetY != null ? options.labelOffsetY : 16
+            const label = new this.T.Label({
+                text: `<span class="map-poi-label">${point.name}</span>`,
+                position: lnglat,
+                offset: new this.T.Point(0, offsetY)
+            })
+            this.map.addOverLay(label)
+            items.push(this._track(null, label, group))
+        }
+
+        if (typeof point.onClick === 'function') {
+            marker.addEventListener('click', () => point.onClick(point))
+        }
+
+        return { marker, label: items[1] || null }
+    }
+
+    /**
+     * 批量撒 POI（页面地图的通用入口）。
+     * @param {Array} points [{ lng, lat, name, color, iconUrl, onClick }]
+     * @param {object} [options] { iconSize, labelOffsetY }
+     * @param {string} [group] 分组名（建议每个页面用 route name 作为 group）
+     */
+    addPois(points = [], options = {}, group) {
+        return points.map(p => this.addPoi(p, options, group))
     }
 
     /** 通用叠加物：Label / Polygon / Polyline / Circle 等 T 覆盖物 */

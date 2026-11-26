@@ -60,6 +60,7 @@ export default {
             // 数据长度一致时按 series id 合并，交给 ECharts 自带动画过渡；
             // 长度或颜色变化时整体替换，避免残留旧扇形或旧材质颜色。
             const colors = this.data.map(item => item.color)
+            const firstRender = !Array.isArray(this.prevData)
             const sameLength = Array.isArray(this.prevData) && this.prevData.length === this.data.length
             const sameColors = Array.isArray(this.prevColors) &&
                 this.prevColors.length === colors.length &&
@@ -68,9 +69,12 @@ export default {
             addPie3DListener(this.chart, option)
             this.prevData = this.data.map(item => ({ value: Number(item.value) || 0 }))
             this.prevColors = colors.slice()
-            // 入场动画：从中心展开（echarts-gl 的顶点形变，见 pie3D.playPie3DEnter）
-            if (this.cancelEnter) this.cancelEnter()
-            this.cancelEnter = playPie3DEnter(this.chart, option.series)
+            // 入场动画（从中心展开）只在首次绘制时播；之后切换分类/数据时不再整张重画，
+            // 走 setOption 合并 → echarts-gl 顶点形变（prevPosition → position）平滑过渡
+            if (firstRender) {
+                if (this.cancelEnter) this.cancelEnter()
+                this.cancelEnter = playPie3DEnter(this.chart, option.series)
+            }
         },
         getOption() {
             const data = this.data
