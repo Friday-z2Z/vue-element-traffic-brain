@@ -20,7 +20,7 @@
 
         <div class="port-risk-situation__body">
             <div class="port-risk-situation__chart-wrap">
-                <Pie3DChart :data="pieData" :distance="125" unit="" />
+                <Pie3DChart :data="pieData" :distance="100" unit="" />
                 <div class="port-risk-situation__chart-center">
                     <strong>{{ total }}</strong>
                     <span>总数</span>

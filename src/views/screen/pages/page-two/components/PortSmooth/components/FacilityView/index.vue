@@ -17,7 +17,7 @@
 
                 <div class="facility-situation__body">
                     <div class="facility-situation__chart">
-                        <Pie3DChart :data="config.chartData" :distance="125" unit="" />
+                        <Pie3DChart :data="config.chartData" :distance="110" unit="" />
                     </div>
                     <ul class="facility-situation__legend">
                         <li v-for="item in config.chartData" :key="item.name">

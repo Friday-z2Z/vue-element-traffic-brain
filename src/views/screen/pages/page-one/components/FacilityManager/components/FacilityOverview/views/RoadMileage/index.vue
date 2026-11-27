@@ -25,7 +25,7 @@
             </div>
             <div class="road-mileage__body">
                 <div class="road-mileage__chart">
-                    <Pie3DChart :data="routeData" />
+                    <Pie3DChart :data="routeData" :distance="160" />
                     <div class="road-mileage__center">
                         <strong>{{ formatNumber(TOTAL_MILEAGE) }}</strong>
                         <span>总里程(km)</span>

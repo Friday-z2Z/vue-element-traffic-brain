@@ -54,7 +54,7 @@
                 <div class="administrative-approval__structure-chart">
                     <Pie3DChart
                         :data="penaltyStructure"
-                        :distance="130"
+                        :distance="110"
                         :inner-radius="0.58"
                         unit=""
                     />
@@ -97,7 +97,7 @@
                 <div class="administrative-approval__structure-chart">
                     <Pie3DChart
                         :data="structure"
-                        :distance="130"
+                        :distance="110"
                         :inner-radius="0.58"
                         unit=""
                     />

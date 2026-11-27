@@ -66,7 +66,7 @@
                     <div class="inspect-one-thing__gauge-chart">
                         <Pie3DChart
                             :data="getGaugeData(item)"
-                            :distance="125"
+                            :distance="110"
                             :inner-radius="0.75"
                             unit=""
                         />

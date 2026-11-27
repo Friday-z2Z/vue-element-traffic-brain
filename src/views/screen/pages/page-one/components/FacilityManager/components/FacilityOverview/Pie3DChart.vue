@@ -16,7 +16,8 @@ export default {
             type: Array,
             default: () => []
         },
-        // 相机距离：数值越小饼图越大（用于小容器里放大图表）
+        // 相机距离：数值越小饼图越大。100 可在铺满画布和底部不溢出之间取得平衡；
+        // 调用方传值会覆盖默认值，需同步调整对应页面的 :distance。
         distance: {
             type: Number,
             default: 150
@@ -92,11 +93,14 @@ export default {
                 },
                 xAxis3D: { min: -1, max: 1 },
                 yAxis3D: { min: -1, max: 1 },
-                zAxis3D: { min: 0, max: 1 },
+                // 饼图实际只占 z=0~0.48，把 z 轴挪到以 0.24 为中心，
+                // 让形体落在坐标箱正中，避免透视下偏下、顶部留白且底部溢出。
+                zAxis3D: { min: -1, max: 0.34 },
                 grid3D: {
                     show: false,
                     boxHeight: 40,
-                    top: '-8%',
+                    // 网格占满画布，保证视口不会裁掉饼图底部
+                    top: '0%',
                     left: '0%',
                     width: '100%',
                     height: '100%',
@@ -105,7 +109,7 @@ export default {
                         zoomSensitivity: 0,
                         distance: this.distance,
                         panSensitivity: 0,
-                        alpha: 32,
+                        alpha: 40,
                         beta: 0,
                         autoRotate: false
                     }

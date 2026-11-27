@@ -17,7 +17,7 @@
 
         <div class="intercity-overview__body">
             <div class="intercity-overview__chart">
-                <Pie3DChart :data="pieData" :distance="125" unit="" />
+                <Pie3DChart :data="pieData" :distance="110" unit="" />
             </div>
 
             <ul class="intercity-overview__legend">

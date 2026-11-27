@@ -43,7 +43,7 @@
                 </div>
                 <div class="road-structure__grade-body">
                     <div class="road-structure__chart">
-                        <Pie3DChart :data="section.data" :distance="130" />
+                        <Pie3DChart :data="section.data" :distance="110" />
                         <div class="road-structure__chart-center">
                             <strong>{{ section.total }}</strong>
                             <span>{{ section.unit }}</span>

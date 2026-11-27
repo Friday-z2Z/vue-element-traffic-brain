@@ -23,7 +23,7 @@
 
             <div class="warning-overview__types-body">
                 <div class="warning-overview__chart">
-                    <Pie3DChart :data="warningTypes" :distance="125" unit="" />
+                    <Pie3DChart :data="warningTypes" :distance="110" unit="" />
                     <div class="warning-overview__chart-center">
                         <strong>{{ warningTotal }}</strong>
                         <span>预警总数</span>
