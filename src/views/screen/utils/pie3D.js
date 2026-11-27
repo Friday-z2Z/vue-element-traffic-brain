@@ -114,6 +114,69 @@ export function buildPie3DSeries(data, options = {}) {
 }
 
 /**
+ * 3D 饼图完整 option。Pie3DChart 与 RegionChart 共用，避免两处各维护一份
+ * grid3D / 坐标轴配置，导致其中一处漏掉居中或视口修复。
+ *
+ * 默认值取自 Pie3DChart 已调好的视觉参数：饼图只占 z=0~0.48，
+ * z 轴用 [-1, 0.34] 把形体抬到坐标箱中部，配合 alpha=40 不会顶部留白或底部溢出。
+ */
+export function buildPie3DOption(data, options = {}) {
+    const {
+        distance = 150,
+        alpha = 40,
+        unit = 'km',
+        percentDigits = 2,
+        innerRadius = 0.62,
+        overlap = 0.02,
+        minHeight = 0.16,
+        maxHeight = 0.48,
+        boxHeight = 40,
+        zAxisMin = -1,
+        zAxisMax = 0.34
+    } = options
+    const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+
+    return {
+        animationDuration: 800,
+        animationDurationUpdate: 600,
+        animationEasingUpdate: 'cubicOut',
+        tooltip: {
+            formatter: e => {
+                const item = data.find(d => d.name === e.seriesName) || {}
+                const value = Number(item.value) || 0
+                const percent = total ? ((value / total) * 100).toFixed(percentDigits) : (0).toFixed(percentDigits)
+                return `${e.marker}${e.seriesName}<br />${value}${unit ? ' ' + unit : ''} ${percent}%`
+            }
+        },
+        xAxis3D: { min: -1, max: 1 },
+        yAxis3D: { min: -1, max: 1 },
+        zAxis3D: { min: zAxisMin, max: zAxisMax },
+        grid3D: {
+            show: false,
+            boxHeight,
+            top: '0%',
+            left: '0%',
+            width: '100%',
+            height: '100%',
+            viewControl: {
+                rotateSensitivity: [1, 0],
+                zoomSensitivity: 0,
+                distance,
+                panSensitivity: 0,
+                alpha,
+                beta: 0,
+                autoRotate: false
+            }
+        },
+        light: {
+            main: { intensity: 2, shadow: false, alpha: 90, beta: 0, color: '#fff' },
+            ambient: { intensity: 0.8 }
+        },
+        series: buildPie3DSeries(data, { innerRadius, overlap, minHeight, maxHeight })
+    }
+}
+
+/**
  * 绑定 click 选中交互（悬浮不改变扇形位置或大小，故不监听 mouseover / globalout）。
  * - click 选中单选（径向弹出）、再次点击取消
  * - 刷新只提交 series，避免 setOption 把 viewControl.alpha / beta 重置回初始视角

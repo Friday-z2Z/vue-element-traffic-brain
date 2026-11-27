@@ -6,7 +6,7 @@
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { buildPie3DSeries, addPie3DListener, playPie3DEnter } from '@/views/screen/utils/pie3D'
+import { buildPie3DOption, addPie3DListener, playPie3DEnter } from '@/views/screen/utils/pie3D'
 
 export default {
     name: 'FacilityPie3DChart',
@@ -78,48 +78,11 @@ export default {
             }
         },
         getOption() {
-            const data = this.data
-            const total = data.reduce((sum, item) => sum + item.value, 0)
-            return {
-                animationDuration: 800,
-                animationDurationUpdate: 600,
-                animationEasingUpdate: 'cubicOut',
-                tooltip: {
-                    formatter: (e) => {
-                        const item = data.find(d => d.name === e.seriesName) || {}
-                        const percent = total ? ((item.value / total) * 100).toFixed(2) : '0.00'
-                        return `${e.marker}${e.seriesName}<br />${item.value || 0}${this.unit ? ' ' + this.unit : ''} ${percent}%`
-                    }
-                },
-                xAxis3D: { min: -1, max: 1 },
-                yAxis3D: { min: -1, max: 1 },
-                // 饼图实际只占 z=0~0.48，把 z 轴挪到以 0.24 为中心，
-                // 让形体落在坐标箱正中，避免透视下偏下、顶部留白且底部溢出。
-                zAxis3D: { min: -1, max: 0.34 },
-                grid3D: {
-                    show: false,
-                    boxHeight: 40,
-                    // 网格占满画布，保证视口不会裁掉饼图底部
-                    top: '0%',
-                    left: '0%',
-                    width: '100%',
-                    height: '100%',
-                    viewControl: {
-                        rotateSensitivity: [1, 0],
-                        zoomSensitivity: 0,
-                        distance: this.distance,
-                        panSensitivity: 0,
-                        alpha: 40,
-                        beta: 0,
-                        autoRotate: false
-                    }
-                },
-                light: {
-                    main: { intensity: 2, shadow: false, alpha: 90, beta: 0, color: '#fff' },
-                    ambient: { intensity: 0.8 }
-                },
-                series: buildPie3DSeries(data, { innerRadius: this.innerRadius })
-            }
+            return buildPie3DOption(this.data, {
+                distance: this.distance,
+                unit: this.unit,
+                innerRadius: this.innerRadius
+            })
         }
     }
 }

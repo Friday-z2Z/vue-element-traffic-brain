@@ -10,7 +10,7 @@
 import * as echarts from 'echarts/lib/echarts'
 import 'echarts-gl'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { buildPie3DSeries, addPie3DListener, playPie3DEnter } from '@/views/screen/utils/pie3D'
+import { buildPie3DOption, addPie3DListener, playPie3DEnter } from '@/views/screen/utils/pie3D'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
 import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { totalOf } from './region'
@@ -84,16 +84,26 @@ export default {
                     this.chart.setOption(option)
                 })
             } else {
-                // 饼图内切换类别时按 series id 替换，增减的扇形单独增删，
-                // 不清空 grid3D / 不整体重建场景，避免数据长度变化（促开工等分类）时闪屏。
                 const samePie = this._lastType === 'pie'
-                this.chart.setOption(option, samePie ? { replaceMerge: ['series'] } : true)
+                if (samePie) {
+                    // 顶部 4 个分类按钮只切数据：chartRegions 已补齐全部区县、series id 稳定，
+                    // 这里只提交 series，不重建 grid3D / 不重播入场动画，饼图原地过渡。
+                    // 先取消上一次未播完的入场动画，避免它的延时回调用旧 series 覆盖新数据。
+                    if (this._cancelPieEnter) {
+                        this._cancelPieEnter()
+                        this._cancelPieEnter = null
+                    }
+                    this.chart.setOption({ series: option.series })
+                } else {
+                    // 首次绘制或从柱状图切回时才完整建立 3D 场景并播放展开动画
+                    this.chart.setOption(option, true)
+                    if (this._cancelPieEnter) this._cancelPieEnter()
+                    this._cancelPieEnter = playPie3DEnter(this.chart, option.series)
+                }
+                // 交互闭包引用的是当前 option，数据变了要重新绑定，否则点击命中旧数据
                 addPie3DListener(this.chart, option)
                 this._lastType = 'pie'
                 this._lastPieData = this.data.map(item => ({ value: item.value }))
-                // 入场动画：从中心展开（echarts-gl 顶点形变，见 pie3D.playPie3DEnter）
-                if (this._cancelPieEnter) this._cancelPieEnter()
-                this._cancelPieEnter = playPie3DEnter(this.chart, option.series)
             }
         },
         getOption() {
@@ -103,56 +113,13 @@ export default {
             return totalOf(this.data)
         },
         getPie3DOption() {
-            const data = this.data
-            const total = this.getTotal()
-            return {
-                tooltip: {
-                    formatter: e => {
-                        const item = data.find(d => d.name === e.seriesName) || {}
-                        const percent = total ? ((item.value / total) * 100).toFixed(1) : '0.0'
-                        return `${e.marker}${e.seriesName}<br />${item.value || 0}个 ${percent}%`
-                    }
-                },
-                xAxis3D: { min: -1, max: 1 },
-                yAxis3D: { min: -1, max: 1 },
-                zAxis3D: { min: 0, max: 1 },
-                grid3D: {
-                    show: false,
-                    boxHeight: 40,
-                    top: '-14%',
-                    left: '0%',
-                    width: '100%',
-                    height: '100%',
-                    viewControl: {
-                        rotateSensitivity: [1, 0],
-                        zoomSensitivity: 0,
-                        distance: 118,
-                        panSensitivity: 0,
-                        alpha: 20,
-                        beta: 0,
-                        autoRotate: false
-                    }
-                },
-                light: {
-                    main: {
-                        intensity: 2, // 光照强度
-                        shadow: false,
-                        alpha: 90, // 高度角（固定）
-                        beta: 0, // 方向角（固定）
-                        color: '#fff'
-                    },
-                    ambient: {
-                        intensity: 0.8 // 环境光
-                    }
-                },
-                series: buildPie3DSeries(data, {
-                    innerRadius: 0.75,
-                    step: Math.PI * 2 / 360,
-                    overlap: 0.008,
-                    minHeight: 0.2,
-                    maxHeight: 0.4
-                })
-            }
+            // 与 Pie3DChart 共用同一份 3D 饼图 option，视觉参数完全走公共默认值，
+            // 避免本面板的环宽/俯角/柱高与其他页面不一致；只保留单位口径。
+            return buildPie3DOption(this.data, {
+                distance: 110,
+                unit: '个',
+                percentDigits: 1
+            })
         },
         // 区域占比柱状图：伪3D 柱，与「开工完工趋势」最初一版一致——
         // 顶面最浅(top) / 正面主色(front) / 右侧面偏暗(side)。

@@ -102,7 +102,17 @@
         flex: 0 0 46%;
         height: 100%;
         min-width: 0;
-        padding-top: 30px;
+        // 不用 padding-top：父级 section 是 auto 高度，padding 会被计入并整体撑高。
+        // 只把内部画布下移，节点自身高度保持不变。
+        ::v-deep .facility-pie {
+            position: absolute;
+            top: 40px;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            width: auto;
+            height: auto;
+        }
     }
 
     &__online-center {
