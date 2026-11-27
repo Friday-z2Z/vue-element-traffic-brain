@@ -192,7 +192,7 @@ export default {
         position: absolute;
         left: 50%;
         top: 48%;
-        transform: translate(-50%, -50%);
+        transform: translate(-50%, calc(-50% - 10px));
         display: flex;
         flex-direction: column;
         align-items: center;
