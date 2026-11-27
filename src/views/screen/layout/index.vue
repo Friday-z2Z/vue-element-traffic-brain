@@ -57,10 +57,10 @@ export default {
     },
     computed: {
         // 这些页面采用「左右面板 + 中间地图透出」布局，内容层不拦截地图交互。
-        // page-one（内畅外联）、page-three（人享其行）、page-two（物畅其流）均采用该布局。
+        // page-one（内畅外联）、page-three（人享其行）、page-two（物畅其流）、page-five（交通应急）均采用该布局。
         mapPass() {
             const path = this.$route.path || ''
-            return ['page-one', 'page-two', 'page-three'].some(key => path.indexOf(key) !== -1)
+            return ['page-one', 'page-two', 'page-three', 'page-five'].some(key => path.indexOf(key) !== -1)
         },
         // 机关智治使用整页大背景，不显示天地图底图与两侧遮罩
         hideMap() {

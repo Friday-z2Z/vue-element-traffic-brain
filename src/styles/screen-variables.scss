@@ -79,7 +79,7 @@ $screen-header-height: 92px;
     display: flex;
     flex-direction: column;
 
-    @if $gap != null {
+    @if $gap !=null {
         gap: $gap;
     }
 }
@@ -90,7 +90,7 @@ $screen-header-height: 92px;
     display: flex;
     flex-direction: column;
 
-    @if $gap != null {
+    @if $gap !=null {
         gap: $gap;
     }
 }
@@ -100,7 +100,7 @@ $screen-header-height: 92px;
     display: flex;
     align-items: center;
 
-    @if $gap != null {
+    @if $gap !=null {
         gap: $gap;
     }
 }

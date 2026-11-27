@@ -1,0 +1,36 @@
+.page-five {
+    ::v-deep .screen-panel--sub .screen-panel-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+}
+
+// 标题后的蓝色标签与右侧进入按钮：插槽内容由本页编译，scoped 样式可直接命中
+.page-five__panel-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #5aa9ff, #2f7ef5);
+    box-shadow: 0 2px 4px rgba(47, 126, 245, 0.25);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1;
+    color: #fff;
+    text-shadow: none;
+    white-space: nowrap;
+}
+
+.page-five__panel-enter {
+    height: 24px;
+    padding: 0 10px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 4px 4px 4px 4px;
+    border: 1px solid #bcdaff;
+    color: $screen-text-dark;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
