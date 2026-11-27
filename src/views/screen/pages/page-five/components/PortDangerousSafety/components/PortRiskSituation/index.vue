@@ -207,7 +207,6 @@ export default {
 
         span {
             font-size: 13px;
-            text-shadow: 0 2px 4px rgba(20, 51, 112, 0.45);
         }
     }
 
