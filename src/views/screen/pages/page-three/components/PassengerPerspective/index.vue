@@ -187,6 +187,7 @@ export default {
             metricOptions,
             modeOptions,
             holidayOptions,
+            yearOptions,
             period: 'month',
             month: '7',
             year: '2026',

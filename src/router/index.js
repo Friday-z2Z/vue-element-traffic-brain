@@ -98,9 +98,10 @@ const generateRoutes = (path, module, defaultLayout = Layout) => {
     }
 
     // 基础路由配置
+    // 注意:包装路由不设 name,否则会与子路由 index 的默认 name(`${path}-index`)重复,
+    // 触发 vue-router 的 Duplicate named routes definition 警告
     const route = {
         path: path,
-        name: `${path.replace(/\//g, '-')}-index`,
         meta,
         component: currentLayout,
         children: []
