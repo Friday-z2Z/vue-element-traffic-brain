@@ -10,25 +10,44 @@
  *   }
  * - mounted / activated：自动「清同组旧点 → 撒新点」（幂等，重复调用安全）
  * - deactivated / beforeDestroy：自动清除本页 POI，互不干扰
- * - 地图未就绪时等待 mapService.ready() 后再撒
+ * - 地图未就绪时等待全局 screen-map-ready 事件后再撒
  */
 import { mapService } from '@/utils/map'
 
 export default {
     mounted() {
-        this.renderPageMap()
+        this._tryRenderPageMap()
     },
     activated() {
-        this.renderPageMap()
+        this._tryRenderPageMap()
     },
     deactivated() {
         this.clearPageMap()
     },
     beforeDestroy() {
         this._mapPageDestroyed = true
+        if (this.$EventBus) {
+            this.$EventBus.$off('screen-map-ready', this._onMapReady)
+        }
         this.clearPageMap()
     },
     methods: {
+        _tryRenderPageMap() {
+            if (mapService.isReady()) {
+                this.renderPageMap()
+                return
+            }
+            if (this.$EventBus) {
+                this.$EventBus.$off('screen-map-ready', this._onMapReady)
+                this.$EventBus.$on('screen-map-ready', this._onMapReady)
+            }
+        },
+        _onMapReady() {
+            if (this.$EventBus) {
+                this.$EventBus.$off('screen-map-ready', this._onMapReady)
+            }
+            this.renderPageMap()
+        },
         /**
          * 页面点位配置，页面按需覆盖。
          * @returns {{ group: string, points: Array, options?: object }|null} 无点位返回 null
@@ -50,10 +69,14 @@ export default {
             mapService.clearGroup(config.group)
             this._mapPagePoints = mapService.addPois(config.points, config.options || {}, config.group)
         },
-        /** 清除本页 POI */
-        clearPageMap() {
+        /**
+         * 清除本页 POI。
+         * @param {string} [group] 显式指定分组；页面配置已变化时用它清理旧点位
+         */
+        clearPageMap(group) {
             const config = this.pageMapConfig()
-            if (config && config.group) mapService.clearGroup(config.group)
+            const targetGroup = group || (config && config.group)
+            if (targetGroup) mapService.clearGroup(targetGroup)
             this._mapPagePoints = null
         }
     }

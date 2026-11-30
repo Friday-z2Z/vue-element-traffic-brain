@@ -129,6 +129,15 @@ export default {
         projectId: {
             type: [Number, String],
             default: null
+        },
+        // 地图/搜索入口传入的点击项目名称与编码，用于弹窗抬头展示（指标仍取匹配到的台账项目）
+        projectName: {
+            type: String,
+            default: ''
+        },
+        projectCode: {
+            type: String,
+            default: ''
         }
     },
     computed: {
@@ -141,7 +150,13 @@ export default {
             }
         },
         detail() {
-            return buildInvestProjectDetail(this.projectId)
+            const base = buildInvestProjectDetail(this.projectId)
+            return {
+                ...base,
+                // 抬头与点击项目保持一致：地图/搜索入口的名称、编码优先
+                name: this.projectName || base.name,
+                code: this.projectCode || base.code
+            }
         },
         figureGroups() {
             return [this.detail.figures.slice(0, 3), this.detail.figures.slice(3, 6)]

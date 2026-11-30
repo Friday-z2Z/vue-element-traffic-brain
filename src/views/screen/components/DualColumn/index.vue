@@ -64,6 +64,29 @@ export default {
                 '--dual-panel-gap': toSize(this.panelGap)
             }
         }
+    },
+    watch: {
+        leftCollapsed: 'notifyCollapse',
+        rightCollapsed: 'notifyCollapse',
+        sideWidth: 'notifyCollapse'
+    },
+    mounted() {
+        this.notifyCollapse()
+    },
+    activated() {
+        this.notifyCollapse()
+    },
+    methods: {
+        // 通知外层同步地图控件与搜索卡位置：右侧控件贴右面板，搜索卡贴左面板
+        notifyCollapse() {
+            if (!this.$EventBus) return
+            this.$EventBus.$emit('screen-right-panel-collapse', {
+                collapsed: this.rightCollapsed,
+                leftCollapsed: this.leftCollapsed,
+                rightCollapsed: this.rightCollapsed,
+                sideWidth: this.sideWidth
+            })
+        }
     }
 }
 </script>

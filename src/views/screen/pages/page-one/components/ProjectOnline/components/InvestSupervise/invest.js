@@ -136,9 +136,10 @@ export function buildInvestProjectDetail(id) {
     ]
     const preWidths = fixture.preconditionWidths || preValues.map(value => Math.min(100, Math.max(0, value)))
     const parsed = parseStructures(project.octPipeline)
+    // 无台账结构数据时（未开工项目等）不造假数据，固定显示全部 0% 的结构环
     const structureSource = fixture.structures
         ? STRUCTURE_LABELS.map((label, i) => ({ label, value: fixture.structures[i] }))
-        : (parsed.length ? parsed : STRUCTURE_LABELS.map((label, i) => ({ label, value: [52, 67, 85][i] })))
+        : (parsed.length ? parsed : STRUCTURE_LABELS.map(label => ({ label, value: 0 })))
 
     return {
         id: project.id,

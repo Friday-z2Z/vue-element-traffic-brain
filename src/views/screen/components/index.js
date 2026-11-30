@@ -8,6 +8,7 @@ import ScreenModule from './ScreenModule'
 import ScreenTable from './ScreenTable'
 import ScreenFilterBar from './ScreenFilterBar'
 import ScreenDatePicker from './ScreenDatePicker'
+import ScreenMapControls from './MapControls'
 
 export {
     ScreenHeader,
@@ -19,5 +20,6 @@ export {
     ScreenModule,
     ScreenTable,
     ScreenFilterBar,
-    ScreenDatePicker
+    ScreenDatePicker,
+    ScreenMapControls
 }

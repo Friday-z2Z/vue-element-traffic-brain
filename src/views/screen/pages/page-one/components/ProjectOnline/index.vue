@@ -1,5 +1,6 @@
 <template>
-    <ScreenDualColumn :panel-gap="12">
+    <div class="project-online">
+        <ScreenDualColumn :panel-gap="12">
         <template #left>
             <ScreenPanel
                 v-for="panel in leftPanels"
@@ -49,7 +50,9 @@
                 @back="rightDetail = null"
             />
         </template>
-    </ScreenDualColumn>
+        </ScreenDualColumn>
+        <MapSearch />
+    </div>
 </template>
 
 <script>
@@ -58,6 +61,7 @@ import Empty from '@/components/Empty'
 import InvestSupervise from './components/InvestSupervise'
 import QualitySupervise from './components/QualitySupervise'
 import CreditSupervise from './components/CreditSupervise'
+import MapSearch from './components/MapSearch'
 import { leftPanels, rightPanels } from './panels'
 
 // 右列详情视图映射：与 panels.js 的 key 对应，新增详情只需在此登记
@@ -69,7 +73,15 @@ const rightDetailViews = {
 
 export default {
     name: 'ProjectOnline',
-    components: { ScreenPanel, ScreenDualColumn, Empty, InvestSupervise, QualitySupervise, CreditSupervise },
+    components: {
+        ScreenPanel,
+        ScreenDualColumn,
+        Empty,
+        InvestSupervise,
+        QualitySupervise,
+        CreditSupervise,
+        MapSearch
+    },
     data() {
         return {
             // 右列整体切换：null 三块面板；'progress' 投资监管；'quality' 甬路品质；'credit' 信用监管
@@ -91,3 +103,10 @@ export default {
     }
 }
 </script>
+
+<style lang="scss" scoped>
+.project-online {
+    position: relative;
+    height: 100%;
+}
+</style>

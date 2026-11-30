@@ -1,7 +1,18 @@
 <template>
     <div ref="screen" class="screen-layout-container" :class="[ $route.name === '-screen-pages-manage-index' ? 'pointer-events-none': 'screen-layout-container_bg', { 'map-pass': mapPass, 'no-map': hideMap } ]">
         <!-- 天地图背景层：铺满整个屏幕（含头部之下），头部横幅与两侧面板浮于其上 -->
-        <div ref="tdtMap" class="screen-tianditu" />
+        <div ref="tdtMap" class="screen-tianditu">
+            <ScreenMapControls
+                v-if="mapPass && !hideMap && isMapFullscreen"
+                :right-offset="16"
+                :top-offset="16"
+            />
+            <MapSearch
+                v-if="showFullscreenMapSearch"
+                :left-offset="24"
+                :top-offset="16"
+            />
+        </div>
         <!-- 左右两侧渐变淡出遮罩（带轻微模糊），让地图边缘过渡更柔和 -->
         <div class="screen-tianditu-mask screen-tianditu-mask--left" />
         <div class="screen-tianditu-mask screen-tianditu-mask--right" />
@@ -17,6 +28,10 @@
                     </transition>
                 </div>
             </div>
+            <ScreenMapControls
+                v-if="mapPass && !hideMap && rightPanelVisible"
+                :right-offset="mapControlsRight"
+            />
         </div>
     </div>
 </template>
@@ -24,14 +39,17 @@
 <script>
 import { debounce } from '@/utils'
 import { mapService, NINGBO_CENTER } from '@/utils/map'
-import { ScreenHeader } from '../components'
+import { ScreenHeader, ScreenMapControls } from '../components'
+import MapSearch from '../pages/page-one/components/ProjectOnline/components/MapSearch'
 import 'animate.css'
 import animate from '@/mixins/animate'
 
 export default {
     name: 'ScreenLayout',
     components: {
-        ScreenHeader
+        ScreenHeader,
+        ScreenMapControls,
+        MapSearch
     },
     mixins: [animate],
     props: {
@@ -52,7 +70,11 @@ export default {
                 transform: 'scale(1) translate(-50%, -50%)'
             },
             backgroundStyle: {},
-            hasBackground: true
+            hasBackground: true,
+            rightPanelVisible: false,
+            rightPanelCollapsed: false,
+            rightPanelWidth: 500,
+            isMapFullscreen: false
         }
     },
     computed: {
@@ -65,6 +87,15 @@ export default {
         // 机关智治使用整页大背景，不显示天地图底图与两侧遮罩
         hideMap() {
             return (this.$route.path || '').indexOf('page-six') !== -1
+        },
+        // 控件默认位于右侧面板左边并留出把手与间距；面板收缩后跟随到屏幕右侧
+        mapControlsRight() {
+            return this.rightPanelCollapsed ? 24 : this.rightPanelWidth + 56
+        },
+        // 工程在线地图全屏时，搜索卡需要挂到地图容器里才不会被全屏层隐藏
+        showFullscreenMapSearch() {
+            return this.isMapFullscreen && !this.hideMap &&
+                (this.$route.path || '').indexOf('page-one') !== -1
         }
     },
     watch: {
@@ -102,6 +133,9 @@ export default {
             }
         }
     },
+    created() {
+        this.$EventBus.$on('screen-right-panel-collapse', this.onRightPanelCollapse)
+    },
     mounted() {
         this.initMap()
         this.isDestroyed = false
@@ -116,25 +150,42 @@ export default {
             })
         }, 500)
         window.addEventListener('resize', this.onMapResize)
+        document.addEventListener('fullscreenchange', this.syncMapFullscreen)
+        document.addEventListener('webkitfullscreenchange', this.syncMapFullscreen)
     },
     beforeDestroy() {
         this.isDestroyed = true
+        this.$EventBus.$off('screen-right-panel-collapse', this.onRightPanelCollapse)
         clearTimeout(this.initTimer)
         clearTimeout(this.showTimer)
         window.removeEventListener('resize', this.onMapResize)
+        document.removeEventListener('fullscreenchange', this.syncMapFullscreen)
+        document.removeEventListener('webkitfullscreenchange', this.syncMapFullscreen)
         if (this.resizeHandler && this.resizeHandler.cancel) this.resizeHandler.cancel()
         if (this.$refs['screen']) this.$Erd.uninstall(this.$refs['screen'])
     },
     methods: {
+        onRightPanelCollapse(payload = {}) {
+            const width = parseFloat(payload.sideWidth)
+            this.rightPanelWidth = Number.isFinite(width) ? width : 500
+            this.rightPanelCollapsed = Boolean(payload.collapsed)
+            this.rightPanelVisible = true
+        },
+        syncMapFullscreen() {
+            const mapEl = mapService.getContainer()
+            const fullEl = document.fullscreenElement || document.webkitFullscreenElement
+            this.isMapFullscreen = Boolean(mapEl && fullEl === mapEl)
+        },
         // 初始化天地图（逻辑在地图服务层 mapService 中，这里只负责触发并传入容器）
         initMap() {
             if (!this.$refs.tdtMap) return
             mapService
                 .init(this.$refs.tdtMap, {
                     center: NINGBO_CENTER,
-                    zoom: 12,
-                    minZoom: 11, // 最小层级调大（> 全市入图），到该层级即锁定
-                    maxZoom: 18
+                    zoom: 12
+                })
+                .then(() => {
+                    if (this.$EventBus) this.$EventBus.$emit('screen-map-ready')
                 })
                 .catch((err) => {
                     console.error('天地图初始化失败：', err)
@@ -174,6 +225,12 @@ export default {
     right: 0;
     bottom: 0;
     z-index: 1;
+    // 全屏时只让地图铺满屏幕，其他大屏内容不进入全屏层
+    &:fullscreen,
+    &:-webkit-full-screen {
+        width: 100vw;
+        height: 100vh;
+    }
 }
 // 左右两侧渐变淡出遮罩：位于内容层(面板)之下、地图之上。
 // 宽度覆盖两侧面板区域，渐变+模糊透过半透明面板(rgba 0.6)显出，

@@ -46,6 +46,10 @@ $screen-card-border: rgba(178, 205, 240, 0.5);
 $screen-card-border-strong: rgba(178, 205, 240, 0.6);
 $screen-divider-dashed: 1px dashed rgba(120, 160, 220, 0.4);
 
+// ScreenModule 外壳统一背景与边框（地图悬浮控件等叠层复用）
+$screen-module-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+$screen-module-border: rgba(255, 255, 255, 0.96);
+
 // 语义色（与 element 变量同值，便于浅色面板内直接引用）
 $screen-success: #1eb57a;
 $screen-success-deep: #1a9e6a;
@@ -177,10 +181,10 @@ $screen-header-height: 92px;
     gap: $gap;
     padding: $padding;
     border-radius: $radius;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+    background: $screen-module-bg;
 
     @if $bordered {
-        border: 1px solid rgba(255, 255, 255, 0.96);
+        border: 1px solid $screen-module-border;
     }
 }
 
