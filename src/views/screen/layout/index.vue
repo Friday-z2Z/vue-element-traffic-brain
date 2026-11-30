@@ -4,7 +4,7 @@
         <div ref="tdtMap" class="screen-tianditu">
             <ScreenMapControls
                 v-if="mapPass && !hideMap && isMapFullscreen"
-                :right-offset="16"
+                :right-offset="24"
                 :top-offset="16"
             />
             <MapSearch

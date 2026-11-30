@@ -149,6 +149,14 @@
                 </div>
             </div>
         </div>
+
+        <!-- 项目图例：地图左下角（样式对齐原型 mlegend） -->
+        <div class="map-legend" :style="legendStyle">
+            <div class="map-legend__title">项目图例</div>
+            <div v-for="item in legendItems" :key="item.label" class="map-legend__item">
+                <i :style="{ background: item.color }" />{{ item.label }}
+            </div>
+        </div>
     </div>
 </template>
 
@@ -233,6 +241,13 @@ export default {
                 { key: 'rel', label: '相关度' },
                 { key: 'imp', label: '重要度' },
                 { key: 'rate', label: '完成度' }
+            ],
+            // 项目图例（颜色与 MAP_PROJECTS 撒点实际用色一致）
+            legendItems: [
+                { label: '在建项目', color: '#2C87FF' },
+                { label: '促开工项目', color: '#F89533' },
+                { label: '规划计划项目', color: '#A7CBFF' },
+                { label: '滞后项目', color: '#F43F5E' }
             ]
         }
     },
@@ -285,10 +300,20 @@ export default {
         leftStyle() {
             if (this.leftOffset != null) return toSize(this.leftOffset)
             const width = Number(this.sideWidth) || 500
-            return (this.leftPanelCollapsed ? 56 : width + 56) + 'px'
+            // 本卡是 absolute 锚在页面容器内，而容器（.view-content）有 20px 左内边距
+            // （common.scss）；图例是 fixed 锚在视口。补偿 20px 使两者视口坐标一致（以图例为准）
+            return (this.leftPanelCollapsed ? 36 : width + 36) + 'px'
         },
         topStyle() {
             return toSize(this.topOffset)
+        },
+        // 图例定位：与搜索卡一致跟随左侧面板——收起时贴边（56px），展开时贴面板右缘（面板宽+56）；
+        // 全屏实例固定 24px。动画由 .map-legend 的 transition 实现
+        legendStyle() {
+            const left = this.leftOffset != null
+                ? 24
+                : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
+            return { left: `${left}px` }
         },
         list() {
             // 区域绘制查询：多边形即筛选条件，独立于关键词/标签/下拉筛选
@@ -889,6 +914,48 @@ export default {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+}
+
+// 项目图例：地图左下角（样式对齐原型 mlegend）
+// position: fixed——页面实例在 ScreenAdapter 内（transform 容器，等效视口），
+// 全屏实例在地图容器（全屏元素）内，两处都锚定视口左下角
+.map-legend {
+    position: fixed;
+    bottom: 24px;
+    z-index: 1000;
+    width: 186px;
+    box-sizing: border-box;
+    padding: 12px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
+    pointer-events: none;
+    // 与搜索卡一致：左侧面板折叠/展开时平滑移动
+    transition: left 0.35s ease;
+
+    &__title {
+        margin-bottom: 4px;
+        font-size: 12px;
+        font-weight: 700;
+        color: $screen-text-body;
+    }
+
+    &__item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 18px;
+        font-size: 12px;
+        color: $screen-text-body;
+        white-space: nowrap;
+
+        i {
+            width: 10px;
+            height: 10px;
+            flex: 0 0 10px;
+            border-radius: 3px;
+        }
     }
 }
 </style>
