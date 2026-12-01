@@ -7,5 +7,7 @@ export const evaluationData = [
     { name: 'D级', value: 4649, percent: '40.48%', color: '#EF4F6D' }
 ]
 
-// 服务质量评价趋势（1-7 月，分值）
+// 服务质量评价趋势（2020-2026 年，分值）
 export const serviceQualityTrend = [72, 78, 75, 83, 80, 88, 86]
+
+export const serviceYears = ['2020', '2021', '2022', '2023', '2024', '2025', '2026']

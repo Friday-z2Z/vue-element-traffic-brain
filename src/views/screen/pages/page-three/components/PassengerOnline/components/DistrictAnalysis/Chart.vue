@@ -17,16 +17,34 @@ export default {
         categories: {
             type: Array,
             required: true
+        },
+        // 开启后 tooltip 展示各细分项，而非合计
+        detailTooltip: {
+            type: Boolean,
+            default: false
         }
     },
     watch: {
-        data: 'renderChart'
+        data: 'renderChart',
+        detailTooltip: 'renderChart'
     },
     mounted() {
         // 等容器有实际尺寸再初始化，避免按 0 尺寸绘制后只剩最终状态、入场动画被吃掉
         this.initChartWhenReady(this.$refs.wrap, () => this.renderChart())
     },
     methods: {
+        // 大屏整体有 transform: scale，跟随鼠标并按可视区域收边，避免浮窗看起来偏移
+        tooltipPosition(point, params, dom, rect, size) {
+            const [x, y] = point
+            const width = size.contentSize[0]
+            const height = size.contentSize[1]
+            const gap = 14
+            let left = x + gap
+            let top = y + gap
+            if (left + width > size.viewSize[0]) left = x - width - gap
+            if (top + height > size.viewSize[1]) top = y - height - gap
+            return [Math.max(4, left), Math.max(4, top)]
+        },
         renderChart() {
             if (!this.chart) return
             const districts = this.data.districts
@@ -87,7 +105,7 @@ export default {
                         : undefined,
                     itemStyle: { color: category.color },
                     emphasis: { disabled: true },
-                    tooltip: { show: index === 0 },
+                    tooltip: { show: this.detailTooltip || index === 0 },
                     ...anim
                 }
             })
@@ -114,6 +132,38 @@ export default {
                 z: 10
             })
 
+            const tooltipOptions = {
+                formatter: params => {
+                    const param = Array.isArray(params) ? params[0] : params
+                    const item = districts[param.dataIndex]
+                    if (!this.detailTooltip) {
+                        return `${item.name}<br/>合计：${item.total}`
+                    }
+                    const unit = this.data.unit || ''
+                    const rows = item.segments
+                        .map((part, index) => ({
+                            name: this.categories[index] ? this.categories[index].name : part.key,
+                            value: part.value,
+                            color: part.color
+                        }))
+                        .filter(row => row.value)
+                        .map(row => {
+                            const mark = `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${row.color};margin-right:6px;vertical-align:middle"></span>`
+                            return `${mark}${row.name}：${row.value}${unit}`
+                        })
+                    return [item.name, ...(rows.length ? rows : ['暂无细分数据'])].join('<br/>')
+                }
+            }
+            if (this.detailTooltip) {
+                // 柱段级触发，鼠标落到实际色块上就出浮窗，无需再移到类目轴中心
+                tooltipOptions.trigger = 'item'
+                tooltipOptions.confine = true
+                tooltipOptions.position = this.tooltipPosition
+                tooltipOptions.transitionDuration = 0
+            } else {
+                tooltipOptions.axisPointer = { type: 'none' }
+            }
+
             this.chart.setOption({
                 ...anim,
                 legend: {
@@ -129,13 +179,7 @@ export default {
                 },
                 // 顶部为 ECharts 自带 legend 留出空间
                 grid: grid({ left: 4, right: 40, top: 60, bottom: -6 }),
-                tooltip: tooltip({
-                    axisPointer: { type: 'none' },
-                    formatter: params => {
-                        const item = districts[params[0].dataIndex]
-                        return `${item.name}<br/>合计：${item.total}`
-                    }
-                }),
+                tooltip: tooltip(tooltipOptions),
                 xAxis: {
                     type: 'value',
                     // 轨道固定到 800，彩色段占比与图中一致，右侧留出浅蓝轨道

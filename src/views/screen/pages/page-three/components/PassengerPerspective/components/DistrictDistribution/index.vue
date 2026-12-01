@@ -3,6 +3,7 @@
         class="district-distribution__chart"
         :data="data"
         :categories="categories"
+        detail-tooltip
     />
 </template>
 
@@ -17,7 +18,7 @@ export default {
     data() {
         return {
             categories: districtCategories,
-            data: { districts: tabData.staff.districts }
+            data: { districts: tabData.staff.districts, unit: tabData.staff.unit }
         }
     }
 }

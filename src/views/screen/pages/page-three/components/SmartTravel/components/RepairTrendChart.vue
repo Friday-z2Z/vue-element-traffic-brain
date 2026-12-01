@@ -36,7 +36,7 @@ export default {
         renderChart() {
             if (!this.chart) return
             this.chart.setOption({
-                grid: grid({ left: 0, right: 8, top: 16, bottom: 0 }),
+                grid: grid({ left: 0, right: 16, top: 16, bottom: 0, containLabel: true }),
                 tooltip: tooltip(),
                 xAxis: categoryAxis(this.months, {
                     boundaryGap: false,
