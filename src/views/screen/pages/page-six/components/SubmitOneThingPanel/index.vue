@@ -4,6 +4,15 @@
         <template #title>
             <span class="submit-one-thing__title" @click="$emit('title-click')">报送“一件事”</span>
         </template>
+        <template #extra>
+            <ScreenFilterBar class="submit-one-thing__filters">
+                <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="submit-one-thing__period">
+                    <el-option label="月度" value="month" />
+                    <el-option label="年度" value="year" />
+                </el-select>
+                <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="submit-one-thing__year" />
+            </ScreenFilterBar>
+        </template>
         <div class="submit-one-thing__grid">
             <div v-for="item in stats" :key="item.key" class="submit-one-thing__card">
                 <img class="submit-one-thing__icon" :src="icon" :alt="item.label">
@@ -49,7 +58,8 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenModule } from '@/views/screen/components'
+import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentYear } from '@/views/screen/utils/date'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import SubmitTrendChart from './SubmitTrendChart'
 import icon from '@/assets/page-six/submit-stat-icon.png'
@@ -57,10 +67,12 @@ import { submitStats, submitTrend, departmentShare, departmentCenter } from './d
 
 export default {
     name: 'SubmitOneThingPanel',
-    components: { ScreenPanel, ScreenModule, Pie3DChart, SubmitTrendChart },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, Pie3DChart, SubmitTrendChart },
     data() {
         return {
             icon,
+            period: 'month',
+            year: getCurrentYear(),
             stats: submitStats,
             trend: submitTrend,
             departments: departmentShare,

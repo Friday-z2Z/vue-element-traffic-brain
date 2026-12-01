@@ -43,7 +43,6 @@
                     <span class="party-style-panel__brand-badge">{{ item.badge }}</span>
                     <div class="party-style-panel__brand-info">
                         <div class="party-style-panel__brand-title">{{ item.title }}</div>
-                        <div class="party-style-panel__brand-sub">{{ item.subtitle }}</div>
                     </div>
                     <div v-if="item.count" class="party-style-panel__brand-count">
                         {{ item.count }}<em>个</em>

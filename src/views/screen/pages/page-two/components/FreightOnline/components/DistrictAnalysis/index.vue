@@ -1,13 +1,12 @@
 <template>
-    <ScreenModule title="区县市分析人员">
-        <DistrictAnalysisChart class="district-analysis__chart" :data="data" :categories="categories" />
+    <ScreenModule :title="data.districtTitle">
+        <DistrictAnalysisChart class="district-analysis__chart" :data="data" :categories="data.categories" />
     </ScreenModule>
 </template>
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
 import DistrictAnalysisChart from './Chart'
-import { districtCategories } from '../../data'
 
 export default {
     name: 'DistrictAnalysis',
@@ -17,9 +16,6 @@ export default {
             type: Object,
             required: true
         }
-    },
-    data() {
-        return { categories: districtCategories }
     }
 }
 </script>

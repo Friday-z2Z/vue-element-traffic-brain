@@ -1,5 +1,5 @@
 <template>
-    <ScreenPanel title="企业信用与事故" fill class="credit-ranking">
+    <ScreenPanel title="企业预警数量分析" fill class="credit-ranking">
         <template #extra>
             <div class="credit-ranking__note">
                 <span>{{ note[0] }}</span>

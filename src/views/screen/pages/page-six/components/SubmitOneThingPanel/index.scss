@@ -7,6 +7,29 @@
         user-select: none;
     }
 
+    &__filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__period {
+        width: 84px;
+
+        ::v-deep .el-input__inner {
+            height: 28px;
+            line-height: 28px;
+            border-color: rgba(175, 210, 250, 0.9);
+            background: rgba(255, 255, 255, 0.9);
+            color: $screen-text-dark;
+            font-size: 12px;
+        }
+    }
+
+    &__year {
+        width: 80px;
+    }
+
     &__grid {
         flex: 0 0 auto;
         display: grid;

@@ -55,7 +55,7 @@ export default {
                 }),
                 series: [
                     bar3DSeries({
-                        name: '累计审批工作量',
+                        name: '处罚量分布情况',
                         data: values,
                         color,
                         barWidth: 20,

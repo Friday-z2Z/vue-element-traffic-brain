@@ -1,5 +1,12 @@
 <template>
     <div class="major-tasks">
+        <div class="major-tasks__toolbar">
+            <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="major-tasks__period">
+                <el-option label="月度" value="month" />
+                <el-option label="年度" value="year" />
+            </el-select>
+        </div>
+
         <!-- 第一行：事项结构 / 重点工作推进周趋势（宽度 4:6） -->
         <div class="major-tasks__row major-tasks__row--top">
             <ScreenModule fill title="事项结构">
@@ -123,7 +130,7 @@
 <script>
 import { ScreenModule, ScreenTable } from '@/views/screen/components'
 import MajorTrendChart from './MajorTrendChart'
-import { keyTaskRows, weekTrend, structureCards, timelinessData, importanceData } from './data'
+import { getMajorTaskData } from './data'
 
 export default {
     name: 'MajorTasksPanel',
@@ -138,11 +145,7 @@ export default {
     },
     data() {
         return {
-            weekTrend,
-            structureCards,
-            timeliness: timelinessData,
-            importance: importanceData,
-            rows: keyTaskRows,
+            period: 'month',
             levelFilter: 'all',
             statusFilter: 'all',
             page: 1,
@@ -162,6 +165,24 @@ export default {
         }
     },
     computed: {
+        currentData() {
+            return getMajorTaskData(this.period)
+        },
+        weekTrend() {
+            return this.currentData.weekTrend
+        },
+        structureCards() {
+            return this.currentData.structureCards
+        },
+        timeliness() {
+            return this.currentData.timeliness
+        },
+        importance() {
+            return this.currentData.importance
+        },
+        rows() {
+            return this.currentData.rows
+        },
         timelinessTotal() {
             return this.timeliness.reduce((sum, item) => sum + item.value, 0)
         },
@@ -181,6 +202,9 @@ export default {
         }
     },
     watch: {
+        period() {
+            this.page = 1
+        },
         levelFilter() {
             this.page = 1
         },

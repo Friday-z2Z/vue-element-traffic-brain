@@ -121,7 +121,7 @@
             </div>
         </ScreenModule>
 
-        <ScreenModule v-if="showStat" title="累计审批工作量" fill class="administrative-approval__module">
+        <ScreenModule v-if="showStat" title="处罚量分布情况" fill class="administrative-approval__module">
             <ApprovalWorkloadChart class="administrative-approval__workload" :config="workload" />
         </ScreenModule>
 

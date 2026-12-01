@@ -1,7 +1,7 @@
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { CYLINDER_TONES, cylinderBarSeries, cylinderHighlight } from '@/views/screen/utils/cylinderBar'
 
-// 供需运行：3 个统计卡
+// 注册地分析：3 个统计卡
 export const supplyStats = [
     { key: 'index', label: '运价指数', value: '104.6', unit: '点' },
     { key: 'empty', label: '空驶率', value: '21.4', unit: '%' },

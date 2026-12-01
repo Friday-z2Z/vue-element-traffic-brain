@@ -24,7 +24,7 @@
 
         <section class="safety-warning__split">
             <div class="safety-warning__split-head">
-                <span class="safety-warning__split-title"><i />按方案两类拆分</span>
+                <span class="safety-warning__split-title"><i />预警种类占比</span>
                 <span class="safety-warning__split-note">经营资质 <b>4</b> 项 <i /> 违规营运 <b>4</b> 项</span>
             </div>
 

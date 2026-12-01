@@ -21,10 +21,10 @@ export default {
     },
     watch: {
         rows() {
-            this.renderChart()
+            this.renderChart(true)
         },
         color() {
-            this.renderChart()
+            this.renderChart(true)
         }
     },
     mounted() {
@@ -32,10 +32,11 @@ export default {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
     },
     methods: {
-        renderChart() {
-            if (this.chart) {
-                this.chart.setOption(buildBarOption(this.rows, this.color), true)
-            }
+        renderChart(replay = false) {
+            if (!this.chart) return
+            // custom 系列按索引复用时不重播 enterAnimation；clear 后重建才能再次从基线生长
+            if (replay) this.chart.clear()
+            this.chart.setOption(buildBarOption(this.rows, this.color), true)
         }
     }
 }

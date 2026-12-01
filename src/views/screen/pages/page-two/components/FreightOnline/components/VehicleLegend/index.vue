@@ -1,0 +1,72 @@
+<template>
+    <div class="vehicle-legend" :style="legendStyle">
+        <div class="vehicle-legend__title">客运车辆</div>
+        <div class="vehicle-legend__items">
+            <div v-for="item in items" :key="item.key" class="vehicle-legend__item">
+                <el-checkbox v-model="item.checked" />
+                <i class="vehicle-legend__dot" :style="{ backgroundColor: item.color }" />
+                <span class="vehicle-legend__label">{{ item.label }}</span>
+            </div>
+        </div>
+        <div class="vehicle-legend__search">
+            <el-input v-model="keyword" size="mini" placeholder="请输入车牌号/企业名称" clearable />
+            <el-button type="primary" size="mini" @click="handleSearch">查询</el-button>
+        </div>
+    </div>
+</template>
+
+<script>
+const INITIAL_ITEMS = [
+    { key: 'bus', label: '公交车', color: '#2D87FF', checked: false },
+    { key: 'rail', label: '轨道交通', color: '#1E3A5F', checked: true },
+    { key: 'cruise-taxi', label: '巡游出租车', color: '#FF8A3D', checked: true },
+    { key: 'online-taxi', label: '网约出租车', color: '#7FA9F5', checked: true },
+    { key: 'shared-bike', label: '互联网租赁自行车(电动车)', color: '#2FBF9B', checked: true },
+    { key: 'public-bike', label: '公共自行车', color: '#9DB4D6', checked: true },
+    { key: 'coach', label: '两客车', color: '#4B93F5', checked: true },
+    { key: 'ship', label: '客运船舶', color: '#22C6F0', checked: true }
+]
+
+export default {
+    name: 'FreightVehicleLegend',
+    data() {
+        return {
+            items: INITIAL_ITEMS.map(item => ({ ...item })),
+            keyword: '',
+            leftPanelCollapsed: false,
+            sideWidth: 500
+        }
+    },
+    computed: {
+        // 与工程在线一致：跟随左面板收起状态，展开时贴左面板右缘
+        legendStyle() {
+            const left = this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56
+            return { left: `${left}px` }
+        }
+    },
+    created() {
+        if (this.$EventBus) {
+            this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
+        }
+    },
+    beforeDestroy() {
+        if (this.$EventBus) {
+            this.$EventBus.$off('screen-right-panel-collapse', this.onPanelCollapse)
+        }
+    },
+    methods: {
+        onPanelCollapse(payload = {}) {
+            const width = parseFloat(payload.sideWidth)
+            this.sideWidth = Number.isFinite(width) ? width : 500
+            this.leftPanelCollapsed = Boolean(payload.leftCollapsed)
+        },
+        handleSearch() {
+            this.$emit('search', this.keyword.trim())
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+@import './index.scss';
+</style>

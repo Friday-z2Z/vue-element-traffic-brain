@@ -19,6 +19,12 @@ const monthly = [
 
 export const monthlyRows = monthly
 
+// 电子提箱单口径：与流量流向共用月份，数值单独派生，切换时图表与统计同步变化
+export const billRows = monthly.map((item, index) => ({
+    ...item,
+    value: [1620, 1480, 2180, 2360, 2140, 1560, 1420, 2280, 1380, 2080, 2160, 1960][index]
+}))
+
 // 立体 3D 柱（统一走 utils/bar3d）
 export function buildBarOption(rows, color = '#2F6BFF') {
     const names = rows.map(item => item.name)

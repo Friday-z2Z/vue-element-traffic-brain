@@ -1,5 +1,5 @@
 <template>
-    <ScreenPanel title="供需运行" fill class="supply-demand">
+    <ScreenPanel title="注册地分析" fill class="supply-demand">
         <template #extra>
             <div class="supply-demand__note">
                 <span>按区县日均货运量(万吨)</span>

@@ -18,18 +18,18 @@
             </template>
         </ScreenDualColumn>
 
-        <TransportSwitchBar />
+        <MapLegend />
     </div>
 </template>
 
 <script>
 import { ScreenDualColumn } from '@/views/screen/components'
-import TransportSwitchBar from '../TransportSwitchBar'
+import MapLegend from './components/MapLegend'
 import { leftPanels, rightPanels } from './panels'
 
 export default {
     name: 'LogisticsMap',
-    components: { ScreenDualColumn, TransportSwitchBar },
+    components: { ScreenDualColumn, MapLegend },
     data() {
         return {
             leftPanels,

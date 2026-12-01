@@ -25,6 +25,12 @@ export default {
     watch: {
         active(val) {
             if (val) this.renderChart()
+        },
+        config: {
+            handler() {
+                this.renderChart()
+            },
+            deep: true
         }
     },
     mounted() {

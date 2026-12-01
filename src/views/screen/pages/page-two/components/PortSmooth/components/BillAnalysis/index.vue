@@ -28,11 +28,11 @@
         </div>
 
         <div class="bill-analysis__chart-title">
-            <span>提箱单申报完成率分析</span>
+            <span>{{ chartTitle }}</span>
         </div>
 
         <div class="bill-analysis__chart">
-            <BarChart :rows="monthlyRows" />
+            <BarChart :rows="currentRows" />
         </div>
     </ScreenPanel>
 </template>
@@ -40,7 +40,7 @@
 <script>
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import BarChart from './BarChart'
-import { monthlyRows } from './data'
+import { monthlyRows, billRows } from './data'
 import truckIcon from '@/assets/page-two/icon-truck.png'
 
 export default {
@@ -49,16 +49,33 @@ export default {
     data() {
         return {
             truckIcon,
-            monthlyRows,
             activeView: 'flow',
             viewOptions: [
                 { label: '电子提箱单', value: 'bill' },
                 { label: '流量流向', value: 'flow' }
-            ],
-            stats: [
-                { key: 'trips', label: '今日集卡进出港趟次', value: '38,520', unit: '趟次' },
-                { key: 'turnover', label: '单车进出港周转次数', value: '4.2', unit: '次/月' }
             ]
+        }
+    },
+    computed: {
+        isBill() {
+            return this.activeView === 'bill'
+        },
+        currentRows() {
+            return this.isBill ? billRows : monthlyRows
+        },
+        chartTitle() {
+            return this.isBill ? '电子提箱单申报完成率分析' : '提箱单申报完成率分析'
+        },
+        stats() {
+            return this.isBill
+                ? [
+                    { key: 'declared', label: '电子提箱单申报数', value: '32,860', unit: '单' },
+                    { key: 'rate', label: '申报完成率', value: '96.8', unit: '%' }
+                ]
+                : [
+                    { key: 'trips', label: '今日集卡进出港趟次', value: '38,520', unit: '趟次' },
+                    { key: 'turnover', label: '单车进出港周转次数', value: '4.2', unit: '次/月' }
+                ]
         }
     }
 }

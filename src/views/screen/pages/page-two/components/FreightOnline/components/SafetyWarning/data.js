@@ -1,13 +1,13 @@
 // 安全预警总览：顶部统计卡
 export const warningStats = [
     { key: 'total', label: '预警总数', value: '618', unit: '起', tone: 'total' },
-    { key: 'qualification', label: '经营资质预警', value: '214', unit: '起', tone: 'red' },
-    { key: 'behavior', label: '违规营运行为预警', value: '404', unit: '起', tone: 'blue' }
+    { key: 'overdue', label: '已逾期', value: '214', unit: '起', tone: 'red' },
+    { key: 'handled', label: '已处理', value: '404', unit: '起', tone: 'blue' }
 ]
 
 export const warningTotal = '618'
 
-// 按方案两类拆分：分项图例（3D 环形与列表共用）
+// 预警种类占比：分项图例（3D 环形与列表共用）
 export const warningTypes = [
     { name: '车辆年检到期/不达标', value: 96, percent: '15.5%', color: '#7FB2FF' },
     { name: '营运证过期', value: 62, percent: '10%', color: '#2F6BFF' },

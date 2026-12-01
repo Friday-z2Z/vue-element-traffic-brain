@@ -29,7 +29,7 @@ export const CYLINDER_TONES = {
         capTop: '#6DBBFF',
         capBottom: '#0F68D6'
     },
-    // 浅蓝：供需运行
+    // 浅蓝：注册地分析
     sky: {
         stops: cylinderStops('#3D8EF0', '#6DBBFF', '#A3D4FF'),
         capTop: '#A3D4FF',

@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule title="业态分析">
+    <ScreenModule :title="data.formatTitle">
         <div class="format-analysis__body">
             <div class="format-analysis__chart-wrap">
                 <Pie3DChart :data="chartData" :distance="135" unit="" />
