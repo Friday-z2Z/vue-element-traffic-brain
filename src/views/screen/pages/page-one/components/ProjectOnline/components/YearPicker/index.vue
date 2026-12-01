@@ -13,6 +13,9 @@
 <script>
 import { ScreenDatePicker } from '@/views/screen/components'
 import { filterState, YEARS } from '../../filterStore'
+import { getCurrentYear } from '@/views/screen/utils/date'
+
+const DEFAULT_YEAR = getCurrentYear()
 
 export default {
     name: 'YearPicker',
@@ -21,7 +24,7 @@ export default {
     props: {
         value: {
             type: String,
-            default: '2026'
+            default: DEFAULT_YEAR
         }
     },
     computed: {

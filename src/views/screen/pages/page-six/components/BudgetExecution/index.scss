@@ -3,6 +3,7 @@
     overflow: hidden;
 
     &__period {
+        --screen-date-width: 118px;
         width: 118px;
 
         ::v-deep .el-input__inner {

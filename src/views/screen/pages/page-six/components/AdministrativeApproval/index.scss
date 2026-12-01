@@ -9,6 +9,7 @@
     }
 
     &__select {
+        --screen-date-width: 84px;
         width: 84px;
 
         ::v-deep .el-input__inner {

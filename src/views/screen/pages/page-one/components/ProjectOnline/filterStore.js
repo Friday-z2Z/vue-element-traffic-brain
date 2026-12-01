@@ -1,8 +1,9 @@
 import Vue from 'vue'
 import { projects } from './data/battleData'
+import { getCurrentYear } from '@/views/screen/utils/date'
 
 // 全局共享：所在地 / 年份（影响所有面板）
-export const YEAR = '2026' // 当前数据来自 2026年10月「挂图作战」表
+export const YEAR = getCurrentYear()
 export const YEARS = [YEAR] // 现仅 2026 年数据；后续补充年份在此扩展即可
 
 export const filterState = new Vue({

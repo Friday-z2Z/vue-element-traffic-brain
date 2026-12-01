@@ -1,22 +1,21 @@
 <template>
     <div class="intercity-analysis">
-        <div class="intercity-analysis__stats">
-            <div class="intercity-analysis__stat">
-                <span class="intercity-analysis__stat-label">客运量</span>
+        <div :class="['intercity-analysis__stats', data.stats.length === 1 ? 'is-single' : (data.stats.length === 3 ? 'is-triple' : 'is-double')]">
+            <div v-for="stat in data.stats" :key="stat.label" class="intercity-analysis__stat">
+                <span class="intercity-analysis__stat-label">{{ stat.label }}</span>
                 <div class="intercity-analysis__stat-value">
-                    {{ data.passenger }}<em>万/人次</em>
-                </div>
-            </div>
-            <div class="intercity-analysis__stat">
-                <span class="intercity-analysis__stat-label">周转量</span>
-                <div class="intercity-analysis__stat-value">
-                    {{ data.turnover }}<em>万/人次公里</em>
+                    {{ stat.value }}<em>{{ stat.unit }}</em>
                 </div>
             </div>
         </div>
 
         <div class="intercity-analysis__chart">
-            <IntercityAnalysisChart :rows="data.rows" />
+            <IntercityAnalysisChart
+                :mode="data.mode"
+                :rows="data.rows"
+                :line="data.line"
+                :max="data.chartMax"
+            />
         </div>
     </div>
 </template>

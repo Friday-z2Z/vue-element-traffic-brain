@@ -13,9 +13,7 @@
             </el-select>
 
             <span class="progress-detail__label">年度</span>
-            <el-select v-model="yearModel" popper-class="screen-select-dropdown" class="progress-detail__select is-year">
-                <el-option v-for="item in yearOptionsMapped" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <ScreenDatePicker v-model="yearModel" type="year" :clearable="false" :editable="false" class="progress-detail__select is-year" />
         </div>
 
         <CategoryProgressTable :category="category" />
@@ -24,6 +22,8 @@
 </template>
 
 <script>
+import { ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentYear } from '@/views/screen/utils/date'
 import CategoryProgressTable from './tables/CategoryProgressTable'
 import KeyProjectsTable from './tables/KeyProjectsTable'
 import { stageOptions, regionOptions, yearOptions } from '../progress'
@@ -33,7 +33,7 @@ const STAGE_INV = { '全部阶段': 'all', '续建': 'continued', '促开工': '
 
 export default {
     name: 'ProgressDetail',
-    components: { CategoryProgressTable, KeyProjectsTable },
+    components: { ScreenDatePicker, CategoryProgressTable, KeyProjectsTable },
     data() {
         return {
             stageOptions,
@@ -42,7 +42,7 @@ export default {
             // 本弹窗自身的筛选（与页头全局筛选互不干扰）
             category: 'all',
             region: 'all',
-            year: '2026'
+            year: getCurrentYear()
         }
     },
     computed: {

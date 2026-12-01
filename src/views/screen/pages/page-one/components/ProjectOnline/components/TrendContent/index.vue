@@ -48,6 +48,9 @@ import { ScreenSegmenter, ScreenDialog } from '@/views/screen/components'
 import TrendChart from './TrendChart'
 import TrendDetail from './TrendDetail'
 import { tabs, legend, chartData, monthlySummary } from './trend'
+import { getCurrentYear } from '@/views/screen/utils/date'
+
+const YEAR = getCurrentYear()
 
 export default {
     name: 'TrendContent',
@@ -61,9 +64,9 @@ export default {
             // 弹窗内的筛选状态（标题副文案随之联动）
             detailType: 'start',
             detailRegion: '全市',
-            detailYear: '2026',
+            detailYear: YEAR,
             regionOptions: ['全市', '北仑', '宁海', '余姚', '慈溪', '海曙', '镇海', '奉化', '象山', '鄞州', '前湾'],
-            yearOptions: ['2026', '2025', '2024']
+            yearOptions: [YEAR, String(Number(YEAR) - 1), String(Number(YEAR) - 2)]
         }
     },
     computed: {

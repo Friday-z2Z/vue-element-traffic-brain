@@ -11,10 +11,7 @@
                     <el-option label="按年" value="year" />
                     <el-option label="按月" value="month" />
                 </el-select>
-                <el-select v-model="year" size="mini" popper-class="screen-select-dropdown" class="administrative-approval__select">
-                    <el-option label="2026年" value="2026" />
-                    <el-option label="2025年" value="2025" />
-                </el-select>
+                <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="administrative-approval__select" />
             </ScreenFilterBar>
         </template>
 
@@ -138,7 +135,8 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenModule, ScreenFilterBar } from '@/views/screen/components'
+import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentYear } from '@/views/screen/utils/date'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import ApprovalWorkloadChart from './ApprovalWorkloadChart'
 import ApprovalTrendChart from './ApprovalTrendChart'
@@ -157,7 +155,7 @@ import {
 
 export default {
     name: 'AdministrativeApproval',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, Pie3DChart, ApprovalWorkloadChart, ApprovalTrendChart },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, Pie3DChart, ApprovalWorkloadChart, ApprovalTrendChart },
     props: {
         title: {
             type: String,
@@ -185,7 +183,7 @@ export default {
         return {
             region: 'all',
             period: 'year',
-            year: '2026',
+            year: getCurrentYear(),
             structure: approvalStructure,
             structureCenter: approvalStructureCenter,
             structureTotal: approvalStructureTotal,

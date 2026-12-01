@@ -2,10 +2,7 @@
     <ScreenPanel fill class="personnel-change" title="人员变动“一件事”">
         <template #extra>
             <ScreenFilterBar>
-                <el-select v-model="year" size="mini" popper-class="screen-select-dropdown" class="personnel-change__year">
-                    <el-option label="2026年" value="2026" />
-                    <el-option label="2025年" value="2025" />
-                </el-select>
+                <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="personnel-change__year" />
             </ScreenFilterBar>
         </template>
 
@@ -94,7 +91,8 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenModule, ScreenTable, ScreenFilterBar } from '@/views/screen/components'
+import { ScreenPanel, ScreenModule, ScreenTable, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentYear } from '@/views/screen/utils/date'
 import DonutChart from './DonutChart'
 import {
     personnelStats,
@@ -106,7 +104,7 @@ import {
 
 export default {
     name: 'PersonnelChangePanel',
-    components: { ScreenPanel, ScreenModule, ScreenTable, ScreenFilterBar, DonutChart },
+    components: { ScreenPanel, ScreenModule, ScreenTable, ScreenFilterBar, ScreenDatePicker, DonutChart },
     data() {
         return {
             stats: personnelStats,
@@ -114,7 +112,7 @@ export default {
             rate: completionRate,
             total: changeTotal,
             rows: progressRows,
-            year: '2026',
+            year: getCurrentYear(),
             typeFilter: 'all',
             page: 1,
             pageSize: 10,

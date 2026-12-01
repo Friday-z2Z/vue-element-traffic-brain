@@ -2,10 +2,7 @@
     <ScreenModule title="运力规模总览" gap="8px">
         <template #extra>
             <ScreenFilterBar>
-                <el-select v-model="year" size="mini" popper-class="screen-select-dropdown" class="capacity-overview__year">
-                    <el-option label="2026年" value="2026" />
-                    <el-option label="2025年" value="2025" />
-                </el-select>
+                <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="capacity-overview__year" />
             </ScreenFilterBar>
         </template>
 
@@ -14,7 +11,8 @@
 </template>
 
 <script>
-import { ScreenFilterBar, ScreenModule } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule, ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentYear } from '@/views/screen/utils/date'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
@@ -27,10 +25,10 @@ const topBand = normal.map(() => 160)
 
 export default {
     name: 'CapacityOverview',
-    components: { ScreenFilterBar, ScreenModule },
+    components: { ScreenFilterBar, ScreenModule, ScreenDatePicker },
     mixins: [EChartMixin],
     data() {
-        return { year: '2026' }
+        return { year: getCurrentYear() }
     },
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧

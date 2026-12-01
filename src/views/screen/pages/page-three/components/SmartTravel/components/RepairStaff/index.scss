@@ -14,7 +14,8 @@
     }
 
     &__month {
-        width: 84px;
+        --screen-date-width: 112px;
+        width: 112px;
 
         ::v-deep .el-input__inner {
             height: 28px;

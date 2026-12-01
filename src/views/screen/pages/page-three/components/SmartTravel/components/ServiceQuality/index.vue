@@ -33,6 +33,7 @@
 
 <script>
 import { ScreenDatePicker, ScreenFilterBar, ScreenModule, ScreenTable } from '@/views/screen/components'
+import { getCurrentMonth } from '@/views/screen/utils/date'
 import { qualityRows } from './data'
 
 export default {
@@ -42,7 +43,7 @@ export default {
         return {
             city: 'all',
             code: 'all',
-            month: '2026-05',
+            month: getCurrentMonth(),
             page: 1,
             pageSize: 10,
             total: 100,

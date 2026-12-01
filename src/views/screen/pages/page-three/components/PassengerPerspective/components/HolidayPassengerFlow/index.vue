@@ -3,7 +3,7 @@
         <div class="holiday-flow__stats">
             <div class="holiday-flow__stat holiday-flow__stat--total">
                 <div class="holiday-flow__stat-value holiday-flow__stat-value--total">
-                    {{ formatValue(data.grand) }}<em>万人次</em>
+                    {{ formatValue(data.grand) }}<em>万/人次</em>
                 </div>
                 <span class="holiday-flow__stat-label">总客运量</span>
             </div>

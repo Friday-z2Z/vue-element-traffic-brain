@@ -32,19 +32,14 @@
             </el-select>
 
             <span class="trend-detail__label">年度</span>
-            <el-select
+            <ScreenDatePicker
                 :value="year"
-                popper-class="screen-select-dropdown"
+                type="year"
+                :clearable="false"
+                :editable="false"
                 class="trend-detail__select is-year"
-                @change="$emit('update:year', $event)"
-            >
-                <el-option
-                    v-for="item in yearOptions"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                />
-            </el-select>
+                @input="$emit('update:year', $event)"
+            />
         </div>
 
         <!-- 小标题 + 年度汇总 -->
@@ -90,12 +85,16 @@
 </template>
 
 <script>
+import { ScreenDatePicker } from '@/views/screen/components'
 import OverviewSegmenter from '../../OverviewSegmenter'
 import { tabs, monthlyRows, monthlySummary } from '../trend'
+import { getCurrentYear } from '@/views/screen/utils/date'
+
+const DEFAULT_YEAR = getCurrentYear()
 
 export default {
     name: 'TrendDetail',
-    components: { OverviewSegmenter },
+    components: { ScreenDatePicker, OverviewSegmenter },
     props: {
         type: {
             type: String,
@@ -107,7 +106,7 @@ export default {
         },
         year: {
             type: String,
-            default: '2026'
+            default: DEFAULT_YEAR
         },
         regionOptions: {
             type: Array,

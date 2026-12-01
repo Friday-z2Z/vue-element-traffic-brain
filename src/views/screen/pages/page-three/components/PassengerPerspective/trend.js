@@ -1,9 +1,10 @@
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
+import { getCurrentYear } from '@/views/screen/utils/date'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
-// 合计下拉口径；每个口径一组客运量（万人次）与同比（%）
+// 合计下拉口径；每个口径一组客运量（万/人次）与同比（%）
 export const metricOptions = [
     { label: '合计', value: 'total' },
     { label: '轨道交通', value: 'rail' },
@@ -30,9 +31,34 @@ export const trendData = {
     }
 }
 
+// 年度趋势：以当前选中年份为终点，取近 5 年；年度客运量按月度高口径累计后按年系数缩放。
+export function getAnnualTrendData(metric, endYear) {
+    const source = trendData[metric] || trendData.total
+    const baseTotal = source.volume.reduce((sum, value) => sum + value, 0)
+    const end = Number(endYear) || Number(getCurrentYear())
+    const years = Array.from({ length: 5 }, (_, index) => end - 4 + index)
+    const factors = [0.82, 0.87, 0.91, 0.96, 1]
+    const volume = factors.map(factor => Math.round(baseTotal * factor))
+    const yoy = factors.map((factor, index) => {
+        if (index === 0) return 2.4
+        return Number(((factor / factors[index - 1] - 1) * 100).toFixed(1))
+    })
+    const max = Math.ceil(Math.max(...volume) * 1.12 / 1000) * 1000
+    return {
+        volume,
+        yoy,
+        categories: years.map(year => `${year}年`),
+        max,
+        interval: Math.ceil(max / 4 / 1000) * 1000
+    }
+}
+
 const BAR_COLOR = '#2D93FA'
 
 export function buildTrendOption(data) {
+    const categories = data.categories || months
+    const volumeMax = data.max || 17510
+    const volumeInterval = data.interval || 5837
     const bar = bar3DSeries({
         name: '客运量',
         data: data.volume,
@@ -69,16 +95,16 @@ export function buildTrendOption(data) {
             formatter: params => params.filter(item => ['客运量', '同比'].includes(item.seriesName))
                 .map(item => {
                     const value = Array.isArray(item.value) ? item.value[2] : item.value
-                    return `${item.marker}${item.seriesName}：${value}${item.seriesName === '同比' ? '%' : '万人次'}`
+                    return `${item.marker}${item.seriesName}：${value}${item.seriesName === '同比' ? '%' : '万/人次'}`
                 })
                 .join('<br/>')
         }),
-        xAxis: categoryAxis(months, { axisLabel: axisLabel({ interval: 0 }) }),
+        xAxis: categoryAxis(categories, { axisLabel: axisLabel({ interval: 0 }) }),
         yAxis: [
             valueAxis({
                 min: 0,
-                max: 17510,
-                interval: 5837,
+                max: volumeMax,
+                interval: volumeInterval,
                 axisLabel: axisLabel(),
                 splitLine: splitLine()
             }),

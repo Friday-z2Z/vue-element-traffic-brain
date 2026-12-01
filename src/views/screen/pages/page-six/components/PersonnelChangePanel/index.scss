@@ -3,6 +3,7 @@
     overflow: hidden;
 
     &__year {
+        --screen-date-width: 96px;
         width: 96px;
 
         ::v-deep .el-input__inner {

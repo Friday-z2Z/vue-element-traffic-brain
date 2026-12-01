@@ -18,7 +18,8 @@
     }
 
     &__value {
-        width: 76px;
+        --screen-date-width: 112px;
+        width: 112px;
 
         ::v-deep .el-input__inner {
             height: 28px;
@@ -28,6 +29,23 @@
             color: $screen-text-dark;
             font-size: 12px;
         }
+    }
+
+    &__analysis-mode {
+        width: 80px;
+
+        ::v-deep .el-input__inner {
+            height: 28px;
+            line-height: 28px;
+            border-color: $screen-card-border-strong;
+            background: rgba(255, 255, 255, 0.92);
+            color: $screen-text-dark;
+            font-size: 12px;
+        }
+    }
+
+    &__analysis-metric {
+        flex: 0 0 auto;
     }
 
     // 客运量趋势：合计下拉

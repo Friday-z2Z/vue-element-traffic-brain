@@ -26,7 +26,7 @@ export function getHolidayFlowData(key = 'spring2026') {
         values: item.values.map(v => Math.round(v * f))
     }))
     const grand = Math.round(4860 * f)
-    return { days, items, grand, unit: '万人次' }
+    return { days, items, grand, unit: '万/人次' }
 }
 
 export function buildHolidayFlowOption(data) {
@@ -46,7 +46,7 @@ export function buildHolidayFlowOption(data) {
             axisPointer: { type: 'line' },
             formatter: params => {
                 const head = params[0].axisValue.replace('\n', ' ')
-                const lines = params.map(item => `${item.marker}${item.seriesName}：${item.value}万人次`)
+                const lines = params.map(item => `${item.marker}${item.seriesName}：${item.value}万/人次`)
                 return `${head}<br/>${lines.join('<br/>')}`
             }
         }),

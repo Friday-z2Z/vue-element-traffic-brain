@@ -5,19 +5,9 @@ export const periodOptions = [
     { label: '年度', value: 'year' }
 ]
 
-export const monthOptions = Array.from({ length: 12 }, (_, index) => ({
-    label: `${index + 1}月`,
-    value: String(index + 1)
-}))
-
-export const yearOptions = [
-    { label: '2026年', value: '2026' },
-    { label: '2025年', value: '2025' }
-]
-
 export const overviewColumns = [
     { label: '交通方式', key: 'name', width: '40%' },
-    { label: '客运量(万人次)', key: 'volume', flex: 1 },
+    { label: '客运量(万/人次)', key: 'volume', flex: 1 },
     { label: '车次(万次)', key: 'trips', flex: 1 },
     { label: '里程(万公里)', key: 'mileage', flex: 1 }
 ]

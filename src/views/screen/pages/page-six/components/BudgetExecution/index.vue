@@ -2,10 +2,7 @@
     <ScreenPanel fill class="budget-execution" title="预算执行">
         <template #extra>
             <ScreenFilterBar>
-                <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="budget-execution__period">
-                    <el-option label="2026年7月" value="2026-07" />
-                    <el-option label="2026年6月" value="2026-06" />
-                </el-select>
+                <ScreenDatePicker v-model="period" type="month" :clearable="false" :editable="false" class="budget-execution__period" />
             </ScreenFilterBar>
         </template>
 
@@ -57,16 +54,17 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenModule, ScreenFilterBar } from '@/views/screen/components'
+import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentMonth } from '@/views/screen/utils/date'
 import BudgetChart from './BudgetChart'
 import { budgetStats, budgetChart, rankingRows } from './data'
 
 export default {
     name: 'BudgetExecution',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, BudgetChart },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, BudgetChart },
     data() {
         return {
-            period: '2026-07',
+            period: getCurrentMonth(),
             stats: budgetStats,
             chartConfig: budgetChart,
             rows: rankingRows

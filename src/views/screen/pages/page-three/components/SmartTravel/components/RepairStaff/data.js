@@ -6,8 +6,3 @@ export const staffTypes = [
     { name: '业务员', value: 24, unit: '人', color: '#F5A623' },
     { name: '其他人员', value: 15, unit: '人', color: '#EF4F6D' }
 ]
-
-export const staffMonthOptions = Array.from({ length: 12 }, (_, index) => ({
-    label: `${index + 1}月`,
-    value: String(index + 1)
-}))

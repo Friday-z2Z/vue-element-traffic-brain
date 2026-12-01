@@ -8,12 +8,23 @@
 
     &__stats {
         flex: 0 0 auto;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
+        flex-wrap: nowrap;
         gap: 12px;
+        width: 100%;
+
+        &.is-single {
+            justify-content: center;
+
+            .intercity-analysis__stat {
+                flex: 0 0 calc((100% - 12px) / 2);
+            }
+        }
     }
 
     &__stat {
+        flex: 1 1 0;
+        min-width: 0;
         height: 62px;
         box-sizing: border-box;
         padding: 10px 12px;

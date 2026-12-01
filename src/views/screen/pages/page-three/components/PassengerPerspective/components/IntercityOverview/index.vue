@@ -7,7 +7,7 @@
             <div class="intercity-overview__stat-main">
                 <span class="intercity-overview__stat-label">公铁水民航客运量</span>
                 <div class="intercity-overview__stat-value">
-                    {{ data.totalWan }}<em>万人次</em>
+                    {{ data.totalWan }}<em>万/人次</em>
                     <span class="intercity-overview__stat-yoy">
                         同比 <b>↑+{{ data.totalYoy }}%</b>
                     </span>

@@ -1,5 +1,6 @@
 .capacity-overview {
     &__year {
+        --screen-date-width: 84px;
         width: 84px;
 
         ::v-deep .el-input__inner {

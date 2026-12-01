@@ -13,10 +13,7 @@
                     class="repair-evaluation__tabs"
                 />
                 <ScreenFilterBar v-if="viewType === 'credit'">
-                    <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-evaluation__period">
-                        <el-option label="2026年上半年" value="2026h1" />
-                        <el-option label="2025年下半年" value="2025h2" />
-                    </el-select>
+                    <ScreenDatePicker v-model="period" type="month" :clearable="false" :editable="false" class="repair-evaluation__period" />
                 </ScreenFilterBar>
                 <el-tooltip
                     v-else
@@ -49,20 +46,21 @@
 </template>
 
 <script>
-import { ScreenFilterBar, ScreenModule, ScreenSegmenter } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
 import { evaluationData, serviceQualityTrend, serviceYears } from './data'
+import { getCurrentMonth } from '@/views/screen/utils/date'
 
 export default {
     name: 'RepairEvaluation',
-    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, Pie3DChart, RepairTrendChart },
+    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
     data() {
         return {
             data: evaluationData,
             serviceTrend: serviceQualityTrend,
             serviceYears,
-            period: '2026h1',
+            period: getCurrentMonth(),
             viewType: 'credit',
             viewOptions: [
                 { value: 'credit', label: '信用评价' },

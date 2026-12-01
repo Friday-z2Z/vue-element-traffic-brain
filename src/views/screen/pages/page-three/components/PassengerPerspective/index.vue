@@ -16,19 +16,13 @@
                                 track-radius="4px"
                                 track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
                             />
-                            <el-select
-                                v-model="selectedValue"
-                                size="mini"
-                                popper-class="screen-select-dropdown"
+                            <ScreenDatePicker
+                                v-model="selectedDate"
+                                :type="period === 'year' ? 'year' : 'month'"
+                                :clearable="false"
+                                :editable="false"
                                 class="passenger-perspective-page__value"
-                            >
-                                <el-option
-                                    v-for="option in valueOptions"
-                                    :key="option.value"
-                                    :label="option.label"
-                                    :value="option.value"
-                                />
-                            </el-select>
+                            />
                         </div>
                     </template>
 
@@ -60,7 +54,7 @@
                 </ScreenPanel>
 
                 <ScreenPanel title="区县分布" fill>
-                    <DistrictDistribution />
+                    <DistrictDistribution :period="period" :year="year" />
                 </ScreenPanel>
             </template>
 
@@ -68,19 +62,13 @@
                 <ScreenPanel title="城际客运总览" fill>
                     <template #extra>
                         <ScreenFilterBar>
-                            <el-select
+                            <ScreenDatePicker
                                 v-model="intercityYear"
-                                size="mini"
-                                popper-class="screen-select-dropdown"
+                                type="year"
+                                :clearable="false"
+                                :editable="false"
                                 class="passenger-perspective-page__value"
-                            >
-                                <el-option
-                                    v-for="option in yearOptions"
-                                    :key="option.value"
-                                    :label="option.label"
-                                    :value="option.value"
-                                />
-                            </el-select>
+                            />
                         </ScreenFilterBar>
                     </template>
 
@@ -94,7 +82,7 @@
                                 v-model="analysisMode"
                                 size="mini"
                                 popper-class="screen-select-dropdown"
-                                class="passenger-perspective-page__value"
+                                class="passenger-perspective-page__analysis-mode"
                             >
                                 <el-option
                                     v-for="option in modeOptions"
@@ -103,19 +91,24 @@
                                     :value="option.value"
                                 />
                             </el-select>
-                            <el-select
+                            <ScreenDatePicker
                                 v-model="analysisYear"
-                                size="mini"
-                                popper-class="screen-select-dropdown"
+                                type="year"
+                                :clearable="false"
+                                :editable="false"
                                 class="passenger-perspective-page__value"
-                            >
-                                <el-option
-                                    v-for="option in yearOptions"
-                                    :key="option.value"
-                                    :label="option.label"
-                                    :value="option.value"
-                                />
-                            </el-select>
+                            />
+                            <ScreenSegmenter
+                                v-if="analysisMode === 'water'"
+                                v-model="analysisMetric"
+                                :options="analysisMetricOptions"
+                                variant="flat"
+                                track-bg="#fff"
+                                track-border="1px solid #BCDAFF"
+                                track-radius="4px"
+                                track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
+                                class="passenger-perspective-page__analysis-metric"
+                            />
                         </ScreenFilterBar>
                     </template>
 
@@ -151,7 +144,8 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenDualColumn, ScreenFilterBar } from '@/views/screen/components'
+import { ScreenPanel, ScreenDualColumn, ScreenFilterBar, ScreenDatePicker, ScreenSegmenter } from '@/views/screen/components'
+import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
 import OverviewSegmenter from '@/views/screen/pages/page-one/components/ProjectOnline/components/OverviewSegmenter'
 import PassengerOverview from './components/PassengerOverview'
 import PassengerTrend from './components/PassengerTrend'
@@ -160,10 +154,10 @@ import IntercityOverview from './components/IntercityOverview'
 import IntercityAnalysis from './components/IntercityAnalysis'
 import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
-import { periodOptions, monthOptions, yearOptions, getPassengerOverviewData } from './data'
-import { metricOptions, trendData } from './trend'
+import { periodOptions, getPassengerOverviewData } from './data'
+import { metricOptions, trendData, getAnnualTrendData } from './trend'
 import { getIntercityData } from './intercity'
-import { modeOptions, getIntercityAnalysisData } from './intercityAnalysis'
+import { modeOptions, analysisMetricOptions, getIntercityAnalysisData } from './intercityAnalysis'
 import { holidayOptions, getHolidayFlowData } from './holidayFlow'
 
 export default {
@@ -172,6 +166,8 @@ export default {
         ScreenPanel,
         ScreenDualColumn,
         ScreenFilterBar,
+        ScreenDatePicker,
+        ScreenSegmenter,
         OverviewSegmenter,
         PassengerOverview,
         PassengerTrend,
@@ -186,23 +182,21 @@ export default {
             periodOptions,
             metricOptions,
             modeOptions,
+            analysisMetricOptions,
             holidayOptions,
-            yearOptions,
             period: 'month',
-            month: '7',
-            year: '2026',
+            month: getCurrentMonth(),
+            year: getCurrentYear(),
             trendMetric: 'total',
-            intercityYear: '2026',
+            intercityYear: getCurrentYear(),
             analysisMode: 'road',
-            analysisYear: '2026',
+            analysisYear: getCurrentYear(),
+            analysisMetric: 'passenger',
             holidayKey: 'spring2026'
         }
     },
     computed: {
-        valueOptions() {
-            return this.period === 'year' ? yearOptions : monthOptions
-        },
-        selectedValue: {
+        selectedDate: {
             get() {
                 return this.period === 'year' ? this.year : this.month
             },
@@ -211,17 +205,24 @@ export default {
                 else this.month = value
             }
         },
+        selectedValue() {
+            return this.period === 'year'
+                ? this.year
+                : String(this.month).slice(5, 7)
+        },
         overviewData() {
             return getPassengerOverviewData(this.period, this.selectedValue)
         },
         currentTrendData() {
-            return trendData[this.trendMetric] || trendData.total
+            return this.period === 'year'
+                ? getAnnualTrendData(this.trendMetric, this.year)
+                : (trendData[this.trendMetric] || trendData.total)
         },
         intercityData() {
             return getIntercityData(this.intercityYear)
         },
         analysisData() {
-            return getIntercityAnalysisData(this.analysisMode, this.analysisYear)
+            return getIntercityAnalysisData(this.analysisMode, this.analysisYear, this.analysisMetric)
         },
         holidayData() {
             return getHolidayFlowData(this.holidayKey)

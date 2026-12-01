@@ -5,9 +5,7 @@
                 <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__select">
                     <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-select v-model="year" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__select">
-                    <el-option v-for="item in yearOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="repair-analysis__select" />
             </ScreenFilterBar>
         </template>
 
@@ -79,14 +77,15 @@
 </template>
 
 <script>
-import { ScreenFilterBar, ScreenModule, ScreenSegmenter } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
 import { repairTotal, repairLevels, repairTrend, wasteTypes } from './data'
+import { getCurrentYear } from '@/views/screen/utils/date'
 
 export default {
     name: 'RepairAnalysis',
-    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, Pie3DChart, RepairTrendChart },
+    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
     data() {
         return {
             total: repairTotal,
@@ -99,16 +98,12 @@ export default {
                 { value: 'trend', label: '数量趋势图' }
             ],
             city: 'all',
-            year: '2026',
+            year: getCurrentYear(),
             period: 'month',
             cityOptions: [
                 { label: '全大市', value: 'all' },
                 { label: '海曙区', value: 'haishu' },
                 { label: '江北区', value: 'jiangbei' }
-            ],
-            yearOptions: [
-                { label: '2026年', value: '2026' },
-                { label: '2025年', value: '2025' }
             ]
         }
     },

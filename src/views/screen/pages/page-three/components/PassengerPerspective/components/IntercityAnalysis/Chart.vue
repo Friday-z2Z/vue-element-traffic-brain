@@ -5,28 +5,43 @@
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
 import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
-import { buildAnalysisOption } from '../../intercityAnalysis'
+import { buildAirLineOption, buildAnalysisOption } from '../../intercityAnalysis'
 
 export default {
     name: 'IntercityAnalysisChart',
     mixins: [EChartMixin, CylinderBarMixin],
     props: {
+        mode: {
+            type: String,
+            default: 'road'
+        },
         rows: {
             type: Array,
-            required: true
+            default: () => []
+        },
+        line: {
+            type: Object,
+            default: null
+        },
+        max: {
+            type: Number,
+            default: 57
         }
     },
     watch: {
-        rows() {
-            this.renderChart()
-        }
+        mode: 'renderChart',
+        rows: 'renderChart',
+        line: 'renderChart',
+        max: 'renderChart'
     },
     mounted() {
         this.initBarChart(this.$refs.chart, () => this.getOption())
     },
     methods: {
         getOption() {
-            return buildAnalysisOption(this.rows)
+            return this.mode === 'air' && this.line
+                ? buildAirLineOption(this.line)
+                : buildAnalysisOption(this.rows, this.max)
         },
         renderChart() {
             if (!this.chart) return

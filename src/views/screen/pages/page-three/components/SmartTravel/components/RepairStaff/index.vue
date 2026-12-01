@@ -13,9 +13,7 @@
                     class="repair-staff__tabs"
                 />
                 <ScreenFilterBar v-if="viewType === 'type'" class="repair-staff__month-bar">
-                    <el-select v-model="month" size="mini" popper-class="screen-select-dropdown" class="repair-staff__month">
-                        <el-option v-for="item in monthOptions" :key="item.value" :label="item.label" :value="item.value" />
-                    </el-select>
+                    <ScreenDatePicker v-model="month" type="month" :clearable="false" :editable="false" class="repair-staff__month" />
                 </ScreenFilterBar>
             </div>
         </template>
@@ -40,20 +38,20 @@
 </template>
 
 <script>
-import { ScreenFilterBar, ScreenModule, ScreenSegmenter } from '@/views/screen/components'
+import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
-import { staffTrend, staffTypes, staffMonthOptions } from './data'
+import { staffTrend, staffTypes } from './data'
+import { getCurrentMonth } from '@/views/screen/utils/date'
 
 export default {
     name: 'RepairStaff',
-    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, Pie3DChart, RepairTrendChart },
+    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
     data() {
         return {
             trend: staffTrend,
             staffTypes,
-            monthOptions: staffMonthOptions,
-            month: '7',
+            month: getCurrentMonth(),
             viewType: 'trend',
             viewOptions: [
                 { value: 'trend', label: '月度趋势图' },

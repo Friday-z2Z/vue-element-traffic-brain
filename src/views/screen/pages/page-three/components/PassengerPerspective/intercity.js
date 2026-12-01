@@ -1,4 +1,4 @@
-// 城际客运总览：公铁水民航分项数据（合计 40130 人次 = 40.130 万人次）
+// 城际客运总览：公铁水民航分项数据（合计 40130 人次 = 40.130 万/人次）
 const modes = [
     { name: '公路', value: 22140, color: '#2B7BEA', yoy: 3.2 },
     { name: '铁路', value: 12080, color: '#1E5BB8', yoy: 7.6 },
@@ -17,7 +17,7 @@ export function getIntercityData(year = '2026') {
     }))
     const total = rows.reduce((sum, item) => sum + item.value, 0)
     return {
-        // 统计卡：公铁水民航客运量（万人次，保留三位小数）
+        // 统计卡：公铁水民航客运量（万/人次，保留三位小数）
         totalWan: (total / 1000).toFixed(3),
         totalYoy: 4.8,
         rows: rows.map(item => ({

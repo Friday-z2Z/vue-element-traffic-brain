@@ -1,15 +1,15 @@
 <template>
     <el-date-picker
-        :value="value"
+        :value="currentValue"
         :type="type"
-        :format="currentFormat"
         :value-format="currentValueFormat"
         :clearable="clearable"
         :editable="editable"
-        :picker-options="pickerOptions"
+        :picker-options="mergedPickerOptions"
         :placeholder="placeholder"
         :popper-class="popperClass"
         :class="['screen-date-picker', className]"
+        :style="{ '--screen-date-width': currentWidth }"
         size="mini"
         @input="$emit('input', $event)"
         @change="$emit('change', $event)"
@@ -17,9 +17,11 @@
 </template>
 
 <script>
+import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
+
 const FORMATS = {
-    year: { format: 'yyyy年', valueFormat: 'yyyy', placeholder: '选择年份' },
-    month: { format: 'yyyy年M月', valueFormat: 'yyyy-MM', placeholder: '选择月份' }
+    year: { valueFormat: 'yyyy', placeholder: '选择年份' },
+    month: { valueFormat: 'yyyy-MM', placeholder: '选择月份' }
 }
 
 export default {
@@ -27,7 +29,6 @@ export default {
     props: {
         value: { type: [String, Number, Date], default: undefined },
         type: { type: String, default: 'month', validator: value => ['year', 'month'].includes(value) },
-        format: { type: String, default: '' },
         valueFormat: { type: String, default: '' },
         placeholder: { type: String, default: '' },
         clearable: { type: Boolean, default: false },
@@ -37,14 +38,31 @@ export default {
         className: { type: String, default: '' }
     },
     computed: {
+        currentValue() {
+            if (this.value !== undefined && this.value !== null && this.value !== '') return this.value
+            return this.type === 'year' ? getCurrentYear() : getCurrentMonth()
+        },
+        currentWidth() {
+            return this.type === 'year' ? '80px' : '112px'
+        },
         preset() {
             return FORMATS[this.type] || FORMATS.month
         },
-        currentFormat() {
-            return this.format || this.preset.format
-        },
         currentValueFormat() {
             return this.valueFormat || this.preset.valueFormat
+        },
+        // 大屏统一口径：今天之后的月份/年份不可选，同时保留调用方自定义的禁用规则
+        mergedPickerOptions() {
+            const custom = this.pickerOptions || {}
+            const customDisabled = custom.disabledDate
+            return {
+                ...custom,
+                disabledDate(date) {
+                    const isFuture = date && date.getTime() > Date.now()
+                    const isCustomDisabled = typeof customDisabled === 'function' && customDisabled(date)
+                    return Boolean(isFuture || isCustomDisabled)
+                }
+            }
         }
     }
 }

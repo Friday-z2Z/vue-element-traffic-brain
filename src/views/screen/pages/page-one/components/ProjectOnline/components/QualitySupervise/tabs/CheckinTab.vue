@@ -90,6 +90,7 @@
 import { ScreenFilterBar } from '@/views/screen/components'
 import YearPicker from '../../YearPicker'
 import { overview, sectionOptions, checkinList } from '../quality-supervise'
+import { getCurrentYear } from '@/views/screen/utils/date'
 
 export default {
     name: 'CheckinTab',
@@ -99,7 +100,7 @@ export default {
             overview,
             sectionOptions,
             list: checkinList,
-            year: '2026',
+            year: getCurrentYear(),
             section: sectionOptions[0],
             keyword: '',
             // 点击「查询」后才生效的筛选条件

@@ -24,6 +24,7 @@
 
 <script>
 import { ScreenDatePicker, ScreenModule, ScreenTable } from '@/views/screen/components'
+import { getCurrentMonth } from '@/views/screen/utils/date'
 import { studyTotal, studyRows } from './data'
 
 export default {
@@ -33,7 +34,7 @@ export default {
         return {
             total: studyTotal,
             rows: studyRows,
-            month: '2026-05',
+            month: getCurrentMonth(),
             columns: [
                 { key: 'name', label: '驾校名称', flex: 1.6 },
                 { key: 'total', label: '工单总数', flex: 0.9 },
