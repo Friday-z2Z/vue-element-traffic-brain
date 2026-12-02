@@ -298,7 +298,7 @@ export default {
             this.clearTrack()
             const lnglats = this.points.map(point => new T.LngLat(point.lng, point.lat))
             const line = new T.Polyline(lnglats, {
-                color: '#7B5CFF',
+                color: '#00B42A',
                 weight: 3,
                 opacity: 0.9,
                 lineStyle: 'dashed'
@@ -306,16 +306,36 @@ export default {
             mapService.addOverlay(line, TRACK_GROUP)
             const first = this.points[0]
             const last = this.points[this.points.length - 1]
+            // 起点只画蓝色 POI 不带标签；终点为红色 POI，标签在点位正下方
             mapService.addPoi(
-                { lng: first.lng, lat: first.lat, name: '起点', color: '#1eb57a' },
+                { lng: first.lng, lat: first.lat, color: '#2C87FF', iconShape: 'pin' },
                 { iconSize: 24 },
                 TRACK_GROUP
             )
             mapService.addPoi(
-                { lng: last.lng, lat: last.lat, name: '终点', color: '#f56c6c' },
-                { iconSize: 24 },
+                { lng: last.lng, lat: last.lat, name: '终点', color: '#F43F5E', iconShape: 'pin' },
+                { iconSize: 24, labelOffsetX: -12, labelOffsetY: 16, labelClass: 'map-poi-label--plain' },
                 TRACK_GROUP
             )
+            this.fitTrackView()
+        },
+        fitTrackView() {
+            if (!this.points.length) return
+            const lngs = this.points.map(point => point.lng)
+            const lats = this.points.map(point => point.lat)
+            const minLng = Math.min(...lngs)
+            const maxLng = Math.max(...lngs)
+            const minLat = Math.min(...lats)
+            const maxLat = Math.max(...lats)
+            // 留出边距，避免线路与标签贴着地图边缘
+            const padLng = Math.max((maxLng - minLng) * 0.12, 0.01)
+            const padLat = Math.max((maxLat - minLat) * 0.12, 0.01)
+            mapService.fitBounds({
+                minLng: minLng - padLng,
+                maxLng: maxLng + padLng,
+                minLat: minLat - padLat,
+                maxLat: maxLat + padLat
+            })
         },
         clearTrack() {
             mapService.clearGroup(TRACK_GROUP)

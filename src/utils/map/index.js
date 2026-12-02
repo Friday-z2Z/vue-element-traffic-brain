@@ -136,6 +136,9 @@ class MapService {
             '.map-poi-label{display:inline-block;transform:translateX(-50%);padding:2px 9px;border-radius:9px;',
             'background:rgba(255,255,255,0.92);border:1px solid rgba(47,124,243,0.55);color:#1b3a63;',
             'font-size:12px;line-height:16px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,80,160,0.25);}',
+            // 轨迹起终点标签：无底色无边框，仅保留加粗文字与浅色描边
+            '.map-poi-label--plain{padding:0;border:0;border-radius:0;background:transparent;',
+            'box-shadow:none;font-weight:700;text-shadow:0 1px 2px rgba(255,255,255,0.95);}',
             // 悬浮卡片是地图容器上的自管 DOM（不进天地图 pane，无层级之争），
             // z-index 需高于地图全部 pane（markerPane 600 / infoWindowPane 700 / control 800）
             '.map-poi-float{position:absolute;left:0;top:0;z-index:900;display:none;pointer-events:none;}',
@@ -171,7 +174,7 @@ class MapService {
      * 悬浮卡片是地图容器上的自管 DOM（参考原型 .pcard 方案），不进天地图 pane，
      * 永远盖在点位之上，位置水平居中于点位上方，顶部空间不足时落到下方并钳制在地图范围内。
      * @param {object} point { lng, lat, name, color, iconUrl, iconShape, tooltip, code, onClick }
-     * @param {object} [options] { iconSize, labelOffsetY }
+     * @param {object} [options] { iconSize, labelOffsetX, labelOffsetY, labelClass }
      * @param {string} [group] 分组名
      * @returns {{ marker, label, tooltip }} 对应叠加物（label 可能为 null；tooltip 已由 mapService 自管）
      */
@@ -195,11 +198,12 @@ class MapService {
         let label = null
 
         if (point.name) {
+            const offsetX = options.labelOffsetX != null ? options.labelOffsetX : 0
             const offsetY = options.labelOffsetY != null ? options.labelOffsetY : 16
             label = new this.T.Label({
-                text: `<span class="map-poi-label">${point.name}</span>`,
+                text: `<span class="map-poi-label${options.labelClass ? ` ${options.labelClass}` : ''}">${point.name}</span>`,
                 position: lnglat,
-                offset: new this.T.Point(0, offsetY)
+                offset: new this.T.Point(offsetX, offsetY)
             })
             this.map.addOverLay(label)
             items.push(this._track(null, label, group))
@@ -376,7 +380,7 @@ class MapService {
     /**
      * 批量撒 POI（页面地图的通用入口）。
      * @param {Array} points [{ lng, lat, name, color, iconUrl, onClick }]
-     * @param {object} [options] { iconSize, labelOffsetY }
+     * @param {object} [options] { iconSize, labelOffsetX, labelOffsetY, labelClass }
      * @param {string} [group] 分组名（建议每个页面用 route name 作为 group）
      */
     addPois(points = [], options = {}, group) {
