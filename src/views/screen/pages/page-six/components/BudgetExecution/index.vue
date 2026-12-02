@@ -32,7 +32,6 @@
                         <span>责任处室</span>
                         <span>执行率 ▼</span>
                         <span>预警</span>
-                        <span>操作</span>
                     </div>
                     <div class="budget-execution__table-body">
                         <div v-for="row in rows" :key="row.no" class="budget-execution__table-row">
@@ -41,10 +40,6 @@
                             <span class="budget-execution__dept" :title="row.dept">{{ row.dept }}</span>
                             <span :class="['budget-execution__rate', `is-${row.tone}`]">{{ row.rate }}</span>
                             <span :class="['budget-execution__warning', `is-${row.tone}`]">{{ row.warning }}</span>
-                            <span class="budget-execution__action">
-                                <button v-if="row.tone === 'late'" type="button">发送提醒</button>
-                                <i v-else>—</i>
-                            </span>
                         </div>
                     </div>
                 </div>

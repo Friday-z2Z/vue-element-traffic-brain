@@ -118,7 +118,7 @@
     &__table-head,
     &__table-row {
         display: grid;
-        grid-template-columns: 24px minmax(0, 2fr) minmax(0, 1.3fr) 66px 44px 66px;
+        grid-template-columns: 24px minmax(0, 2fr) minmax(0, 1.3fr) 66px 44px;
         align-items: center;
         gap: 4px;
     }
@@ -222,26 +222,6 @@
         &.is-late {
             background: #FFF0F2;
             color: $screen-danger;
-        }
-    }
-
-    &__action {
-        text-align: center;
-
-        i {
-            color: $screen-text-aux;
-            font-style: normal;
-        }
-
-        button {
-            padding: 4px 8px;
-            border: 0;
-            border-radius: 6px;
-            background: linear-gradient(180deg, #5596ff 0%, #2f6fe0 100%);
-            box-shadow: 0 3px 8px -3px rgba(47, 111, 255, 0.7);
-            color: #fff;
-            font-size: 12px;
-            cursor: pointer;
         }
     }
 }
