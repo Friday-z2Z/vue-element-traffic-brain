@@ -68,13 +68,9 @@ export default {
             box-shadow: none;
             color: #686e7b;
             font-size: 14px;
-            background: rgba(255,255,255,0.5);
+            background: #fff;
             border-radius: 4px 4px 4px 4px;
             border: 1px solid #BCDAFF;
-
-            &:not(.is-disabled):not(.is-active):hover {
-                filter: brightness(0.98);
-            }
 
             &.is-active {
                 color: #fff;

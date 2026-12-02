@@ -20,7 +20,7 @@ $second-menu-gap: 10px;
         cursor: pointer;
         user-select: none;
         background: url('~@/assets/common/bg_second_menu.png') no-repeat center / 100% 100%;
-        transition: color 0.15s ease, filter 0.15s ease;
+        transition: color 0.15s ease;
 
         &+& {
             margin-left: $second-menu-gap;
@@ -28,7 +28,6 @@ $second-menu-gap: 10px;
 
         &:not(.active):hover {
             color: #fff;
-            filter: brightness(1.1);
         }
 
         &.active {

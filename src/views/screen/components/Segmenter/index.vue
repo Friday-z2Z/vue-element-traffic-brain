@@ -708,7 +708,6 @@ export default {
             pointer-events: none;
             z-index: 1;
             transition: $--all-transition;
-            backdrop-filter: blur(2px);
         }
 
         // 选项样式
@@ -862,10 +861,6 @@ export default {
             box-shadow: inset 0 1px 0 0 #fff, 0 1px 2px 0 rgba(40, 80, 150, 0.07);
             border-radius: 7px;
             border: 1px solid rgba(255, 255, 255, 0.92);
-
-            &:not(.is-disabled):not(.is-active):hover {
-                filter: brightness(1.06);
-            }
 
             &.is-active {
                 color: #fff;

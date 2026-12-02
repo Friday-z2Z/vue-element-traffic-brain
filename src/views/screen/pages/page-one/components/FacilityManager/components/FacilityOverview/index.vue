@@ -3,7 +3,7 @@
         <OverviewSegmenter v-model="module" :options="moduleTabs" />
         <!-- 缓存各视图，避免切换时反复销毁/重建 echarts-gl 3D 饼图造成卡顿 -->
         <keep-alive>
-            <component :is="currentView" />
+            <component :is="currentView" :category="category" />
         </keep-alive>
     </div>
 </template>

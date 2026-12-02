@@ -47,10 +47,6 @@
         transform: translateY(-50%);
         transition: left 0.35s ease, right 0.35s ease, opacity 0.2s ease;
 
-        &:hover {
-            filter: brightness(1.06);
-        }
-
         &--left {
             left: var(--dual-side-width, 500px);
 

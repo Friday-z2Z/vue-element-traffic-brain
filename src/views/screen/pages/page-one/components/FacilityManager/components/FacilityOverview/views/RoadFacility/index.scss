@@ -57,6 +57,11 @@
         background-position: center bottom;
         background-size: 102px 72px;
         overflow: hidden;
+
+        &.is-clickable {
+            cursor: pointer;
+            @include screen-project-card-hover(1.06);
+        }
     }
 
     &__overview-value {

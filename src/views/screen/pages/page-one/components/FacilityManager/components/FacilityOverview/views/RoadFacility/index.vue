@@ -12,8 +12,9 @@
                 <div
                     v-for="item in deviceOverview"
                     :key="item.key"
-                    :class="['road-facility__overview-item', { 'is-orange': item.tone === 'orange' }]"
+                    :class="['road-facility__overview-item', 'is-clickable', { 'is-orange': item.tone === 'orange' }]"
                     :style="{ backgroundImage: `url('${statBg}')` }"
+                    @click="openDeviceList(item.key)"
                 >
                     <div class="road-facility__overview-value">
                         {{ item.value }}<em>{{ item.unit }}</em>
@@ -94,10 +95,18 @@
                 </div>
             </div>
         </section>
+
+        <!-- 设备概览卡片入口：点击任一项打开设施设备清单 -->
+        <DeviceListDialog
+            :visible.sync="deviceListVisible"
+            :category="category"
+            :active-key="deviceListKey"
+        />
     </div>
 </template>
 
 <script>
+import DeviceListDialog from './DeviceListDialog'
 import Pie3DChart from '../../Pie3DChart'
 import { formatNumber } from '../../overview'
 import statBg from '@/assets/page-one/bg-pre-stat.png'
@@ -112,7 +121,13 @@ import {
 
 export default {
     name: 'RoadFacility',
-    components: { Pie3DChart },
+    components: { Pie3DChart, DeviceListDialog },
+    props: {
+        category: {
+            type: String,
+            default: 'road'
+        }
+    },
     data() {
         return {
             statBg,
@@ -121,10 +136,18 @@ export default {
             onlineRate,
             onlinePie,
             onlineStates,
-            deviceDistribution
+            deviceDistribution,
+            deviceListVisible: false,
+            deviceListKey: 'total'
         }
     },
-    methods: { formatNumber }
+    methods: {
+        formatNumber,
+        openDeviceList(key) {
+            this.deviceListKey = key
+            this.deviceListVisible = true
+        }
+    }
 }
 </script>
 <style lang="scss" scoped>
