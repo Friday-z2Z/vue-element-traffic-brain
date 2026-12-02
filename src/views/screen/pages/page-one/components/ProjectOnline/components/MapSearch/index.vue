@@ -1,5 +1,14 @@
 <template>
-    <div class="map-search" :style="{ left: leftStyle, top: topStyle }">
+    <div
+        class="map-search"
+        :style="{ left: leftStyle, top: topStyle }"
+        @click.stop
+        @mousedown.stop
+        @touchstart.stop
+        @dblclick.stop
+        @mouseenter="onOverlayEnter"
+        @mouseleave="onOverlayLeave"
+    >
         <div class="map-search__card">
             <div class="map-search__bar">
                 <svg class="map-search__mag" viewBox="0 0 16 16" aria-hidden="true">
@@ -178,6 +187,7 @@ import {
     removeHistory as removeStoreHistory,
     clearHistory as clearStoreHistory
 } from './searchStore'
+import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
 
 const IMP_WEIGHT = { '省级重点': 3, '市级重点': 2, '一般': 1 }
 // 普通模式与全屏模式的两个实例都监听共享绘制工具，重复提示用时间戳去重
@@ -223,6 +233,7 @@ const toSize = value => typeof value === 'number' ? `${value}px` : value
 
 export default {
     name: 'MapSearch',
+    mixins: [preventMapDrag],
     props: {
         // 全屏地图内由外层指定位置；常规模式按左右面板状态自动计算
         leftOffset: { type: [Number, String], default: null },
@@ -930,7 +941,7 @@ export default {
     background: #fff;
     border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
-    pointer-events: none;
+    pointer-events: auto;
     // 与搜索卡一致：左侧面板折叠/展开时平滑移动
     transition: left 0.35s ease;
 

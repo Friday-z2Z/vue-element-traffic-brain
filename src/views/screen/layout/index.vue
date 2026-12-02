@@ -12,6 +12,11 @@
                 :left-offset="24"
                 :top-offset="16"
             />
+            <!-- 物畅其流：地图全屏时轨迹查询与图例挂到地图容器内，避免被全屏层遮挡 -->
+            <template v-if="showFullscreenPageTwoOverlay">
+                <TrackQuery :left-offset="24" :top-offset="16" />
+                <component :is="pageTwoFullscreenLegend" fullscreen />
+            </template>
         </div>
         <!-- 左右两侧渐变淡出遮罩（带轻微模糊），让地图边缘过渡更柔和 -->
         <div class="screen-tianditu-mask screen-tianditu-mask--left" />
@@ -41,6 +46,10 @@ import { debounce } from '@/utils'
 import { mapService, NINGBO_CENTER } from '@/utils/map'
 import { ScreenHeader, ScreenMapControls } from '../components'
 import MapSearch from '../pages/page-one/components/ProjectOnline/components/MapSearch'
+import TrackQuery from '../pages/page-two/components/TrackQuery'
+import PortMapLegend from '../pages/page-two/components/PortSmooth/components/MapLegend'
+import FreightVehicleLegend from '../pages/page-two/components/FreightOnline/components/VehicleLegend'
+import LogisticsMapLegend from '../pages/page-two/components/LogisticsMap/components/MapLegend'
 import 'animate.css'
 import animate from '@/mixins/animate'
 
@@ -49,7 +58,11 @@ export default {
     components: {
         ScreenHeader,
         ScreenMapControls,
-        MapSearch
+        MapSearch,
+        TrackQuery,
+        PortMapLegend,
+        FreightVehicleLegend,
+        LogisticsMapLegend
     },
     mixins: [animate],
     props: {
@@ -74,7 +87,8 @@ export default {
             rightPanelVisible: false,
             rightPanelCollapsed: false,
             rightPanelWidth: 500,
-            isMapFullscreen: false
+            isMapFullscreen: false,
+            pageTwoTab: 'port-smooth'
         }
     },
     computed: {
@@ -96,6 +110,18 @@ export default {
         showFullscreenMapSearch() {
             return this.isMapFullscreen && !this.hideMap &&
                 (this.$route.path || '').indexOf('page-one') !== -1
+        },
+        // 物畅其流全屏浮层：轨迹查询 + 当前二级页对应的图例
+        showFullscreenPageTwoOverlay() {
+            return this.isMapFullscreen && !this.hideMap &&
+                (this.$route.path || '').indexOf('page-two') !== -1
+        },
+        pageTwoFullscreenLegend() {
+            return {
+                'port-smooth': 'PortMapLegend',
+                'freight-online': 'FreightVehicleLegend',
+                'logistics-map': 'LogisticsMapLegend'
+            }[this.pageTwoTab] || null
         }
     },
     watch: {
@@ -135,6 +161,7 @@ export default {
     },
     created() {
         this.$EventBus.$on('screen-right-panel-collapse', this.onRightPanelCollapse)
+        this.$EventBus.$on('page-two-tab-change', this.onPageTwoTabChange)
     },
     mounted() {
         this.initMap()
@@ -156,6 +183,7 @@ export default {
     beforeDestroy() {
         this.isDestroyed = true
         this.$EventBus.$off('screen-right-panel-collapse', this.onRightPanelCollapse)
+        this.$EventBus.$off('page-two-tab-change', this.onPageTwoTabChange)
         clearTimeout(this.initTimer)
         clearTimeout(this.showTimer)
         window.removeEventListener('resize', this.onMapResize)
@@ -165,6 +193,9 @@ export default {
         if (this.$refs['screen']) this.$Erd.uninstall(this.$refs['screen'])
     },
     methods: {
+        onPageTwoTabChange(key) {
+            this.pageTwoTab = key
+        },
         onRightPanelCollapse(payload = {}) {
             const width = parseFloat(payload.sideWidth)
             this.rightPanelWidth = Number.isFinite(width) ? width : 500

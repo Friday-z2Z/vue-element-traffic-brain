@@ -30,6 +30,20 @@ export default {
         currentTab() {
             return tabs.find(tab => tab.key === this.activeTab) || tabs[0]
         }
+    },
+    watch: {
+        activeTab: {
+            handler(value) {
+                this.notifyTabChange(value)
+            },
+            immediate: true
+        }
+    },
+    methods: {
+        // 地图全屏时布局层需要知道当前二级页，以便在地图容器内渲染对应图例
+        notifyTabChange(key) {
+            if (this.$EventBus) this.$EventBus.$emit('page-two-tab-change', key)
+        }
     }
     // 接入真实点位时：覆盖 pageMapConfig() 返回 { group, points }（公共能力见 utils/map 与 mixins/mapPage）
 }

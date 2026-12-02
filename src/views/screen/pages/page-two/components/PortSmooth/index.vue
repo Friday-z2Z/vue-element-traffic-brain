@@ -19,12 +19,14 @@
             </template>
         </ScreenDualColumn>
 
+        <TrackQuery />
         <MapLegend />
     </div>
 </template>
 
 <script>
 import { ScreenPanel, ScreenDualColumn } from '@/views/screen/components'
+import TrackQuery from '../TrackQuery'
 import MapLegend from './components/MapLegend'
 import BillAnalysis from './components/BillAnalysis'
 import PortTransport from './components/PortTransport'
@@ -33,7 +35,7 @@ import { leftPanels } from './panels'
 
 export default {
     name: 'PortSmooth',
-    components: { ScreenPanel, ScreenDualColumn, MapLegend, BillAnalysis, PortTransport, WarningList },
+    components: { ScreenPanel, ScreenDualColumn, TrackQuery, MapLegend, BillAnalysis, PortTransport, WarningList },
     computed: {
         leftPanels: () => leftPanels
     }
@@ -42,6 +44,7 @@ export default {
 
 <style lang="scss" scoped>
 .port-smooth {
+    position: relative;
     height: 100%;
 }
 

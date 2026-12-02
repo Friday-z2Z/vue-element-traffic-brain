@@ -1,5 +1,14 @@
 <template>
-    <div class="vehicle-legend" :style="legendStyle">
+    <div
+        class="vehicle-legend"
+        :style="legendStyle"
+        @click.stop
+        @mousedown.stop
+        @touchstart.stop
+        @dblclick.stop
+        @mouseenter="onOverlayEnter"
+        @mouseleave="onOverlayLeave"
+    >
         <div class="vehicle-legend__title">客运车辆</div>
         <div class="vehicle-legend__items">
             <div v-for="item in items" :key="item.key" class="vehicle-legend__item">
@@ -16,31 +25,35 @@
 </template>
 
 <script>
-const INITIAL_ITEMS = [
-    { key: 'bus', label: '公交车', color: '#2D87FF', checked: false },
-    { key: 'rail', label: '轨道交通', color: '#1E3A5F', checked: true },
-    { key: 'cruise-taxi', label: '巡游出租车', color: '#FF8A3D', checked: true },
-    { key: 'online-taxi', label: '网约出租车', color: '#7FA9F5', checked: true },
-    { key: 'shared-bike', label: '互联网租赁自行车(电动车)', color: '#2FBF9B', checked: true },
-    { key: 'public-bike', label: '公共自行车', color: '#9DB4D6', checked: true },
-    { key: 'coach', label: '两客车', color: '#4B93F5', checked: true },
-    { key: 'ship', label: '客运船舶', color: '#22C6F0', checked: true }
-]
+import { legendStore } from '../../../legendStore'
+import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
 
 export default {
     name: 'FreightVehicleLegend',
+    mixins: [preventMapDrag],
+    props: {
+        fullscreen: { type: Boolean, default: false }
+    },
     data() {
         return {
-            items: INITIAL_ITEMS.map(item => ({ ...item })),
-            keyword: '',
             leftPanelCollapsed: false,
             sideWidth: 500
         }
     },
     computed: {
-        // 与工程在线一致：跟随左面板收起状态，展开时贴左面板右缘
+        items: {
+            get() { return legendStore.vehicle.items },
+            set(value) { legendStore.vehicle.items = value }
+        },
+        keyword: {
+            get() { return legendStore.vehicle.keyword },
+            set(value) { legendStore.vehicle.keyword = value }
+        },
+        // 与工程在线一致：普通实例跟随左面板收起状态；全屏实例贴地图左缘
         legendStyle() {
-            const left = this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56
+            const left = this.fullscreen
+                ? 24
+                : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
             return { left: `${left}px` }
         }
     },

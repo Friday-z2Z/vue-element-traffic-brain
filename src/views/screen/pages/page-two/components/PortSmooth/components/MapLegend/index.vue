@@ -1,5 +1,14 @@
 <template>
-    <div class="port-legend" :style="legendStyle">
+    <div
+        class="port-legend"
+        :style="legendStyle"
+        @click.stop
+        @mousedown.stop
+        @touchstart.stop
+        @dblclick.stop
+        @mouseenter="onOverlayEnter"
+        @mouseleave="onOverlayLeave"
+    >
         <section v-for="group in groups" :key="group.title" class="port-legend__group">
             <div class="port-legend__group-title">{{ group.title }}</div>
             <div v-for="item in group.items" :key="item.key" class="port-legend__item">
@@ -17,39 +26,35 @@
 </template>
 
 <script>
-const GROUPS = [
-    {
-        title: '设施节点',
-        items: [
-            { key: 'parking', label: '集卡停车场', color: '#2F6BFF', checked: true },
-            { key: 'yard', label: '堆场', color: '#FF9A3D', checked: true },
-            { key: 'port', label: '港区', color: '#22C7A5', checked: true }
-        ]
-    },
-    {
-        title: '运行状态',
-        items: [
-            { key: 'heat', label: '车辆聚集热力', color: '#F26D6D', checked: true }
-        ]
-    }
-]
+import { legendStore } from '../../../legendStore'
+import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
 
 export default {
     name: 'PortMapLegend',
+    mixins: [preventMapDrag],
+    props: {
+        // 全屏实例锚在地图容器内，定位贴左；普通实例跟随左侧面板
+        fullscreen: { type: Boolean, default: false }
+    },
     data() {
         return {
-            groups: GROUPS.map(group => ({
-                ...group,
-                items: group.items.map(item => ({ ...item }))
-            })),
-            keyword: '',
             leftPanelCollapsed: false,
             sideWidth: 500
         }
     },
     computed: {
+        groups: {
+            get() { return legendStore.port.groups },
+            set(value) { legendStore.port.groups = value }
+        },
+        keyword: {
+            get() { return legendStore.port.keyword },
+            set(value) { legendStore.port.keyword = value }
+        },
         legendStyle() {
-            const left = this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56
+            const left = this.fullscreen
+                ? 24
+                : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
             return { left: `${left}px` }
         }
     },

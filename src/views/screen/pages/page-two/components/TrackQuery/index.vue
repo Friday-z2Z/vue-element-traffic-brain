@@ -1,0 +1,678 @@
+<template>
+    <div
+        class="track-query"
+        :style="{ left: leftStyle, top: topStyle }"
+        @click.stop
+        @mousedown.stop
+        @touchstart.stop
+        @dblclick.stop
+        @mouseenter="onOverlayEnter"
+        @mouseleave="onOverlayLeave"
+    >
+        <button
+            type="button"
+            class="track-query__trigger"
+            :class="{ 'is-active': visible || resultVisible }"
+            @click="toggleTrigger"
+        >轨迹查询</button>
+
+        <!-- 查询表单 -->
+        <div v-if="visible" class="track-query__panel">
+            <div class="track-query__head">
+                <span class="track-query__title">
+                    <i class="track-query__mark" />轨迹查询
+                </span>
+                <button type="button" class="track-query__close" aria-label="关闭" @click="closeForm">×</button>
+            </div>
+
+            <el-form
+                class="track-query__form"
+                :model="form"
+                size="mini"
+                label-position="top"
+            >
+                <el-form-item label="车牌号码">
+                    <el-input
+                        v-model="form.plateNo"
+                        placeholder="请选择或输入车牌号码"
+                        clearable
+                    />
+                </el-form-item>
+
+                <el-form-item label="车牌颜色">
+                    <el-select
+                        v-model="form.plateColor"
+                        placeholder="请选择"
+                        popper-class="screen-select-dropdown"
+                    >
+                        <el-option
+                            v-for="color in colorOptions"
+                            :key="color"
+                            :label="color"
+                            :value="color"
+                        />
+                    </el-select>
+                </el-form-item>
+
+                <el-form-item label="开始时间">
+                    <el-date-picker
+                        v-model="form.startTime"
+                        type="datetime"
+                        placeholder="选择开始时间"
+                        format="yyyy/MM/dd HH:mm"
+                        value-format="yyyy/MM/dd HH:mm"
+                        popper-class="screen-date-popper"
+                    />
+                </el-form-item>
+
+                <el-form-item label="结束时间">
+                    <el-date-picker
+                        v-model="form.endTime"
+                        type="datetime"
+                        placeholder="选择结束时间"
+                        format="yyyy/MM/dd HH:mm"
+                        value-format="yyyy/MM/dd HH:mm"
+                        popper-class="screen-date-popper"
+                    />
+                </el-form-item>
+
+                <el-form-item class="track-query__speed-item">
+                    <template #label>
+                        <span class="track-query__speed-label">
+                            <span>播放速度</span>
+                            <em>{{ speedLabel }}</em>
+                        </span>
+                    </template>
+                    <el-slider
+                        v-model="speedIndex"
+                        :min="0"
+                        :max="3"
+                        :step="1"
+                        :marks="speedMarks"
+                        :show-tooltip="false"
+                    />
+                </el-form-item>
+            </el-form>
+
+            <div class="track-query__foot">
+                <el-button type="primary" size="mini" @click="handleSearch">查询</el-button>
+                <el-button size="mini" @click="handleReset">重置</el-button>
+            </div>
+        </div>
+
+        <!-- 查询结果：车辆信息面板 + 轨迹列表面板（两个独立面板，垂直排列） -->
+        <div v-if="resultVisible" class="track-query__result-group">
+            <div class="track-query__result">
+                <div class="track-query__head">
+                    <span class="track-query__title">
+                        <i class="track-query__mark" />轨迹查询 · {{ plateNo }}
+                    </span>
+                    <button type="button" class="track-query__close" aria-label="关闭" @click="closeResult">×</button>
+                </div>
+
+                <div class="track-query__vehicle-head">
+                    <span>车辆信息</span>
+                    <el-button type="primary" size="mini" plain @click="reQuery">重新查询</el-button>
+                </div>
+
+                <dl class="track-query__vehicle">
+                    <div v-for="item in vehicleInfo" :key="item.label" class="track-query__vehicle-row">
+                        <dt>{{ item.label }}</dt>
+                        <dd>{{ item.value }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="track-query__record">
+                <div class="track-query__head">
+                    <span class="track-query__title">
+                        <i class="track-query__mark" />轨迹列表
+                    </span>
+                </div>
+                <div class="track-query__record-head">
+                    <div class="track-query__record-tabs">
+                        <button
+                            v-for="tab in recordTabs"
+                            :key="tab.key"
+                            type="button"
+                            :class="['track-query__record-tab', { 'is-active': activeTab === tab.key }]"
+                            @click="activeTab = tab.key"
+                        >{{ tab.label }}</button>
+                    </div>
+                    <span class="track-query__record-count">{{ plateNo }} · 共 {{ points.length }} 个轨迹点</span>
+                    <el-button size="mini" class="track-query__record-export">导出</el-button>
+                </div>
+
+                <!-- 表头在滚动区外，表体独立滚动（参考工程在线-投资进度弹窗表格） -->
+                <div class="track-query__table">
+                    <div class="track-query__row track-query__row--head">
+                        <span v-for="column in columns" :key="column.key" class="track-query__cell">{{ column.label }}</span>
+                    </div>
+                    <div class="track-query__list-body">
+                        <div v-for="(point, index) in points" :key="index" class="track-query__row">
+                            <span class="track-query__cell track-query__cell--index">{{ index + 1 }}</span>
+                            <span class="track-query__cell">{{ point.time }}</span>
+                            <span class="track-query__cell">{{ point.speed }}</span>
+                            <span class="track-query__cell">{{ point.direction }}</span>
+                            <span class="track-query__cell">{{ point.lng }}</span>
+                            <span class="track-query__cell">{{ point.lat }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+import mapService from '@/utils/map'
+import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
+import { VEHICLE_INFO, TRACK_POINTS } from './data'
+import { trackQueryStore, createDefaultForm } from './store'
+
+// 普通模式与全屏模式各有一个实例；仅在最后一个实例销毁时清除地图轨迹，
+// 避免退出全屏时误清掉普通实例画的轨迹。
+let instanceCount = 0
+
+const toSize = value => typeof value === 'number' ? `${value}px` : value
+
+const COLOR_OPTIONS = ['蓝', '黄', '绿', '白', '黑']
+const SPEEDS = ['1x', '2x', '4x', '8x']
+const SPEED_MARKS = { 0: '1x', 1: '2x', 2: '4x', 3: '8x' }
+const TRACK_GROUP = 'page-two-track-query'
+
+const COLUMNS = [
+    { key: 'index', label: '序号' },
+    { key: 'time', label: '时间' },
+    { key: 'speed', label: '速度(km/h)' },
+    { key: 'direction', label: '方向' },
+    { key: 'lng', label: '经度' },
+    { key: 'lat', label: '纬度' }
+]
+const RECORD_TABS = [
+    { key: 'history', label: '历史轨迹' },
+    { key: 'realtime', label: '实时跟踪' }
+]
+
+// 与工程在线 MapSearch 一致：absolute 锚在页面容器内，
+// left 随左侧面板展开/折叠在 sideWidth + 36 与 36 之间切换（容器有 20px 左内边距）。
+export default {
+    name: 'TrackQuery',
+    mixins: [preventMapDrag],
+    props: {
+        leftOffset: { type: [Number, String], default: null },
+        topOffset: { type: [Number, String], default: 64 }
+    },
+    data() {
+        return {
+            leftPanelCollapsed: false,
+            sideWidth: 500,
+            colorOptions: COLOR_OPTIONS,
+            speedMarks: SPEED_MARKS,
+            vehicleInfo: VEHICLE_INFO,
+            points: TRACK_POINTS,
+            columns: COLUMNS,
+            recordTabs: RECORD_TABS
+        }
+    },
+    computed: {
+        // 以下字段代理到共享 store：普通模式与全屏模式的两个实例状态完全同步
+        visible: {
+            get() { return trackQueryStore.visible },
+            set(value) { trackQueryStore.visible = value }
+        },
+        resultVisible: {
+            get() { return trackQueryStore.resultVisible },
+            set(value) { trackQueryStore.resultVisible = value }
+        },
+        plateNo: {
+            get() { return trackQueryStore.plateNo },
+            set(value) { trackQueryStore.plateNo = value }
+        },
+        form: {
+            get() { return trackQueryStore.form },
+            set(value) { trackQueryStore.form = value }
+        },
+        speedIndex: {
+            get() { return trackQueryStore.speedIndex },
+            set(value) { trackQueryStore.speedIndex = value }
+        },
+        activeTab: {
+            get() { return trackQueryStore.activeTab },
+            set(value) { trackQueryStore.activeTab = value }
+        },
+        leftStyle() {
+            if (this.leftOffset != null) return toSize(this.leftOffset)
+            const width = Number(this.sideWidth) || 500
+            return (this.leftPanelCollapsed ? 36 : width + 36) + 'px'
+        },
+        topStyle() {
+            return toSize(this.topOffset)
+        },
+        speedLabel() {
+            return SPEEDS[this.speedIndex] || SPEEDS[0]
+        }
+    },
+    created() {
+        instanceCount += 1
+        if (this.$EventBus) {
+            this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
+        }
+    },
+    beforeDestroy() {
+        instanceCount -= 1
+        if (this.$EventBus) {
+            this.$EventBus.$off('screen-right-panel-collapse', this.onPanelCollapse)
+        }
+        if (instanceCount <= 0) this.clearTrack()
+    },
+    methods: {
+        onPanelCollapse(payload = {}) {
+            const width = parseFloat(payload.sideWidth)
+            this.sideWidth = Number.isFinite(width) ? width : 500
+            this.leftPanelCollapsed = Boolean(payload.leftCollapsed)
+        },
+        toggleTrigger() {
+            if (this.resultVisible) this.closeResult()
+            else this.visible = !this.visible
+        },
+        closeForm() {
+            this.visible = false
+        },
+        handleSearch() {
+            this.plateNo = this.form.plateNo.trim() || '浙BW4567'
+            this.visible = false
+            this.resultVisible = true
+            this.showTrack()
+        },
+        handleReset() {
+            this.form = createDefaultForm()
+            this.speedIndex = 0
+        },
+        reQuery() {
+            this.closeResult()
+            this.visible = true
+        },
+        closeResult() {
+            this.resultVisible = false
+            this.clearTrack()
+        },
+        showTrack() {
+            const T = mapService.getT()
+            if (!T || !this.points.length) return
+            this.clearTrack()
+            const lnglats = this.points.map(point => new T.LngLat(point.lng, point.lat))
+            const line = new T.Polyline(lnglats, {
+                color: '#7B5CFF',
+                weight: 3,
+                opacity: 0.9,
+                lineStyle: 'dashed'
+            })
+            mapService.addOverlay(line, TRACK_GROUP)
+            const first = this.points[0]
+            const last = this.points[this.points.length - 1]
+            mapService.addPoi(
+                { lng: first.lng, lat: first.lat, name: '起点', color: '#1eb57a' },
+                { iconSize: 24 },
+                TRACK_GROUP
+            )
+            mapService.addPoi(
+                { lng: last.lng, lat: last.lat, name: '终点', color: '#f56c6c' },
+                { iconSize: 24 },
+                TRACK_GROUP
+            )
+        },
+        clearTrack() {
+            mapService.clearGroup(TRACK_GROUP)
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+.track-query {
+    position: absolute;
+    z-index: 1100;
+    pointer-events: none;
+    transition: left 0.35s ease;
+
+    &__trigger {
+        height: 32px;
+        padding: 0 14px;
+        border: 1px solid rgba($screen-blue, 0.45);
+        border-radius: 6px;
+        background: $screen-blue;
+        box-shadow: 0 2px 8px rgba(0, 20, 60, 0.18);
+        color: #fff;
+        font-size: 13px;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+
+        &:hover,
+        &.is-active {
+            filter: brightness(1.08);
+        }
+    }
+
+    // 查询表单外壳
+    &__panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        width: 318px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
+        pointer-events: auto;
+    }
+
+    // 结果面板组：两个独立面板垂直排列，整体锚定在按钮下方；宽度与查询面板一致
+    // 不设 overflow，避免裁剪子面板的阴影
+    &__result-group {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        width: 318px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        pointer-events: auto;
+    }
+
+    // 外壳与图例一致：白底 + 8px 圆角 + 同款阴影
+    &__result,
+    &__record {
+        box-sizing: border-box;
+        width: 100%;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
+    }
+
+    &__result {
+        flex: 0 0 auto;
+    }
+
+    &__head {
+        height: 36px;
+        padding: 0 10px 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #e6eefb;
+        border-radius: 8px 8px 0 0;
+        background: linear-gradient(90deg, rgba($screen-blue, 0.1), rgba($screen-blue, 0.02));
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        color: $screen-title-color;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__mark {
+        width: 7px;
+        height: 7px;
+        flex: 0 0 7px;
+        border-radius: 2px;
+        background: $screen-blue;
+        transform: rotate(45deg);
+    }
+
+    &__close {
+        flex: 0 0 auto;
+        border: 0;
+        background: transparent;
+        color: $screen-text-muted;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+            color: $screen-blue;
+        }
+    }
+
+    &__form {
+        padding: 12px 14px 0;
+
+        ::v-deep .el-form-item {
+            margin-bottom: 12px;
+        }
+
+        ::v-deep .el-form-item__label {
+            padding: 0 0 4px;
+            font-size: 12px;
+            color: $screen-text-label;
+            line-height: 18px;
+        }
+
+        ::v-deep .el-form-item__content {
+            line-height: 28px;
+        }
+
+        ::v-deep .track-query__speed-item .el-form-item__content {
+            line-height: normal;
+        }
+
+        ::v-deep .el-input,
+        ::v-deep .el-select,
+        ::v-deep .el-date-editor {
+            width: 100%;
+        }
+
+        // datetime picker 自带固定宽度，需强制撑满
+        ::v-deep .el-date-editor--datetime {
+            width: 100% !important;
+        }
+
+        ::v-deep .el-input__inner {
+            height: 28px;
+            line-height: 28px;
+            border-color: #bcdaff;
+            font-size: 12px;
+        }
+
+        ::v-deep .el-input__icon {
+            line-height: 28px;
+        }
+    }
+
+    &__speed-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+
+        em {
+            font-size: 14px;
+            margin-left: 5px;
+            font-style: normal;
+            font-weight: 700;
+            color: $screen-blue;
+        }
+    }
+
+    &__foot {
+        display: flex;
+        gap: 10px;
+        padding: 8px 14px 14px;
+
+        ::v-deep .el-button {
+            flex: 1;
+            margin: 0;
+        }
+    }
+
+    &__vehicle-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px 6px;
+        font-size: 14px;
+        font-weight: 700;
+        color: $screen-title-color;
+
+        ::v-deep .el-button {
+            padding: 5px 9px;
+            font-size: 11px;
+        }
+    }
+
+    &__vehicle {
+        margin: 0;
+        padding: 0 12px 12px;
+    }
+
+    &__vehicle-row {
+        display: grid;
+        grid-template-columns: 104px 1fr;
+        gap: 6px;
+        padding: 4px 0;
+        font-size: 12px;
+        line-height: 1.5;
+
+        dt {
+            color: $screen-text-muted;
+            white-space: nowrap;
+        }
+
+        dd {
+            margin: 0;
+            color: $screen-text-dark;
+            font-weight: 600;
+            text-align: right;
+            word-break: break-all;
+        }
+    }
+
+    // 轨迹列表面板：独立外壳，与公共面板同款边框
+    &__record {
+        width: 560px;
+        height: 250px;
+        flex: 0 0 auto;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid rgba(204, 226, 255, 0.5);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    &__record-head {
+        flex: 0 0 auto;
+        height: 40px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid #e6eefb;
+        background: linear-gradient(90deg, rgba($screen-blue, 0.1), rgba($screen-blue, 0.02));
+    }
+
+    &__record-tabs {
+        display: flex;
+        gap: 6px;
+    }
+
+    &__record-tab {
+        height: 26px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.7);
+        color: $screen-text-label;
+        font-size: 12px;
+        cursor: pointer;
+
+        &.is-active {
+            background: $screen-blue;
+            color: #fff;
+            font-weight: 700;
+        }
+    }
+
+    &__record-count {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        color: $screen-text-body;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__record-export {
+        flex: 0 0 auto;
+        padding: 5px 12px;
+        font-size: 12px;
+    }
+
+    // 表头在滚动区外 + 表体独立滚动：参考工程在线-投资进度弹窗表格，彻底规避 sticky 抖动
+    &__table {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: $screen-text-body;
+    }
+
+    &__row {
+        display: grid;
+        align-items: center;
+        grid-template-columns: 52px 148px 96px 72px 1fr 1fr;
+        gap: 8px;
+        height: 30px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        font-size: 12px;
+
+        &--head {
+            flex: 0 0 auto;
+            height: 34px;
+            padding-right: 22px; // 与表体滚动条槽对齐，防止列错位
+            background: #eef4ff;
+            color: $screen-title-color;
+            font-weight: 700;
+        }
+
+        &:not(&--head):nth-child(even) {
+            background: rgba($screen-blue, 0.04);
+        }
+
+        &:not(&--head):hover {
+            background: rgba($screen-blue, 0.1);
+        }
+    }
+
+    &__cell {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__list-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: 240px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-gutter: stable;
+        @include screen-scrollbar(6px);
+
+        .track-query__row {
+            border-bottom: 1px solid #e6eefb;
+        }
+    }
+}
+</style>

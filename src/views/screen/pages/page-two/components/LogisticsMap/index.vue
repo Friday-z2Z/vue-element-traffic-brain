@@ -18,18 +18,20 @@
             </template>
         </ScreenDualColumn>
 
+        <TrackQuery />
         <MapLegend />
     </div>
 </template>
 
 <script>
 import { ScreenDualColumn } from '@/views/screen/components'
+import TrackQuery from '../TrackQuery'
 import MapLegend from './components/MapLegend'
 import { leftPanels, rightPanels } from './panels'
 
 export default {
     name: 'LogisticsMap',
-    components: { ScreenDualColumn, MapLegend },
+    components: { ScreenDualColumn, TrackQuery, MapLegend },
     data() {
         return {
             leftPanels,

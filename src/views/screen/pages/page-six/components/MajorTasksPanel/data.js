@@ -110,43 +110,38 @@ export const majorTasks = [
     }
 ]
 
-// 月度 / 年度切换：年度口径派生近五年趋势、结构和清单
-export function getMajorTaskData(period) {
-    if (period !== 'year') {
-        return { weekTrend, structureCards, timeliness: timelinessData, importance: importanceData, rows: keyTaskRows }
+// 年份选择器：按选中年份派生趋势、结构与清单数据
+export function getMajorTaskData(year) {
+    const selectedYear = String(year || getCurrentYear())
+    const diff = Math.max(0, Number(getCurrentYear()) - Number(selectedYear))
+    const factor = Math.max(0.6, 1 - diff * 0.06)
+    const scaled = value => Math.round(value * factor)
+    const withPercents = items => {
+        const total = items.reduce((sum, item) => sum + item.value, 0)
+        return items.map(item => ({
+            ...item,
+            percent: total ? `${Math.round((item.value / total) * 100)}%` : '0%'
+        }))
     }
 
-    const year = getCurrentYear()
-    const years = Array.from({ length: 5 }, (_, index) => String(Number(year) - 4 + index))
-    const annualInProgress = [12, 15, 13, 18, 20]
-    const annualCompleted = [8, 11, 14, 16, 18]
+    const inProgress = weekTrend.inProgress.map(scaled)
+    const completed = weekTrend.completed.map(scaled)
 
     return {
         weekTrend: {
-            weeks: years.map(item => `${item}年`),
-            inProgress: annualInProgress,
-            completed: annualCompleted,
-            totals: annualInProgress.map((value, index) => value + annualCompleted[index])
+            weeks: weekTrend.weeks,
+            inProgress,
+            completed,
+            totals: inProgress.map((value, index) => value + completed[index])
         },
-        structureCards: [
-            { ...structureCards[0], value: 42 },
-            { ...structureCards[1], value: 18 },
-            { ...structureCards[2], value: 12 }
-        ],
-        timeliness: [
-            { name: '1个月内', value: 6, percent: '14%', color: '#2B6CF6' },
-            { name: '1-3个月', value: 22, percent: '52%', color: '#FF9500' },
-            { name: '3个月以上', value: 14, percent: '33%', color: '#FF3D6E' }
-        ],
-        importance: [
-            { name: '高', value: 31, percent: '74%', color: '#FF3D6E' },
-            { name: '中', value: 11, percent: '26%', color: '#FF9500' }
-        ],
+        structureCards: structureCards.map(item => ({ ...item, value: scaled(item.value) })),
+        timeliness: withPercents(timelinessData.map(item => ({ ...item, value: scaled(item.value) }))),
+        importance: withPercents(importanceData.map(item => ({ ...item, value: scaled(item.value) }))),
         rows: keyTaskRows.map((row, index) => ({
             ...row,
-            no: row.no.replace('（2026）', `（${year}）`),
+            no: row.no.replace('（2026）', `（${selectedYear}）`),
             period: index % 3 === 0 ? '1个月内' : (index % 3 === 1 ? '1-3个月' : '3个月以上'),
-            deadline: `（${year.slice(2)}.12）`
+            deadline: `（${selectedYear.slice(2)}.12）`
         }))
     }
 }

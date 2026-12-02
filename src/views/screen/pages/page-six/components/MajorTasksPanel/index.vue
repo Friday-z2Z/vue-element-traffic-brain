@@ -1,10 +1,13 @@
 <template>
     <div class="major-tasks">
         <div class="major-tasks__toolbar">
-            <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="major-tasks__period">
-                <el-option label="月度" value="month" />
-                <el-option label="年度" value="year" />
-            </el-select>
+            <ScreenDatePicker
+                v-model="year"
+                type="year"
+                :clearable="false"
+                :editable="false"
+                class="major-tasks__year"
+            />
         </div>
 
         <!-- 第一行：事项结构 / 重点工作推进周趋势（宽度 4:6） -->
@@ -128,13 +131,14 @@
 </template>
 
 <script>
-import { ScreenModule, ScreenTable } from '@/views/screen/components'
+import { ScreenModule, ScreenTable, ScreenDatePicker } from '@/views/screen/components'
+import { getCurrentYear } from '@/views/screen/utils/date'
 import MajorTrendChart from './MajorTrendChart'
 import { getMajorTaskData } from './data'
 
 export default {
     name: 'MajorTasksPanel',
-    components: { ScreenModule, ScreenTable, MajorTrendChart },
+    components: { ScreenModule, ScreenTable, ScreenDatePicker, MajorTrendChart },
     props: {
         // 所在页签是否处于显示状态：page-six 会预挂载其它页签，
         // 隐藏期间先不画图，切过来时再画，入场动画才看得到
@@ -145,7 +149,7 @@ export default {
     },
     data() {
         return {
-            period: 'month',
+            year: getCurrentYear(),
             levelFilter: 'all',
             statusFilter: 'all',
             page: 1,
@@ -166,7 +170,7 @@ export default {
     },
     computed: {
         currentData() {
-            return getMajorTaskData(this.period)
+            return getMajorTaskData(this.year)
         },
         weekTrend() {
             return this.currentData.weekTrend
@@ -202,7 +206,7 @@ export default {
         }
     },
     watch: {
-        period() {
+        year() {
             this.page = 1
         },
         levelFilter() {

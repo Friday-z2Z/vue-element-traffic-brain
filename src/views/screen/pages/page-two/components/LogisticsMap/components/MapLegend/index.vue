@@ -1,5 +1,14 @@
 <template>
-    <div class="logistics-legend" :style="legendStyle">
+    <div
+        class="logistics-legend"
+        :style="legendStyle"
+        @click.stop
+        @mousedown.stop
+        @touchstart.stop
+        @dblclick.stop
+        @mouseenter="onOverlayEnter"
+        @mouseleave="onOverlayLeave"
+    >
         <section v-for="group in groups" :key="group.title" class="logistics-legend__group">
             <div class="logistics-legend__group-title">{{ group.title }}</div>
             <div
@@ -21,41 +30,34 @@
 </template>
 
 <script>
-const GROUPS = [
-    {
-        title: '设施节点',
-        items: [
-            { key: 'rail', label: '铁路场站', color: '#2F6BFF', checked: true },
-            { key: 'port', label: '货运码头', color: '#22C7A5', checked: true },
-            { key: 'road', label: '公路场站', color: '#FF9A3D', checked: true },
-            { key: 'network', label: '网络货运平台', color: '#7B5CFF', checked: true }
-        ]
-    },
-    {
-        title: '线路与底数',
-        items: [
-            { key: 'highway', label: '高速出入口', color: '#F5A623', checked: true },
-            { key: 'district', label: '区县底数', color: '#70AAFF', checked: true }
-        ]
-    }
-]
+import { legendStore } from '../../../legendStore'
+import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
 
 export default {
     name: 'LogisticsMapLegend',
+    mixins: [preventMapDrag],
+    props: {
+        fullscreen: { type: Boolean, default: false }
+    },
     data() {
         return {
-            groups: GROUPS.map(group => ({
-                ...group,
-                items: group.items.map(item => ({ ...item }))
-            })),
-            keyword: '',
             leftPanelCollapsed: false,
             sideWidth: 500
         }
     },
     computed: {
+        groups: {
+            get() { return legendStore.logistics.groups },
+            set(value) { legendStore.logistics.groups = value }
+        },
+        keyword: {
+            get() { return legendStore.logistics.keyword },
+            set(value) { legendStore.logistics.keyword = value }
+        },
         legendStyle() {
-            const left = this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56
+            const left = this.fullscreen
+                ? 24
+                : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
             return { left: `${left}px` }
         }
     },

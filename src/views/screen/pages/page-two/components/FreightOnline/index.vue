@@ -36,6 +36,7 @@
             </template>
         </ScreenDualColumn>
 
+        <TrackQuery />
         <VehicleLegend />
         <TransportSwitchBar />
     </div>
@@ -43,6 +44,7 @@
 
 <script>
 import { ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
+import TrackQuery from '../TrackQuery'
 import TransportSwitchBar from '../TransportSwitchBar'
 import VehicleLegend from './components/VehicleLegend'
 import CapacityOverview from './components/CapacityOverview'
@@ -59,6 +61,7 @@ export default {
         ScreenPanel,
         ScreenDualColumn,
         ScreenSegmenter,
+        TrackQuery,
         VehicleLegend,
         CapacityOverview,
         FormatAnalysis,
