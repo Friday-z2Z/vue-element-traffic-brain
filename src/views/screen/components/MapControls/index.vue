@@ -13,7 +13,13 @@
         <button type="button" class="screen-map-controls__btn" title="缩小" aria-label="缩小" @click="zoomOut">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
         </button>
-        <button type="button" class="screen-map-controls__btn" title="定位（回到初始视角）" aria-label="定位（回到初始视角）" @click="resetView">
+        <button
+            type="button"
+            class="screen-map-controls__btn"
+            title="定位（回到初始视角）"
+            aria-label="定位（回到初始视角）"
+            @click="resetView"
+        >
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="7" />
                 <circle cx="12" cy="12" r="2.5" />
@@ -41,8 +47,8 @@ const toSize = value => typeof value === 'number' ? `${value}px` : value
 
 /**
  * 地图悬浮控件：放大、缩小、定位（回到初始宁波视角）、全屏。
- * 控件只调用 mapService 操作地图，不触碰页面其他内容；
- * 右侧面板收缩时由布局层更新 rightOffset，控件随之平滑右移。
+ * 全屏采用 CSS 模拟：只切换布局状态，不调用原生 Fullscreen API，
+ * 避免 top layer 隔离导致浮层与 Element 弹层（日期/下拉）被遮挡或无法交互。
  */
 export default {
     name: 'ScreenMapControls',
@@ -60,17 +66,16 @@ export default {
             return toSize(this.rightOffset)
         },
         topStyle() {
+            // 全屏时贴地图右上角
+            if (this.isFullscreen) return '16px'
             return toSize(this.topOffset)
         }
     },
-    mounted() {
-        document.addEventListener('fullscreenchange', this.handleFullscreenChange)
-        document.addEventListener('webkitfullscreenchange', this.handleFullscreenChange)
-        this.syncFullscreenState()
+    created() {
+        if (this.$EventBus) this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
     },
     beforeDestroy() {
-        document.removeEventListener('fullscreenchange', this.handleFullscreenChange)
-        document.removeEventListener('webkitfullscreenchange', this.handleFullscreenChange)
+        if (this.$EventBus) this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
     },
     methods: {
         zoomIn() {
@@ -82,34 +87,13 @@ export default {
         resetView() {
             mapService.resetView()
         },
-        syncFullscreenState() {
-            const mapEl = mapService.getContainer()
-            const fullEl = document.fullscreenElement || document.webkitFullscreenElement
-            this.isFullscreen = Boolean(mapEl && fullEl === mapEl)
-        },
-        handleFullscreenChange() {
-            this.syncFullscreenState()
-            setTimeout(() => mapService.checkResize(), 60)
+        onMapFullscreen(active) {
+            this.isFullscreen = Boolean(active)
         },
         toggleFullscreen() {
-            const doc = document
-            const mapEl = mapService.getContainer()
-            if (!mapEl) return
-            const fullEl = doc.fullscreenElement || doc.webkitFullscreenElement
-            if (fullEl) {
-                const exit = doc.exitFullscreen || doc.webkitExitFullscreen
-                if (!exit) return
-                const result = exit.call(doc)
-                if (result && result.catch) result.catch(err => console.warn('[map] 退出全屏失败：', err))
-                return
-            }
-            const request = mapEl.requestFullscreen || mapEl.webkitRequestFullscreen
-            if (!request) {
-                if (this.$message) this.$message.warning('当前浏览器不支持全屏')
-                return
-            }
-            const result = request.call(mapEl)
-            if (result && result.catch) result.catch(err => console.warn('[map] 地图全屏失败：', err))
+            this.isFullscreen = !this.isFullscreen
+            if (this.$EventBus) this.$EventBus.$emit('screen-map-fullscreen', this.isFullscreen)
+            setTimeout(() => mapService.checkResize(), 60)
         }
     }
 }

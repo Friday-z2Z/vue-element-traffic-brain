@@ -1,23 +1,14 @@
 <template>
-    <div ref="screen" class="screen-layout-container" :class="[ $route.name === '-screen-pages-manage-index' ? 'pointer-events-none': 'screen-layout-container_bg', { 'map-pass': mapPass, 'no-map': hideMap } ]">
+    <div
+        ref="screen"
+        class="screen-layout-container"
+        :class="[
+            $route.name === '-screen-pages-manage-index' ? 'pointer-events-none' : 'screen-layout-container_bg',
+            { 'map-pass': mapPass, 'no-map': hideMap, 'is-map-fullscreen': isMapFullscreen }
+        ]"
+    >
         <!-- 天地图背景层：铺满整个屏幕（含头部之下），头部横幅与两侧面板浮于其上 -->
-        <div ref="tdtMap" class="screen-tianditu">
-            <ScreenMapControls
-                v-if="mapPass && !hideMap && isMapFullscreen"
-                :right-offset="24"
-                :top-offset="16"
-            />
-            <MapSearch
-                v-if="showFullscreenMapSearch"
-                :left-offset="24"
-                :top-offset="16"
-            />
-            <!-- 物畅其流：地图全屏时轨迹查询与图例挂到地图容器内，避免被全屏层遮挡 -->
-            <template v-if="showFullscreenPageTwoOverlay">
-                <TrackQuery :left-offset="24" :top-offset="16" />
-                <component :is="pageTwoFullscreenLegend" fullscreen />
-            </template>
-        </div>
+        <div ref="tdtMap" class="screen-tianditu" />
         <!-- 左右两侧渐变淡出遮罩（带轻微模糊），让地图边缘过渡更柔和 -->
         <div class="screen-tianditu-mask screen-tianditu-mask--left" />
         <div class="screen-tianditu-mask screen-tianditu-mask--right" />
@@ -45,11 +36,6 @@
 import { debounce } from '@/utils'
 import { mapService, NINGBO_CENTER } from '@/utils/map'
 import { ScreenHeader, ScreenMapControls } from '../components'
-import MapSearch from '../pages/page-one/components/ProjectOnline/components/MapSearch'
-import TrackQuery from '../pages/page-two/components/TrackQuery'
-import PortMapLegend from '../pages/page-two/components/PortSmooth/components/MapLegend'
-import FreightVehicleLegend from '../pages/page-two/components/FreightOnline/components/VehicleLegend'
-import LogisticsMapLegend from '../pages/page-two/components/LogisticsMap/components/MapLegend'
 import 'animate.css'
 import animate from '@/mixins/animate'
 
@@ -57,12 +43,7 @@ export default {
     name: 'ScreenLayout',
     components: {
         ScreenHeader,
-        ScreenMapControls,
-        MapSearch,
-        TrackQuery,
-        PortMapLegend,
-        FreightVehicleLegend,
-        LogisticsMapLegend
+        ScreenMapControls
     },
     mixins: [animate],
     props: {
@@ -87,8 +68,7 @@ export default {
             rightPanelVisible: false,
             rightPanelCollapsed: false,
             rightPanelWidth: 500,
-            isMapFullscreen: false,
-            pageTwoTab: 'port-smooth'
+            isMapFullscreen: false
         }
     },
     computed: {
@@ -102,26 +82,10 @@ export default {
         hideMap() {
             return (this.$route.path || '').indexOf('page-six') !== -1
         },
-        // 控件默认位于右侧面板左边并留出把手与间距；面板收缩后跟随到屏幕右侧
+        // 控件默认位于右侧面板左边并留出把手与间距；面板收缩/全屏后跟随到屏幕右侧
         mapControlsRight() {
+            if (this.isMapFullscreen) return 16
             return this.rightPanelCollapsed ? 24 : this.rightPanelWidth + 56
-        },
-        // 工程在线地图全屏时，搜索卡需要挂到地图容器里才不会被全屏层隐藏
-        showFullscreenMapSearch() {
-            return this.isMapFullscreen && !this.hideMap &&
-                (this.$route.path || '').indexOf('page-one') !== -1
-        },
-        // 物畅其流全屏浮层：轨迹查询 + 当前二级页对应的图例
-        showFullscreenPageTwoOverlay() {
-            return this.isMapFullscreen && !this.hideMap &&
-                (this.$route.path || '').indexOf('page-two') !== -1
-        },
-        pageTwoFullscreenLegend() {
-            return {
-                'port-smooth': 'PortMapLegend',
-                'freight-online': 'FreightVehicleLegend',
-                'logistics-map': 'LogisticsMapLegend'
-            }[this.pageTwoTab] || null
         }
     },
     watch: {
@@ -161,7 +125,7 @@ export default {
     },
     created() {
         this.$EventBus.$on('screen-right-panel-collapse', this.onRightPanelCollapse)
-        this.$EventBus.$on('page-two-tab-change', this.onPageTwoTabChange)
+        this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
     },
     mounted() {
         this.initMap()
@@ -177,35 +141,26 @@ export default {
             })
         }, 500)
         window.addEventListener('resize', this.onMapResize)
-        document.addEventListener('fullscreenchange', this.syncMapFullscreen)
-        document.addEventListener('webkitfullscreenchange', this.syncMapFullscreen)
     },
     beforeDestroy() {
         this.isDestroyed = true
         this.$EventBus.$off('screen-right-panel-collapse', this.onRightPanelCollapse)
-        this.$EventBus.$off('page-two-tab-change', this.onPageTwoTabChange)
+        this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
         clearTimeout(this.initTimer)
         clearTimeout(this.showTimer)
         window.removeEventListener('resize', this.onMapResize)
-        document.removeEventListener('fullscreenchange', this.syncMapFullscreen)
-        document.removeEventListener('webkitfullscreenchange', this.syncMapFullscreen)
         if (this.resizeHandler && this.resizeHandler.cancel) this.resizeHandler.cancel()
         if (this.$refs['screen']) this.$Erd.uninstall(this.$refs['screen'])
     },
     methods: {
-        onPageTwoTabChange(key) {
-            this.pageTwoTab = key
+        onMapFullscreen(active) {
+            this.isMapFullscreen = Boolean(active)
         },
         onRightPanelCollapse(payload = {}) {
             const width = parseFloat(payload.sideWidth)
             this.rightPanelWidth = Number.isFinite(width) ? width : 500
             this.rightPanelCollapsed = Boolean(payload.collapsed)
             this.rightPanelVisible = true
-        },
-        syncMapFullscreen() {
-            const mapEl = mapService.getContainer()
-            const fullEl = document.fullscreenElement || document.webkitFullscreenElement
-            this.isMapFullscreen = Boolean(mapEl && fullEl === mapEl)
         },
         // 初始化天地图（逻辑在地图服务层 mapService 中，这里只负责触发并传入容器）
         initMap() {
@@ -311,6 +266,39 @@ export default {
     .second-menu,
     .screen-dual-column__handle {
         pointer-events: auto;
+    }
+}
+
+// CSS 模拟全屏：不进入浏览器 top layer，地图与所有浮层仍在同一 DOM 树，
+// Element 弹层（日期/下拉）可正常挂载，事件也不会被全屏层隔离。
+// 只隐藏大屏 UI 外壳，露出已经铺满的天地图；浮层（搜索卡/轨迹查询/图例）保留。
+.screen-layout-container.is-map-fullscreen {
+    .screen-layout-header,
+    .screen-dual-column__side,
+    .screen-dual-column__handle,
+    .screen-tianditu-mask,
+    .second-menu,
+    .transport-switch-bar {
+        display: none !important;
+    }
+
+    // 全屏时图例统一贴左下角 16px（货运车船在线原为 72px，为切换栏让位）
+    .vehicle-legend,
+    .port-legend,
+    .logistics-legend,
+    .map-legend {
+        bottom: 16px !important;
+    }
+
+    // 搜索卡 / 轨迹查询原本 absolute 锚在有 20px 左内边距的页面容器内，
+    // 图例是 fixed 锚在适配容器；全屏时统一改为 fixed，保证 left/top 边距一致。
+    .map-search,
+    .track-query {
+        position: fixed !important;
+    }
+
+    .screen-layout-content {
+        padding-top: 0;
     }
 }
 </style>

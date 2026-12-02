@@ -6,8 +6,6 @@
         @mousedown.stop
         @touchstart.stop
         @dblclick.stop
-        @mouseenter="onOverlayEnter"
-        @mouseleave="onOverlayLeave"
     >
         <div class="map-search__card">
             <div class="map-search__bar">
@@ -187,7 +185,6 @@ import {
     removeHistory as removeStoreHistory,
     clearHistory as clearStoreHistory
 } from './searchStore'
-import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
 
 const IMP_WEIGHT = { '省级重点': 3, '市级重点': 2, '一般': 1 }
 // 普通模式与全屏模式的两个实例都监听共享绘制工具，重复提示用时间戳去重
@@ -233,7 +230,6 @@ const toSize = value => typeof value === 'number' ? `${value}px` : value
 
 export default {
     name: 'MapSearch',
-    mixins: [preventMapDrag],
     props: {
         // 全屏地图内由外层指定位置；常规模式按左右面板状态自动计算
         leftOffset: { type: [Number, String], default: null },
@@ -241,9 +237,10 @@ export default {
     },
     data() {
         return {
-            // 仅布局类状态为实例私有；搜索业务状态全部走 searchStore（普通/全屏共享）
+            // 仅布局类状态为实例私有；搜索业务状态全部走 searchStore
             leftPanelCollapsed: false,
             sideWidth: 500,
+            isMapFullscreen: false,
             categoryOptions: CATEGORY_OPTIONS,
             statusOptions: STATUS_OPTIONS,
             areaOptions: AREA_OPTIONS,
@@ -309,6 +306,7 @@ export default {
             set(value) { searchStore.history = value }
         },
         leftStyle() {
+            if (this.isMapFullscreen) return '16px'
             if (this.leftOffset != null) return toSize(this.leftOffset)
             const width = Number(this.sideWidth) || 500
             // 本卡是 absolute 锚在页面容器内，而容器（.view-content）有 20px 左内边距
@@ -316,13 +314,14 @@ export default {
             return (this.leftPanelCollapsed ? 36 : width + 36) + 'px'
         },
         topStyle() {
+            if (this.isMapFullscreen) return '16px'
             return toSize(this.topOffset)
         },
         // 图例定位：与搜索卡一致跟随左侧面板——收起时贴边（56px），展开时贴面板右缘（面板宽+56）；
-        // 全屏实例固定 24px。动画由 .map-legend 的 transition 实现
+        // 全屏时贴地图左缘 24px。动画由 .map-legend 的 transition 实现
         legendStyle() {
-            const left = this.leftOffset != null
-                ? 24
+            const left = this.isMapFullscreen
+                ? 16
                 : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
             return { left: `${left}px` }
         },
@@ -370,11 +369,13 @@ export default {
         this.loadHistory()
         if (this.$EventBus) {
             this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
+            this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
         }
     },
     beforeDestroy() {
         if (this.$EventBus) {
             this.$EventBus.$off('screen-right-panel-collapse', this.onPanelCollapse)
+            this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
         }
         // 工具与端点圆圈均为 mapService 单例（全屏搜索可能仍在使用），仅解绑本实例的事件
         const tool = mapService.getPolygonTool()
@@ -403,6 +404,9 @@ export default {
             const width = parseFloat(payload.sideWidth)
             this.sideWidth = Number.isFinite(width) ? width : 500
             this.leftPanelCollapsed = Boolean(payload.leftCollapsed)
+        },
+        onMapFullscreen(active) {
+            this.isMapFullscreen = Boolean(active)
         },
         matchScore(project, keyword) {
             const words = keyword.trim().split(/\s+/).filter(Boolean)

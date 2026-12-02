@@ -12,17 +12,10 @@
             class="track-query__trigger"
             :class="{ 'is-active': visible || resultVisible }"
             @click="toggleTrigger"
-            @mouseenter="onOverlayEnter"
-            @mouseleave="onOverlayLeave"
         >轨迹查询</button>
 
         <!-- 查询表单 -->
-        <div
-            v-if="visible"
-            class="track-query__panel"
-            @mouseenter="onOverlayEnter"
-            @mouseleave="onOverlayLeave"
-        >
+        <div v-if="visible" class="track-query__panel">
             <div class="track-query__head">
                 <span class="track-query__title">
                     <i class="track-query__mark" />轨迹查询
@@ -106,12 +99,7 @@
         </div>
 
         <!-- 查询结果：车辆信息面板 + 轨迹列表面板（两个独立面板，垂直排列） -->
-        <div
-            v-if="resultVisible"
-            class="track-query__result-group"
-            @mouseenter="onOverlayEnter"
-            @mouseleave="onOverlayLeave"
-        >
+        <div v-if="resultVisible" class="track-query__result-group">
             <div class="track-query__result">
                 <div class="track-query__head">
                     <span class="track-query__title">
@@ -176,15 +164,26 @@
 
 <script>
 import mapService from '@/utils/map'
-import preventMapDrag from '@/views/screen/mixins/preventMapDrag'
 import { VEHICLE_INFO, TRACK_POINTS } from './data'
-import { trackQueryStore, createDefaultForm } from './store'
-
-// 普通模式与全屏模式各有一个实例；仅在最后一个实例销毁时清除地图轨迹，
-// 避免退出全屏时误清掉普通实例画的轨迹。
-let instanceCount = 0
 
 const toSize = value => typeof value === 'number' ? `${value}px` : value
+
+const pad = value => String(value).padStart(2, '0')
+
+function createDefaultForm() {
+    const now = new Date()
+    const start = new Date(now)
+    start.setHours(0, 0, 0, 0)
+    const format = date =>
+        `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ` +
+        `${pad(date.getHours())}:${pad(date.getMinutes())}`
+    return {
+        plateNo: '',
+        plateColor: '黄',
+        startTime: format(start),
+        endTime: format(now)
+    }
+}
 
 const COLOR_OPTIONS = ['蓝', '黄', '绿', '白', '黑']
 const SPEEDS = ['1x', '2x', '4x', '8x']
@@ -208,15 +207,21 @@ const RECORD_TABS = [
 // left 随左侧面板展开/折叠在 sideWidth + 36 与 36 之间切换（容器有 20px 左内边距）。
 export default {
     name: 'TrackQuery',
-    mixins: [preventMapDrag],
     props: {
         leftOffset: { type: [Number, String], default: null },
         topOffset: { type: [Number, String], default: 64 }
     },
     data() {
         return {
+            visible: false,
+            resultVisible: false,
             leftPanelCollapsed: false,
             sideWidth: 500,
+            isMapFullscreen: false,
+            form: createDefaultForm(),
+            plateNo: '',
+            speedIndex: 0,
+            activeTab: 'history',
             colorOptions: COLOR_OPTIONS,
             speedMarks: SPEED_MARKS,
             vehicleInfo: VEHICLE_INFO,
@@ -226,37 +231,14 @@ export default {
         }
     },
     computed: {
-        // 以下字段代理到共享 store：普通模式与全屏模式的两个实例状态完全同步
-        visible: {
-            get() { return trackQueryStore.visible },
-            set(value) { trackQueryStore.visible = value }
-        },
-        resultVisible: {
-            get() { return trackQueryStore.resultVisible },
-            set(value) { trackQueryStore.resultVisible = value }
-        },
-        plateNo: {
-            get() { return trackQueryStore.plateNo },
-            set(value) { trackQueryStore.plateNo = value }
-        },
-        form: {
-            get() { return trackQueryStore.form },
-            set(value) { trackQueryStore.form = value }
-        },
-        speedIndex: {
-            get() { return trackQueryStore.speedIndex },
-            set(value) { trackQueryStore.speedIndex = value }
-        },
-        activeTab: {
-            get() { return trackQueryStore.activeTab },
-            set(value) { trackQueryStore.activeTab = value }
-        },
         leftStyle() {
+            if (this.isMapFullscreen) return '16px'
             if (this.leftOffset != null) return toSize(this.leftOffset)
             const width = Number(this.sideWidth) || 500
             return (this.leftPanelCollapsed ? 36 : width + 36) + 'px'
         },
         topStyle() {
+            if (this.isMapFullscreen) return '16px'
             return toSize(this.topOffset)
         },
         speedLabel() {
@@ -264,19 +246,22 @@ export default {
         }
     },
     created() {
-        instanceCount += 1
         if (this.$EventBus) {
             this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
+            this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
         }
     },
     beforeDestroy() {
-        instanceCount -= 1
         if (this.$EventBus) {
             this.$EventBus.$off('screen-right-panel-collapse', this.onPanelCollapse)
+            this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
         }
-        if (instanceCount <= 0) this.clearTrack()
+        this.clearTrack()
     },
     methods: {
+        onMapFullscreen(active) {
+            this.isMapFullscreen = Boolean(active)
+        },
         onPanelCollapse(payload = {}) {
             const width = parseFloat(payload.sideWidth)
             this.sideWidth = Number.isFinite(width) ? width : 500
