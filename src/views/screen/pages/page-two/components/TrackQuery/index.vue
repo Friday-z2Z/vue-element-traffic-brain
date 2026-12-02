@@ -6,18 +6,23 @@
         @mousedown.stop
         @touchstart.stop
         @dblclick.stop
-        @mouseenter="onOverlayEnter"
-        @mouseleave="onOverlayLeave"
     >
         <button
             type="button"
             class="track-query__trigger"
             :class="{ 'is-active': visible || resultVisible }"
             @click="toggleTrigger"
+            @mouseenter="onOverlayEnter"
+            @mouseleave="onOverlayLeave"
         >轨迹查询</button>
 
         <!-- 查询表单 -->
-        <div v-if="visible" class="track-query__panel">
+        <div
+            v-if="visible"
+            class="track-query__panel"
+            @mouseenter="onOverlayEnter"
+            @mouseleave="onOverlayLeave"
+        >
             <div class="track-query__head">
                 <span class="track-query__title">
                     <i class="track-query__mark" />轨迹查询
@@ -101,7 +106,12 @@
         </div>
 
         <!-- 查询结果：车辆信息面板 + 轨迹列表面板（两个独立面板，垂直排列） -->
-        <div v-if="resultVisible" class="track-query__result-group">
+        <div
+            v-if="resultVisible"
+            class="track-query__result-group"
+            @mouseenter="onOverlayEnter"
+            @mouseleave="onOverlayLeave"
+        >
             <div class="track-query__result">
                 <div class="track-query__head">
                     <span class="track-query__title">
