@@ -457,6 +457,7 @@ export default {
 
         ::v-deep .el-form-item__content {
             line-height: 28px;
+            width: 100%;
         }
 
         ::v-deep .track-query__speed-item .el-form-item__content {
@@ -470,6 +471,7 @@ export default {
         }
 
         // datetime picker 自带固定宽度，需强制撑满
+        ::v-deep .el-date-editor.el-input,
         ::v-deep .el-date-editor--datetime {
             width: 100% !important;
         }
