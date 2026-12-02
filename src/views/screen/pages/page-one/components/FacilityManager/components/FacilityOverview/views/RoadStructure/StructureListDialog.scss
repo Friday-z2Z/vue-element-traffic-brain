@@ -1,0 +1,234 @@
+.structure-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 2px;
+
+    // ── 顶部统计卡 ──────────────────────────────────────────
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    &__stat {
+        box-sizing: border-box;
+        height: 72px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 8px;
+        color: #fff;
+        box-shadow: 0 4px 10px -5px rgba(43, 124, 243, 0.45);
+
+        &.is-blue {
+            background: linear-gradient(135deg, #2d6fe8 0%, #558ff7 100%);
+        }
+
+        &.is-cyan {
+            background: linear-gradient(135deg, #2b87df 0%, #4db6f4 100%);
+        }
+
+        &.is-red {
+            background: linear-gradient(135deg, #e6445d 0%, #f46b7c 100%);
+        }
+
+        &.is-orange {
+            background: linear-gradient(135deg, #ed8a24 0%, #f8ac4e 100%);
+        }
+    }
+
+    &__stat-icon {
+        flex: 0 0 auto;
+        width: 32px;
+        height: 32px;
+        display: block;
+    }
+
+    &__stat-text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        > span {
+            font-size: 12px;
+            opacity: 0.94;
+            @include screen-ellipsis;
+        }
+    }
+
+    &__stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+
+        i {
+            margin-left: 2px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 500;
+        }
+    }
+
+    // ── 筛选行 ──────────────────────────────────────────────
+    &__filters {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+    }
+
+    &__label {
+        flex: 0 0 auto;
+        font-size: 12px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__btn {
+        flex: 0 0 auto;
+        height: 28px;
+        padding: 0 14px;
+
+        &.is-export {
+            margin-left: auto;
+
+            i {
+                margin-right: 4px;
+            }
+        }
+    }
+
+    &__input {
+        flex: 0 0 auto;
+        width: 184px;
+    }
+
+    // ── 清单表格 ────────────────────────────────────────────
+    &__table {
+        flex: 0 0 auto;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.5);
+        box-shadow: inset 0 0 0 1px rgba(190, 213, 244, 0.55);
+
+        ::v-deep .screen-table__head {
+            padding-right: 18px;
+            font-weight: 600;
+        }
+    }
+
+    &__index {
+        color: #7b93b8;
+    }
+
+    &__text {
+        display: block;
+        @include screen-ellipsis;
+
+        &.is-left {
+            text-align: left;
+        }
+    }
+
+    &__grade {
+        font-weight: 600;
+
+        &.is-good {
+            color: $screen-success;
+        }
+
+        &.is-normal {
+            color: $screen-blue;
+        }
+
+        &.is-warn {
+            color: $screen-warning;
+        }
+
+        &.is-danger {
+            color: $screen-danger-deep;
+        }
+    }
+
+    &__focus {
+        font-weight: 600;
+
+        &.is-key {
+            color: $screen-danger-deep;
+        }
+
+        &.is-none {
+            color: #a3b1c5;
+        }
+    }
+
+    &__detail {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $screen-blue;
+        font-size: 12px;
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    // ── 分页 ────────────────────────────────────────────────
+    &__pager {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: #5b7295;
+
+        ::v-deep .pagination-container {
+            padding: 0;
+
+            &::before {
+                display: none;
+            }
+        }
+
+        ::v-deep .el-pagination.is-background .el-pager li {
+            background: rgba(255, 255, 255, 0.92);
+            color: $screen-text-body;
+        }
+
+        ::v-deep .el-pagination.is-background .el-pager li.active {
+            background: $screen-blue;
+            color: #fff;
+        }
+    }
+
+    // ── 详情弹窗 ────────────────────────────────────────────
+    &__detail-panel {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 24px;
+        margin: 0;
+
+        > div {
+            display: flex;
+            gap: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(120, 160, 220, 0.35);
+            font-size: 13px;
+        }
+
+        dt {
+            flex: 0 0 84px;
+            color: #8697ad;
+        }
+
+        dd {
+            margin: 0;
+            color: $screen-text-dark;
+            font-weight: 600;
+        }
+    }
+}

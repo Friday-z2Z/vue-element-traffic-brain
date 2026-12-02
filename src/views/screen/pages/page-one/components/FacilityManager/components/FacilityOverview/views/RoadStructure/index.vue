@@ -11,7 +11,8 @@
                 <div
                     v-for="item in structureOverview"
                     :key="item.key"
-                    class="road-structure__overview-item"
+                    class="road-structure__overview-item is-clickable"
+                    @click="handleOverviewClick(item.key)"
                 >
                     <div class="road-structure__overview-value">
                         {{ item.value }}<em>{{ item.unit }}</em>
@@ -67,20 +68,34 @@
                 </div>
             </div>
         </section>
+
+        <StructureListDialog
+            :visible.sync="structureListVisible"
+            :type="structureType"
+        />
     </div>
 </template>
 
 <script>
+import StructureListDialog from './StructureListDialog'
 import Pie3DChart from '../../Pie3DChart'
 import { structureOverview, structureSections } from './structure'
 
 export default {
     name: 'RoadStructure',
-    components: { Pie3DChart },
+    components: { Pie3DChart, StructureListDialog },
     data() {
         return {
             structureOverview,
-            structureSections
+            structureSections,
+            structureListVisible: false,
+            structureType: 'tunnel'
+        }
+    },
+    methods: {
+        handleOverviewClick(key) {
+            this.structureType = key
+            this.structureListVisible = true
         }
     }
 }

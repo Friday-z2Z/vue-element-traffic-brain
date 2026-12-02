@@ -44,6 +44,11 @@
         background-repeat: no-repeat;
         background-position: center 6px;
         background-size: 110px 76px;
+        @include screen-project-card-hover(1.06);
+
+        &.is-clickable {
+            cursor: pointer;
+        }
     }
 
     &__overview-value {
