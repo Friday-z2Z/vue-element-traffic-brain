@@ -297,11 +297,19 @@ export default {
             if (!T || !this.points.length) return
             this.clearTrack()
             const lnglats = this.points.map(point => new T.LngLat(point.lng, point.lat))
+            // 低一层深紫描边 + 上层浅紫实线，模拟底图道路线的双层效果
+            const outline = new T.Polyline(lnglats, {
+                color: '#8967d1',
+                weight: 9,
+                opacity: 0.95,
+                lineStyle: 'solid'
+            })
+            mapService.addOverlay(outline, TRACK_GROUP)
             const line = new T.Polyline(lnglats, {
-                color: '#00B42A',
-                weight: 3,
-                opacity: 0.9,
-                lineStyle: 'dashed'
+                color: '#baa0f1',
+                weight: 6,
+                opacity: 1,
+                lineStyle: 'solid'
             })
             mapService.addOverlay(line, TRACK_GROUP)
             const first = this.points[0]
