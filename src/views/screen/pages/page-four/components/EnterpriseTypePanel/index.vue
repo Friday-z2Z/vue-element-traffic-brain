@@ -30,7 +30,7 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import totalIcon from '@/assets/page-six/enterprise-total-icon.png'
+import totalIcon from '@/assets/page-four/enterprise-total-icon.png'
 import { getEnterpriseTypeData } from './data'
 
 export default {

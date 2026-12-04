@@ -1,7 +1,37 @@
 ﻿<template>
     <div class="page-four view-content">
-        <div class="page-four-menu u-flex-x-center">
+        <div v-if="!isDisposalPage" class="page-four-menu u-flex-x-center">
             <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
+        </div>
+        <div v-if="isDisposalPage" class="page-four-disposal">
+            <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
+                <template #extra>
+                    <div class="page-four-disposal__actions">
+                        <el-button plain>导出清单</el-button>
+                        <el-button type="primary">批量推送执法单位</el-button>
+                    </div>
+                </template>
+                <DisposalStats />
+                <DisposalStatus />
+                <DisposalTable
+                    :page="disposalPage"
+                    :page-size="disposalPageSize"
+                    @selection-change="disposalSelectedCount = $event"
+                />
+                <div class="page-four-pagination">
+                    <span class="page-four-pagination__info">
+                        共 {{ disposalTotal }} 条 · 第 {{ disposalPage }}/{{ disposalPageCount }} 页 ·
+                        已选 <em class="page-four-pagination__count">{{ disposalSelectedCount }}</em> 条
+                    </span>
+                    <Pagination
+                        layout="prev, pager, next"
+                        :total="disposalTotal"
+                        :page.sync="disposalPage"
+                        :page-size.sync="disposalPageSize"
+                        :auto-scroll="false"
+                    />
+                </div>
+            </ScreenPanel>
         </div>
         <CodingFloatingPanel
             v-if="enterpriseCodeActive && activeControl === 'coding'"
@@ -131,7 +161,8 @@
 </template>
 
 <script>
-import { Segmenter } from '@/components'
+import disposalBg from '@/assets/page-four/disposal-bg.png'
+import { Segmenter, Pagination } from '@/components'
 import { ScreenSecondMenu, ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
 import { tabs, defaultTab } from './tabs'
 import { industryOptions, defaultIndustry } from './industry'
@@ -145,6 +176,9 @@ import CodingFloatingPanel from './components/CodingFloatingPanel'
 import RedEnterprisePanel from './components/RedEnterprisePanel'
 import RedStayRankPanel from './components/RedStayRankPanel'
 import RedYellowDistrictPanel from './components/RedYellowDistrictPanel'
+import DisposalStats from './components/DisposalStats'
+import DisposalStatus from './components/DisposalStatus'
+import DisposalTable from './components/DisposalTable'
 import CodingTrendPanel from './components/CodingTrendPanel'
 import CoreInsightPanel from './components/CoreInsightPanel'
 import DistrictDistributionPanel from './components/DistrictDistributionPanel'
@@ -159,6 +193,7 @@ export default {
     name: 'PageFour',
     components: {
         Segmenter,
+        Pagination,
         ScreenSecondMenu,
         ScreenPanel,
         ScreenDualColumn,
@@ -170,6 +205,9 @@ export default {
         RedEnterprisePanel,
         RedStayRankPanel,
         RedYellowDistrictPanel,
+        DisposalStats,
+        DisposalStatus,
+        DisposalTable,
         CodingTrendPanel,
         CoreInsightPanel,
         DistrictDistributionPanel,
@@ -196,7 +234,11 @@ export default {
             ],
             activeOverviewView: defaultOverviewView,
             overviewViewOptions,
-            isMapFullscreen: false
+            isMapFullscreen: false,
+            disposalPage: 1,
+            disposalPageSize: 16,
+            disposalTotal: 139,
+            disposalSelectedCount: 0
         }
     },
     computed: {
@@ -208,6 +250,9 @@ export default {
         },
         enterpriseCodeActive() {
             return this.activeTab === 'enterprise-governance-code'
+        },
+        isDisposalPage() {
+            return this.enterpriseCodeActive && this.activeControl === 'disposal'
         },
         showEnterpriseContent() {
             return this.enterpriseCodeActive && ['overview', 'coding'].includes(this.activeControl)
@@ -224,17 +269,41 @@ export default {
         firstPanelStyle() {
             const height = this.activeControl === 'overview' ? 300 : 330
             return { flex: `0 0 ${height}px`, height: `${height}px` }
+        },
+        disposalPageCount() {
+            return Math.ceil(this.disposalTotal / this.disposalPageSize) || 1
+        }
+    },
+    watch: {
+        isDisposalPage: {
+            immediate: true,
+            handler() {
+                this.syncMapVisibility()
+                this.syncPageBackground()
+            }
         }
     },
     created() {
         if (this.$EventBus) this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
     },
     beforeDestroy() {
-        if (this.$EventBus) this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
+        if (this.$EventBus) {
+            this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
+            this.$EventBus.$emit('screen-map-visibility', { visible: true })
+        }
+        if (this.$route) this.$route.meta.background = ''
     },
     methods: {
         onMapFullscreen(active) {
             this.isMapFullscreen = Boolean(active)
+        },
+        syncMapVisibility() {
+            if (!this.$EventBus) return
+            this.$EventBus.$emit('screen-map-visibility', { visible: !this.isDisposalPage })
+        },
+        syncPageBackground() {
+            if (!this.$route) return
+            this.$route.meta.background = this.isDisposalPage ? disposalBg : ''
         }
     }
 }

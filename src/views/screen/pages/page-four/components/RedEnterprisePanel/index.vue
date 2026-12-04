@@ -24,8 +24,8 @@
 </template>
 
 <script>
-import peopleIcon from '@/assets/page-six/people-icon.png'
-import timeIcon from '@/assets/page-six/time-icon.png'
+import peopleIcon from '@/assets/page-four/people-icon.png'
+import timeIcon from '@/assets/page-four/time-icon.png'
 import { redEnterprises } from './data'
 
 export default {

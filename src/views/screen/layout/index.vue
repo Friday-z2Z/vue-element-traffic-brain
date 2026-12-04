@@ -68,7 +68,8 @@ export default {
             rightPanelVisible: false,
             rightPanelCollapsed: false,
             rightPanelWidth: 500,
-            isMapFullscreen: false
+            isMapFullscreen: false,
+            forceHideMap: false
         }
     },
     computed: {
@@ -76,12 +77,13 @@ export default {
         // page-one（内畅外联）、page-three（人享其行）、page-two（物畅其流）、
         // page-four（企业智服）、page-five（交通应急）均采用该布局。
         mapPass() {
+            if (this.forceHideMap) return false
             const path = this.$route.path || ''
             return ['page-one', 'page-two', 'page-three', 'page-four', 'page-five'].some(key => path.indexOf(key) !== -1)
         },
         // 机关智治使用整页大背景，不显示天地图底图与两侧遮罩
         hideMap() {
-            return (this.$route.path || '').indexOf('page-six') !== -1
+            return this.forceHideMap || (this.$route.path || '').indexOf('page-six') !== -1
         },
         // 控件默认位于右侧面板左边并留出把手与间距；面板收缩/全屏后跟随到屏幕右侧
         mapControlsRight() {
@@ -92,15 +94,9 @@ export default {
     watch: {
         '$route.meta.background': {
             handler(newVal, oldVal) {
-                const background = newVal || (oldVal || '')
-                // 机关智治使用整页大背景，不加左右压暗遮罩
-                const overlay = this.hideMap
-                    ? ''
-                    : 'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.15) 30%, transparent, rgba(0, 0, 0, 0.15) 70%, rgba(0, 0, 0, 1) 100%), '
-                this.backgroundStyle = background ? {
-                    background: `${overlay}url(${background}) no-repeat center center`
-                } : {}
+                this.applyBackgroundStyle(newVal || (oldVal || ''))
                 if (newVal !== oldVal) {
+                    if (newVal) this.hasBackground = true
                     this.$nextTick(() => {
                         this.animateCSS('#animate-bg', newVal ? 'slideInUp' : 'slideOutDown').then(() => {
                             if (this.isDestroyed || newVal) return
@@ -115,6 +111,9 @@ export default {
             },
             immediate: true
         },
+        hideMap() {
+            this.applyBackgroundStyle(this.$route.meta.background)
+        },
         // 从机关智治进入其它页面时，地图容器刚恢复可见，主动触发一次 resize
         '$route.path'() {
             if (!this.hideMap) {
@@ -127,6 +126,7 @@ export default {
     created() {
         this.$EventBus.$on('screen-right-panel-collapse', this.onRightPanelCollapse)
         this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
+        this.$EventBus.$on('screen-map-visibility', this.onMapVisibility)
     },
     mounted() {
         this.initMap()
@@ -147,6 +147,7 @@ export default {
         this.isDestroyed = true
         this.$EventBus.$off('screen-right-panel-collapse', this.onRightPanelCollapse)
         this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
+        this.$EventBus.$off('screen-map-visibility', this.onMapVisibility)
         clearTimeout(this.initTimer)
         clearTimeout(this.showTimer)
         window.removeEventListener('resize', this.onMapResize)
@@ -154,8 +155,20 @@ export default {
         if (this.$refs['screen']) this.$Erd.uninstall(this.$refs['screen'])
     },
     methods: {
+        applyBackgroundStyle(background) {
+            // 整页背景（机关智治 / 靶向处置）不加左右压暗遮罩
+            const overlay = this.hideMap
+                ? ''
+                : 'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.15) 30%, transparent, rgba(0, 0, 0, 0.15) 70%, rgba(0, 0, 0, 1) 100%), '
+            this.backgroundStyle = background ? {
+                background: `${overlay}url(${background}) no-repeat center center`
+            } : {}
+        },
         onMapFullscreen(active) {
             this.isMapFullscreen = Boolean(active)
+        },
+        onMapVisibility(payload = {}) {
+            this.forceHideMap = !payload.visible
         },
         onRightPanelCollapse(payload = {}) {
             const width = parseFloat(payload.sideWidth)

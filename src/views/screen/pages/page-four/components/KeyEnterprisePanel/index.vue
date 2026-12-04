@@ -38,9 +38,9 @@
 </template>
 
 <script>
-import locationIcon from '@/assets/page-six/location-icon.png'
-import roadIcon from '@/assets/page-six/road-icon.png'
-import peopleIcon from '@/assets/page-six/people-icon.png'
+import locationIcon from '@/assets/page-four/location-icon.png'
+import roadIcon from '@/assets/page-four/road-icon.png'
+import peopleIcon from '@/assets/page-four/people-icon.png'
 import { enterprises } from './data'
 
 export default {

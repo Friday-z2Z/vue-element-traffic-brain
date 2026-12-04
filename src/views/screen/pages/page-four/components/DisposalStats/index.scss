@@ -1,0 +1,59 @@
+.disposal-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(150, 182, 222, 0.22);
+}
+
+.disposal-stats__item {
+    height: 88px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 28px;
+    border: 1px solid rgba(150, 182, 222, 0.22);
+    border-radius: 12px;
+    background: linear-gradient(138deg, rgba(255, 255, 255, 0.95) 0%, rgba(244, 249, 255, 0.7) 100%);
+}
+
+.disposal-stats__base {
+    position: relative;
+    flex: 0 0 86px;
+    width: 86px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: url('~@/assets/page-four/stat-icon-base.png') no-repeat bottom / 100% 100%;
+    transform: translateY(8px);
+}
+
+.disposal-stats__base img {
+    position: relative;
+    z-index: 1;
+    width: 47px;
+    height: 47px;
+    object-fit: contain;
+    transform: translateY(-16px);
+}
+
+.disposal-stats__label {
+    font-size: 12px;
+    color: $screen-text-body;
+    margin-bottom: 10px;
+}
+
+.disposal-stats__value strong {
+    font-size: 28px;
+    font-weight: 700;
+    color: $screen-title-color;
+}
+
+.disposal-stats__value span {
+    margin-left: 2px;
+    font-size: 12px;
+    color: $screen-text-body;
+}
+

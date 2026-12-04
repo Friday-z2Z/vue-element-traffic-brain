@@ -15,7 +15,7 @@
         padding: 0;
         border: 0;
         outline: none;
-        background: url('~@/assets/page-six/switch-normal.png') no-repeat center / 100% 100%;
+        background: url('~@/assets/page-four/switch-normal.png') no-repeat center / 100% 100%;
         font-size: 15px;
         font-weight: 500;
         color: #fff;
@@ -28,7 +28,7 @@
         }
 
         &.is-active {
-            background-image: url('~@/assets/page-six/switch-selected.png');
+            background-image: url('~@/assets/page-four/switch-selected.png');
             font-weight: 700;
         }
     }

@@ -1,6 +1,52 @@
 .page-four {
     position: relative;
 
+    &-disposal {
+        height: calc(100% - 48px);
+        min-height: 0;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        background: url('~@/assets/page-four/disposal-page-bg.png') no-repeat center / 100% 100%;
+
+        &__panel {
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        &__actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    }
+
+    &-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: 0 0 auto;
+
+        .pagination-container {
+            flex: 0 0 auto;
+            padding: 12px 0 0;
+            text-align: right;
+        }
+    }
+
+    &-pagination__info {
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &-pagination__count {
+        font-style: normal;
+        font-weight: 500;
+        color: $screen-blue;
+    }
+
     &-menu {
         position: absolute;
         top: 15px;
