@@ -607,7 +607,7 @@ export default {
         border: 1px solid $screen-module-border;
         border-radius: 8px;
         background: $--color-white;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+        box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
     }
 
     &__card {
@@ -944,7 +944,7 @@ export default {
     padding: 12px;
     background: #fff;
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
     pointer-events: auto;
     // 与搜索卡一致：左侧面板折叠/展开时平滑移动
     transition: left 0.35s ease;

@@ -20,21 +20,27 @@ export default {
         }
     },
     mounted() {
-        this.playBarGrowIn()
+        this.replayBarGrowIn()
     },
     beforeDestroy() {
         if (this._barGrowRaf) cancelAnimationFrame(this._barGrowRaf)
         this._barGrowRaf = null
     },
     methods: {
-        // 等 0 宽度这一帧渲染完再切目标值，否则两次样式会被合并、transition 不触发
-        playBarGrowIn() {
+        // 重置到 0 后下一帧再切目标值，数据切换时也能重新播一遍生长动画
+        replayBarGrowIn() {
+            if (this._barGrowRaf) cancelAnimationFrame(this._barGrowRaf)
+            this.barsGrown = false
             this.$nextTick(() => {
                 this._barGrowRaf = requestAnimationFrame(() => {
                     this._barGrowRaf = null
                     this.barsGrown = true
                 })
             })
+        },
+        // 兼容已有调用方
+        playBarGrowIn() {
+            this.replayBarGrowIn()
         },
         /**
          * 条形填充样式：scaleX 缩放（合成器线程执行，不与图表初始化等主线程任务
@@ -47,6 +53,16 @@ export default {
             const scale = this.barsGrown ? Math.min(percent, 100) / 100 : 0
             return {
                 transform: `scaleX(${scale})`,
+                transitionDelay: this.barsGrown ? `${index * 40}ms` : '0ms'
+            }
+        },
+        /**
+         * 宽度生长样式：动画 width 而非 transform，避免缩放时右侧圆角被压扁。
+         * 样式里需给填充元素设置 width: 0 与 width 过渡。
+         */
+        barWidthGrowStyle(percent, index = 0) {
+            return {
+                width: this.barsGrown ? `${Math.min(percent, 100)}%` : '0%',
                 transitionDelay: this.barsGrown ? `${index * 40}ms` : '0ms'
             }
         }

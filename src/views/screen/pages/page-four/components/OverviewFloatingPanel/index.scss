@@ -1,0 +1,66 @@
+.overview-floating {
+    position: absolute;
+    top: 124px;
+    left: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 1px solid $screen-module-border;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
+    transform: translateX(-50%);
+    pointer-events: none;
+    white-space: nowrap;
+    transition: top 0.35s ease, left 0.35s ease, right 0.35s ease, transform 0.35s ease;
+}
+
+.overview-floating__scope {
+    font-size: 14px;
+    color: $screen-text-muted;
+}
+
+.overview-floating__area {
+    margin-right: 12px;
+    font-size: 14px;
+    color: $screen-title-color;
+}
+
+.overview-floating__group {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+
+    &+& {
+        margin-left: 12px;
+    }
+}
+
+.overview-floating__label {
+    font-size: 14px;
+    color: $screen-text-body;
+}
+
+.overview-floating__value {
+    font-size: 14px;
+    color: $screen-title-color;
+
+    &.is-red {
+        color: #e34d59;
+    }
+
+    &.is-orange {
+        color: #ff8a3d;
+    }
+
+    &.is-yellow {
+        color: #e9a11b;
+    }
+}
+
+.overview-floating__unit {
+    font-size: 14px;
+    color: $screen-text-body;
+}

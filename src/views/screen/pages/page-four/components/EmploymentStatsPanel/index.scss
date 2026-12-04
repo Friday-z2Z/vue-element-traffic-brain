@@ -1,0 +1,41 @@
+.employment-stats {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.employment-stats__legend {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    padding-right: 8px;
+}
+
+.employment-stats__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: $screen-text-body;
+}
+
+.employment-stats__legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+
+    &.is-current {
+        background: #2d93fa;
+    }
+
+    &.is-previous {
+        background: #ff9a3d;
+    }
+}
+
+.employment-stats__chart {
+    flex: 1;
+    min-height: 0;
+}

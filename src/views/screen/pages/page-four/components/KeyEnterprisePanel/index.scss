@@ -1,0 +1,129 @@
+.key-enterprise {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.key-enterprise__search {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    ::v-deep .el-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    ::v-deep .el-input__inner {
+        height: 36px;
+        line-height: 36px;
+        border-color: #bcdaff;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+    ::v-deep .el-button--primary {
+        flex: 0 0 84px;
+        height: 36px;
+        padding: 0;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+}
+
+.key-enterprise__scrollbar {
+    flex: 1;
+    min-height: 0;
+
+    ::v-deep .el-scrollbar__wrap {
+        overflow-x: hidden;
+    }
+}
+
+.key-enterprise__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 6px;
+}
+
+.key-enterprise__item {
+    flex: 0 0 66px;
+    height: 66px;
+    padding: 12px 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 6px;
+    background: url('~@/assets/page-six/module-card-bg.png') no-repeat center / 100% 100%;
+    transition: filter 0.18s ease;
+
+    &:hover {
+        filter: brightness(1.05);
+    }
+}
+
+.key-enterprise__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.key-enterprise__name {
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: $screen-blue;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.key-enterprise__code {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    font-size: 14px;
+    line-height: 1.2;
+
+    &.is-red {
+        color: #e34d59;
+        background: rgba(227, 77, 89, 0.08);
+    }
+
+    &.is-orange {
+        color: #f5a623;
+        background: rgba(245, 166, 35, 0.1);
+    }
+
+    &.is-green {
+        color: #1eb57a;
+        background: rgba(30, 181, 122, 0.1);
+    }
+}
+
+.key-enterprise__meta {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.key-enterprise__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: $screen-text-body;
+
+    img {
+        width: 14px;
+        height: 14px;
+        object-fit: contain;
+    }
+}

@@ -110,7 +110,7 @@ export default {
     border: 1px solid $screen-module-border;
     border-radius: 8px;
     background: $--color-white;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
     transition: right 0.35s ease;
 
     &__btn {

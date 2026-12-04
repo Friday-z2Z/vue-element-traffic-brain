@@ -25,17 +25,21 @@
                 class="el-segmenter__item"
                 :class="[
                     isItemActive(index) ? 'is-active' : '',
-                    getItemDisabled(item) ? 'is-disabled' : ''
+                    getItemDisabled(item) ? 'is-disabled' : '',
+                    isItemChanged(index) ? 'is-changed' : ''
                 ]"
                 :title="getItemLabel(item)"
                 @click="handleItemClick(index, item)"
             >
                 <template v-if="hasIcon(item)">
                     <slot name="icon" :item="item" :index="index" :active="isItemActive(index)">
-                        <i v-if="getItemIcon(item)" :class="getItemIcon(item)" />
+                        <template v-if="getItemIcon(item)">
+                            <i v-if="getItemIcon(item).includes('el-icon')" :class="getItemIcon(item)" />
+                            <svg-icon v-else :icon-class="getItemIcon(item)" />
+                        </template>
                     </slot>
                 </template>
-                <span class="el-segmenter__item-label">{{ getItemLabel(item) }}</span>
+                <span v-if="getItemLabel(item)" class="el-segmenter__item-label">{{ getItemLabel(item) }}</span>
             </div>
         </div>
     </div>
@@ -87,7 +91,7 @@ export default {
             type: String,
             default: 'default',
             validator(value) {
-                return ['large', 'default', 'small'].includes(value)
+                return ['large', 'default', 'small', 'mini'].includes(value)
             }
         },
 
@@ -110,6 +114,12 @@ export default {
         sliderDuration: {
             type: Number,
             default: 300
+        },
+
+        // 变更项对应的值集合（与 optionConfig.value 字段匹配），命中的选项 label 标黄加粗
+        changedValues: {
+            type: Array,
+            default: () => []
         }
     },
 
@@ -292,53 +302,100 @@ export default {
         },
 
         // 更新滑块位置和大小
+        // updateSliderPosition() {
+        //     const activeIndex = this.activeIndex
+        //     if (activeIndex === -1) {
+        //         this.sliderStyle = {
+        //             ...this.sliderStyle,
+        //             [this.direction === 'horizontal' ? 'width' : 'height']: '0px',
+        //             [this.direction === 'horizontal' ? 'transform' : 'transform']:
+        //     this.direction === 'horizontal' ? 'translateX(0px)' : 'translateY(0px)',
+        //             opacity: '0'
+        //         }
+        //         return
+        //     }
+
+        //     // 等待 DOM 更新
+        //     this.$nextTick(() => {
+        //         const activeItem = this.$refs[`item-${activeIndex}`]
+        //         if (!activeItem || !activeItem[0]) return
+
+        //         const itemElement = activeItem[0]
+        //         const itemRect = itemElement.getBoundingClientRect()
+
+        //         const segmenterElement = this.$refs.segmenter
+        //         if (!segmenterElement) return
+
+        //         const segmenterRect = segmenterElement.getBoundingClientRect()
+
+        //         if (this.direction === 'horizontal') {
+        //             // 水平方向：计算左侧偏移和宽度
+        //             const left = itemRect.left - segmenterRect.left
+
+        //             this.sliderStyle = {
+        //                 width: `${itemRect.width}px`,
+        //                 transform: `translateX(${left}px)`,
+        //                 transition: `all ${this.sliderDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`,
+        //                 opacity: '1',
+        //                 height: 'calc(100% - 4px)' // 保持高度不变
+        //             }
+        //         } else {
+        //             // 垂直方向：计算顶部偏移和高度
+        //             const top = itemRect.top - segmenterRect.top
+
+        //             this.sliderStyle = {
+        //                 height: `${itemRect.height}px`,
+        //                 transform: `translateY(${top}px)`,
+        //                 transition: `all ${this.sliderDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`,
+        //                 opacity: '1',
+        //                 width: 'calc(100% - 4px)' // 保持宽度不变
+        //             }
+        //         }
+        //     })
+        // },
+
         updateSliderPosition() {
             const activeIndex = this.activeIndex
             if (activeIndex === -1) {
                 this.sliderStyle = {
                     ...this.sliderStyle,
                     [this.direction === 'horizontal' ? 'width' : 'height']: '0px',
-                    [this.direction === 'horizontal' ? 'transform' : 'transform']:
-            this.direction === 'horizontal' ? 'translateX(0px)' : 'translateY(0px)',
+                    transform: this.direction === 'horizontal' ? 'translateX(0px)' : 'translateY(0px)',
                     opacity: '0'
                 }
                 return
             }
 
-            // 等待 DOM 更新
             this.$nextTick(() => {
                 const activeItem = this.$refs[`item-${activeIndex}`]
                 if (!activeItem || !activeItem[0]) return
 
                 const itemElement = activeItem[0]
-                const itemRect = itemElement.getBoundingClientRect()
-
                 const segmenterElement = this.$refs.segmenter
                 if (!segmenterElement) return
 
-                const segmenterRect = segmenterElement.getBoundingClientRect()
-
+                // 关键修复：使用 offsetLeft/offsetWidth 整数取值，替代 getBoundingClientRect 小数
                 if (this.direction === 'horizontal') {
-                    // 水平方向：计算左侧偏移和宽度
-                    const left = itemRect.left - segmenterRect.left
+                    const left = itemElement.offsetLeft
+                    const width = itemElement.offsetWidth
 
                     this.sliderStyle = {
-                        width: `${itemRect.width}px`,
+                        width: `${width}px`,
                         transform: `translateX(${left}px)`,
                         transition: `all ${this.sliderDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`,
                         opacity: '1',
-                        height: 'calc(100% - 4px)' // 保持高度不变
+                        height: 'calc(100% - 4px)'
                     }
                 } else {
-                    // 垂直方向：计算顶部偏移和高度
-                    const top = itemRect.top - segmenterRect.top
+                    const top = itemElement.offsetTop
+                    const height = itemElement.offsetHeight
 
                     this.sliderStyle = {
-                        height: `${itemRect.height}px`,
+                        height: `${height}px`,
                         transform: `translateY(${top}px)`,
                         transition: `all ${this.sliderDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`,
                         opacity: '1',
-                        width: 'calc(100% - 4px)' // 保持宽度不变
+                        width: 'calc(100% - 4px)'
                     }
                 }
             })
@@ -395,6 +452,14 @@ export default {
 
             if (this.actualValue === null || this.actualValue === undefined) return false
             return value === this.actualValue
+        },
+
+        // 判断项是否为变更项（命中 changedValues）
+        isItemChanged(index) {
+            const item = this.computedOptions[index]
+            const itemValue = this.getItemValue(item)
+            const value = itemValue !== undefined ? itemValue : index
+            return this.changedValues.includes(value)
         },
 
         // 处理点击事件
@@ -462,12 +527,14 @@ export default {
     $el-font-size-small: 12px;
 
     $el-height-large: 40px;
-    $el-height-default: 32px;
-    $el-height-small: 24px;
+    $el-height-default: 36px;
+    $el-height-small: 32px;
+    $el-height-mini: 28px;
 
     $el-padding-horizontal-large: 19px;
     $el-padding-horizontal-default: 15px;
     $el-padding-horizontal-small: 11px;
+    $el-padding-horizontal-mini: 7px;
 
     .el-segmenter-wrapper {
         display: inline-block;
@@ -484,8 +551,7 @@ export default {
     .el-segmenter {
         position: relative;
         display: inline-flex;
-        // 主题色使用 CSS 变量，随 html.light / html.dark 自动切换
-        background-color: var(--el-fill-color-light);
+        background-color: $--background-color-base;
         border-radius: $--border-radius-base;
         padding: 2px;
         box-sizing: border-box;
@@ -618,6 +684,28 @@ export default {
             }
         }
 
+        &--mini {
+            height: $el-height-mini;
+
+            .el-segmenter__item {
+                padding: 0 $el-padding-horizontal-mini;
+                font-size: $el-font-size-small;
+                line-height: $el-height-mini - 4px;
+            }
+
+            // 垂直方向特殊处理
+            &.el-segmenter--vertical {
+                height: auto;
+                width: $el-height-mini;
+
+                .el-segmenter__item {
+                    padding: $el-padding-horizontal-mini 0;
+                    width: 100%;
+                    line-height: 1.2;
+                }
+            }
+        }
+
         // 滑块样式
         &__slider {
             position: absolute;
@@ -635,6 +723,7 @@ export default {
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            color: $--color-text-regular;
             border-radius: calc(#{$--border-radius-base} - 1px);
             cursor: pointer;
             transition: $--all-transition;
@@ -645,7 +734,6 @@ export default {
             outline: none;
             font-weight: 400;
             overflow: hidden; // 隐藏超出内容
-            color: var(--el-text-color-regular);
 
             // 文字超出隐藏
             .el-segmenter__item-label {
@@ -657,7 +745,7 @@ export default {
             }
 
             &:not(.is-disabled):not(.is-active):hover {
-                background-color: var(--el-fill-color-dark);
+                background-color: $--background-color-hover;
             }
 
             &.is-active {
@@ -677,14 +765,20 @@ export default {
                 }
             }
 
+            // 变更项：标黄加粗（无论是否选中，均显示黄色加粗）
+            &.is-changed {
+                font-weight: 700;
+                color: $--color-warning;
+            }
+
             &.is-disabled {
-                color: var(--el-text-color-placeholder);
+                color: $--color-text-placeholder;
                 cursor: not-allowed;
-                background-color: var(--el-fill-color);
+                background-color: rgba($--background-color-base, 0.5);
 
                 &:hover {
-                    color: var(--el-text-color-placeholder);
-                    background-color: var(--el-fill-color);
+                    color: $--color-text-placeholder;
+                    background-color: rgba($--background-color-base, 0.5);
                 }
             }
         }
@@ -693,13 +787,13 @@ export default {
         &.is-disabled {
             cursor: not-allowed;
             opacity: 0.7;
-            background-color: var(--el-fill-color-light);
+            background-color: rgba($--background-color-base, 0.7);
 
             .el-segmenter__item {
                 cursor: not-allowed;
 
                 &:hover {
-                    color: var(--el-text-color-regular);
+                    color: $--color-text-regular;
                     background-color: transparent;
                 }
 
@@ -714,7 +808,7 @@ export default {
 
             .el-segmenter__slider {
                 opacity: 0.6;
-                background: var(--el-bg-color-overlay-opacity);
+                background: rgba($--color-white, 0.8);
             }
         }
     }
@@ -731,13 +825,5 @@ export default {
         font-size: 1.1em;
         transition: $--md-fade-transition;
         flex-shrink: 0; // 防止图标被压缩
-    }
-
-    .el-segmenter__item:not(.is-disabled):hover i {
-        transform: scale(1.1);
-    }
-
-    .el-segmenter__item.is-active i {
-        color: $--color-primary;
     }
 </style>

@@ -1,0 +1,122 @@
+.coding-overview {
+    height: 100%;
+    min-height: 0;
+}
+
+.coding-overview__chart {
+    position: relative;
+    height: 190px;
+    min-height: 0;
+    margin-bottom: 12px;
+}
+
+.coding-overview__chart-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transform: translate(-50%, calc(-50% - 20px));
+    pointer-events: none;
+
+    strong {
+        font-size: 24px;
+        color: $screen-title-color;
+    }
+
+    span {
+        font-size: 14px;
+        color: $screen-text-body;
+    }
+}
+
+.coding-overview__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.coding-overview__stat {
+    height: 72px;
+    padding: 12px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: url('~@/assets/page-six/coding-stat-bg.png') no-repeat center / 100% 100%;
+
+    &:nth-child(-n+3) {
+        align-items: flex-start;
+        text-align: left;
+
+        .coding-overview__stat-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+
+            &::before {
+                content: '';
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+            }
+        }
+    }
+
+    &:nth-child(1) .coding-overview__stat-label::before {
+        background: #e34d59;
+    }
+
+    &:nth-child(2) .coding-overview__stat-label::before {
+        background: #f5a623;
+    }
+
+    &:nth-child(3) .coding-overview__stat-label::before {
+        background: #1eb57a;
+    }
+
+    &:nth-child(n+4) {
+        align-items: center;
+        text-align: center;
+    }
+
+    &:nth-child(4) strong,
+    &:nth-child(5) strong {
+        color: $screen-blue;
+    }
+
+    &:nth-child(6) strong {
+        color: $screen-danger;
+    }
+}
+
+.coding-overview__stat-label {
+    color: $screen-text-body;
+}
+
+.coding-overview__stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+
+    strong {
+        font-size: 24px;
+        color: $screen-title-color;
+    }
+}
+
+.coding-overview__stat-extra {
+    &.is-red {
+        color: #e34d59;
+    }
+
+    &.is-yellow {
+        color: #f5a623;
+    }
+
+    &.is-green {
+        color: #1eb57a;
+    }
+}

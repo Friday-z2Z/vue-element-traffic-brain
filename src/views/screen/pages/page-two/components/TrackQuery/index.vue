@@ -387,7 +387,7 @@ export default {
         box-sizing: border-box;
         border-radius: 8px;
         background: #fff;
-        box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
+        box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
         pointer-events: auto;
     }
 
@@ -411,7 +411,7 @@ export default {
         width: 100%;
         border-radius: 8px;
         background: #fff;
-        box-shadow: 0 2px 8px rgba(0, 20, 60, 0.22);
+        box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
     }
 
     &__result {

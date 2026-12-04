@@ -1,0 +1,40 @@
+.red-yellow-district {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+}
+
+.red-yellow-district__row {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 10px;
+}
+
+.red-yellow-district__label {
+    color: $screen-text-body;
+    white-space: nowrap;
+}
+
+.red-yellow-district__track {
+    height: 12px;
+    min-width: 0;
+    border-radius: 5px;
+    background: #edf3fb;
+    overflow: hidden;
+}
+
+.red-yellow-district__fill {
+    width: 0;
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #f45009 0%, #f98f61 50%, #f45009 100%);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.red-yellow-district__value {
+    text-align: right;
+    color: $screen-title-color;
+}

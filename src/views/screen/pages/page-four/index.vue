@@ -1,9 +1,245 @@
 ﻿<template>
-    <div class="view-content"></div>
+    <div class="page-four view-content">
+        <div class="page-four-menu u-flex-x-center">
+            <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
+        </div>
+        <CodingFloatingPanel
+            v-if="enterpriseCodeActive && activeControl === 'coding'"
+            :code="activeCoding"
+            :style="codingFloatingStyle"
+        />
+        <EnterpriseLegend
+            v-if="enterpriseCodeActive && activeControl === 'coding'"
+            :items="codingLegendItems"
+        />
+        <template v-if="enterpriseCodeActive && activeControl === 'overview'">
+            <Segmenter
+                v-model="activeOverviewView"
+                class="page-four-overview-view"
+                :style="overviewViewStyle"
+                :options="overviewViewOptions"
+            />
+            <OverviewFloatingPanel
+                :view="activeOverviewView"
+                :industry="activeIndustry"
+                :style="overviewFloatingStyle"
+            />
+            <EnterpriseLegend :industry="activeIndustry" />
+        </template>
+        <ScreenDualColumn v-if="showEnterpriseContent">
+            <template #left>
+                <div class="page-four-left">
+                    <template v-if="activeControl === 'overview'">
+                        <ScreenSegmenter
+                            v-model="activeIndustry"
+                            class="page-four-industry"
+                            :options="industryOptions"
+                            variant="screen"
+                            size="large"
+                            block
+                        />
+                        <CoreInsightPanel :industry="activeIndustry" />
+                        <DistrictDistributionPanel :industry="activeIndustry" />
+                        <EnterpriseTypePanel :industry="activeIndustry" />
+                    </template>
+                    <template v-else-if="activeControl === 'coding'">
+                        <CodingSwitcher v-model="activeCoding" :options="codingOptions" />
+                        <CodingOverviewPanel class="page-four-panel--coding" :code="activeCoding" />
+                        <CodingTrendPanel class="page-four-panel--trend" :code="activeCoding" />
+                    </template>
+                </div>
+            </template>
+            <template #right>
+                <div class="page-four-right">
+                    <ScreenPanel
+                        :class="[
+                            'page-four-panel',
+                            'page-four-panel--chart',
+                            'page-four-panel--top',
+                            activeControl === 'coding' && 'page-four-panel--red-list'
+                        ]"
+                        :fill="false"
+                        :style="firstPanelStyle"
+                        :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : '')"
+                    >
+                        <template v-if="activeControl === 'overview'" #extra>
+                            <span class="page-four-panel__subtitle">各运输方式年度货运量对比</span>
+                        </template>
+                        <template v-else-if="activeControl === 'coding'" #extra>
+                            <span class="page-four-panel__note">实时滚动</span>
+                        </template>
+                        <EmploymentStatsPanel v-if="activeControl === 'overview'" />
+                        <RedEnterprisePanel v-else-if="activeControl === 'coding'" />
+                        <keep-alive v-else>
+                            <component
+                                :is="currentTab.component"
+                                :key="activeTab"
+                                class="page-four-tab"
+                                :industry="activeIndustry"
+                                :control="activeControl"
+                                v-bind="currentTab.props || {}"
+                            />
+                        </keep-alive>
+                    </ScreenPanel>
+                    <ScreenPanel
+                        v-if="activeControl === 'coding'"
+                        class="page-four-panel page-four-panel--stay-rank"
+                        title="红码停留时长排行"
+                    >
+                        <RedStayRankPanel />
+                    </ScreenPanel>
+                    <ScreenPanel
+                        v-if="activeControl === 'coding'"
+                        class="page-four-panel page-four-panel--district"
+                        title="红黄码区县分布"
+                    >
+                        <template #extra>
+                            <span class="page-four-panel__note">按注册地</span>
+                        </template>
+                        <RedYellowDistrictPanel />
+                    </ScreenPanel>
+                    <ScreenPanel
+                        v-if="activeControl === 'overview'"
+                        class="page-four-panel page-four-panel--list"
+                        :style="{ flex: '0 0 370px', height: '370px' }"
+                        title="重点企业清单"
+                    >
+                        <template #extra>
+                            <span class="page-four-panel__note">按码红点击查看画像</span>
+                        </template>
+                        <KeyEnterprisePanel />
+                    </ScreenPanel>
+                    <ScreenPanel
+                        v-if="activeControl === 'overview'"
+                        class="page-four-panel page-four-panel--scale"
+                        title="企业规模构成"
+                    >
+                        <template #extra>
+                            <span class="page-four-panel__note">按注册资本</span>
+                        </template>
+                        <EnterpriseScalePanel />
+                    </ScreenPanel>
+                </div>
+            </template>
+        </ScreenDualColumn>
+        <EnterpriseControlBar
+            v-if="enterpriseCodeActive"
+            v-model="activeControl"
+            :tabs="controlTabs"
+        />
+    </div>
 </template>
 
 <script>
+import { Segmenter } from '@/components'
+import { ScreenSecondMenu, ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
+import { tabs, defaultTab } from './tabs'
+import { industryOptions, defaultIndustry } from './industry'
+import { controlTabs, defaultControl } from './controlBar'
+import { codingOptions, defaultCoding } from './coding'
+import { overviewViewOptions, defaultOverviewView } from './overviewViews'
+import EnterpriseControlBar from './components/ControlBar'
+import CodingSwitcher from './components/CodingSwitcher'
+import CodingOverviewPanel from './components/CodingOverviewPanel'
+import CodingFloatingPanel from './components/CodingFloatingPanel'
+import RedEnterprisePanel from './components/RedEnterprisePanel'
+import RedStayRankPanel from './components/RedStayRankPanel'
+import RedYellowDistrictPanel from './components/RedYellowDistrictPanel'
+import CodingTrendPanel from './components/CodingTrendPanel'
+import CoreInsightPanel from './components/CoreInsightPanel'
+import DistrictDistributionPanel from './components/DistrictDistributionPanel'
+import EnterpriseTypePanel from './components/EnterpriseTypePanel'
+import OverviewFloatingPanel from './components/OverviewFloatingPanel'
+import EnterpriseLegend from './components/EnterpriseLegend'
+import EmploymentStatsPanel from './components/EmploymentStatsPanel'
+import KeyEnterprisePanel from './components/KeyEnterprisePanel'
+import EnterpriseScalePanel from './components/EnterpriseScalePanel'
+
 export default {
-    name: 'PageFour'
+    name: 'PageFour',
+    components: {
+        Segmenter,
+        ScreenSecondMenu,
+        ScreenPanel,
+        ScreenDualColumn,
+        ScreenSegmenter,
+        EnterpriseControlBar,
+        CodingSwitcher,
+        CodingOverviewPanel,
+        CodingFloatingPanel,
+        RedEnterprisePanel,
+        RedStayRankPanel,
+        RedYellowDistrictPanel,
+        CodingTrendPanel,
+        CoreInsightPanel,
+        DistrictDistributionPanel,
+        EnterpriseTypePanel,
+        OverviewFloatingPanel,
+        EnterpriseLegend,
+        EmploymentStatsPanel,
+        KeyEnterprisePanel,
+        EnterpriseScalePanel
+    },
+    data() {
+        return {
+            activeTab: defaultTab,
+            activeIndustry: defaultIndustry,
+            industryOptions,
+            activeControl: defaultControl,
+            controlTabs,
+            activeCoding: defaultCoding,
+            codingOptions,
+            codingLegendItems: [
+                { key: 'red', label: '红码', value: '8家', color: '#ef4c60' },
+                { key: 'yellow', label: '黄码', value: '34家', color: '#ff9a3d' },
+                { key: 'green', label: '绿码', value: '344家', color: '#16b886' }
+            ],
+            activeOverviewView: defaultOverviewView,
+            overviewViewOptions,
+            isMapFullscreen: false
+        }
+    },
+    computed: {
+        menuOptions() {
+            return tabs.map(({ key, label }) => ({ key, label }))
+        },
+        currentTab() {
+            return tabs.find(tab => tab.key === this.activeTab) || tabs[0]
+        },
+        enterpriseCodeActive() {
+            return this.activeTab === 'enterprise-governance-code'
+        },
+        showEnterpriseContent() {
+            return this.enterpriseCodeActive && ['overview', 'coding'].includes(this.activeControl)
+        },
+        overviewViewStyle() {
+            return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
+        },
+        overviewFloatingStyle() {
+            return this.isMapFullscreen ? { top: '64px', zIndex: 1200 } : {}
+        },
+        codingFloatingStyle() {
+            return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
+        },
+        firstPanelStyle() {
+            const height = this.activeControl === 'overview' ? 300 : 330
+            return { flex: `0 0 ${height}px`, height: `${height}px` }
+        }
+    },
+    created() {
+        if (this.$EventBus) this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
+    },
+    beforeDestroy() {
+        if (this.$EventBus) this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
+    },
+    methods: {
+        onMapFullscreen(active) {
+            this.isMapFullscreen = Boolean(active)
+        }
+    }
 }
 </script>
+
+<style lang="scss" scoped>
+@import './index.scss';
+</style>
