@@ -1,0 +1,42 @@
+.analysis-floating {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid $screen-module-border;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
+    transform: translateX(-50%);
+    pointer-events: none;
+    white-space: nowrap;
+    font-size: 14px;
+    color: $screen-text-body;
+    transition: top 0.35s ease, left 0.35s ease, right 0.35s ease, transform 0.35s ease;
+
+    &__title {
+        color: $screen-blue;
+    }
+
+    &__area {
+        color: $screen-title-color;
+    }
+
+    &__warning {
+        color: #f04867;
+    }
+
+    &__enterprise {
+        color: $screen-blue;
+    }
+
+    &__divider {
+        width: 1px;
+        height: 14px;
+        background: $screen-card-border;
+    }
+}

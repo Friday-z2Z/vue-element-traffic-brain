@@ -38,9 +38,16 @@
             :code="activeCoding"
             :style="codingFloatingStyle"
         />
+        <AnalysisFloatingPanel
+            v-if="enterpriseCodeActive && activeControl === 'analysis'"
+            :style="analysisFloatingStyle"
+        />
         <EnterpriseLegend
             v-if="enterpriseCodeActive && activeControl === 'coding'"
             :items="codingLegendItems"
+        />
+        <AnalysisLegend
+            v-if="enterpriseCodeActive && activeControl === 'analysis'"
         />
         <template v-if="enterpriseCodeActive && activeControl === 'overview'">
             <Segmenter
@@ -203,6 +210,8 @@ import EnterpriseControlBar from './components/ControlBar'
 import CodingSwitcher from './components/CodingSwitcher'
 import CodingOverviewPanel from './components/CodingOverviewPanel'
 import CodingFloatingPanel from './components/CodingFloatingPanel'
+import AnalysisFloatingPanel from './components/AnalysisFloatingPanel'
+import AnalysisLegend from './components/AnalysisLegend'
 import RedEnterprisePanel from './components/RedEnterprisePanel'
 import RedStayRankPanel from './components/RedStayRankPanel'
 import RedYellowDistrictPanel from './components/RedYellowDistrictPanel'
@@ -237,6 +246,8 @@ export default {
         CodingSwitcher,
         CodingOverviewPanel,
         CodingFloatingPanel,
+        AnalysisFloatingPanel,
+        AnalysisLegend,
         RedEnterprisePanel,
         RedStayRankPanel,
         RedYellowDistrictPanel,
@@ -304,6 +315,9 @@ export default {
             return this.isMapFullscreen ? { top: '64px', zIndex: 1200 } : {}
         },
         codingFloatingStyle() {
+            return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
+        },
+        analysisFloatingStyle() {
             return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
         },
         firstPanelStyle() {
