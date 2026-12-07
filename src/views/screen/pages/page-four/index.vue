@@ -77,6 +77,10 @@
                         <CodingOverviewPanel class="page-four-panel--coding" :code="activeCoding" />
                         <CodingTrendPanel class="page-four-panel--trend" :code="activeCoding" />
                     </template>
+                    <template v-else-if="activeControl === 'analysis'">
+                        <MonitoringRankPanel />
+                        <WarningTypePanel />
+                    </template>
                 </div>
             </template>
             <template #right>
@@ -90,7 +94,7 @@
                         ]"
                         :fill="false"
                         :style="firstPanelStyle"
-                        :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : '')"
+                        :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : (activeControl === 'analysis' ? '反馈情况分析' : ''))"
                     >
                         <template v-if="activeControl === 'overview'" #extra>
                             <span class="page-four-panel__subtitle">各运输方式年度货运量对比</span>
@@ -98,8 +102,12 @@
                         <template v-else-if="activeControl === 'coding'" #extra>
                             <span class="page-four-panel__note">实时滚动</span>
                         </template>
+                        <template v-else-if="activeControl === 'analysis'" #extra>
+                            <span class="page-four-panel__subtitle">本月 · 按反馈时效排名</span>
+                        </template>
                         <EmploymentStatsPanel v-if="activeControl === 'overview'" />
                         <RedEnterprisePanel v-else-if="activeControl === 'coding'" />
+                        <FeedbackAnalysisPanel v-else-if="activeControl === 'analysis'" />
                         <keep-alive v-else>
                             <component
                                 :is="currentTab.component"
@@ -110,6 +118,28 @@
                                 v-bind="currentTab.props || {}"
                             />
                         </keep-alive>
+                    </ScreenPanel>
+                    <ScreenPanel
+                        v-if="activeControl === 'analysis'"
+                        class="page-four-panel"
+                        title="预警种类构成 · 注册地划分"
+                        auto-height
+                    >
+                        <template #extra>
+                            <span class="page-four-panel__district-tag">默认全市</span>
+                        </template>
+                        <WarningDistrictPanel />
+                    </ScreenPanel>
+                    <ScreenPanel
+                        v-if="activeControl === 'analysis'"
+                        class="page-four-panel"
+                        title="企业预警数排名"
+                        fill
+                    >
+                        <template #extra>
+                            <span class="page-four-panel__district-tag">全市近12个月累积</span>
+                        </template>
+                        <EnterpriseWarningRankPanel />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'coding'"
@@ -188,6 +218,11 @@ import EnterpriseLegend from './components/EnterpriseLegend'
 import EmploymentStatsPanel from './components/EmploymentStatsPanel'
 import KeyEnterprisePanel from './components/KeyEnterprisePanel'
 import EnterpriseScalePanel from './components/EnterpriseScalePanel'
+import MonitoringRankPanel from './components/MonitoringRankPanel'
+import WarningTypePanel from './components/WarningTypePanel'
+import FeedbackAnalysisPanel from './components/FeedbackAnalysisPanel'
+import WarningDistrictPanel from './components/WarningDistrictPanel'
+import EnterpriseWarningRankPanel from './components/EnterpriseWarningRankPanel'
 
 export default {
     name: 'PageFour',
@@ -216,7 +251,12 @@ export default {
         EnterpriseLegend,
         EmploymentStatsPanel,
         KeyEnterprisePanel,
-        EnterpriseScalePanel
+        EnterpriseScalePanel,
+        MonitoringRankPanel,
+        WarningTypePanel,
+        FeedbackAnalysisPanel,
+        WarningDistrictPanel,
+        EnterpriseWarningRankPanel
     },
     data() {
         return {
@@ -255,7 +295,7 @@ export default {
             return this.enterpriseCodeActive && this.activeControl === 'disposal'
         },
         showEnterpriseContent() {
-            return this.enterpriseCodeActive && ['overview', 'coding'].includes(this.activeControl)
+            return this.enterpriseCodeActive && ['overview', 'coding', 'analysis'].includes(this.activeControl)
         },
         overviewViewStyle() {
             return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
@@ -267,7 +307,7 @@ export default {
             return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
         },
         firstPanelStyle() {
-            const height = this.activeControl === 'overview' ? 300 : 330
+            const height = this.activeControl === 'overview' ? 300 : (this.activeControl === 'analysis' ? 340 : 330)
             return { flex: `0 0 ${height}px`, height: `${height}px` }
         },
         disposalPageCount() {

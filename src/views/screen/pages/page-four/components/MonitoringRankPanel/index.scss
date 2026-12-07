@@ -1,0 +1,110 @@
+.monitoring-rank {
+    flex: 0 0 480px;
+    height: 480px;
+    overflow: hidden;
+
+    &__inner {
+        flex: 1;
+        min-height: 0;
+        box-sizing: border-box;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__segmenter {
+        flex: 0 0 auto;
+    }
+
+    &__table {
+        flex: 1;
+        min-height: 0;
+        box-sizing: border-box;
+
+        ::v-deep .screen-table__head,
+        ::v-deep .screen-table__row {
+            font-size: 12px;
+            font-weight: 400;
+        }
+
+        ::v-deep .screen-table__head {
+            color: #7089b2;
+            background: rgba(255, 255, 255, 0.82);
+        }
+
+        ::v-deep .screen-table__row {
+            color: $screen-text-dark;
+        }
+
+        ::v-deep .screen-table__cell {
+            font-size: 12px;
+            font-weight: 400;
+        }
+    }
+
+    &__cell {
+        display: block;
+        width: 100%;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 400;
+
+        &.is-district {
+            padding-left: 8px;
+            text-align: left;
+        }
+    }
+
+    &__rank {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 18px;
+
+        &.is-1 {
+            background: linear-gradient(180deg, #ffb43b 0%, #ff8a00 100%);
+        }
+
+        &.is-2 {
+            background: linear-gradient(180deg, #ff7a45 0%, #f0462c 100%);
+        }
+
+        &.is-3 {
+            background: linear-gradient(180deg, #3fd3c2 0%, #12ad9c 100%);
+        }
+
+        &.is-normal {
+            background: linear-gradient(180deg, #98a4b8 0%, #7d8a9e 100%);
+        }
+    }
+
+    &__district {
+        color: $screen-text-dark;
+        font-weight: 700;
+    }
+
+    &__value {
+        color: #3b4b68;
+        font-weight: 400;
+
+        &.is-red {
+            font-weight: 700;
+        }
+
+        &.is-danger {
+            color: #f04867;
+        }
+    }
+
+    &__rate {
+        color: #12a985;
+        font-weight: 400;
+    }
+}

@@ -123,6 +123,16 @@
             color: $screen-title-color;
             white-space: nowrap;
         }
+
+        &__district-tag {
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            border: 1px solid #bcdaff;
+            color: $screen-title-color;
+            font-weight: 400;
+            white-space: nowrap;
+        }
     }
 
     &-industry {
