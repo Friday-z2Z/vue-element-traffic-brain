@@ -15,6 +15,13 @@ export const riskStats = [
     { key: 'enterprise', label: '涉及企业', value: '137', unit: '家', note: '紧急 65条', tone: 'orange' }
 ]
 
+const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+    const value = Math.floor(Math.random() * 16)
+    return (char === 'x' ? value : (value & 0x3) | 0x8).toString(16)
+})
+
+const penaltyRecord = (date, desc, amount) => ({ id: uuid(), date, desc, amount })
+
 const baseRow = {
     logo: '甬运',
     code: '91330200MA2A1000000',
@@ -308,9 +315,9 @@ export const penaltyRows = [
         penaltyCount: 7,
         penaltyThreshold: 3,
         penaltyRecords: [
-            { date: '2026-10-28', desc: '擅自改装已取得营运证的车辆', amount: '0.2' },
-            { date: '2026-10-22', desc: '超限运输', amount: '0.3' },
-            { date: '2026-10-22', desc: '超限运输', amount: '0.3' }
+            penaltyRecord('2026-10-28', '擅自改装已取得营运证的车辆', '0.2'),
+            penaltyRecord('2026-10-22', '超限运输', '0.3'),
+            penaltyRecord('2026-10-22', '超限运输', '0.3')
         ]
     },
     {
@@ -329,8 +336,8 @@ export const penaltyRows = [
         penaltyCount: 5,
         penaltyThreshold: 3,
         penaltyRecords: [
-            { date: '2026-10-26', desc: '超限运输', amount: '0.5' },
-            { date: '2026-10-18', desc: '未按规定维护车辆', amount: '0.2' }
+            penaltyRecord('2026-10-26', '超限运输', '0.5'),
+            penaltyRecord('2026-10-18', '未按规定维护车辆', '0.2')
         ]
     },
     {
@@ -350,8 +357,8 @@ export const penaltyRows = [
         penaltyCount: 4,
         penaltyThreshold: 3,
         penaltyRecords: [
-            { date: '2026-10-20', desc: '危险货物运输不规范', amount: '1.0' },
-            { date: '2026-10-12', desc: '未按规定悬挂标识', amount: '0.2' }
+            penaltyRecord('2026-10-20', '危险货物运输不规范', '1.0'),
+            penaltyRecord('2026-10-12', '未按规定悬挂标识', '0.2')
         ]
     },
     {
@@ -371,7 +378,7 @@ export const penaltyRows = [
         penaltyCount: 3,
         penaltyThreshold: 3,
         penaltyRecords: [
-            { date: '2026-10-16', desc: '站外揽客', amount: '0.1' }
+            penaltyRecord('2026-10-16', '站外揽客', '0.1')
         ]
     }
 ]

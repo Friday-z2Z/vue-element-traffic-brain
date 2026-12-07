@@ -1,8 +1,29 @@
 ﻿<template>
-    <div class="page-four view-content">
+    <div :class="['page-four', 'view-content', { 'page-four--content-bg': activeTab === 'product-map' }]">
         <div v-if="!isDisposalPage" class="page-four-menu u-flex-x-center">
+            <ScreenSegmenter
+                v-if="activeTab === 'product-map'"
+                v-model="activeTransport"
+                class="page-four-menu__side"
+                :options="leftTransportOptions"
+                variant="screen"
+                size="large"
+                block
+            />
             <ScreenSecondMenu v-model="activeTab" :options="menuOptions" />
+            <ScreenSegmenter
+                v-if="activeTab === 'product-map'"
+                v-model="activeTransport"
+                class="page-four-menu__side"
+                :options="rightTransportOptions"
+                variant="screen"
+                size="large"
+                block
+            />
         </div>
+        <ProductMapOverview
+            v-if="activeTab === 'product-map' && activeTransport === 'overview'"
+        />
         <div v-if="isDisposalPage" class="page-four-disposal">
             <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
                 <template #extra>
@@ -219,6 +240,7 @@
 
 <script>
 import disposalBg from '@/assets/page-four/disposal-bg.png'
+import productMapBg from '@/assets/page-four/product-map-bg.png'
 import ningboGeoRaw from '@/assets/geo/宁波市.geojson'
 import { Segmenter, Pagination } from '@/components'
 import { mapService } from '@/utils/map'
@@ -259,6 +281,7 @@ import WarningDistrictPanel from './components/WarningDistrictPanel'
 import EnterpriseWarningRankPanel from './components/EnterpriseWarningRankPanel'
 import RiskWarningPanel from './components/RiskWarningPanel'
 import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
+import ProductMapOverview from './components/ProductMapOverview'
 import { riskRowsByTab } from './components/RiskWarningPanel/data'
 
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
@@ -332,11 +355,27 @@ export default {
         WarningDistrictPanel,
         EnterpriseWarningRankPanel,
         RiskWarningPanel,
-        RiskEnterpriseDetailPanel
+        RiskEnterpriseDetailPanel,
+        ProductMapOverview
     },
     data() {
         return {
             activeTab: defaultTab,
+            activeTransport: 'overview',
+            leftTransportOptions: [
+                { label: '总览', value: 'overview' },
+                { label: '铁路', value: 'rail' },
+                { label: '道路', value: 'road' },
+                { label: '水上', value: 'water' },
+                { label: '航空', value: 'air' }
+            ],
+            rightTransportOptions: [
+                { label: '管道', value: 'pipeline' },
+                { label: '多式联运', value: 'multimodal' },
+                { label: '仓储', value: 'storage' },
+                { label: '邮政', value: 'postal' },
+                { label: '其他', value: 'other' }
+            ],
             activeIndustry: defaultIndustry,
             industryOptions,
             activeControl: defaultControl,
@@ -424,6 +463,10 @@ export default {
                 if (mode) this.prepareAnalysisDistricts()
                 else this.clearAnalysisDistricts()
             }
+        },
+        activeTab() {
+            this.syncMapVisibility()
+            this.syncPageBackground()
         }
     },
     created() {
@@ -458,11 +501,14 @@ export default {
         },
         syncMapVisibility() {
             if (!this.$EventBus) return
-            this.$EventBus.$emit('screen-map-visibility', { visible: !this.isDisposalPage })
+            const visible = !this.isDisposalPage && this.activeTab !== 'product-map'
+            this.$EventBus.$emit('screen-map-visibility', { visible })
         },
         syncPageBackground() {
             if (!this.$route) return
-            this.$route.meta.background = this.isDisposalPage ? disposalBg : ''
+            this.$route.meta.background = this.isDisposalPage
+                ? disposalBg
+                : (this.activeTab === 'product-map' ? productMapBg : '')
         },
         ensureDistrictLabelStyles() {
             if (this._districtLabelStylesInjected || typeof document === 'undefined') return

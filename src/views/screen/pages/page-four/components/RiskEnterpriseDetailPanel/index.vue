@@ -44,7 +44,7 @@
                             <em>超过三次</em>
                         </div>
                         <div class="risk-detail__penalty-list">
-                            <div v-for="item in row.penaltyRecords" :key="item.date + item.desc" class="risk-detail__penalty-item">
+                            <div v-for="item in row.penaltyRecords" :key="item.id" class="risk-detail__penalty-item">
                                 <img src="~@/assets/page-four/penalty-time-icon.png" alt="">
                                 <strong>{{ item.date }}</strong>
                                 <span>{{ item.desc }}</span>

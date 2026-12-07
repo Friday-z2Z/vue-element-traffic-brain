@@ -10,9 +10,9 @@ export const tabs = [
     },
     {
         key: 'product-map',
-        label: '产品地图',
+        label: '产业地图',
         component: TabPlaceholder,
-        props: { title: '产品地图' }
+        props: { title: '产业地图' }
     },
     {
         key: 'service-expansion',
