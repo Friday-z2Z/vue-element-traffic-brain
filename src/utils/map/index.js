@@ -486,13 +486,13 @@ class MapService {
         this.map.centerAndZoom(new this.T.LngLat(center.lng, center.lat), zoom)
     }
     /** 缩放到刚好容纳某边界 */
-    fitBounds(bounds) {
+    fitBounds(bounds, options) {
         if (!this.map) return
         const { minLng, minLat, maxLng, maxLat } = bounds
         this.map.setViewport([
             new this.T.LngLat(minLng, minLat),
             new this.T.LngLat(maxLng, maxLat)
-        ])
+        ], options)
     }
 
     /** 限制拖拽范围（不可将地图平移出该边界之外） */

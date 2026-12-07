@@ -80,6 +80,12 @@ module.exports = {
                 symbolId: 'icon-[name]'
             })
             .end()
+        config.module
+            .rule('geojson')
+            .test(/\.geojson$/)
+            .use('raw-loader')
+            .loader('raw-loader')
+            .end()
         // 编译时去除标签换行之间的空格
         config.module
             .rule('vue')

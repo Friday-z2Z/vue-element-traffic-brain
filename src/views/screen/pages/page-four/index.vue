@@ -199,13 +199,16 @@
 
 <script>
 import disposalBg from '@/assets/page-four/disposal-bg.png'
+import ningboGeoRaw from '@/assets/geo/宁波市.geojson'
 import { Segmenter, Pagination } from '@/components'
+import { mapService } from '@/utils/map'
 import { ScreenSecondMenu, ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
 import { tabs, defaultTab } from './tabs'
 import { industryOptions, defaultIndustry } from './industry'
 import { controlTabs, defaultControl } from './controlBar'
 import { codingOptions, defaultCoding } from './coding'
 import { overviewViewOptions, defaultOverviewView } from './overviewViews'
+import { warningLegendRows } from './components/AnalysisLegend/data'
 import EnterpriseControlBar from './components/ControlBar'
 import CodingSwitcher from './components/CodingSwitcher'
 import CodingOverviewPanel from './components/CodingOverviewPanel'
@@ -232,6 +235,39 @@ import WarningTypePanel from './components/WarningTypePanel'
 import FeedbackAnalysisPanel from './components/FeedbackAnalysisPanel'
 import WarningDistrictPanel from './components/WarningDistrictPanel'
 import EnterpriseWarningRankPanel from './components/EnterpriseWarningRankPanel'
+
+const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
+const ningboGeo = JSON.parse(ningboGeoRaw)
+const warningByDistrict = warningLegendRows.reduce((map, item) => {
+    map[item.name.replace(/[市区县]$/, '')] = item.value
+    return map
+}, {})
+const WARNING_MIN = Math.min(...warningLegendRows.map(item => item.value))
+const WARNING_MAX = Math.max(...warningLegendRows.map(item => item.value))
+
+function warningFillColor(value) {
+    const ratio = (value - WARNING_MIN) / (WARNING_MAX - WARNING_MIN || 1)
+    const start = [247, 220, 220]
+    const end = [255, 47, 47]
+    const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
+    return `rgb(${rgb.join(',')})`
+}
+
+function getGeoBounds(geojson) {
+    const bounds = { minLng: Infinity, minLat: Infinity, maxLng: -Infinity, maxLat: -Infinity }
+    geojson.features.forEach(feature => {
+        const polygons = (feature.geometry && feature.geometry.coordinates) || []
+        polygons.forEach(polygon => polygon.forEach(ring => ring.forEach(([lng, lat]) => {
+            bounds.minLng = Math.min(bounds.minLng, lng)
+            bounds.minLat = Math.min(bounds.minLat, lat)
+            bounds.maxLng = Math.max(bounds.maxLng, lng)
+            bounds.maxLat = Math.max(bounds.maxLat, lat)
+        })))
+    })
+    return bounds
+}
+
+const NINGBO_BOUNDS = getGeoBounds(ningboGeo)
 
 export default {
     name: 'PageFour',
@@ -302,6 +338,9 @@ export default {
         enterpriseCodeActive() {
             return this.activeTab === 'enterprise-governance-code'
         },
+        showAnalysisDistricts() {
+            return this.enterpriseCodeActive && this.activeControl === 'analysis'
+        },
         isDisposalPage() {
             return this.enterpriseCodeActive && this.activeControl === 'disposal'
         },
@@ -335,16 +374,35 @@ export default {
                 this.syncMapVisibility()
                 this.syncPageBackground()
             }
+        },
+        showAnalysisDistricts: {
+            immediate: true,
+            handler(visible) {
+                if (visible) this.prepareAnalysisDistricts()
+                else this.clearAnalysisDistricts()
+            }
         }
     },
     created() {
-        if (this.$EventBus) this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
+        if (this.$EventBus) {
+            this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
+            this.$EventBus.$on('screen-map-ready', this.renderAnalysisDistricts)
+        }
+    },
+    activated() {
+        if (this.showAnalysisDistricts) this.prepareAnalysisDistricts()
+    },
+    deactivated() {
+        this.clearAnalysisDistricts()
     },
     beforeDestroy() {
+        this._analysisDistrictsDestroyed = true
         if (this.$EventBus) {
             this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
+            this.$EventBus.$off('screen-map-ready', this.renderAnalysisDistricts)
             this.$EventBus.$emit('screen-map-visibility', { visible: true })
         }
+        this.clearAnalysisDistricts()
         if (this.$route) this.$route.meta.background = ''
     },
     methods: {
@@ -358,6 +416,70 @@ export default {
         syncPageBackground() {
             if (!this.$route) return
             this.$route.meta.background = this.isDisposalPage ? disposalBg : ''
+        },
+        prepareAnalysisDistricts() {
+            if (mapService.isReady()) this.renderAnalysisDistricts()
+        },
+        clearAnalysisDistricts() {
+            mapService.clearGroup(ANALYSIS_DISTRICT_GROUP)
+        },
+        async renderAnalysisDistricts() {
+            if (!this.showAnalysisDistricts || this._analysisDistrictsDestroyed) return
+            try {
+                await mapService.ready()
+            } catch (e) {
+                return
+            }
+            if (!this.showAnalysisDistricts || this._analysisDistrictsDestroyed) return
+
+            const T = mapService.getT()
+            if (!T || !T.Polygon) return
+            this.clearAnalysisDistricts()
+
+            ningboGeo.features.forEach(feature => {
+                const properties = feature.properties || {}
+                const name = String(properties.name || '').replace(/[市区县]$/, '')
+                const value = warningByDistrict[name]
+                if (!value) return
+
+                const selected = name === '慈溪'
+                const fillColor = warningFillColor(value)
+                const polygons = (feature.geometry && feature.geometry.coordinates) || []
+
+                polygons.forEach(polygon => {
+                    const rings = polygon.map(ring => ring.map(point => new T.LngLat(point[0], point[1])))
+                    if (!rings.length) return
+                    mapService.addOverlay(new T.Polygon(rings, {
+                        color: '#fff',
+                        weight: 1,
+                        opacity: 0.95,
+                        fillColor,
+                        fillOpacity: 0.76
+                    }), ANALYSIS_DISTRICT_GROUP)
+                })
+
+                const position = properties.centroid || properties.center
+                const labelWidth = selected ? 84 : 72
+                if (position && T.Label) {
+                    const label = new T.Label({
+                        text: `<div style="width:${labelWidth}px;text-align:center;pointer-events:none;line-height:1;">
+                            <div style="position:relative;display:inline-block;text-align:center;">
+                                ${selected ? `<svg width="14" height="14" viewBox="0 0 40 40" style="position:absolute;left:-4px;top:0;transform:translateY(-1px);width:14px;height:14px;">
+                                    <path d="M20 2C11.7 2 5 8.7 5 17c0 10.5 15 21 15 21s15-10.5 15-21C35 8.7 28.3 2 20 2z" fill="#2b7cf3" stroke="#fff" stroke-width="2.5"/>
+                                    <circle cx="20" cy="17" r="6" fill="#fff"/>
+                                </svg>` : ''}
+                                <div style="padding-left:${selected ? '12px' : '0'};color:#000;font-size:12px;font-weight:400;line-height:12px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff;">${name}</div>
+                                <div style="padding-left:${selected ? '12px' : '0'};margin-top:0;color:#000;font-size:14px;font-weight:700;line-height:14px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff;">${value}</div>
+                            </div>
+                        </div>`,
+                        position: new T.LngLat(position[0], position[1]),
+                        offset: new T.Point(-labelWidth / 2, -14)
+                    })
+                    mapService.addOverlay(label, ANALYSIS_DISTRICT_GROUP)
+                }
+            })
+
+            mapService.fitBounds(NINGBO_BOUNDS, { padding: [90, 520, 70, 520] })
         }
     }
 }
