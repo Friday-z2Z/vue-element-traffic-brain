@@ -42,12 +42,19 @@
             v-if="enterpriseCodeActive && activeControl === 'analysis'"
             :style="analysisFloatingStyle"
         />
+        <RiskFloatingPanel
+            v-if="enterpriseCodeActive && activeControl === 'risk'"
+            :style="analysisFloatingStyle"
+        />
         <EnterpriseLegend
             v-if="enterpriseCodeActive && activeControl === 'coding'"
             :items="codingLegendItems"
         />
         <AnalysisLegend
             v-if="enterpriseCodeActive && activeControl === 'analysis'"
+        />
+        <RiskLegend
+            v-if="enterpriseCodeActive && activeControl === 'risk'"
         />
         <template v-if="enterpriseCodeActive && activeControl === 'overview'">
             <Segmenter
@@ -88,6 +95,14 @@
                         <MonitoringRankPanel />
                         <WarningTypePanel />
                     </template>
+                    <template v-else-if="activeControl === 'risk'">
+                        <RiskWarningPanel
+                            :active-index="activeRiskIndex"
+                            :active-tab="activeRiskTab"
+                            @select="activeRiskIndex = $event"
+                            @tab-change="handleRiskTabChange"
+                        />
+                    </template>
                 </div>
             </template>
             <template #right>
@@ -101,7 +116,8 @@
                         ]"
                         :fill="false"
                         :style="firstPanelStyle"
-                        :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : (activeControl === 'analysis' ? '反馈情况分析' : ''))"
+                        :mode="activeControl === 'risk' ? 'sub' : 'default'"
+                        :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : (activeControl === 'analysis' ? '反馈情况分析' : (activeControl === 'risk' ? '预警企业详情' : '')))"
                     >
                         <template v-if="activeControl === 'overview'" #extra>
                             <span class="page-four-panel__subtitle">各运输方式年度货运量对比</span>
@@ -112,9 +128,13 @@
                         <template v-else-if="activeControl === 'analysis'" #extra>
                             <span class="page-four-panel__subtitle">本月 · 按反馈时效排名</span>
                         </template>
+                        <template v-else-if="activeControl === 'risk'" #extra>
+                            <span class="page-four-panel__note page-four-panel__district-tag">{{ activeRiskRow.type }}-{{ activeRiskRow.district }}</span>
+                        </template>
                         <EmploymentStatsPanel v-if="activeControl === 'overview'" />
                         <RedEnterprisePanel v-else-if="activeControl === 'coding'" />
                         <FeedbackAnalysisPanel v-else-if="activeControl === 'analysis'" />
+                        <RiskEnterpriseDetailPanel v-else-if="activeControl === 'risk'" :row="activeRiskRow" />
                         <keep-alive v-else>
                             <component
                                 :is="currentTab.component"
@@ -214,6 +234,8 @@ import CodingSwitcher from './components/CodingSwitcher'
 import CodingOverviewPanel from './components/CodingOverviewPanel'
 import CodingFloatingPanel from './components/CodingFloatingPanel'
 import AnalysisFloatingPanel from './components/AnalysisFloatingPanel'
+import RiskFloatingPanel from './components/RiskFloatingPanel'
+import RiskLegend from './components/RiskLegend'
 import AnalysisLegend from './components/AnalysisLegend'
 import RedEnterprisePanel from './components/RedEnterprisePanel'
 import RedStayRankPanel from './components/RedStayRankPanel'
@@ -235,6 +257,9 @@ import WarningTypePanel from './components/WarningTypePanel'
 import FeedbackAnalysisPanel from './components/FeedbackAnalysisPanel'
 import WarningDistrictPanel from './components/WarningDistrictPanel'
 import EnterpriseWarningRankPanel from './components/EnterpriseWarningRankPanel'
+import RiskWarningPanel from './components/RiskWarningPanel'
+import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
+import { riskRowsByTab } from './components/RiskWarningPanel/data'
 
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
 const ningboGeo = JSON.parse(ningboGeoRaw)
@@ -283,6 +308,8 @@ export default {
         CodingOverviewPanel,
         CodingFloatingPanel,
         AnalysisFloatingPanel,
+        RiskFloatingPanel,
+        RiskLegend,
         AnalysisLegend,
         RedEnterprisePanel,
         RedStayRankPanel,
@@ -303,7 +330,9 @@ export default {
         WarningTypePanel,
         FeedbackAnalysisPanel,
         WarningDistrictPanel,
-        EnterpriseWarningRankPanel
+        EnterpriseWarningRankPanel,
+        RiskWarningPanel,
+        RiskEnterpriseDetailPanel
     },
     data() {
         return {
@@ -312,6 +341,8 @@ export default {
             industryOptions,
             activeControl: defaultControl,
             controlTabs,
+            activeRiskTab: 0,
+            activeRiskIndex: 0,
             activeCoding: defaultCoding,
             codingOptions,
             codingLegendItems: [
@@ -338,14 +369,23 @@ export default {
         enterpriseCodeActive() {
             return this.activeTab === 'enterprise-governance-code'
         },
-        showAnalysisDistricts() {
-            return this.enterpriseCodeActive && this.activeControl === 'analysis'
+        districtRenderMode() {
+            if (!this.enterpriseCodeActive) return ''
+            if (this.activeControl === 'analysis') return 'analysis'
+            if (this.activeControl === 'risk') return 'risk'
+            return ''
+        },
+        currentRiskRows() {
+            return riskRowsByTab[this.activeRiskTab] || riskRowsByTab[0]
+        },
+        activeRiskRow() {
+            return this.currentRiskRows[this.activeRiskIndex] || this.currentRiskRows[0]
         },
         isDisposalPage() {
             return this.enterpriseCodeActive && this.activeControl === 'disposal'
         },
         showEnterpriseContent() {
-            return this.enterpriseCodeActive && ['overview', 'coding', 'analysis'].includes(this.activeControl)
+            return this.enterpriseCodeActive && ['overview', 'coding', 'analysis', 'risk'].includes(this.activeControl)
         },
         overviewViewStyle() {
             return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
@@ -360,6 +400,9 @@ export default {
             return this.isMapFullscreen ? { top: '16px', zIndex: 1200 } : {}
         },
         firstPanelStyle() {
+            if (this.activeControl === 'risk') {
+                return { flex: '1 1 auto', height: 'auto', minHeight: 0 }
+            }
             const height = this.activeControl === 'overview' ? 300 : (this.activeControl === 'analysis' ? 340 : 330)
             return { flex: `0 0 ${height}px`, height: `${height}px` }
         },
@@ -375,10 +418,10 @@ export default {
                 this.syncPageBackground()
             }
         },
-        showAnalysisDistricts: {
+        districtRenderMode: {
             immediate: true,
-            handler(visible) {
-                if (visible) this.prepareAnalysisDistricts()
+            handler(mode) {
+                if (mode) this.prepareAnalysisDistricts()
                 else this.clearAnalysisDistricts()
             }
         }
@@ -390,7 +433,7 @@ export default {
         }
     },
     activated() {
-        if (this.showAnalysisDistricts) this.prepareAnalysisDistricts()
+        if (this.districtRenderMode) this.prepareAnalysisDistricts()
     },
     deactivated() {
         this.clearAnalysisDistricts()
@@ -406,6 +449,10 @@ export default {
         if (this.$route) this.$route.meta.background = ''
     },
     methods: {
+        handleRiskTabChange(index) {
+            this.activeRiskTab = index
+            this.activeRiskIndex = 0
+        },
         onMapFullscreen(active) {
             this.isMapFullscreen = Boolean(active)
         },
@@ -417,6 +464,14 @@ export default {
             if (!this.$route) return
             this.$route.meta.background = this.isDisposalPage ? disposalBg : ''
         },
+        ensureDistrictLabelStyles() {
+            if (this._districtLabelStylesInjected || typeof document === 'undefined') return
+            this._districtLabelStylesInjected = true
+            if (typeof mapService._ensurePoiStyles === 'function') mapService._ensurePoiStyles()
+            const style = document.createElement('style')
+            style.textContent = '.tdt-label{line-height:normal!important;}'
+            document.head.appendChild(style)
+        },
         prepareAnalysisDistricts() {
             if (mapService.isReady()) this.renderAnalysisDistricts()
         },
@@ -424,28 +479,33 @@ export default {
             mapService.clearGroup(ANALYSIS_DISTRICT_GROUP)
         },
         async renderAnalysisDistricts() {
-            if (!this.showAnalysisDistricts || this._analysisDistrictsDestroyed) return
+            if (!this.districtRenderMode || this._analysisDistrictsDestroyed) return
             try {
                 await mapService.ready()
             } catch (e) {
                 return
             }
-            if (!this.showAnalysisDistricts || this._analysisDistrictsDestroyed) return
+            if (!this.districtRenderMode || this._analysisDistrictsDestroyed) return
 
             const T = mapService.getT()
             if (!T || !T.Polygon) return
+            this.ensureDistrictLabelStyles()
             this.clearAnalysisDistricts()
 
+            const labelConfigs = []
             ningboGeo.features.forEach(feature => {
                 const properties = feature.properties || {}
                 const name = String(properties.name || '').replace(/[市区县]$/, '')
                 const value = warningByDistrict[name]
                 if (!value) return
 
-                const selected = name === '慈溪'
+                const selected = this.districtRenderMode === 'analysis' && name === '慈溪'
+                const position = properties.centroid || properties.center
+                const labelWidth = selected ? 84 : 72
+                if (position && T.Label) labelConfigs.push({ name, value, selected, position, labelWidth })
+
                 const fillColor = warningFillColor(value)
                 const polygons = (feature.geometry && feature.geometry.coordinates) || []
-
                 polygons.forEach(polygon => {
                     const rings = polygon.map(ring => ring.map(point => new T.LngLat(point[0], point[1])))
                     if (!rings.length) return
@@ -457,26 +517,24 @@ export default {
                         fillOpacity: 0.76
                     }), ANALYSIS_DISTRICT_GROUP)
                 })
+            })
 
-                const position = properties.centroid || properties.center
-                const labelWidth = selected ? 84 : 72
-                if (position && T.Label) {
-                    const label = new T.Label({
-                        text: `<div style="width:${labelWidth}px;text-align:center;pointer-events:none;line-height:1;">
-                            <div style="position:relative;display:inline-block;text-align:center;">
-                                ${selected ? `<svg width="14" height="14" viewBox="0 0 40 40" style="position:absolute;left:-4px;top:0;transform:translateY(-1px);width:14px;height:14px;">
-                                    <path d="M20 2C11.7 2 5 8.7 5 17c0 10.5 15 21 15 21s15-10.5 15-21C35 8.7 28.3 2 20 2z" fill="#2b7cf3" stroke="#fff" stroke-width="2.5"/>
-                                    <circle cx="20" cy="17" r="6" fill="#fff"/>
-                                </svg>` : ''}
-                                <div style="padding-left:${selected ? '12px' : '0'};color:#000;font-size:12px;font-weight:400;line-height:12px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff;">${name}</div>
-                                <div style="padding-left:${selected ? '12px' : '0'};margin-top:0;color:#000;font-size:14px;font-weight:700;line-height:14px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff;">${value}</div>
-                            </div>
-                        </div>`,
-                        position: new T.LngLat(position[0], position[1]),
-                        offset: new T.Point(-labelWidth / 2, -14)
-                    })
-                    mapService.addOverlay(label, ANALYSIS_DISTRICT_GROUP)
-                }
+            labelConfigs.forEach(({ name, value, selected, position, labelWidth }) => {
+                const label = new T.Label({
+                    text: `<div style="width:${labelWidth}px;text-align:center;pointer-events:none;line-height:1;">
+                        <div style="position:relative;display:inline-block;text-align:center;">
+                            ${selected ? `<svg width="14" height="14" viewBox="0 0 40 40" style="position:absolute;left:-4px;top:0;transform:translateY(-1px);width:14px;height:14px;">
+                                <path d="M20 2C11.7 2 5 8.7 5 17c0 10.5 15 21 15 21s15-10.5 15-21C35 8.7 28.3 2 20 2z" fill="#2b7cf3" stroke="#fff" stroke-width="2.5"/>
+                                <circle cx="20" cy="17" r="6" fill="#fff"/>
+                            </svg>` : ''}
+                            <div style="padding-left:${selected ? '12px' : '0'};color:#000;font-size:12px;font-weight:400;line-height:12px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff;">${name}</div>
+                            <div style="padding-left:${selected ? '12px' : '0'};margin-top:0;color:#000;font-size:14px;font-weight:700;line-height:14px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff;">${value}</div>
+                        </div>
+                    </div>`,
+                    position: new T.LngLat(position[0], position[1]),
+                    offset: new T.Point(-labelWidth / 2, -14)
+                })
+                mapService.addOverlay(label, ANALYSIS_DISTRICT_GROUP)
             })
 
             mapService.fitBounds(NINGBO_BOUNDS, { padding: [90, 520, 70, 520] })
