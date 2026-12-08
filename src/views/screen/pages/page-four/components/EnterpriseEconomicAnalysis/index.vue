@@ -28,7 +28,7 @@
             </div>
             <div class="enterprise-economic-analysis__item">
                 <ScreenModule hide-icon title="运营效率" fill>
-                    <TabPlaceholder title="运营效率" />
+                    <OperationalEfficiency />
                 </ScreenModule>
             </div>
             <div class="enterprise-economic-analysis__item">
@@ -45,6 +45,7 @@ import { ScreenModule } from '@/views/screen/components'
 import TabPlaceholder from '../TabPlaceholder'
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
 import FinancialIndicators from '../FinancialIndicators'
+import OperationalEfficiency from '../OperationalEfficiency'
 import EfficiencyIndicators from '../EfficiencyIndicators'
 
 export default {
@@ -54,6 +55,7 @@ export default {
         TabPlaceholder,
         EnterpriseCylinderBar,
         FinancialIndicators,
+        OperationalEfficiency,
         EfficiencyIndicators
     },
     data() {

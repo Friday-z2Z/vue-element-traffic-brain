@@ -1,0 +1,166 @@
+.railway-volume {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.railway-volume__body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.railway-volume__panel {
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 10px;
+    background: rgba(230, 239, 255, 0.55);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+}
+
+.railway-volume__panel-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.railway-volume__panel-title {
+    position: relative;
+    padding-left: 14px;
+    color: #1b3a63;
+    font-size: 14px;
+    font-weight: 700;
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 7px;
+        height: 7px;
+        transform: translateY(-50%) rotate(45deg);
+        background: #2f6bff;
+        border-radius: 1px;
+    }
+}
+
+.railway-volume__panel-extra {
+    color: #8296b6;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.railway-volume__hero {
+    position: relative;
+    flex: 0 0 64px;
+    height: 64px;
+    box-sizing: border-box;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4d7dff 0%, #7db1ff 100%);
+    box-shadow: 0 6px 14px -6px rgba(47, 107, 255, 0.55);
+    color: #fff;
+    overflow: hidden;
+}
+
+.railway-volume__hero-label {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.railway-volume__hero-value {
+    margin-top: 4px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+
+    span {
+        margin-left: 4px;
+        font-size: 12px;
+        font-weight: 400;
+    }
+}
+
+.railway-volume__hero-trend {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+}
+
+.railway-volume__cards {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 52px;
+    align-content: start;
+    gap: 8px;
+}
+
+.railway-volume__card {
+    position: relative;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 3px 8px -5px rgba(23, 54, 110, 0.42);
+    border-radius: 8px;
+    border: 1px solid rgba(150, 182, 222, 0.14);
+    display: flex;
+    flex-direction: column;
+}
+
+.railway-volume__card-label {
+    color: #6d86ad;
+    font-size: 11px;
+}
+
+.railway-volume__card-bottom {
+    margin-top: auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.railway-volume__card-value {
+    min-width: 0;
+    color: #1b3a63;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+
+    span {
+        margin-left: 3px;
+        font-size: 10px;
+        font-weight: 400;
+        color: #6d86ad;
+    }
+}
+
+.railway-volume__card-trend {
+    flex: 0 0 auto;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background: rgba(255, 122, 122, 0.12);
+    color: #ff6a6a;
+    font-size: 10px;
+}

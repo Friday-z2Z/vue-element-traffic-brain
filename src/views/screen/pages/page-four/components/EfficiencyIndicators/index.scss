@@ -4,7 +4,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
 }
 
 .efficiency-indicators__item {
@@ -15,7 +15,7 @@
     align-items: center;
     justify-content: center;
     gap: 28px;
-    padding: 16px 8px;
+    padding: 16px 0;
     background: #EDF4FF;
     border-radius: 8px;
 }
@@ -52,7 +52,7 @@
 .efficiency-indicators__value {
     margin-top: 6px;
     color: #1b3a63;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
     line-height: 1.1;
 

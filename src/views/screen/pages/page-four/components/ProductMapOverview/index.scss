@@ -44,6 +44,11 @@
     display: flex;
 }
 
+.product-map-overview__item--core {
+    flex: 0 0 190px;
+    height: 190px;
+}
+
 .product-map-overview__right > .product-map-overview__item {
     flex: 1 1 0;
     height: 0;

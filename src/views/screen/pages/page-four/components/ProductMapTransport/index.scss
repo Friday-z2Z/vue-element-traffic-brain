@@ -4,7 +4,7 @@
     box-sizing: border-box;
     padding-top: 85px;
     display: grid;
-    grid-template-columns: 2.15fr 1fr;
+    grid-template-columns: 1120px minmax(0, 1fr);
     gap: 12px;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .product-map-transport__left {
-    grid-template-rows: 1fr 3.3fr;
+    grid-template-rows: 190px minmax(0, 1fr);
 }
 
 .product-map-transport__right {

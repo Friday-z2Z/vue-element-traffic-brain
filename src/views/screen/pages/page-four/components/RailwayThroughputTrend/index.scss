@@ -1,0 +1,33 @@
+.railway-throughput-trend {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.railway-throughput-trend__controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.railway-throughput-trend__chart-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.railway-throughput-trend__unit {
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #8296b6;
+    font-size: 12px;
+    z-index: 1;
+}
+
+.railway-throughput-trend__chart {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}

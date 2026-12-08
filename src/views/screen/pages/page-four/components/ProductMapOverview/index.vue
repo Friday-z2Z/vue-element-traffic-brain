@@ -3,7 +3,7 @@
         <div class="product-map-overview__left">
             <div class="product-map-overview__top">
                 <div class="product-map-overview__stack">
-                    <div class="product-map-overview__item">
+                    <div class="product-map-overview__item product-map-overview__item--core">
                         <ScreenModule hide-icon title="核心经营指标" gap="8px" fill>
                             <template #extra>
                                 <span class="product-map-overview__extra product-map-overview__extra--year">2024年</span>

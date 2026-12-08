@@ -1,5 +1,8 @@
 import { coreBusinessMetrics } from '../CoreBusinessMetrics/data'
 import EnterpriseEconomicAnalysis from '../EnterpriseEconomicAnalysis'
+import RailwayVolume from '../RailwayVolume'
+import RailwayThroughputTrend from '../RailwayThroughputTrend'
+import RailwayStationTrend from '../RailwayStationTrend'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -26,7 +29,15 @@ const createConfig = (overrides = {}) => ({
 })
 
 export const transportConfigs = {
-    rail: createConfig(),
+    rail: createConfig({
+        right: {
+            modules: [
+                { title: '铁路客货运量', extra: '年 / 月 / 旬 累计 · 客运与货运对照', component: RailwayVolume },
+                { title: '运输吞吐趋势', selfContained: true, component: RailwayThroughputTrend },
+                { title: '市域各车站吞吐趋势', selfContained: true, component: RailwayStationTrend }
+            ]
+        }
+    }),
     road: createConfig(),
     water: createConfig(),
     air: createConfig(),

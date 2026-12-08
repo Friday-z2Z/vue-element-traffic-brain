@@ -24,7 +24,15 @@
 
         <div class="product-map-transport__right" :style="{ gridTemplateRows: config.right.rows }">
             <div v-for="(module, index) in config.right.modules" :key="module.title || index" class="product-map-transport__item">
-                <ScreenModule hide-icon :title="module.title || ''" fill>
+                <component
+                    v-if="module.selfContained"
+                    :is="module.component"
+                    v-bind="module.props || {}"
+                />
+                <ScreenModule v-else hide-icon :title="module.title || ''" fill>
+                    <template v-if="module.extra" #extra>
+                        <span class="product-map-transport__extra">{{ module.extra }}</span>
+                    </template>
                     <component
                         :is="module.component || TabPlaceholder"
                         v-bind="module.props || (module.title ? { title: module.title } : {})"
