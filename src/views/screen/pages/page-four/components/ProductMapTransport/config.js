@@ -13,6 +13,9 @@ import WaterVolumeAnalysis from '../WaterVolumeAnalysis'
 import AirVolumeAnalysis from '../AirVolumeAnalysis'
 import AirCargoThroughput from '../AirCargoThroughput'
 import AirPassengerThroughput from '../AirPassengerThroughput'
+import PipelineEfficiencyAnalysis from '../PipelineEfficiencyAnalysis'
+import PipelineTransportComposition from '../PipelineTransportComposition'
+import PipelineSafetyCostAnalysis from '../PipelineSafetyCostAnalysis'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -83,7 +86,16 @@ export const transportConfigs = {
             ]
         }
     }),
-    pipeline: createConfig('pipeline'),
+    pipeline: createConfig('pipeline', {
+        right: {
+            rows: '200px 250px minmax(0, 1fr)',
+            modules: [
+                { title: '管道运输效率分析', selfContained: true, component: PipelineEfficiencyAnalysis },
+                { title: '运输类型构成', selfContained: true, component: PipelineTransportComposition },
+                { title: '安全事故与维护成本分析', selfContained: true, component: PipelineSafetyCostAnalysis }
+            ]
+        }
+    }),
     multimodal: createConfig('multimodal'),
     storage: createConfig('storage'),
     postal: createConfig('postal'),

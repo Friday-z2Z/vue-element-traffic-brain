@@ -1,0 +1,88 @@
+.pipeline-safety-cost-analysis {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.pipeline-safety-cost-analysis__stats {
+    flex: 0 0 62px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pipeline-safety-cost-analysis__stat {
+    height: 62px;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 6px 18px;
+    background: url('~@/assets/page-four/pipeline-safety-stat-bg.png') no-repeat center / 100% 100%;
+}
+
+.pipeline-safety-cost-analysis__stat-icon {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: linear-gradient(168deg, #4d8bff 0%, #1c60ea 100%);
+    box-shadow: 0 4px 10px 0 rgba(45, 140, 255, 0.2);
+
+    img {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+}
+
+.pipeline-safety-cost-analysis__stat-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pipeline-safety-cost-analysis__stat-label {
+    color: $screen-text-muted;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.pipeline-safety-cost-analysis__stat-bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pipeline-safety-cost-analysis__stat-value {
+    min-width: 0;
+    color: $screen-blue;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+
+    span {
+        margin-left: 4px;
+        color: $screen-text-muted;
+        font-size: 12px;
+        font-weight: 400;
+    }
+}
+
+.pipeline-safety-cost-analysis__stat-change {
+    flex: 0 0 auto;
+    color: $screen-danger-deep;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pipeline-safety-cost-analysis__chart {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
