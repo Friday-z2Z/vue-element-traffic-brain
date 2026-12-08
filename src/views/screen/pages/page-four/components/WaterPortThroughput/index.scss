@@ -1,0 +1,101 @@
+.water-port-throughput {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.water-port-throughput__stats {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.water-port-throughput__stat {
+    position: relative;
+    min-width: 0;
+    height: 62px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 6px 18px;
+    background: url('~@/assets/page-four/water-port-bg.png') no-repeat center / 100% 100%;
+}
+
+.water-port-throughput__stat-icon {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(168deg, #4d8bff 0%, #1c60ea 100%);
+    box-shadow: 0 4px 10px 0 rgba(45, 140, 255, 0.2);
+    border-radius: 8px;
+
+    img {
+        width: 18px;
+        height: 18px;
+        display: block;
+    }
+}
+
+.water-port-throughput__stat-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.water-port-throughput__stat-label {
+    color: #6d86ad;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.water-port-throughput__stat-bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.water-port-throughput__stat-value {
+    min-width: 0;
+    color: #2f6bff;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+
+    span {
+        margin-left: 3px;
+        color: #6d86ad;
+        font-size: 12px;
+        font-weight: 400;
+    }
+}
+
+.water-port-throughput__stat-change {
+    flex: 0 0 auto;
+    color: #f04867;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.water-port-throughput__charts {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.water-port-throughput__pie,
+.water-port-throughput__bar {
+    min-width: 0;
+    min-height: 0;
+}

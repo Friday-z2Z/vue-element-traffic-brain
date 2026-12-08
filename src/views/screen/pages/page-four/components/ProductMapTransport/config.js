@@ -7,6 +7,9 @@ import RailwayStationTrend from '../RailwayStationTrend'
 import RoadContainerTransport from '../RoadContainerTransport'
 import RoadDangerousTransport from '../RoadDangerousTransport'
 import RoadPublicTransport from '../RoadPublicTransport'
+import WaterPortThroughput from '../WaterPortThroughput'
+import WaterCargoVolume from '../WaterCargoVolume'
+import WaterVolumeAnalysis from '../WaterVolumeAnalysis'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -57,7 +60,16 @@ export const transportConfigs = {
             ]
         }
     }),
-    water: createConfig('water'),
+    water: createConfig('water', {
+        right: {
+            rows: '250px 250px minmax(0, 1fr)',
+            modules: [
+                { title: '运量分析', selfContained: true, component: WaterVolumeAnalysis },
+                { title: '航运企业各航线货量', extra: '', component: WaterCargoVolume },
+                { title: '宁波港域集装箱吞吐量', extra: '', component: WaterPortThroughput }
+            ]
+        }
+    }),
     air: createConfig('air'),
     pipeline: createConfig('pipeline'),
     multimodal: createConfig('multimodal'),
