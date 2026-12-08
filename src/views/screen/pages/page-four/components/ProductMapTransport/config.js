@@ -10,6 +10,9 @@ import RoadPublicTransport from '../RoadPublicTransport'
 import WaterPortThroughput from '../WaterPortThroughput'
 import WaterCargoVolume from '../WaterCargoVolume'
 import WaterVolumeAnalysis from '../WaterVolumeAnalysis'
+import AirVolumeAnalysis from '../AirVolumeAnalysis'
+import AirCargoThroughput from '../AirCargoThroughput'
+import AirPassengerThroughput from '../AirPassengerThroughput'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -70,7 +73,16 @@ export const transportConfigs = {
             ]
         }
     }),
-    air: createConfig('air'),
+    air: createConfig('air', {
+        right: {
+            rows: '200px 300px minmax(0, 1fr)',
+            modules: [
+                { title: '运量分析', selfContained: true, component: AirVolumeAnalysis },
+                { title: '航空货邮吞吐量', selfContained: true, component: AirCargoThroughput },
+                { title: '航空旅客吞吐量', selfContained: true, component: AirPassengerThroughput }
+            ]
+        }
+    }),
     pipeline: createConfig('pipeline'),
     multimodal: createConfig('multimodal'),
     storage: createConfig('storage'),
