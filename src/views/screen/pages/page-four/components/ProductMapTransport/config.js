@@ -1,8 +1,12 @@
-import { coreBusinessMetrics } from '../CoreBusinessMetrics/data'
+import { transportMetrics } from './metrics'
+import { economicDataByTab } from '../EnterpriseEconomicAnalysis/data'
 import EnterpriseEconomicAnalysis from '../EnterpriseEconomicAnalysis'
 import RailwayVolume from '../RailwayVolume'
 import RailwayThroughputTrend from '../RailwayThroughputTrend'
 import RailwayStationTrend from '../RailwayStationTrend'
+import RoadContainerTransport from '../RoadContainerTransport'
+import RoadDangerousTransport from '../RoadDangerousTransport'
+import RoadPublicTransport from '../RoadPublicTransport'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -14,13 +18,18 @@ const defaultRightModules = [
 
 // 非总览运输方式统一配置：左侧布局固定、数据随 tab 变化；右侧每个 tab 独立配置模块与行比例。
 // 右侧模块形如 { title, component, props, placeholder }，component 留空时渲染 TabPlaceholder。
-const createConfig = (overrides = {}) => ({
+const createConfig = (key, overrides = {}) => ({
     left: {
-        metrics: overrides.left && overrides.left.metrics ? overrides.left.metrics : coreBusinessMetrics,
+        metrics: overrides.left && overrides.left.metrics
+            ? overrides.left.metrics
+            : (transportMetrics[key] || transportMetrics.rail),
         // 企业经济分析内容：上 经济运行指标；下 1.5:1 三等分（财务指标 / 运营效率 / 人效指标）
         economy: overrides.left && overrides.left.economy
             ? overrides.left.economy
-            : { component: EnterpriseEconomicAnalysis }
+            : {
+                component: EnterpriseEconomicAnalysis,
+                props: { data: economicDataByTab[key] || economicDataByTab.rail }
+            }
     },
     right: {
         rows: overrides.right && overrides.right.rows ? overrides.right.rows : defaultRightRows,
@@ -29,7 +38,7 @@ const createConfig = (overrides = {}) => ({
 })
 
 export const transportConfigs = {
-    rail: createConfig({
+    rail: createConfig('rail', {
         right: {
             modules: [
                 { title: '铁路客货运量', extra: '年 / 月 / 旬 累计 · 客运与货运对照', component: RailwayVolume },
@@ -38,14 +47,23 @@ export const transportConfigs = {
             ]
         }
     }),
-    road: createConfig(),
-    water: createConfig(),
-    air: createConfig(),
-    pipeline: createConfig(),
-    multimodal: createConfig(),
-    storage: createConfig(),
-    postal: createConfig(),
-    other: createConfig()
+    road: createConfig('road', {
+        right: {
+            rows: '250px 250px minmax(0, 1fr)',
+            modules: [
+                { title: '集装箱道路运输', extra: '', component: RoadContainerTransport },
+                { title: '危险货物道路运输', extra: '', component: RoadDangerousTransport },
+                { title: '城市公共交通', extra: '', component: RoadPublicTransport }
+            ]
+        }
+    }),
+    water: createConfig('water'),
+    air: createConfig('air'),
+    pipeline: createConfig('pipeline'),
+    multimodal: createConfig('multimodal'),
+    storage: createConfig('storage'),
+    postal: createConfig('postal'),
+    other: createConfig('other')
 }
 
-export const defaultTransportConfig = createConfig()
+export const defaultTransportConfig = createConfig('rail')

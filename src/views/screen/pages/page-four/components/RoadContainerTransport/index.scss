@@ -1,0 +1,63 @@
+.road-container-transport {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.road-container-transport__card {
+    position: relative;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px;
+    background: url('~@/assets/page-four/road-container-card-bg.png') no-repeat center / 100% 100%;
+}
+
+.road-container-transport__art {
+    width: 87px;
+    height: 87px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+        width: 87px;
+        height: 87px;
+        display: block;
+    }
+}
+
+.road-container-transport__label {
+    color: #6d86ad;
+    font-size: 14px;
+    text-align: center;
+}
+
+.road-container-transport__value {
+    color: #2F6BFF;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+
+    span {
+        margin-left: 3px;
+        color: #6d86ad;
+        font-size: 14px;
+        font-weight: 400;
+    }
+}
+
+.road-container-transport__change {
+    color: #f04867;
+    font-size: 14px;
+    font-weight: 700;
+}

@@ -31,15 +31,18 @@
 </template>
 
 <script>
+const defaultIndicators = [
+    { label: '营业利润率', progress: 10.33, value: 10.33, suffix: '%', unit: '' },
+    { label: '企业负债率', progress: 53.75, value: 53.75, suffix: '%', unit: '' },
+    { label: '总资产周转天数', progress: 61.2, value: 612, suffix: '', unit: '天' }
+]
+
 export default {
     name: 'OperationalEfficiency',
-    data() {
-        return {
-            indicators: [
-                { label: '营业利润率', progress: 10.33, value: 10.33, suffix: '%', unit: '' },
-                { label: '企业负债率', progress: 53.75, value: 53.75, suffix: '%', unit: '' },
-                { label: '总资产周转天数', progress: 61.2, value: 612, suffix: '', unit: '天' }
-            ]
+    props: {
+        indicators: {
+            type: Array,
+            default: () => defaultIndicators
         }
     },
     methods: {
