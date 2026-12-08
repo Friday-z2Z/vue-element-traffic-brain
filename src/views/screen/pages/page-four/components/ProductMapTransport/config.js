@@ -16,6 +16,9 @@ import AirPassengerThroughput from '../AirPassengerThroughput'
 import PipelineEfficiencyAnalysis from '../PipelineEfficiencyAnalysis'
 import PipelineTransportComposition from '../PipelineTransportComposition'
 import PipelineSafetyCostAnalysis from '../PipelineSafetyCostAnalysis'
+import MultimodalVolumeOverview from '../MultimodalVolumeOverview'
+import MultimodalVolumeAnalysis from '../MultimodalVolumeAnalysis'
+import MultimodalTypeStatistics from '../MultimodalTypeStatistics'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -96,7 +99,16 @@ export const transportConfigs = {
             ]
         }
     }),
-    multimodal: createConfig('multimodal'),
+    multimodal: createConfig('multimodal', {
+        right: {
+            rows: '200px 320px minmax(0, 1fr)',
+            modules: [
+                { title: '多式联运 · 总量与占比', selfContained: true, component: MultimodalVolumeOverview },
+                { title: '联运总量统计分析', selfContained: true, component: MultimodalVolumeAnalysis },
+                { title: '联运量分类型统计', selfContained: true, component: MultimodalTypeStatistics }
+            ]
+        }
+    }),
     storage: createConfig('storage'),
     postal: createConfig('postal'),
     other: createConfig('other')

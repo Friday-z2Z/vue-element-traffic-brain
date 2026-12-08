@@ -1,0 +1,9 @@
+.multimodal-volume-analysis {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+
+    ::v-deep .enterprise-progress-bars__legend {
+        justify-content: flex-end;
+    }
+}
