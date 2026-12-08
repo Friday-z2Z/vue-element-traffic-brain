@@ -1,0 +1,207 @@
+import request from '@/utils/request'
+
+// ============================================================
+// 物畅其流（page-two）接口封装，接口文档：trans-brain.md
+// 通用参数说明：
+// - year    业务年度（int32），可选
+// - month   月份（MM 或 YYYY-MM），可选
+// - regionCode 地区编码，可选；当前预留为空（全域），待接字典后统一注入
+// - 分页参数 page 从 1 开始，pageSize 按需设置
+// ============================================================
+
+// ============ 物畅其流接口 / 甬港畅通 ============
+
+// 停车场使用情况总览查询
+export function getParkingOverview(params) {
+    return request({
+        url: '/v1/freight/parking/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 堆场运行总览查询
+export function getYardsOverview(params) {
+    return request({
+        url: '/v1/freight/yards/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 停车场、堆场预约统计查询
+export function getReservationsOverview(params) {
+    return request({
+        url: '/v1/freight/reservations/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 货运企业经营状态统计（甬港畅通）
+export function getPortCapacity(params) {
+    return request({
+        url: '/v1/freight/port/capacity',
+        method: 'get',
+        params
+    })
+}
+
+// 港口流量流向查询
+export function getPortFlows(params) {
+    return request({
+        url: '/v1/freight/port/flows',
+        method: 'get',
+        params
+    })
+}
+
+// 提箱单总览查询
+export function getBillsOverview(params) {
+    return request({
+        url: '/v1/freight/port/bills/overview',
+        method: 'get',
+        params
+    })
+}
+
+// ============ 物畅其流接口 / 货运车船在线 ============
+
+// 运力规模总览查询 subjectType: enterprise / vehicle / ship / practitioner
+export function getCapacityOverview(params) {
+    return request({
+        url: '/v1/freight/capacity/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 货运业态分析查询 subjectType: enterprise / vehicle / ship / practitioner
+export function getCapacityIndustries(params) {
+    return request({
+        url: '/v1/freight/capacity/industries',
+        method: 'get',
+        params
+    })
+}
+
+// 货运区县分布查询 subjectType: enterprise / vehicle / ship / practitioner
+export function getCapacityDistricts(params) {
+    return request({
+        url: '/v1/freight/capacity/districts',
+        method: 'get',
+        params
+    })
+}
+
+// 企业信用与事故查询
+export function getEnterpriseRankings(params) {
+    return request({
+        url: '/v1/freight/enterprise-rankings',
+        method: 'get',
+        params
+    })
+}
+
+// 供需运行查询
+export function getSupplyDemand(params) {
+    return request({
+        url: '/v1/freight/supply-demand',
+        method: 'get',
+        params
+    })
+}
+
+// 货运安全预警总览查询 period: 7d / 30d / year
+export function getWarningsOverview(params) {
+    return request({
+        url: '/v1/freight/warnings/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 车辆历史轨迹与最新定位 plateNo 必填；view: history / realtime
+export function getVehicleTracks(params) {
+    return request({
+        url: '/v1/freight/vehicle-tracks',
+        method: 'get',
+        params
+    })
+}
+
+// ============ 物畅其流接口 / 物流图谱 ============
+
+// 货运场地总览查询
+export function getFacilitiesOverview(params) {
+    return request({
+        url: '/v1/freight/facilities/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 区县场地占比查询 type: road / water / rail / air / postal
+export function getFacilitiesDistricts(params) {
+    return request({
+        url: '/v1/freight/facilities/districts',
+        method: 'get',
+        params
+    })
+}
+
+// 货运场地查看更多查询 type 必填: road / water / rail / air / postal
+export function getFacilities(params) {
+    return request({
+        url: '/v1/freight/facilities',
+        method: 'get',
+        params
+    })
+}
+
+// 货运量分析查询
+export function getFreightVolumes(params) {
+    return request({
+        url: '/v1/freight/volumes',
+        method: 'get',
+        params
+    })
+}
+
+// 周转量分析查询
+export function getFreightTurnovers(params) {
+    return request({
+        url: '/v1/freight/turnovers',
+        method: 'get',
+        params
+    })
+}
+
+// 对外货运流向分析查询
+export function getCargoFlowsOverview(params) {
+    return request({
+        url: '/v1/freight/cargo-flows/overview',
+        method: 'get',
+        params
+    })
+}
+
+// ============ 物畅其流接口 / 模块总览与共用地图 ============
+
+// 物畅其流总览查询（port / capacity / volumes / parking 四块汇总）
+export function getFreightOverview(params) {
+    return request({
+        url: '/v1/freight/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 货运地图要素 mapView: port / vehicles / logistics
+export function getMapFeatures(params) {
+    return request({
+        url: '/v1/freight/map/features',
+        method: 'get',
+        params
+    })
+}

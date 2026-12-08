@@ -29,7 +29,12 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { creditRows, creditNote } from './data'
+import { creditNote } from './data'
+import { getEnterpriseRankings } from '@/api/screen/freight'
+import { toNum, getBusinessYear } from '../../../../utils'
+
+// 名次徽标配色顺序（前 3 名高亮，其余默认蓝）
+const TONES = ['orange', 'red', 'green', 'blue']
 
 export default {
     name: 'CreditRanking',
@@ -38,7 +43,8 @@ export default {
     data() {
         return {
             note: creditNote,
-            rows: creditRows
+            year: getBusinessYear(),
+            rows: []
         }
     },
     computed: {
@@ -51,6 +57,24 @@ export default {
                 // 分数越低越靠前，条长按在区间内的位置反向映射（低分短、高分长）
                 barWidth: Math.round(30 + ((item.score - min) / span) * 48)
             }))
+        }
+    },
+    created() {
+        this.fetchData()
+    },
+    methods: {
+        fetchData() {
+            getEnterpriseRankings({ year: this.year })
+                .then(res => {
+                    const ranking = (res.data && res.data.ranking) || []
+                    this.rows = ranking.map((item, index) => ({
+                        rank: toNum(item.rank) || index + 1,
+                        name: item.name,
+                        score: toNum(item.score),
+                        tone: index < 3 ? TONES[index] : 'blue'
+                    }))
+                })
+                .catch(() => {})
         }
     }
 }

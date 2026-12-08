@@ -20,22 +20,54 @@
             <BarChart :rows="rows" />
         </div>
 
-        <div class="supply-demand__foot">10 个区县合计 36.6 万吨/日 · 运价指数以 2024 年 = 100</div>
+        <div class="supply-demand__foot">{{ footText }}</div>
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import BarChart from './BarChart'
-import { supplyStats, freightRows } from './data'
+import { getSupplyDemand } from '@/api/screen/freight'
+import { toNum, toRate, getBusinessYear } from '../../../../utils'
 
 export default {
     name: 'SupplyDemand',
     components: { ScreenPanel, BarChart },
     data() {
         return {
-            stats: supplyStats,
-            rows: freightRows
+            year: getBusinessYear(),
+            stats: [
+                { key: 'index', label: '运价指数', value: '0', unit: '点' },
+                { key: 'empty', label: '空驶率', value: '0', unit: '%' },
+                { key: 'turnover', label: '单车月均周转', value: '0', unit: '次' }
+            ],
+            rows: [],
+            footText: ''
+        }
+    },
+    created() {
+        this.fetchData()
+    },
+    methods: {
+        fetchData() {
+            getSupplyDemand({ year: this.year })
+                .then(res => {
+                    const data = res.data || {}
+                    this.stats = [
+                        { key: 'index', label: '运价指数', value: String(toRate(data.priceIndex)), unit: '点' },
+                        { key: 'empty', label: '空驶率', value: String(toRate(data.emptyRate)), unit: '%' },
+                        { key: 'turnover', label: '单车月均周转', value: String(toRate(data.monthlyTurnovers)), unit: '次' }
+                    ]
+                    this.rows = (data.districts || []).map(item => ({
+                        name: item.name,
+                        value: toNum(item.dailyVolume)
+                    }))
+                    const total = this.rows.reduce((sum, item) => sum + item.value, 0)
+                    // TODO 运量单位 volumeUnit 待与后端确认，缺省按万吨展示
+                    const volumeUnit = data.volumeUnit || '万吨/日'
+                    this.footText = `${this.rows.length} 个区县合计 ${toRate(total).toFixed(1)} ${volumeUnit} · 运价指数以 ${data.baseYear || '-'} 年 = 100`
+                })
+                .catch(() => {})
         }
     }
 }
