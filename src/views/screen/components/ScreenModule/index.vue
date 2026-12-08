@@ -7,7 +7,7 @@
         <div v-if="!headless" class="screen-module__head">
             <div class="screen-module__head-left">
                 <span class="screen-module__title">
-                    <i class="screen-module__diamond" />{{ title }}
+                    <i v-if="!hideIcon" class="screen-module__diamond" />{{ title }}
                 </span>
                 <slot name="title-after" />
             </div>
@@ -42,6 +42,10 @@ export default {
             default: false
         },
         headless: {
+            type: Boolean,
+            default: false
+        },
+        hideIcon: {
             type: Boolean,
             default: false
         }

@@ -1,0 +1,74 @@
+.enterprise-economic-analysis {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: 1.5fr 1fr;
+    gap: 12px;
+}
+
+.enterprise-economic-analysis__top,
+.enterprise-economic-analysis__bottom {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.enterprise-economic-analysis__bottom {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.enterprise-economic-analysis__item {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+}
+
+.economic-indicator {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    gap: 20px;
+}
+
+.economic-indicator__card {
+    flex: 0 0 86px;
+    width: 86px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #2F6BFF 0%, #7DB5FF 100%);
+    box-shadow: 0 6px 14px -6px rgba(23, 54, 110, 0.6);
+    border-radius: 10px;
+    color: #fff;
+}
+
+.economic-indicator__value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+
+    span {
+        margin-left: 2px;
+        font-size: 14px;
+        font-weight: 400;
+    }
+}
+
+.economic-indicator__label {
+    margin-top: 6px;
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.economic-indicator__rest {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+}

@@ -4,17 +4,20 @@
             <div class="product-map-overview__top">
                 <div class="product-map-overview__stack">
                     <div class="product-map-overview__item">
-                        <ScreenModule title="核心经营指标" gap="8px" fill>
+                        <ScreenModule hide-icon title="核心经营指标" gap="8px" fill>
+                            <template #extra>
+                                <span class="product-map-overview__extra product-map-overview__extra--year">2024年</span>
+                            </template>
                             <CoreBusinessMetrics />
                         </ScreenModule>
                     </div>
                     <div class="product-map-overview__item">
-                        <ScreenModule title="营收与增加值占比" fill>
+                        <ScreenModule hide-icon title="营收与增加值占比" fill>
                             <RevenueAddedValueRatio />
                         </ScreenModule>
                     </div>
                     <div class="product-map-overview__item">
-                        <ScreenModule title="区域经济占比" fill>
+                        <ScreenModule hide-icon title="区域经济占比" fill>
                             <RegionalEconomicRatio />
                         </ScreenModule>
                     </div>
@@ -22,12 +25,12 @@
 
                 <div class="product-map-overview__stack">
                     <div class="product-map-overview__item">
-                        <ScreenModule title="企业类型分布" fill>
+                        <ScreenModule hide-icon title="企业类型分布" fill>
                             <EnterpriseTypeDistribution />
                         </ScreenModule>
                     </div>
                     <div class="product-map-overview__item">
-                        <ScreenModule title="从业人员类型分布" fill>
+                        <ScreenModule hide-icon title="从业人员类型分布" fill>
                             <template #extra>
                                 <span class="product-map-overview__extra">9 大类 · 单位：万人</span>
                             </template>
@@ -38,7 +41,7 @@
             </div>
 
             <div class="product-map-overview__bottom">
-                <ScreenModule title="经济发展趋势" fill>
+                <ScreenModule hide-icon title="经济发展趋势" fill>
                     <EconomicDevelopmentTrend />
                 </ScreenModule>
             </div>
@@ -46,7 +49,7 @@
 
         <div class="product-map-overview__right">
             <div class="product-map-overview__item">
-                <ScreenModule title="企业区县分布" fill>
+                <ScreenModule hide-icon title="企业区县分布" fill>
                     <template #extra>
                         <span class="product-map-overview__extra">区县 · 企业数 / 同比</span>
                     </template>
@@ -59,7 +62,7 @@
                 </ScreenModule>
             </div>
             <div class="product-map-overview__item">
-                <ScreenModule title="企业年度增长趋势" fill>
+                <ScreenModule hide-icon title="企业年度增长趋势" fill>
                     <template #extra>
                         <span class="product-map-overview__extra">2016—2021</span>
                     </template>
@@ -72,7 +75,7 @@
                 </ScreenModule>
             </div>
             <div class="product-map-overview__item">
-                <ScreenModule title="人员类型分布" fill>
+                <ScreenModule hide-icon title="人员类型分布" fill>
                     <template #extra>
                         <span class="product-map-overview__extra">区县 · 人员数 / 同比</span>
                     </template>
@@ -83,7 +86,7 @@
                 </ScreenModule>
             </div>
             <div class="product-map-overview__item">
-                <ScreenModule title="人员年度增长趋势" fill>
+                <ScreenModule hide-icon title="人员年度增长趋势" fill>
                     <template #extra>
                         <span class="product-map-overview__extra">2016—2021</span>
                     </template>

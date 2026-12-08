@@ -22,9 +22,10 @@ import { coreBusinessMetrics } from './data'
 
 export default {
     name: 'CoreBusinessMetrics',
-    data() {
-        return {
-            metrics: coreBusinessMetrics
+    props: {
+        metrics: {
+            type: Array,
+            default: () => coreBusinessMetrics
         }
     }
 }

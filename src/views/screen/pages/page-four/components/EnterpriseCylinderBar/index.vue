@@ -1,6 +1,6 @@
 <template>
     <div class="enterprise-progress-bars">
-        <div class="enterprise-progress-bars__legend">
+        <div v-if="showLegend" class="enterprise-progress-bars__legend">
             <div v-for="item in series" :key="item.name" class="enterprise-progress-bars__legend-item">
                 <i :style="{ background: item.topColor || item.color }" />
                 <span>{{ item.name }}</span>
@@ -11,17 +11,56 @@
 </template>
 
 <script>
+import * as echarts from 'echarts/core'
 import EChartMixin from '@/views/screen/mixins/echarts'
-import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
-import { axisLabel, axisLine, categoryAxis, entryAnimation, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { darken } from '@/views/screen/utils/pseudo3D'
+import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import { lighten, normalizeHex } from '@/views/screen/utils/pseudo3D'
 
 const BAR_WIDTH = 16
-// 参考实现以柱宽 30 为基准：底座 30×10、顶盖 26×(10×26/30)，按柱宽等比缩放
-const CAP_SCALE = BAR_WIDTH / 30
-const BOTTOM_CAP_SIZE = [BAR_WIDTH, 10 * CAP_SCALE]
-const TOP_CAP_SIZE = [BAR_WIDTH - 1, 10 * CAP_SCALE]
-const OFFSETS = [-BAR_WIDTH / 2 - 2, BAR_WIDTH / 2 + 2]
+const OBLIQUE = 4
+const OFFSETS = [-BAR_WIDTH / 2 - 3, BAR_WIDTH / 2 + 3]
+
+const CubeFront = echarts.graphic.extendShape({
+    shape: { x: 0, y: 0 },
+    buildPath(ctx, shape) {
+        const base = shape.xAxisPoint
+        const c0 = [shape.x - BAR_WIDTH / 2, shape.y]
+        const c1 = [shape.x + BAR_WIDTH / 2, shape.y]
+        const c2 = [base[0] + BAR_WIDTH / 2, base[1]]
+        const c3 = [base[0] - BAR_WIDTH / 2, base[1]]
+        ctx.moveTo(c0[0], c0[1]).lineTo(c1[0], c1[1])
+            .lineTo(c2[0], c2[1]).lineTo(c3[0], c3[1]).closePath()
+    }
+})
+
+const CubeRight = echarts.graphic.extendShape({
+    shape: { x: 0, y: 0 },
+    buildPath(ctx, shape) {
+        const base = shape.xAxisPoint
+        const c0 = [shape.x + BAR_WIDTH / 2, shape.y]
+        const c1 = [shape.x + BAR_WIDTH / 2 + OBLIQUE, shape.y - OBLIQUE]
+        const c2 = [base[0] + BAR_WIDTH / 2 + OBLIQUE, base[1] - OBLIQUE]
+        const c3 = [base[0] + BAR_WIDTH / 2, base[1]]
+        ctx.moveTo(c0[0], c0[1]).lineTo(c1[0], c1[1])
+            .lineTo(c2[0], c2[1]).lineTo(c3[0], c3[1]).closePath()
+    }
+})
+
+const CubeTop = echarts.graphic.extendShape({
+    shape: { x: 0, y: 0 },
+    buildPath(ctx, shape) {
+        const c0 = [shape.x - BAR_WIDTH / 2, shape.y]
+        const c1 = [shape.x + BAR_WIDTH / 2, shape.y]
+        const c2 = [shape.x + BAR_WIDTH / 2 + OBLIQUE, shape.y - OBLIQUE]
+        const c3 = [shape.x - BAR_WIDTH / 2 + OBLIQUE, shape.y - OBLIQUE]
+        ctx.moveTo(c0[0], c0[1]).lineTo(c1[0], c1[1])
+            .lineTo(c2[0], c2[1]).lineTo(c3[0], c3[1]).closePath()
+    }
+})
+
+echarts.graphic.registerShape('enterpriseCubeFront', CubeFront)
+echarts.graphic.registerShape('enterpriseCubeRight', CubeRight)
+echarts.graphic.registerShape('enterpriseCubeTop', CubeTop)
 
 const toHex = (value) => {
     const rgba = String(value || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i)
@@ -29,30 +68,69 @@ const toHex = (value) => {
     return `#${[rgba[1], rgba[2], rgba[3]].map(n => Number(n).toString(16).padStart(2, '0')).join('')}`
 }
 
-const buildTone = (value) => {
-    const base = toHex(value || '#30E4FF')
-    const dark = darken(base, 0.2)
+const buildPalette = (value) => {
+    const base = toHex(value || '#2F6BFF')
+    const hex = normalizeHex(base)
+    const rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16))
+    const rgba = (delta) => `rgba(${rgb.map(c => Math.max(0, Math.min(255, c + delta))).join(',')},1)`
+    const vertical = (top, bottom) => new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+        { offset: 0, color: top },
+        { offset: 1, color: bottom }
+    ])
     return {
-        base,
-        gradient: {
-            type: 'linear',
-            x: 0,
-            x2: 1,
-            y: 0,
-            y2: 0,
-            colorStops: [
-                { offset: 0, color: dark },
-                { offset: 0.5, color: dark },
-                { offset: 0.5, color: base },
-                { offset: 1, color: base }
-            ]
-        }
+        front: vertical(lighten(base, 0.25), base),
+        right: vertical(rgba(-32), rgba(-8)),
+        top: vertical(lighten(base, 0.15), base)
     }
+}
+
+const createRenderItem = (palette, offset, showLabel) => (params, api) => {
+    const index = api.value(0)
+    const value = api.value(1)
+    const location = api.coord([index, value])
+    const basePoint = api.coord([index, 0])
+    const x = location[0] + offset
+    const shape = {
+        api,
+        xValue: index,
+        yValue: value,
+        x,
+        y: location[1],
+        xAxisPoint: [basePoint[0] + offset, basePoint[1]]
+    }
+    const delay = 60 + params.dataIndex * 40
+    const growFrom = { shape: { ...shape, y: basePoint[1] }}
+    const anim = {
+        enterFrom: growFrom,
+        enterAnimation: { duration: 700, delay }
+    }
+    const children = [
+        { type: 'enterpriseCubeFront', shape, style: { fill: palette.front }, ...anim },
+        { type: 'enterpriseCubeRight', shape, style: { fill: palette.right }, ...anim },
+        { type: 'enterpriseCubeTop', shape, style: { fill: palette.top }, ...anim }
+    ]
+    if (showLabel) {
+        children.push({
+            type: 'text',
+            style: {
+                x,
+                y: location[1] - OBLIQUE * 2 - 6,
+                text: `${value}`,
+                fill: '#3a4a6b',
+                font: '600 12px "Microsoft YaHei", sans-serif',
+                align: 'center',
+                verticalAlign: 'bottom'
+            },
+            enterFrom: { style: { opacity: 0 }, y: location[1] - OBLIQUE * 2 + 10 },
+            enterAnimation: { duration: 700, delay: delay + 80 }
+        })
+    }
+    return { type: 'group', children }
 }
 
 export default {
     name: 'EnterpriseCylinderBar',
-    mixins: [EChartMixin, CylinderBarMixin],
+    mixins: [EChartMixin],
     props: {
         names: {
             type: Array,
@@ -69,33 +147,48 @@ export default {
         interval: {
             type: Number,
             default: 200
+        },
+        showLegend: {
+            type: Boolean,
+            default: true
+        },
+        showLabel: {
+            type: Boolean,
+            default: false
         }
     },
     watch: {
         names() {
-            this.renderBarChart(this.getOption())
+            this.renderChart(true)
         },
         series() {
-            this.renderBarChart(this.getOption())
+            this.renderChart(true)
         },
         max() {
-            this.renderBarChart(this.getOption())
+            this.renderChart(true)
         },
         interval() {
-            this.renderBarChart(this.getOption())
+            this.renderChart(true)
         }
     },
     mounted() {
-        this.initBarChart(this.$refs.chart, () => this.getOption())
+        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
     },
     methods: {
+        renderChart(replay = false) {
+            if (!this.chart) return
+            if (replay) this.chart.clear()
+            this.chart.setOption(this.getOption(), true)
+        },
         getOption() {
             return {
+                animationDuration: 600,
                 tooltip: tooltip({
                     axisPointer: { type: 'shadow' },
                     formatter: params => {
-                        if (!params.length) return ''
-                        return [params[0].axisValue, ...params.map(
+                        const visible = params.filter(point => typeof point.value === 'number')
+                        if (!visible.length) return ''
+                        return [visible[0].axisValue, ...visible.map(
                             point => `${point.marker}${point.seriesName}：${point.value}`
                         )].join('<br />')
                     }
@@ -112,58 +205,18 @@ export default {
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }),
-                series: this.series.flatMap((item, index) => {
-                    const tone = buildTone(item.topColor || item.color)
-                    const offset = OFFSETS[index] || 0
-                    const data = item.data || []
-                    // 柱身 / 顶盖 / 底盖同一槽位，靠 symbolOffset.x 区分两组柱
-                    const common = {
-                        barWidth: BAR_WIDTH,
-                        barGap: '-100%',
-                        ...entryAnimation()
-                    }
-                    const silent = { tooltip: { show: false } }
-
-                    return [
-                        {
-                            name: item.name,
-                            type: 'pictorialBar',
-                            data,
-                            symbol: 'rect',
-                            symbolSize: [BAR_WIDTH, '100%'],
-                            symbolOffset: [offset, 0],
-                            itemStyle: { color: tone.gradient },
-                            ...common,
-                            z: 1 + index * 3
-                        },
-                        {
-                            name: `${item.name}底座`,
-                            type: 'pictorialBar',
-                            data,
-                            symbol: 'diamond',
-                            symbolPosition: 'start',
-                            symbolSize: BOTTOM_CAP_SIZE,
-                            symbolOffset: [offset, '50%'],
-                            itemStyle: { color: tone.gradient },
-                            ...common,
-                            ...silent,
-                            z: 2 + index * 3
-                        },
-                        {
-                            name: `${item.name}顶盖`,
-                            type: 'pictorialBar',
-                            data,
-                            symbol: 'diamond',
-                            symbolPosition: 'end',
-                            symbolSize: TOP_CAP_SIZE,
-                            symbolOffset: [offset, '-75%'],
-                            itemStyle: { color: tone.base, borderColor: tone.base, borderWidth: 2 },
-                            ...common,
-                            ...silent,
-                            z: 3 + index * 3
-                        }
-                    ]
-                })
+                series: this.series.map((item, index) => ({
+                    name: item.name,
+                    type: 'custom',
+                    data: item.data || [],
+                    renderItem: createRenderItem(
+                        buildPalette(item.topColor || item.color),
+                        this.series.length === 1 ? 0 : (OFFSETS[index] || 0),
+                        this.showLabel
+                    ),
+                    itemStyle: { color: item.topColor || item.color },
+                    z: 2 + index
+                }))
             }
         }
     }

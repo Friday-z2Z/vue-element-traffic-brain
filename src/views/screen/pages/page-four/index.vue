@@ -24,6 +24,10 @@
         <ProductMapOverview
             v-if="activeTab === 'product-map' && activeTransport === 'overview'"
         />
+        <ProductMapTransport
+            v-else-if="activeTab === 'product-map'"
+            :transport="activeTransport"
+        />
         <div v-if="isDisposalPage" class="page-four-disposal">
             <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
                 <template #extra>
@@ -282,6 +286,7 @@ import EnterpriseWarningRankPanel from './components/EnterpriseWarningRankPanel'
 import RiskWarningPanel from './components/RiskWarningPanel'
 import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
+import ProductMapTransport from './components/ProductMapTransport'
 import { riskRowsByTab } from './components/RiskWarningPanel/data'
 
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
@@ -356,7 +361,8 @@ export default {
         EnterpriseWarningRankPanel,
         RiskWarningPanel,
         RiskEnterpriseDetailPanel,
-        ProductMapOverview
+        ProductMapOverview,
+        ProductMapTransport
     },
     data() {
         return {
