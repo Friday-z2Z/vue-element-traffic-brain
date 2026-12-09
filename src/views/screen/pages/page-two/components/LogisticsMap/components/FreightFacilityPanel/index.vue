@@ -1,5 +1,5 @@
 <template>
-    <ScreenPanel auto-height class="freight-facility" :body-padding="16">
+    <ScreenPanel auto-height class="freight-facility" title="公路货运场地" :body-padding="16">
         <!-- 遮罩只盖内容区；"查看更多"请求期间同样显示 -->
         <div v-loading="loading || moreLoading" class="freight-facility__loading">
             <template v-if="sections.length">
