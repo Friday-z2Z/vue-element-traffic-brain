@@ -7,7 +7,7 @@
     >
         <template #icon />
 
-        <VueOfficePdf :src="pdfSrc" class="pdf-preview-dialog__viewer" />
+        <VueOfficePdf v-if="visible && pdfSrc" :src="pdfSrc" class="pdf-preview-dialog__viewer" />
     </ScreenDialog>
 </template>
 
@@ -23,14 +23,10 @@ export default {
             type: Boolean,
             default: false
         },
+        pdfSrc: { type: String, default: '' },
         fileName: {
             type: String,
             default: '表彰文件.pdf'
-        }
-    },
-    data() {
-        return {
-            pdfSrc: `${process.env.BASE_URL}model-sample.pdf`
         }
     },
     computed: {

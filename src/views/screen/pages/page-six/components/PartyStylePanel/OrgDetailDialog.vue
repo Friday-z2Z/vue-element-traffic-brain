@@ -17,11 +17,14 @@
                     <span>党员人数</span>
                 </div>
                 <div class="org-detail__body">
+                    <div v-if="loading" class="org-detail__empty">加载中...</div>
+                    <div v-else-if="loadError" class="org-detail__empty">支部明细加载失败</div>
+                    <div v-else-if="!rows.length" class="org-detail__empty">暂无数据</div>
                     <div v-for="row in rows" :key="row.key" class="org-detail__row">
-                        <span>{{ row.key }}</span>
+                        <span>{{ row.no }}</span>
                         <span>{{ row.name }}</span>
                         <span>{{ row.secretary }}</span>
-                        <span>{{ row.count }}</span>
+                        <span>{{ row.count == null ? '—' : row.count }}</span>
                     </div>
                 </div>
                 <div class="org-detail__total">
@@ -37,7 +40,7 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import { orgBureauBranches } from './data'
+import { partyOrganizations } from '@/api/workStyle'
 
 export default {
     name: 'OrgDetailDialog',
@@ -53,17 +56,13 @@ export default {
         },
         subtitle: {
             type: String,
-            default: '支部 17 个 · 党员 171 人'
+            default: ''
         },
-        branchRows: {
-            type: Array,
-            default: () => orgBureauBranches
-        }
+        scope: { type: String, default: '' },
+        dataVersion: { type: String, default: null }
     },
+    data() { return { rows: [], loading: false, loadError: false, requestId: 0 } },
     computed: {
-        rows() {
-            return this.branchRows
-        },
         innerVisible: {
             get() {
                 return this.visible
@@ -73,7 +72,39 @@ export default {
             }
         },
         total() {
-            return this.rows.reduce((sum, row) => sum + row.count, 0)
+            return !this.rows.length || this.rows.some(row => row.count == null || !Number.isFinite(row.count)) ? '—' : this.rows.reduce((sum, row) => sum + row.count, 0)
+        }
+    },
+    watch: {
+        visible(value) { if (value) this.loadRows(); else this.requestId++ },
+        scope() { if (this.visible) this.loadRows() }
+    },
+    methods: {
+        async loadRows() {
+            const id = ++this.requestId
+            this.rows = []
+            this.loading = true
+            this.loadError = false
+            try {
+                const rows = []
+                let page = 1
+                let total = 0
+                let version = this.dataVersion
+                do {
+                    const params = { scope: this.scope, orgType: 'branch', page, pageSize: 100 }
+                    if (version) params.dataVersion = version
+                    const res = await partyOrganizations(params)
+                    if (id !== this.requestId) return
+                    version = version || (res.meta && res.meta.dataVersion)
+                    const data = res.data || {}
+                    const list = Array.isArray(data.list) ? data.list : []
+                    total = data.total == null ? list.length : Number(data.total)
+                    rows.push(...list)
+                    if (!list.length && rows.length < total) throw new Error('支部明细分页不完整')
+                    page++
+                } while (rows.length < total)
+                this.rows = rows.map((row, i) => ({ key: row.id || i, no: i + 1, name: row.name || '—', secretary: row.secretaryName || '—', count: row.memberCount == null ? null : Number(row.memberCount) }))
+            } catch (e) { if (id === this.requestId) { this.rows = []; this.loadError = true } } finally { if (id === this.requestId) this.loading = false }
         }
     }
 }
@@ -137,6 +168,8 @@ export default {
             border-radius: 3px;
         }
     }
+
+    &__empty { padding: 24px; text-align: center; color: #8495ad; }
 
     &__row {
         height: 32px;

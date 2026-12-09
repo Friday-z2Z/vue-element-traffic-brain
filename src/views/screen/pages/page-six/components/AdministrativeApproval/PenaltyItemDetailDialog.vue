@@ -3,7 +3,7 @@
         <template #title>
             <div class="penalty-item-detail__heading">
                 <span>行政处罚案件详情</span>
-                <span class="penalty-item-detail__status">已办结</span>
+                <span class="penalty-item-detail__status">{{ detail.status }}</span>
             </div>
         </template>
         <template #subtitle>{{ detail.caseNo }}</template>
@@ -126,8 +126,8 @@
             <section class="penalty-item-detail__section">
                 <div class="penalty-item-detail__section-title">违法条例 / 处罚依据</div>
                 <div class="penalty-item-detail__note">
-                    <div class="penalty-item-detail__note-text">《中华人民共和国道路运输条例》第20条</div>
-                    <div class="penalty-item-detail__note-text">《中华人民共和国道路运输条例》第60条</div>
+                    <div class="penalty-item-detail__note-text">{{ detail.violatedProvision }}</div>
+                    <div class="penalty-item-detail__note-text">{{ detail.penaltyBasis }}</div>
                 </div>
             </section>
         </div>
@@ -150,6 +150,39 @@ export default {
             default: () => ({})
         }
     },
+    // 原详情弹窗示例数据，仅供参考，不参与页面展示。
+    // detail() {
+    // const row = this.row || {}
+    // const applicant = row.applicant || '王某'
+    // const reason = row.reason || '未按规定进行车辆维护'
+    // const caseDate = row.caseDate || '2025-01-01'
+    // return {
+    // caseNo: row.caseNo || '甬交受罚〔2025〕50001号',
+    // penaltyId: 'CF20260000',
+    // caseId: 'AJ20260000',
+    // businessType: '公路路政',
+    // applicant,
+    // creditCode: '91330200MA2200000Y',
+    // agency: row.agency || '市本级',
+    // officer: '张某',
+    // source: '日常巡查',
+    // caseType: '一般程序案件',
+    // violationCode: 'JT100/超限运输',
+    // district: '海曙区',
+    // penaltyMethod: '罚款',
+    // fine: row.fine ? row.fine.replace('万', '万元') : '0.20 万元',
+    // majorCase: '是',
+    // location: '宁波市海曙区环城北路',
+    // acceptTime: '2025-01-01 09:10',
+    // incidentTime: caseDate,
+    // filingDate: caseDate,
+    // penaltyDate: '2025-01-03',
+    // closeDate: '2025-01-05',
+    // paymentDate: '2025-01-07',
+    // reason,
+    // facts: `经查，当事人${applicant}在公路路政领域存在「${reason}」行为，事实清楚、证据确凿。`
+    // }
+    // }
     computed: {
         innerVisible: {
             get() {
@@ -161,34 +194,15 @@ export default {
         },
         detail() {
             const row = this.row || {}
-            const applicant = row.applicant || '王某'
-            const reason = row.reason || '未按规定进行车辆维护'
-            const caseDate = row.caseDate || '2025-01-01'
+            const value = key => row[key] == null || row[key] === '' ? '—' : row[key]
+            const dateTime = key => {
+                if (!row[key]) return '—'
+                const date = new Date(row[key])
+                return Number.isNaN(date.getTime()) ? row[key] : date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+            }
             return {
-                caseNo: row.caseNo || '甬交受罚〔2025〕50001号',
-                penaltyId: 'CF20260000',
-                caseId: 'AJ20260000',
-                businessType: '公路路政',
-                applicant,
-                creditCode: '91330200MA2200000Y',
-                agency: row.agency || '市本级',
-                officer: '张某',
-                source: '日常巡查',
-                caseType: '一般程序案件',
-                violationCode: 'JT100/超限运输',
-                district: '海曙区',
-                penaltyMethod: '罚款',
-                fine: row.fine ? row.fine.replace('万', '万元') : '0.20 万元',
-                majorCase: '是',
-                location: '宁波市海曙区环城北路',
-                acceptTime: '2025-01-01 09:10',
-                incidentTime: caseDate,
-                filingDate: caseDate,
-                penaltyDate: '2025-01-03',
-                closeDate: '2025-01-05',
-                paymentDate: '2025-01-07',
-                reason,
-                facts: `经查，当事人${applicant}在公路路政领域存在「${reason}」行为，事实清楚、证据确凿。`
+                status: ({ open: '未结案', processing: '办理中', closed: '已办结' })[row.status] || '—',
+                caseNo: value('acceptanceNo'), penaltyId: value('sourcePenaltyId'), caseId: value('sourceCaseId'), businessType: value('businessCategory'), applicant: value('counterpartyName'), creditCode: value('unifiedCreditCode'), agency: value('enforcementOrganization'), officer: value('enforcementOfficer'), source: value('caseSource'), caseType: value('caseCategory'), violationCode: [row.violationCode, row.violationType].filter(Boolean).join(' / ') || '—', district: value('regionName'), penaltyMethod: value('penaltyMethod'), fine: row.penaltyAmount == null || row.penaltyAmount === '' ? '—' : `${(Number(row.penaltyAmount) / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`, majorCase: ({ yes: '是', no: '否' })[row.majorCase] || '—', location: value('incidentLocation'), acceptTime: dateTime('acceptedAt'), incidentTime: dateTime('occurredAt'), filingDate: value('filedOn'), penaltyDate: value('penalizedOn'), closeDate: value('closedOn'), paymentDate: value('paidOn'), reason: value('caseReason'), facts: value('violationFacts'), violatedProvision: value('violatedProvision'), penaltyBasis: value('penaltyBasis')
             }
         }
     }
