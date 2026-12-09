@@ -16,7 +16,7 @@
                     <span class="model-detail__group-count">{{ pad(group.items.length) }} 条</span>
                 </div>
                 <div class="model-detail__list">
-                    <div v-for="item in group.items" :key="item.key" class="model-detail__item">
+                    <div v-for="item in group.items" :key="item.key" class="model-detail__item" @click="$emit('open-pdf', item)">
                         <span class="model-detail__icon" :class="`is-${item.tone}`">
                             <img :src="group.icon" alt="">
                         </span>
@@ -117,6 +117,11 @@ export default {
         border-radius: 8px;
         background: #fff;
         box-shadow: 0 1px 4px rgba(43, 124, 243, 0.05);
+        cursor: pointer;
+
+        &:hover {
+            filter: brightness(1.03);
+        }
     }
 
     &__icon {

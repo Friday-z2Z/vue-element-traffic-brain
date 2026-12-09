@@ -44,9 +44,6 @@
         </div>
 
         <ScreenModule v-if="showPenalty" title="处罚量结构" class="administrative-approval__module structure-module">
-            <template #extra>
-                <span class="administrative-approval__link">查看全图&gt;</span>
-            </template>
             <div class="administrative-approval__structure">
                 <div class="administrative-approval__structure-chart">
                     <Pie3DChart

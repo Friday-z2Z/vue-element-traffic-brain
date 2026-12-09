@@ -66,7 +66,7 @@
                     </table>
                 </div>
             </div>
-            <div class="metric-district__note">演示数据：区县按全市口径拆分，合计与卡面一致；同比为各区县增速，仅用于排序对照。</div>
+            <div class="metric-district__note">{{ note }}</div>
         </div>
     </ScreenDialog>
 </template>
@@ -76,7 +76,7 @@ import { ScreenDialog } from '@/views/screen/components'
 import { axisLabel, tooltip } from '@/views/screen/utils/chartOption'
 import {
     buildMetricDistricts,
-    formatMetric,
+    formatMetric as formatMetricValue,
     metricSorts,
     metricYears,
     sortMetricRows
@@ -89,7 +89,9 @@ export default {
     components: { ScreenDialog },
     props: {
         visible: { type: Boolean, default: false },
-        metric: { type: Object, default: null }
+        metric: { type: Object, default: null },
+        statYear: { type: Number, default: 2024 },
+        districtRows: { type: Array, default: null }
     },
     data() {
         return {
@@ -105,9 +107,17 @@ export default {
         title() {
             return this.metric ? `${this.metric.label} · 区县分布` : '区县分布'
         },
+        fromApi() {
+            return Array.isArray(this.districtRows)
+        },
         model() {
-            if (!this.metric) return { rows: [], decimals: 0, kind: 'num', yoy: 0, unit: '', total: 0, cityAverage: 0, value: 0 }
+            if (!this.metric) return { rows: [], decimals: 0, kind: 'num', yoy: null, unit: '', total: 0, cityAverage: 0, value: 0 }
+            if (this.fromApi) return this.apiModel()
             return buildMetricDistricts(this.metric, this.year)
+        },
+        note() {
+            if (this.fromApi) return '区县由企业经济指标快照按注册地汇总。缺失值保持为空，不按 0 回填。'
+            return '演示数据：区县按全市口径拆分，合计与卡面一致；同比为各区县增速，仅用于排序对照。'
         },
         kind() {
             return this.model.kind
@@ -117,32 +127,40 @@ export default {
         },
         subtitle() {
             if (!this.metric) return ''
-            const prefix = this.year === 2024 ? '2024 年 · ' : ''
+            const prefix = `${this.year} 年 · `
+            if (this.model.yoy == null || Number.isNaN(Number(this.model.yoy))) {
+                return `${prefix}全市合计 ${this.formatMetric(this.model.total, this.model.decimals)} ${this.metric.unit || ''}`
+            }
             const yoy = `${this.model.yoy >= 0 ? '+' : ''}${this.model.yoy.toFixed(1)}%`
             if (this.kind === 'num') {
-                return `${prefix}全市合计 ${formatMetric(this.model.total, this.model.decimals)} ${this.metric.unit || ''} · 同比 ${yoy}`
+                return `${prefix}全市合计 ${this.formatMetric(this.model.total, this.model.decimals)} ${this.metric.unit || ''} · 同比 ${yoy}`
             }
             const signed = `${this.model.yoy >= 0 ? '+' : ''}${this.model.yoy.toFixed(1)}${this.model.isDays ? '%' : 'pct'}`
             const unitText = this.metric.unit === '%' ? '' : (this.metric.unit ? ` ${this.metric.unit}` : '')
-            return `${prefix}全市平均 ${formatMetric(this.model.value, this.model.decimals)}${unitText} · 同比 ${signed}`
+            return `${prefix}全市平均 ${this.formatMetric(this.model.value, this.model.decimals)}${unitText} · 同比 ${signed}`
         },
         chartHint() {
             if (this.kind === 'num') return `按数值降序 · ${this.year} 年`
-            return `橙色虚线 · 全市 ${formatMetric(this.model.cityAverage, this.model.decimals)}${this.metric.unit || ''}`
+            return `橙色虚线 · 全市 ${this.formatMetric(this.model.cityAverage, this.model.decimals)}${this.metric.unit || ''}`
         }
     },
     watch: {
         visible(value) {
             if (value) {
-                this.year = 2024
+                this.year = this.statYear || 2024
                 this.sort = 'value'
                 this.renderChart()
             } else {
                 this.disposeChart()
             }
         },
-        year() {
+        districtRows() {
             if (this.visible) this.renderChart()
+        },
+        year(value) {
+            if (!this.visible) return
+            if (this.fromApi) this.$emit('year-change', value)
+            this.renderChart()
         },
         sort() {
             if (this.visible && this.kind !== 'num') this.renderChart()
@@ -155,8 +173,34 @@ export default {
         this.disposeChart()
     },
     methods: {
-        formatMetric,
+        formatMetric(value, decimals) {
+            if (value == null || value === '' || Number.isNaN(Number(value))) return '—'
+            return formatMetricValue(value, decimals)
+        },
+        apiModel() {
+            const rows = (this.districtRows || []).map(row => ({
+                name: row.name,
+                value: row.value == null || Number.isNaN(Number(row.value)) ? null : Number(row.value),
+                yoy: row.yoy == null || Number.isNaN(Number(row.yoy)) ? null : Number(row.yoy)
+            }))
+            const values = rows.map(row => row.value).filter(value => value != null)
+            const total = values.reduce((sum, value) => sum + value, 0)
+            const kind = this.metric && this.metric.unit === '%' ? 'rate' : 'num'
+            const cityAverage = values.length ? total / values.length : 0
+            return {
+                rows,
+                decimals: kind === 'rate' ? 2 : 0,
+                kind,
+                yoy: this.metric && this.metric.yoy != null ? Number(this.metric.yoy) : null,
+                unit: this.metric ? this.metric.unit : '',
+                total,
+                cityAverage,
+                value: kind === 'rate' ? cityAverage : total,
+                isDays: false
+            }
+        },
         thirdColumn(row) {
+            if (row.value == null) return '—'
             if (this.kind === 'num') {
                 const percent = this.model.total ? row.value / this.model.total * 100 : 0
                 return `${percent.toFixed(1)}%`
@@ -166,11 +210,13 @@ export default {
             return `${diff >= 0 ? '+' : ''}${diff.toFixed(this.model.decimals)}${suffix}`
         },
         yoyText(row) {
+            if (row.yoy == null || Number.isNaN(Number(row.yoy))) return '—'
             if (this.kind === 'num' && !row.value) return '—'
             const suffix = this.model.isDays ? '%' : (this.metric.unit === '%' ? 'pct' : '%')
             return `${row.yoy >= 0 ? '+' : ''}${row.yoy.toFixed(1)}${suffix}`
         },
         yoyClass(row) {
+            if (row.yoy == null || Number.isNaN(Number(row.yoy))) return ''
             if (this.kind === 'num' && !row.value) return ''
             return row.yoy >= 0 ? 'is-up' : 'is-down'
         },
@@ -209,7 +255,7 @@ export default {
                 animationDuration: 600,
                 tooltip: tooltip({
                     trigger: 'item',
-                    formatter: params => `${params.name}<br/>${formatMetric(params.value, this.model.decimals)} ${this.metric.unit || ''} · ${params.percent}%`
+                    formatter: params => `${params.name}<br/>${this.formatMetric(params.value, this.model.decimals)} ${this.metric.unit || ''} · ${params.percent}%`
                 }),
                 series: [{
                     type: 'pie',
@@ -217,7 +263,7 @@ export default {
                     center: ['50%', '50%'],
                     label: { show: false },
                     itemStyle: { borderColor: '#fff', borderWidth: 2 },
-                    data: rows.map(item => ({ name: item.name, value: item.value }))
+                    data: rows.filter(item => item.value != null).map(item => ({ name: item.name, value: item.value }))
                 }]
             }
         },
@@ -231,7 +277,7 @@ export default {
                     axisPointer: { type: 'shadow' },
                     formatter: params => {
                         const point = params[0]
-                        return `${point.name}<br/>${formatMetric(point.value, this.model.decimals)}${this.metric.unit || ''}`
+                        return `${point.name}<br/>${this.formatMetric(point.value, this.model.decimals)}${this.metric.unit || ''}`
                     }
                 }),
                 xAxis: { type: 'value', show: false },
@@ -253,7 +299,7 @@ export default {
                         position: 'right',
                         fontSize: 11,
                         color: '#4a5a72',
-                        formatter: params => formatMetric(params.value, this.model.decimals)
+                        formatter: params => this.formatMetric(params.value, this.model.decimals)
                     },
                     markLine: {
                         silent: true,

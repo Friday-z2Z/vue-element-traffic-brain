@@ -157,6 +157,19 @@
             </div>
         </div>
 
+        <!-- 区域绘制辅助栏：与原型一致提供操作提示、完成和取消 -->
+        <div v-if="drawing" class="map-draw-tip" :style="drawTipStyle">
+            <span>单击取点，双击或点击「完成」闭合（已选 <b>{{ drawPointCount }}</b> 个顶点）</span>
+            <button
+                type="button"
+                class="map-draw-tip__btn map-draw-tip__btn--primary"
+                :disabled="drawPointCount < 3"
+                :title="drawPointCount < 3 ? '至少绘制 3 个顶点' : '完成区域绘制'"
+                @click="finishAreaDraw"
+            >完成</button>
+            <button type="button" class="map-draw-tip__btn" @click="cancelAreaDraw">取消</button>
+        </div>
+
         <!-- 项目图例：地图左下角（样式对齐原型 mlegend） -->
         <div class="map-legend" :style="legendStyle">
             <div class="map-legend__title">项目图例</div>
@@ -262,7 +275,8 @@ export default {
                 { label: '在建项目', color: '#2C87FF' },
                 { label: '促开工项目', color: '#F89533' },
                 { label: '规划计划项目', color: '#A7CBFF' },
-                { label: '滞后项目', color: '#F43F5E' }
+                { label: '未开工项目', color: '#F43F5E' },
+                { label: '滞后项目', color: '#7BA8D4' }
             ]
         }
     },
@@ -296,6 +310,10 @@ export default {
             get() { return searchStore.drawing },
             set(value) { searchStore.drawing = value }
         },
+        drawPointCount: {
+            get() { return searchStore.drawPointCount },
+            set(value) { searchStore.drawPointCount = value }
+        },
         areaLnglats: {
             get() { return searchStore.areaLnglats },
             set(value) { searchStore.areaLnglats = value }
@@ -323,6 +341,9 @@ export default {
         topStyle() {
             if (this.isMapFullscreen) return '16px'
             return toSize(this.topOffset)
+        },
+        drawTipStyle() {
+            return { top: this.isMapFullscreen ? '16px' : '64px' }
         },
         // 图例定位：与搜索卡一致跟随左侧面板——收起时贴边（56px），展开时贴面板右缘（面板宽+56）；
         // 全屏时贴地图左缘 24px。动画由 .map-legend 的 transition 实现
@@ -628,18 +649,46 @@ export default {
             mapService.clearPolygonGraphics()
             mapService.clearDrawVertices()
             this.areaLnglats = []
+            this.drawPointCount = 0
+            if (typeof tool.setTips === 'function') tool.setTips('单击取点，双击完成绘制')
             tool.open()
             this.drawing = true
         },
+        finishAreaDraw() {
+            if (!this.drawing) return
+            if (this.drawPointCount < 3) {
+                if (this.$message) this.$message.warning('至少绘制 3 个顶点才能完成区域查询')
+                return
+            }
+            const tool = mapService.getPolygonTool()
+            if (!tool || typeof tool.endDraw !== 'function') {
+                if (this.$message) this.$message.warning('当前地图版本不支持手动完成绘制，请双击地图闭合')
+                return
+            }
+            try {
+                // 天地图官方方法：等同于用户双击结束，随后由 draw 事件统一校验并查询。
+                tool.endDraw()
+            } catch (error) {
+                console.warn('[地图区域绘制] 完成绘制失败', error)
+                if (this.$message) this.$message.warning('暂时无法完成绘制，请双击地图闭合或取消重绘')
+            }
+        },
+        cancelAreaDraw() {
+            this.clearArea()
+            mapService.highlightPoi(MAP_PROJECT_GROUP, this.activeCode)
+        },
         // 端点小圆圈：白底蓝边（r4 对应 10px 直径，含 2px 描边），随取点实时重绘（mapService 单例管理）
         onDrawAddPoint(e) {
-            mapService.renderDrawVertices((e && e.currentLnglats) || [])
+            const points = (e && e.currentLnglats) || []
+            this.drawPointCount = normalizePolygonLnglats(points).length
+            mapService.renderDrawVertices(points)
         },
         onAreaDrawn(e) {
             const tool = mapService.getPolygonTool()
             if (tool && typeof tool.close === 'function') tool.close()
             this.drawing = false
             const polygon = normalizePolygonLnglats(e && e.currentLnglats)
+            this.drawPointCount = polygon.length
             // 必须至少 3 个有效顶点才能形成区域（不足则清空本次绘制）
             if (polygon.length < 3) {
                 mapService.clearPolygonGraphics()
@@ -688,6 +737,7 @@ export default {
         },
         clearArea() {
             this.areaLnglats = []
+            this.drawPointCount = 0
             this.drawing = false
             const tool = mapService.getPolygonTool()
             if (tool && typeof tool.close === 'function') tool.close()
@@ -1078,6 +1128,53 @@ export default {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+}
+
+// 区域绘制辅助栏：固定于地图上方，全屏时由 drawTipStyle 收紧顶部间距
+.map-draw-tip {
+    position: fixed;
+    left: 50%;
+    z-index: 1200;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 8px 0 12px;
+    border-radius: 6px;
+    background: rgba(5, 13, 42, 0.88);
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.18);
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: auto;
+
+    b {
+        color: #7fb5ff;
+        font-weight: 700;
+    }
+
+    &__btn {
+        flex: 0 0 auto;
+        height: 22px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        font-size: 12px;
+        cursor: pointer;
+
+        &--primary {
+            background: $screen-blue;
+        }
+
+        &:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
     }
 }
 

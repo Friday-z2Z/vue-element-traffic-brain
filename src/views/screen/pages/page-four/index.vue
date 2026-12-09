@@ -29,28 +29,38 @@
             :transport="activeTransport"
         />
         <div v-if="isDisposalPage" class="page-four-disposal">
-            <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
+            <ScreenPanel class="page-four-disposal__panel" mode="sub" fill>
+                <template #title>
+                    <span class="page-four-disposal__title">
+                        企业预警问题清单
+                        <em>预警问题 → 执法派单 → 反馈办结 全流程闭环</em>
+                    </span>
+                </template>
                 <template #extra>
                     <div class="page-four-disposal__actions">
-                        <el-button plain>导出清单</el-button>
-                        <el-button type="primary">批量推送执法单位</el-button>
+                        <DisposalStatus v-model="disposalStatus" :total="disposalAllRows.length" />
+                        <el-button plain size="mini">导出清单</el-button>
+                        <el-button type="primary" size="mini">
+                            批量推送执法单位{{ disposalSelectedCount ? `（${disposalSelectedCount}）` : '' }}
+                        </el-button>
                     </div>
                 </template>
-                <DisposalStats />
-                <DisposalStatus />
+                <DisposalStats :items="disposalStats" />
                 <DisposalTable
+                    :rows="disposalRows"
                     :page="disposalPage"
                     :page-size="disposalPageSize"
                     @selection-change="disposalSelectedCount = $event"
+                    @view="handleProfileView"
                 />
                 <div class="page-four-pagination">
                     <span class="page-four-pagination__info">
-                        共 {{ disposalTotal }} 条 · 第 {{ disposalPage }}/{{ disposalPageCount }} 页 ·
+                        共 {{ disposalRows.length }} 条 · 第 {{ disposalPage }}/{{ disposalPageCount }} 页 ·
                         已选 <em class="page-four-pagination__count">{{ disposalSelectedCount }}</em> 条
                     </span>
                     <Pagination
                         layout="prev, pager, next"
-                        :total="disposalTotal"
+                        :total="disposalRows.length"
                         :page.sync="disposalPage"
                         :page-size.sync="disposalPageSize"
                         :auto-scroll="false"
@@ -65,18 +75,28 @@
         />
         <AnalysisFloatingPanel
             v-if="enterpriseCodeActive && activeControl === 'analysis'"
+            :district="analysisDistrict"
+            :warnings="analysisStat.warnings"
+            :enterprises="analysisStat.enterprises"
             :style="analysisFloatingStyle"
+            @clear="handleAnalysisDistrict('')"
         />
         <RiskFloatingPanel
             v-if="enterpriseCodeActive && activeControl === 'risk'"
+            :district="activeRiskDistrict"
+            :count="riskMapCount"
             :style="analysisFloatingStyle"
+            @clear="activeRiskDistrict = ''"
         />
         <EnterpriseLegend
             v-if="enterpriseCodeActive && activeControl === 'coding'"
             :items="codingLegendItems"
         />
-        <AnalysisLegend
+        <DistrictWarningStrip
             v-if="enterpriseCodeActive && activeControl === 'analysis'"
+            :active="analysisDistrict"
+            :api-rows="districtApiRows"
+            @select="handleAnalysisDistrict"
         />
         <RiskLegend
             v-if="enterpriseCodeActive && activeControl === 'risk'"
@@ -117,15 +137,20 @@
                         <CodingTrendPanel class="page-four-panel--trend" :code="activeCoding" />
                     </template>
                     <template v-else-if="activeControl === 'analysis'">
-                        <MonitoringRankPanel />
-                        <WarningTypePanel />
+                        <MonitoringRankPanel :api-rows="districtRankRows" />
+                        <WarningTypePanel :api-rows="bizTypeRows" />
                     </template>
                     <template v-else-if="activeControl === 'risk'">
                         <RiskWarningPanel
-                            :active-index="activeRiskIndex"
-                            :active-tab="activeRiskTab"
-                            @select="activeRiskIndex = $event"
-                            @tab-change="handleRiskTabChange"
+                            :type="activeRiskType"
+                            :biz="activeRiskBiz"
+                            :district="activeRiskDistrict"
+                            :active-id="activeRiskRow.id"
+                            :all-rows="riskAllRows"
+                            :stat="riskOverviewData"
+                            @select="activeRiskId = $event"
+                            @type-change="handleRiskTypeChange"
+                            @biz-change="activeRiskBiz = $event"
                         />
                     </template>
                 </div>
@@ -154,12 +179,16 @@
                             <span class="page-four-panel__subtitle">本月 · 按反馈时效排名</span>
                         </template>
                         <template v-else-if="activeControl === 'risk'" #extra>
-                            <span class="page-four-panel__note page-four-panel__district-tag">{{ activeRiskRow.type }}-{{ activeRiskRow.district }}</span>
+                            <span class="page-four-panel__note page-four-panel__district-tag">{{ activeRiskRow.bizName }}-{{ activeRiskRow.district }}</span>
                         </template>
                         <EmploymentStatsPanel v-if="activeControl === 'overview'" />
                         <RedEnterprisePanel v-else-if="activeControl === 'coding'" />
-                        <FeedbackAnalysisPanel v-else-if="activeControl === 'analysis'" />
-                        <RiskEnterpriseDetailPanel v-else-if="activeControl === 'risk'" :row="activeRiskRow" />
+                        <FeedbackAnalysisPanel v-else-if="activeControl === 'analysis'" :model="feedbackModel" />
+                        <RiskEnterpriseDetailPanel
+                            v-else-if="activeControl === 'risk'"
+                            :source="activeRiskRow"
+                            :extra="riskDetailExtra"
+                        />
                         <keep-alive v-else>
                             <component
                                 :is="currentTab.component"
@@ -180,7 +209,11 @@
                         <template #extra>
                             <span class="page-four-panel__district-tag">默认全市</span>
                         </template>
-                        <WarningDistrictPanel />
+                        <WarningDistrictPanel
+                            :active="analysisDistrict"
+                            :source="analysisShareData"
+                            @select="handleAnalysisDistrict"
+                        />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'analysis'"
@@ -189,9 +222,9 @@
                         fill
                     >
                         <template #extra>
-                            <span class="page-four-panel__district-tag">全市近12个月累积</span>
+                            <span class="page-four-panel__district-tag">{{ analysisDistrict || '全市' }}近12个月累积</span>
                         </template>
-                        <EnterpriseWarningRankPanel />
+                        <EnterpriseWarningRankPanel :district="analysisDistrict" :api-rows="enterpriseRankRows" />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'coding'"
@@ -239,6 +272,13 @@
             v-model="activeControl"
             :tabs="controlTabs"
         />
+        <EnterpriseProfileDrawer
+            :visible="profileVisible"
+            :row="profileRow"
+            :api-detail="profileDetail"
+            @close="profileVisible = false"
+            @focus="handleProfileFocus"
+        />
     </div>
 </template>
 
@@ -254,7 +294,6 @@ import { industryOptions, defaultIndustry } from './industry'
 import { controlTabs, defaultControl } from './controlBar'
 import { codingOptions, defaultCoding } from './coding'
 import { overviewViewOptions, defaultOverviewView } from './overviewViews'
-import { warningLegendRows } from './components/AnalysisLegend/data'
 import EnterpriseControlBar from './components/ControlBar'
 import CodingSwitcher from './components/CodingSwitcher'
 import CodingOverviewPanel from './components/CodingOverviewPanel'
@@ -262,13 +301,14 @@ import CodingFloatingPanel from './components/CodingFloatingPanel'
 import AnalysisFloatingPanel from './components/AnalysisFloatingPanel'
 import RiskFloatingPanel from './components/RiskFloatingPanel'
 import RiskLegend from './components/RiskLegend'
-import AnalysisLegend from './components/AnalysisLegend'
+import DistrictWarningStrip from './components/DistrictWarningStrip'
 import RedEnterprisePanel from './components/RedEnterprisePanel'
 import RedStayRankPanel from './components/RedStayRankPanel'
 import RedYellowDistrictPanel from './components/RedYellowDistrictPanel'
 import DisposalStats from './components/DisposalStats'
 import DisposalStatus from './components/DisposalStatus'
 import DisposalTable from './components/DisposalTable'
+import EnterpriseProfileDrawer from './components/EnterpriseProfileDrawer'
 import CodingTrendPanel from './components/CodingTrendPanel'
 import CoreInsightPanel from './components/CoreInsightPanel'
 import DistrictDistributionPanel from './components/DistrictDistributionPanel'
@@ -287,19 +327,13 @@ import RiskWarningPanel from './components/RiskWarningPanel'
 import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
 import ProductMapTransport from './components/ProductMapTransport'
-import { riskRowsByTab } from './components/RiskWarningPanel/data'
-
+import { loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
+import { districtTipOf, shortDistrict } from './components/DistrictWarningStrip/data'
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
 const ningboGeo = JSON.parse(ningboGeoRaw)
-const warningByDistrict = warningLegendRows.reduce((map, item) => {
-    map[item.name.replace(/[市区县]$/, '')] = item.value
-    return map
-}, {})
-const WARNING_MIN = Math.min(...warningLegendRows.map(item => item.value))
-const WARNING_MAX = Math.max(...warningLegendRows.map(item => item.value))
 
-function warningFillColor(value) {
-    const ratio = (value - WARNING_MIN) / (WARNING_MAX - WARNING_MIN || 1)
+function warningFillColor(value, min, max) {
+    const ratio = (value - min) / (max - min || 1)
     const start = [247, 220, 220]
     const end = [255, 47, 47]
     const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
@@ -338,13 +372,14 @@ export default {
         AnalysisFloatingPanel,
         RiskFloatingPanel,
         RiskLegend,
-        AnalysisLegend,
+        DistrictWarningStrip,
         RedEnterprisePanel,
         RedStayRankPanel,
         RedYellowDistrictPanel,
         DisposalStats,
         DisposalStatus,
         DisposalTable,
+        EnterpriseProfileDrawer,
         CodingTrendPanel,
         CoreInsightPanel,
         DistrictDistributionPanel,
@@ -386,8 +421,11 @@ export default {
             industryOptions,
             activeControl: defaultControl,
             controlTabs,
-            activeRiskTab: 0,
-            activeRiskIndex: 0,
+            activeRiskType: 'qual',
+            activeRiskBiz: 'all',
+            activeRiskId: '',
+            activeRiskDistrict: '',
+            analysisDistrict: '',
             activeCoding: defaultCoding,
             codingOptions,
             codingLegendItems: [
@@ -398,10 +436,19 @@ export default {
             activeOverviewView: defaultOverviewView,
             overviewViewOptions,
             isMapFullscreen: false,
+            disposalStatus: 'all',
             disposalPage: 1,
             disposalPageSize: 16,
-            disposalTotal: 139,
-            disposalSelectedCount: 0
+            disposalSelectedCount: 0,
+            // 接口数据：null 表示接口不可用，各组件退回演示数据
+            apiModel: null,
+            // 「查看画像」抽屉：处置清单行 → 企业画像
+            profileVisible: false,
+            profileRow: null,
+            // 接口装配好的画像详情（null 时抽屉按 row 派生演示数据）
+            profileDetail: null,
+            // 预警详情面板的接口补充：{ profile, records }
+            riskDetailExtra: null
         }
     },
     computed: {
@@ -421,10 +468,97 @@ export default {
             return ''
         },
         currentRiskRows() {
-            return riskRowsByTab[this.activeRiskTab] || riskRowsByTab[0]
+            const all = (this.apiModel && this.apiModel.riskRows) || []
+            const rows = all.filter(row =>
+                row.type === this.activeRiskType &&
+                (this.activeRiskBiz === 'all' || row.biz === this.activeRiskBiz)
+            )
+            if (!this.activeRiskDistrict) return rows
+            return rows.filter(row => (row.districtKey || shortDistrict(row.district)) === this.activeRiskDistrict)
         },
         activeRiskRow() {
-            return this.currentRiskRows[this.activeRiskIndex] || this.currentRiskRows[0]
+            const rows = this.currentRiskRows
+            return rows.find(row => row.id === this.activeRiskId) || rows[0] || {}
+        },
+        // 接口下发给子组件的预警数据（无数据时为空数组，组件显示空态）
+        riskAllRows() {
+            return (this.apiModel && this.apiModel.riskRows) || []
+        },
+        riskOverviewData() {
+            return (this.apiModel && this.apiModel.riskOverview) || null
+        },
+        enterpriseRankRows() {
+            return (this.apiModel && this.apiModel.enterpriseRankRows) || []
+        },
+        // 区县排名（统计分析左栏）
+        districtRankRows() {
+            return (this.apiModel && this.apiModel.districtRankRows) || []
+        },
+        // 按企业类型预警分布（统计分析左栏）
+        bizTypeRows() {
+            return (this.apiModel && this.apiModel.bizTypeRows) || []
+        },
+        // 接口的区县口径（底部横条、地图共用）
+        districtApiRows() {
+            return (this.apiModel && this.apiModel.districtRows) || []
+        },
+        // 预警种类构成 + 注册地划分（接口无数据时返回 null，组件用演示数据）
+        analysisShareData() {
+            if (!this.apiModel) return null
+            const pie = this.apiModel.typeShares
+            if (!pie.length) return null
+            return {
+                pie,
+                total: pie.reduce((sum, item) => sum + item.value, 0),
+                districts: this.apiModel.districtRows.map(item => ({
+                    name: item.name,
+                    count: item.enterprises
+                }))
+            }
+        },
+        // 区县名 → 预警条数（地图填色、标注、悬浮提示共用；无数据时不填色）
+        districtValueMap() {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            return rows.reduce((map, item) => {
+                map[item.name] = item.warnings
+                return map
+            }, {})
+        },
+        // 区县名 → 涉及企业数（悬浮提示用）
+        districtEnterpriseMap() {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            if (!rows.length) return null
+            return rows.reduce((map, item) => {
+                map[item.name] = item.enterprises
+                return map
+            }, {})
+        },
+        // 统计分析地图 pill：全市取十个区县合计，选中区县按该区县口径
+        analysisStat() {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            if (!this.analysisDistrict) {
+                return {
+                    district: '全市',
+                    warnings: rows.reduce((sum, item) => sum + item.warnings, 0),
+                    enterprises: rows.reduce((sum, item) => sum + item.enterprises, 0)
+                }
+            }
+            const hit = rows.find(item => item.name === this.analysisDistrict)
+            return {
+                district: this.analysisDistrict,
+                warnings: hit ? hit.warnings : 0,
+                enterprises: hit ? hit.enterprises : 0
+            }
+        },
+        // 风险预警地图 pill：全市取预警总览条数，选中区县按该区县预警条数
+        riskMapCount() {
+            const rows = (this.apiModel && this.apiModel.riskRows) || []
+            if (!this.activeRiskDistrict) {
+                return (this.apiModel && this.apiModel.riskOverview.total) || 0
+            }
+            return rows.filter(
+                row => (row.districtKey || shortDistrict(row.district)) === this.activeRiskDistrict
+            ).length
         },
         isDisposalPage() {
             return this.enterpriseCodeActive && this.activeControl === 'disposal'
@@ -451,14 +585,31 @@ export default {
             const height = this.activeControl === 'overview' ? 300 : (this.activeControl === 'analysis' ? 340 : 330)
             return { flex: `0 0 ${height}px`, height: `${height}px` }
         },
+        disposalAllRows() {
+            return (this.apiModel && this.apiModel.disposalRows) || []
+        },
+        disposalRows() {
+            if (this.disposalStatus === 'all') return this.disposalAllRows
+            return this.disposalAllRows.filter(row => row.status === this.disposalStatus)
+        },
+        disposalStats() {
+            // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）；无数据时传 null 走空态
+            return this.apiModel ? this.apiModel.disposalStats : null
+        },
+        // 反馈情况分析（按承办单位聚合处置记录；null 时组件用演示数据）
+        feedbackModel() {
+            return this.apiModel ? this.apiModel.feedback : null
+        },
         disposalPageCount() {
-            return Math.ceil(this.disposalTotal / this.disposalPageSize) || 1
+            return Math.ceil(this.disposalRows.length / this.disposalPageSize) || 1
         }
     },
     watch: {
         isDisposalPage: {
             immediate: true,
-            handler() {
+            handler(val) {
+                // 离开处置页时收起画像抽屉，避免遮罩残留
+                if (!val) this.profileVisible = false
                 this.syncMapVisibility()
                 this.syncPageBackground()
             }
@@ -473,9 +624,25 @@ export default {
         activeTab() {
             this.syncMapVisibility()
             this.syncPageBackground()
+        },
+        disposalStatus() {
+            this.disposalPage = 1
+            this.disposalSelectedCount = 0
+        },
+        // 风险预警地图点选区县后重绘填色与选中标记
+        activeRiskDistrict() {
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        // 选中预警变化时补拉该企业档案与同企业预警记录
+        'activeRiskRow.id': {
+            immediate: true,
+            handler() {
+                this.loadRiskDetail()
+            }
         }
     },
     created() {
+        this.loadApiData()
         if (this.$EventBus) {
             this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
             this.$EventBus.$on('screen-map-ready', this.renderAnalysisDistricts)
@@ -498,9 +665,106 @@ export default {
         if (this.$route) this.$route.meta.background = ''
     },
     methods: {
-        handleRiskTabChange(index) {
-            this.activeRiskTab = index
-            this.activeRiskIndex = 0
+        /**
+         * 装载企业智服接口数据（风险预警 / 靶向处置 / 统计分析）
+         * 接口不可用或返回空时保持 apiModel = null，页面继续用演示数据渲染。
+         */
+        async loadApiData() {
+            const model = await loadPageFourData().catch(() => null)
+            if (!model) return
+            this.apiModel = model
+            // 数据到位后重绘地图填色与标注
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /** 处置清单「查看画像」：打开企业画像抽屉（对应原型 openDrawer） */
+        handleProfileView(row) {
+            this.profileRow = row
+            this.profileDetail = null
+            this.profileVisible = true
+            this.loadProfileDetail(row)
+        },
+        /**
+         * 按需拉画像接口（档案 + 赋码历史 + 预警 + 处置记录）
+         * 请求期间抽屉先按 row 派生演示数据，接口回来再替换；失败保持演示数据。
+         */
+        async loadProfileDetail(row) {
+            if (!row || !row.enterpriseId) return
+            const detail = await loadEnterpriseProfile(row).catch(() => null)
+            // 期间用户可能已关闭抽屉或换了企业，避免串数据
+            if (!detail || !this.profileVisible || this.profileRow !== row) return
+            this.profileDetail = detail
+        },
+        handleProfileFocus() {
+            this.profileVisible = false
+            if (this.$message) this.$message.success('已加入重点监管名单')
+        },
+        /**
+         * 预警详情补充：档案 + 同企业预警记录
+         * 清单接口不返回嵌套档案，选中某条预警后按 enterpriseId 补拉。
+         */
+        async loadRiskDetail() {
+            const row = this.activeRiskRow
+            this.riskDetailExtra = null
+            if (!row || !row.enterpriseId) return
+            const extra = await loadRiskDetailExtra(row).catch(() => null)
+            // 期间用户可能已切换预警，避免把上一条的数据盖上去
+            if (!extra || this.activeRiskRow.id !== row.id) return
+            this.riskDetailExtra = extra
+        },
+        handleRiskTypeChange(type) {
+            this.activeRiskType = type
+            this.activeRiskBiz = 'all'
+            this.activeRiskId = ''
+        },
+        handleAnalysisDistrict(name) {
+            this.analysisDistrict = name || ''
+            // 放到下一帧重绘：区县方块/底部横条/地图多边形都可能是本次点击的来源，
+            // 立刻清空覆盖物会在其自身事件回调里移除自己
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        // 地图区县点击：统计分析联动左侧区县排名与右栏构成，风险预警联动预警列表
+        handleDistrictPick(name) {
+            if (this.districtRenderMode === 'analysis') {
+                this.handleAnalysisDistrict(this.analysisDistrict === name ? '' : name)
+                return
+            }
+            if (this.districtRenderMode === 'risk') {
+                this.activeRiskDistrict = this.activeRiskDistrict === name ? '' : name
+            }
+        },
+        /**
+         * 区县面悬浮提示（对应原型 data-tiph / data-tipb）。
+         * 优先跟随光标（事件自带 lnglat），取不到时退回区县中心点。
+         */
+        showDistrictTip(name, event, fallbackPosition) {
+            const tip = { ...districtTipOf(name) }
+            const key = shortDistrict(name)
+            const hasApi = !!this.districtEnterpriseMap
+            // 接口有区县口径时以接口为准
+            const apiValue = this.districtValueMap[key]
+            if (apiValue !== undefined) tip.warnings = apiValue
+            if (hasApi) {
+                const enterprises = this.districtEnterpriseMap[key]
+                tip.enterprises = enterprises === undefined ? '—' : enterprises
+            }
+            const rows = [
+                `<div class="map-mini-tip__row"><span>企业数</span><b>${tip.enterprises}</b></div>`,
+                // 「产业企业」接口没有对应指标，接口模式下不展示
+                hasApi ? '' : `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`,
+                `<div class="map-mini-tip__row"><span>预警数</span><b>${tip.warnings}</b></div>`
+            ].join('')
+            const html = `<div class="map-mini-tip__title">${tip.district}</div>${rows}`
+            const lnglat = event && event.lnglat
+            const point = lnglat
+                ? { lng: lnglat.getLng(), lat: lnglat.getLat() }
+                : (fallbackPosition
+                    ? { lng: fallbackPosition[0], lat: fallbackPosition[1] }
+                    : null)
+            if (!point) return
+            mapService.showPoiFloat(
+                { ...point, tooltip: html, tooltipClass: 'map-poi-tooltip--mini' },
+                { iconSize: 0, iconShape: 'dot' }
+            )
         },
         onMapFullscreen(active) {
             this.isMapFullscreen = Boolean(active)
@@ -529,6 +793,8 @@ export default {
         },
         clearAnalysisDistricts() {
             mapService.clearGroup(ANALYSIS_DISTRICT_GROUP)
+            // 覆盖物被清空时提示框不会收到 mouseout，需主动收起
+            mapService.hidePoiFloat()
         },
         async renderAnalysisDistricts() {
             if (!this.districtRenderMode || this._analysisDistrictsDestroyed) return
@@ -545,29 +811,44 @@ export default {
             this.clearAnalysisDistricts()
 
             const labelConfigs = []
+            const values = Object.values(this.districtValueMap)
+            const fillMin = values.length ? Math.min(...values) : 0
+            const fillMax = values.length ? Math.max(...values) : 1
+            const pickedDistrict = shortDistrict(
+                this.districtRenderMode === 'analysis' ? this.analysisDistrict : this.activeRiskDistrict
+            )
             ningboGeo.features.forEach(feature => {
                 const properties = feature.properties || {}
                 const name = String(properties.name || '').replace(/[市区县]$/, '')
-                const value = warningByDistrict[name]
+                const value = this.districtValueMap[name]
                 if (!value) return
 
-                const selected = this.districtRenderMode === 'analysis' && name === '慈溪'
+                const selected = !!pickedDistrict && name === pickedDistrict
                 const position = properties.centroid || properties.center
                 const labelWidth = selected ? 84 : 72
                 if (position && T.Label) labelConfigs.push({ name, value, selected, position, labelWidth })
 
-                const fillColor = warningFillColor(value)
+                const fillColor = warningFillColor(value, fillMin, fillMax)
                 const polygons = (feature.geometry && feature.geometry.coordinates) || []
                 polygons.forEach(polygon => {
                     const rings = polygon.map(ring => ring.map(point => new T.LngLat(point[0], point[1])))
                     if (!rings.length) return
-                    mapService.addOverlay(new T.Polygon(rings, {
+                    const overlay = new T.Polygon(rings, {
                         color: '#fff',
                         weight: 1,
                         opacity: 0.95,
                         fillColor,
                         fillOpacity: 0.76
-                    }), ANALYSIS_DISTRICT_GROUP)
+                    })
+                    overlay.addEventListener('click', () => this.handleDistrictPick(name))
+                    // 悬浮提示：区县名 + 企业数 / 产业企业 / 预警数（与原型 data-tiph 一致）
+                    overlay.addEventListener('mouseover', e => this.showDistrictTip(name, e, position))
+                    overlay.addEventListener('mousemove', e => {
+                        const lnglat = e && e.lnglat
+                        if (lnglat) mapService.movePoiFloat(lnglat.getLng(), lnglat.getLat())
+                    })
+                    overlay.addEventListener('mouseout', () => mapService.hidePoiFloat())
+                    mapService.addOverlay(overlay, ANALYSIS_DISTRICT_GROUP)
                 })
             })
 

@@ -102,7 +102,8 @@ export default {
         this.fetchFlow()
     },
     methods: {
-        // trend 各项还包含与 overview 同名的指标，这里取已完成申报单数作柱值
+        // (4).md 不再声明 trend 项包含与 overview 同名的指标，按实际返回取已完成申报单数作柱值，
+        // 缺失周期不绘制；柱值取不到时图表展示空状态
         fetchBill() {
             getBillsOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
                 .then(res => {
@@ -144,6 +145,7 @@ export default {
                     this.viewData.flow = {
                         stats: [
                             { key: 'trips', label: '今日集卡进出港趟次', value: formatNumberOrDash(overview.trips), unit: '趟次' },
+                            // 接口 turnover 口径为周转量（吨公里），与页面“单车进出港周转次数 次/月”文案不一致，展示值待联调确认
                             { key: 'turnover', label: '单车进出港周转次数', value: formatRateOrDash(overview.turnover), unit: '次/月' }
                         ],
                         // 趟次缺失的周期不参与柱状图绘制

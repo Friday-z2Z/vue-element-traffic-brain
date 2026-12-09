@@ -120,11 +120,16 @@ export function buildMetricDistricts(metric, year) {
     return { rows, decimals, kind, yoy, unit, isDays, value, total, cityAverage }
 }
 
+function sortNum(value) {
+    if (value == null || Number.isNaN(Number(value))) return -Infinity
+    return Number(value)
+}
+
 export function sortMetricRows(rows, sort) {
     const list = rows.slice()
-    if (sort === 'fast') list.sort((a, b) => b.yoy - a.yoy)
-    else if (sort === 'slow') list.sort((a, b) => a.yoy - b.yoy)
+    if (sort === 'fast') list.sort((a, b) => sortNum(b.yoy) - sortNum(a.yoy))
+    else if (sort === 'slow') list.sort((a, b) => sortNum(a.yoy) - sortNum(b.yoy))
     else if (sort === 'name') list.sort((a, b) => DISTRICTS.indexOf(a.name) - DISTRICTS.indexOf(b.name))
-    else list.sort((a, b) => b.value - a.value)
+    else list.sort((a, b) => sortNum(b.value) - sortNum(a.value))
     return list
 }

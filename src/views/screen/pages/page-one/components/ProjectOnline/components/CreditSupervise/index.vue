@@ -63,7 +63,7 @@
                     </div>
 
                     <!-- 从业单位扣分 -->
-                    <div class="credit-supervise__card">
+                    <div class="credit-supervise__card u-flex-fill-important">
                         <div class="credit-supervise__card-head">
                             <div class="credit-supervise__card-title">
                                 <i class="credit-supervise__diamond" />
@@ -89,7 +89,7 @@
                     </div>
 
                     <!-- 从业人员扣分 -->
-                    <div class="credit-supervise__card">
+                    <div class="credit-supervise__card u-flex-fill-important">
                         <div class="credit-supervise__card-head">
                             <div class="credit-supervise__card-title">
                                 <i class="credit-supervise__diamond" />
@@ -115,7 +115,7 @@
                     </div>
 
                     <!-- 企业附加分 -->
-                    <div class="credit-supervise__card">
+                    <div class="credit-supervise__card u-flex-fill-important">
                         <div class="credit-supervise__card-head">
                             <div class="credit-supervise__card-title">
                                 <i class="credit-supervise__diamond" />

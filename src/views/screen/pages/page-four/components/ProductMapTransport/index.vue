@@ -4,9 +4,16 @@
             <div class="product-map-transport__item">
                 <ScreenModule hide-icon title="核心经营指标" fill>
                     <template #extra>
-                        <span class="product-map-transport__extra">2024年</span>
+                        <span class="product-map-transport__extra">{{ industryYear }}年</span>
                     </template>
-                    <CoreBusinessMetrics :metrics="config.left.metrics" />
+                    <CoreBusinessMetrics
+                        v-if="coreMetrics.length"
+                        :metrics="coreMetrics"
+                        :enterprises="industryBundle.enterprises"
+                        :stat-year="industryYear"
+                        @year-change="onDistrictYear"
+                    />
+                    <IndustryPanelBody v-else :ready="industryReady" :rows="[]" />
                 </ScreenModule>
             </div>
             <div class="product-map-transport__item">
@@ -14,9 +21,11 @@
                     <template #extra>
                         <span class="product-map-transport__extra">规模效益 · 运营效率 · 人力</span>
                     </template>
-                    <component
-                        :is="config.left.economy && config.left.economy.component ? config.left.economy.component : TabPlaceholder"
-                        v-bind="config.left.economy && config.left.economy.props ? config.left.economy.props : { title: '企业经济分析' }"
+                    <EnterpriseEconomicAnalysis
+                        :data="economyData"
+                        :enterprises="industryBundle.enterprises"
+                        :stat-year="industryYear"
+                        @year-change="onDistrictYear"
                     />
                 </ScreenModule>
             </div>
@@ -24,19 +33,11 @@
 
         <div class="product-map-transport__right" :style="{ gridTemplateRows: config.right.rows }">
             <div v-for="(module, index) in config.right.modules" :key="module.title || index" class="product-map-transport__item">
-                <component
-                    :is="module.component"
-                    v-if="module.selfContained"
-                    v-bind="module.props || {}"
-                />
-                <ScreenModule v-else hide-icon :title="module.title || ''" fill>
+                <ScreenModule hide-icon :title="module.title || ''" fill>
                     <template v-if="module.extra" #extra>
                         <span class="product-map-transport__extra">{{ module.extra }}</span>
                     </template>
-                    <component
-                        :is="module.component || TabPlaceholder"
-                        v-bind="module.props || (module.title ? { title: module.title } : {})"
-                    />
+                    <IndustryPanelBody :ready="industryReady" :rows="panelRows(module.title)" />
                 </ScreenModule>
             </div>
         </div>
@@ -46,7 +47,10 @@
 <script>
 import { ScreenModule } from '@/views/screen/components'
 import CoreBusinessMetrics from '../CoreBusinessMetrics'
-import TabPlaceholder from '../TabPlaceholder'
+import EnterpriseEconomicAnalysis from '../EnterpriseEconomicAnalysis'
+import IndustryPanelBody from '../industryWidgets/IndustryPanelBody'
+import industryPage from '../../industry/mixin'
+import { toPageCode } from '../../industry/load'
 import { transportConfigs, defaultTransportConfig } from './config'
 
 export default {
@@ -54,8 +58,10 @@ export default {
     components: {
         ScreenModule,
         CoreBusinessMetrics,
-        TabPlaceholder
+        EnterpriseEconomicAnalysis,
+        IndustryPanelBody
     },
+    mixins: [industryPage],
     props: {
         transport: {
             type: String,
@@ -65,6 +71,11 @@ export default {
     computed: {
         config() {
             return transportConfigs[this.transport] || defaultTransportConfig
+        }
+    },
+    watch: {
+        transport(value) {
+            this.loadIndustry(toPageCode(value))
         }
     }
 }

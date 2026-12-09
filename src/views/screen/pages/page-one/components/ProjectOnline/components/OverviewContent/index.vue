@@ -1,30 +1,33 @@
 <template>
     <div class="overview-content">
-        <OverviewSegmenter v-model="category" :options="segmenterOptions" />
-        <div class="overview-content__board">
-            <ProgressGroup v-for="group in groups" :key="group.key" :group="group" @title-click="openDetail" />
-        </div>
+        <div v-if="loadFailed" class="overview-content__error">加载失败</div>
+        <template v-else-if="dataReady">
+            <OverviewSegmenter v-model="category" :options="segmenterOptions" />
+            <div class="overview-content__board">
+                <ProgressGroup v-for="group in groups" :key="group.key" :group="group" @title-click="openDetail" />
+            </div>
 
-        <!-- 项目进度弹窗：点击总览中的“项目进度”醒目卡片打开（原项目进度监管柱状图入口已移除） -->
-        <ScreenDialog
-            :visible.sync="dialogVisible"
-            :width="900"
-            title="项目进度"
-            :subtitle="`全市 · 共 ${categoryTotals.all} 个项目`"
-        >
-            <ProgressDetail />
+            <!-- 项目进度弹窗：点击总览中的“项目进度”醒目卡片打开（原项目进度监管柱状图入口已移除） -->
+            <ScreenDialog
+                :visible.sync="dialogVisible"
+                :width="900"
+                title="项目进度"
+                :subtitle="`全市 · 共 ${categoryTotals.all} 个项目`"
+            >
+                <ProgressDetail />
 
-            <template #footer>
-                <span>数据口径：本年度计划完成情况</span>
-                <div class="progress-content__footer-actions">
-                    <button type="button" class="progress-content__btn" @click="dialogVisible = false">关闭</button>
-                    <button type="button" class="progress-content__btn is-primary" @click="handleViewAll">查看全部项目</button>
-                </div>
-            </template>
-        </ScreenDialog>
+                <template #footer>
+                    <span>数据口径：本年度计划完成情况</span>
+                    <div class="progress-content__footer-actions">
+                        <button type="button" class="progress-content__btn" @click="dialogVisible = false">关闭</button>
+                        <button type="button" class="progress-content__btn is-primary" @click="handleViewAll">查看全部项目</button>
+                    </div>
+                </template>
+            </ScreenDialog>
 
-        <!-- 投资进度弹窗：点击总览中的“投资进度”醒目卡片打开 -->
-        <InvestDetail :visible.sync="investVisible" @view-supervise="$emit('view-supervise')" />
+            <!-- 投资进度弹窗：点击总览中的“投资进度”醒目卡片打开 -->
+            <InvestDetail :visible.sync="investVisible" @view-supervise="$emit('view-supervise')" />
+        </template>
     </div>
 </template>
 
@@ -52,6 +55,12 @@ export default {
         }
     },
     computed: {
+        dataReady() {
+            return filterState.dataStatus === 'api'
+        },
+        loadFailed() {
+            return filterState.dataStatus === 'error'
+        },
         // 胶囊上的数字：始终反映各分类真实分布（受所在地影响，但不被本面板类别收窄）
         regionAgg() {
             return aggregate(getRegionFiltered())
@@ -107,6 +116,15 @@ export default {
         flex: 1 1 auto;
         display: flex;
         gap: 10px;
+    }
+
+    &__error {
+        min-height: 92px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6b86ad;
+        font-size: 14px;
     }
 }
 

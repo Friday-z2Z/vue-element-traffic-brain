@@ -35,7 +35,7 @@ import { formatRateOrDash, toNum, getBusinessYear, hasValue, pickData } from '..
 // 统计卡初始占位：无数据展示 '-'，接口返回后回填
 const EMPTY_STATS = [
     { key: 'index', label: '运价指数', value: '-', unit: '点' },
-    { key: 'empty', label: '空驶率', value: '-', unit: '%' },
+    { key: 'empty', label: '空载率', value: '-', unit: '%' },
     { key: 'turnover', label: '单车月均周转', value: '-', unit: '次' }
 ]
 
@@ -70,7 +70,7 @@ export default {
                     }
                     this.stats = [
                         { key: 'index', label: '运价指数', value: formatRateOrDash(data.priceIndex), unit: '点' },
-                        { key: 'empty', label: '空驶率', value: formatRateOrDash(data.emptyRate), unit: '%' },
+                        { key: 'empty', label: '空载率', value: formatRateOrDash(data.emptyRate), unit: '%' },
                         { key: 'turnover', label: '单车月均周转', value: formatRateOrDash(data.monthlyTurnovers), unit: '次' }
                     ]
                     // 日均货运量缺失的区县不参与柱状图绘制

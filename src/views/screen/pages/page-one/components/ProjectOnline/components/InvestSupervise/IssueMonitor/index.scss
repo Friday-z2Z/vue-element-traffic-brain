@@ -28,7 +28,8 @@
         padding: 10px 12px;
         border: 1px solid #d7e5fa;
         border-radius: 8px;
-        background: rgba(255, 255, 255, 0.88);
+        // background: rgba(255, 255, 255, 0.88);
+        background: linear-gradient(135deg, #edf4fe 0%, #dce9fa 100%);
         box-shadow: 0 1px 4px rgba(70, 120, 200, 0.08);
         display: flex;
         flex-direction: column;
@@ -390,9 +391,10 @@
     }
 
     &__focus-list {
-        flex: 0 0 auto;
+        flex: 1;
         display: flex;
         flex-direction: column;
+        background: linear-gradient(135deg, #edf4fe 0%, #dce9fa 100%);
         gap: 9px;
     }
 
