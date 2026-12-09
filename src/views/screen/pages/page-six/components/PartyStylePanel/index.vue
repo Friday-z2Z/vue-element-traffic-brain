@@ -58,7 +58,7 @@
             </template>
             <el-scrollbar class="party-style-panel__model-scroll">
                 <ul class="party-style-panel__model-list">
-                    <li v-for="item in models" :key="item.key">
+                    <li v-for="item in models" :key="item.key" @click="handleOpenPdf(item)">
                         <span :class="['party-style-panel__model-badge', `is-${item.tone}`]">{{ item.badge }}</span>
                         <span class="party-style-panel__model-text" :title="item.text">{{ item.text }}</span>
                     </li>
@@ -87,7 +87,8 @@
         </ScreenModule>
 
         <GalleryPreviewDialog :visible.sync="previewVisible" :index="activeSlideIndex" />
-        <ModelDetailDialog :visible.sync="modelVisible" />
+        <ModelDetailDialog :visible.sync="modelVisible" @open-pdf="handleOpenPdf" />
+        <PdfPreviewDialog :visible.sync="pdfVisible" :file-name="pdfFileName" />
         <BrandMatrixDialog :visible.sync="brandVisible" :active-key="brandActiveKey" />
         <OrgDetailDialog
             :visible.sync="orgVisible"
@@ -106,6 +107,7 @@ import GalleryPreviewDialog from './GalleryPreviewDialog'
 import ModelDetailDialog from './ModelDetailDialog'
 import BrandMatrixDialog from './BrandMatrixDialog'
 import OrgDetailDialog from './OrgDetailDialog'
+import PdfPreviewDialog from './PdfPreviewDialog'
 import {
     orgSummary,
     orgUnits,
@@ -119,7 +121,7 @@ import {
 
 export default {
     name: 'PartyStylePanel',
-    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog, ModelDetailDialog, BrandMatrixDialog, OrgDetailDialog },
+    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog, ModelDetailDialog, BrandMatrixDialog, OrgDetailDialog, PdfPreviewDialog },
     data() {
         return {
             previewVisible: false,
@@ -127,6 +129,8 @@ export default {
             brandVisible: false,
             brandActiveKey: 'main',
             orgVisible: false,
+            pdfVisible: false,
+            pdfFileName: '',
             orgTitle: '',
             orgSubtitle: '',
             orgRows: orgBureauBranches,
@@ -165,6 +169,11 @@ export default {
         openBrandDialog(item) {
             this.brandActiveKey = item.key || 'main'
             this.brandVisible = true
+        },
+        handleOpenPdf(item) {
+            const name = item.title || item.text || '表彰文件'
+            this.pdfFileName = `${name.replace(/\.{2,}$/, '')}.pdf`
+            this.pdfVisible = true
         },
         handleOrgCardClick(unit) {
             const configs = {

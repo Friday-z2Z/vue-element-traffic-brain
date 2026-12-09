@@ -64,6 +64,11 @@
             align-items: center;
             gap: 8px;
             border-bottom: 1px dashed rgba(150, 185, 225, 0.55);
+            cursor: pointer;
+
+            &:hover {
+                background: rgba(219, 235, 254, 0.35);
+            }
 
             &:last-child {
                 border-bottom: 0;
