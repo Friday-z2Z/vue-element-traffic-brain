@@ -58,71 +58,20 @@ export const clueTypes = [
 ]
 
 // ── 工程管理预警 ─────────────────────────────────────────────
-// 预警汇总
+// 预警汇总：数值一律来自 /v1/link/quality/warnings/summary，失败或无数据时显示 0
 export const warningSummary = [
-    { key: 'total', label: '预警总数', value: 112 },
-    { key: 'checkin', label: '打卡预警', value: 103 },
-    { key: 'virtual', label: '虚拟定位预警', value: 9 },
-    { key: 'first10', label: '前10天未打卡', value: 13 }
+    { key: 'total', label: '预警总数', value: 0 },
+    { key: 'checkin', label: '打卡预警', value: 0 },
+    { key: 'virtual', label: '虚拟定位预警', value: 0 },
+    { key: 'pending', label: '待处理', value: 0 }
 ]
 
-// 预警类型分布（近三个月；percent 为环形图展示占比，按设计稿口径）
+// 预警类型分布（percent 为环形图展示占比；数值取总览 distribution.type，来自接口，失败或无数据时显示 0）
 export const warningTypes = [
-    { key: 'lastMonth', label: '上月打卡天数不足', value: 90, percent: 67, color: '#2f7df6' },
-    { key: 'first10', label: '每月前10天未打卡', value: 13, percent: 28, color: '#22c06b' },
-    { key: 'virtual', label: '虚拟定位预警', value: 9, percent: 17, color: '#8b6ff5' }
+    { key: 'checkin', label: '打卡预警', value: 0, percent: 0, color: '#2f7df6' },
+    { key: 'others', label: '其他预警', value: 0, percent: 0, color: '#22c06b' },
+    { key: 'virtualLocation', label: '虚拟定位预警', value: 0, percent: 0, color: '#8b6ff5' }
 ]
 
-// 预警列表
-export const warningList = [
-    {
-        id: 1,
-        name: '肖日健',
-        role: '项目经理',
-        type: '上月打卡天数不足',
-        project: 'G15沈海高速宁波西坞至麻岙岭段改扩建工程',
-        unit: '宁波市交通工程管理中心',
-        month: '2026-10月',
-        date: '2026-10-11'
-    },
-    {
-        id: 2,
-        name: '范青武',
-        role: '项目经理',
-        type: '每月前10天未打卡',
-        project: 'G9221杭甬高速宁波段三期工程威海路至柴桥段',
-        unit: '宁波市交通工程管理中心',
-        month: '2026-09月',
-        date: '2025-09-01'
-    },
-    {
-        id: 3,
-        name: '秦连荣',
-        role: '项目总监',
-        type: '上月打卡天数不足',
-        project: '观海卫工业区综合开发配套基础设施工程一期',
-        unit: '慈溪市交通运输局',
-        month: '2026-08月',
-        date: '2025-09-01'
-    },
-    {
-        id: 4,
-        name: '刘华振',
-        role: '副总监',
-        type: '上月打卡天数不足',
-        project: 'G9221杭甬高速宁波段三期工程威海路至柴桥段',
-        unit: '宁波市交通工程管理中心',
-        month: '2025-08月',
-        date: '2025-09-01'
-    },
-    {
-        id: 5,
-        name: '叶将兵',
-        role: '技术负责人',
-        type: '上月打卡天数不足',
-        project: '浙江省宁海县清溪水库库区复建公路工程',
-        unit: '宁海县交通运输局',
-        month: '2025-08月',
-        date: '2025-11-03'
-    }
-]
+// 预警列表：来自 /v1/link/quality/warnings，接口失败或无数据时显示空态
+export const warningList = []

@@ -62,3 +62,21 @@ export function getOrdersList(params) {
         params
     })
 }
+
+// 工程管理预警总览（汇总 + 分维度分布 + 趋势）
+export function getWarningsSummary(params) {
+    return request({
+        url: '/v1/link/quality/warnings/summary',
+        method: 'get',
+        params
+    })
+}
+
+// 工程管理预警记录列表（分页，page 从 1 开始，pageSize 最大 100）
+export function getWarningsList(params) {
+    return request({
+        url: '/v1/link/quality/warnings',
+        method: 'get',
+        params
+    })
+}
