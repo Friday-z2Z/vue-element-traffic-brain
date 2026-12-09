@@ -34,7 +34,12 @@ import {
 
 const pad = n => (n < 10 ? `0${n}` : `${n}`)
 
-/** 解析时间：文档说明时间按 UTC 返回，这里统一转本地展示 */
+/**
+ * 解析时间：仅用于时间戳字段（triggeredAt/handledAt/assignedAt/deadline/closedAt，
+ * 后端契约 2026-12-09：ISO 8601 UTC 字符串），转本地展示。
+ * 纯日期字段（validTo/validFrom/codeSince/recordDate/meta.asOfDate，YYYY-MM-DD）
+ * 不做时区转换，一律走 formatDate。
+ */
 function parseTime(value) {
     if (!value) return null
     const text = String(value)
@@ -223,6 +228,7 @@ export function toRiskProfile(dto) {
     if (!dto) return null
     const capital = Number(dto.registeredCapital)
     return {
+        creditCode: dto.unifiedCreditCode || '',
         codeColor: CODE_COLOR_LABEL[dto.codeColor] || '',
         status: dto.operatingStatus || '',
         risk: Number(dto.riskScore) || 0,
@@ -254,16 +260,29 @@ export function toDisposalStats(overview, distribution) {
     ]
 }
 
-/** 区县维度：{ name, warnings, enterprises } */
-export function toDistrictRows(distribution, overview) {
+/** 区县维度：{ code, name, warnings, enterprises, closed, total }
+ * 后端契约（2026-12-09）：regionCode 组的 dimension 是区县代码，
+ * 中文名用 /v1/shared/regions/tree 的 code/name 映射；分组项自带 total/closedCount，
+ * 办结率按 closedCount/total 计算（shares.closedCount 是占比，不是办结率）。
+ */
+export function toDistrictRows(distribution, overview, regionMap = {}) {
     const total = Number((overview || {}).total) || 0
-    const regions = pickDimension(distribution, ['regionName', 'region', 'district', 'area', 'county'])
+    const regions = pickDimension(distribution, [
+        'regionCode', 'regionName', 'region', 'district', 'area', 'county'
+    ])
     return regions
-        .map(item => ({
-            name: normalizeDistrict(item.dimension),
-            warnings: itemValue(item, total),
-            enterprises: Number(item.enterpriseCount) || 0
-        }))
+        .map(item => {
+            const dim = String(item.dimension || '')
+            const fullName = regionMap[dim] || dim
+            return {
+                code: dim,
+                name: normalizeDistrict(fullName),
+                warnings: itemValue(item, total),
+                enterprises: Number(item.enterpriseCount) || 0,
+                closed: Number(item.closedCount) || 0,
+                total: Number(item.total) || 0
+            }
+        })
         .filter(item => item.name)
         .sort((a, b) => b.warnings - a.warnings)
 }
@@ -287,12 +306,17 @@ export function toTypeShares(distribution, overview) {
 }
 
 /**
- * 企业预警排名：enterpriseRankings 为主，distribution 企业维度与清单聚合补充
- * @param {Array} enterpriseRankings overview.enterpriseRankings
+ * 企业预警排名：enterpriseRankings 为主。
+ * 名称取 distribution 企业维度的 enterpriseName（后端已补）；
+ * 三类条数按后端方案：分别以 warningType=qualification/redCode/penaltyFrequency
+ * 筛选总览后按企业合并（typeCounts），清单聚合（enterpriseIndex）仅作兜底。
+ *
+ * @param {Array}  enterpriseRankings overview.enterpriseRankings
  * @param {Object} distribution       overview.distribution
  * @param {Object} enterpriseIndex    清单按企业聚合出的 { name, district, qual, red, punish, count }
+ * @param {Object} typeCounts         { qual: {企业id: n}, red: {...}, punish: {...} }
  */
-export function toEnterpriseRankRows(enterpriseRankings, distribution, enterpriseIndex = {}) {
+export function toEnterpriseRankRows(enterpriseRankings, distribution, enterpriseIndex = {}, typeCounts = {}) {
     const groups = pickDimension(distribution, ['enterpriseId', 'enterprise', 'enterpriseName'])
     const groupMap = groups.reduce((map, item) => {
         map[String(item.dimension)] = item
@@ -307,9 +331,9 @@ export function toEnterpriseRankRows(enterpriseRankings, distribution, enterpris
             enterpriseId: id,
             name: detail.enterpriseName || detail.name || local.name || id,
             district: normalizeDistrict(detail.regionName || local.district || ''),
-            qual: Number(detail.qualificationCount) || local.qual || 0,
-            red: Number(detail.redCodeCount) || local.red || 0,
-            punish: Number(detail.penaltyFrequencyCount) || local.punish || 0,
+            qual: Number(typeCounts.qual && typeCounts.qual[id]) || local.qual || 0,
+            red: Number(typeCounts.red && typeCounts.red[id]) || local.red || 0,
+            punish: Number(typeCounts.punish && typeCounts.punish[id]) || local.punish || 0,
             count: Number(item.total) || local.count || 0
         }
     })
@@ -563,36 +587,24 @@ export function toFeedbackModel(disposalList, overview) {
 /**
  * 区县排名（监测预警分析）
  *
- * 预警数取接口 districtRows（权威口径），红码预警数与办结率接口没有交叉统计，
- * 用清单聚合。联调时若 distribution 的 shares 提供交叉占比，可换成占比 × 预警数。
+ * 后端方案（2026-12-09）：预警数与办结率取 distribution.regionCode 分组
+ * （total / closedCount，办结率 = closedCount/total，数据库全量统计）；
+ * 红码预警数取 warningType=redCode 筛选的总览按 regionCode 合并（redByCode）。
+ * 注意：红码预警数 ≠ 当前红码企业数。
  *
- * @param {Array} districtRows toDistrictRows 的结果
- * @param {Array} riskRows     预警清单
+ * @param {Array}  districtRows toDistrictRows 的结果（含 code/closed/total）
+ * @param {Object} redByCode    { 区县代码: 红码预警数 }
  */
-export function toDistrictRankRows(districtRows, riskRows) {
-    const agg = {}
-    ;(riskRows || []).forEach(row => {
-        const key = row.districtKey
-        if (!key) return
-        const item = agg[key] || { red: 0, closed: 0, total: 0 }
-        item.total += 1
-        if (row.type === 'red') item.red += 1
-        if (row.statusCode === 'closed') item.closed += 1
-        agg[key] = item
-    })
-
-    const source = (districtRows || []).length
-        ? districtRows
-        : Object.keys(agg).map(key => ({ name: key, warnings: agg[key].total }))
-
-    return source
+export function toDistrictRankRows(districtRows, redByCode = {}) {
+    return (districtRows || [])
         .map(item => {
-            const stat = agg[item.name] || { red: 0, closed: 0, total: 0 }
-            const rateValue = stat.total ? Number(((stat.closed / stat.total) * 100).toFixed(1)) : 0
+            const rateValue = item.total
+                ? Number(((item.closed / item.total) * 100).toFixed(1))
+                : 0
             return {
                 district: fullDistrict(item.name),
                 warning: item.warnings,
-                red: stat.red,
+                red: Number(redByCode[item.code]) || 0,
                 rate: `${rateValue}%`,
                 rateValue
             }

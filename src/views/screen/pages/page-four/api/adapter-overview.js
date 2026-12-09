@@ -40,10 +40,14 @@ const TONE = {
     green: 'green'
 }
 
-/** 码色停留天数：当前码色起始日至今 */
-function dwellDays(codeSince) {
+/** 码色停留天数：当前码色起始日 → 截止日（有发布批次用 meta.asOfDate，否则至今） */
+function dwellDays(codeSince, asOfDate) {
     const text = formatDate(codeSince)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return 0
+    const end = formatDate(asOfDate)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+        return Math.max(0, Math.round((new Date(`${end}T00:00:00`) - new Date(`${text}T00:00:00`)) / 86400000))
+    }
     return Math.max(0, -daysFromToday(text))
 }
 
@@ -468,7 +472,7 @@ export function toCodingTrend(trend) {
 }
 
 /** 红码企业清单（原因取 codeReason，停留天数由 codeSince 推算；按停留天数倒序，与原型一致） */
-export function toRedEnterprises(profileList) {
+export function toRedEnterprises(profileList, asOfDate) {
     return (profileList || [])
         .filter(dto => dto.codeColor === 'red')
         .map((dto, index) => {
@@ -478,7 +482,7 @@ export function toRedEnterprises(profileList) {
                 enterpriseId: dto.enterpriseId || '',
                 name: dto.enterpriseName || dto.name || '',
                 reason: dto.codeReason || EMPTY,
-                days: dwellDays(dto.codeSince),
+                days: dwellDays(dto.codeSince, asOfDate),
                 code: '红码',
                 // 赋码页按当前码类筛选清单用
                 codeType: codeType ? codeType.value : ''
@@ -489,8 +493,8 @@ export function toRedEnterprises(profileList) {
 }
 
 /** 红码停留时长排行（按停留天数倒序取前 6） */
-export function toStayRows(profileList, limit = 6) {
-    return toRedEnterprises(profileList)
+export function toStayRows(profileList, limit = 6, asOfDate) {
+    return toRedEnterprises(profileList, asOfDate)
         .slice(0, limit)
         .map((item, index) => ({
             key: String(index + 1),
@@ -605,7 +609,7 @@ export function toDistrictValueMap(districtRows) {
  * @returns {Array} [{ key, lng, lat, name, district, districtKey, typeLabel,
  *                     staff, code, codeColor, tone, codeType, dwell, enterpriseId }]
  */
-export function toEnterprisePoints(profileList) {
+export function toEnterprisePoints(profileList, asOfDate) {
     return (profileList || [])
         .map((dto, index) => {
             const lng = Number(dto.longitude)
@@ -630,7 +634,7 @@ export function toEnterprisePoints(profileList) {
                 tone: TONE[color] || '',
                 codeType: codeType ? codeType.value : '',
                 // 当前码色已持续天数（由 codeSince 推算，接口无直接字段）
-                dwell: dwellDays(dto.codeSince)
+                dwell: dwellDays(dto.codeSince, asOfDate)
             }
         })
         .filter(Boolean)

@@ -12,13 +12,16 @@ import {
     getEnterpriseCodes,
     getEnterpriseDisposals,
     getEnterpriseDisposalsOverview,
-    getEnterpriseProfile,
     getEnterpriseProfiles,
     getEnterpriseWarning,
     getEnterpriseWarnings,
     getEnterpriseWarningsOverview
 } from '@/api/enterprise'
+import { getRegions } from '@/api/projectOnline'
 import {
+    countEnterpriseGroups,
+    itemValue,
+    pickDimension,
     toBizTypeRows,
     toDisposalRow,
     toDisposalStats,
@@ -37,13 +40,24 @@ const MAX_PAGES = 5
 
 const unwrap = res => (res && res.data ? res.data : null)
 
-/** 拉全量预警清单（超过 100 条自动翻页，最多 5 页） */
+/**
+ * dataVersion 失效判断（后端契约 2026-12-09：显式版本不可用返回
+ * HTTP 409 / DATA_VERSION_EXPIRED，应去掉版本号刷新整组数据，不能当普通空数据处理）
+ */
+function isVersionExpired(error) {
+    if (!error) return false
+    return error.status === 409 ||
+        error.code === 'DATA_VERSION_EXPIRED' ||
+        /DATA_VERSION_EXPIRED/i.test(String(error.message || ''))
+}
+
+/** 拉全量预警清单（超过 100 条自动翻页，最多 5 页；翻页遇 409 去掉版本号重试） */
 async function fetchWarningList(params) {
     const first = await getEnterpriseWarnings({ page: 1, pageSize: PAGE_SIZE, ...params })
     const data = unwrap(first)
     if (!data) return { list: [], meta: (first && first.meta) || null }
 
-    const dataVersion = (first.meta && first.meta.dataVersion) || undefined
+    let dataVersion = (first.meta && first.meta.dataVersion) || undefined
     let list = data.list || []
     const total = Number(data.total) || list.length
     let page = 1
@@ -56,6 +70,10 @@ async function fetchWarningList(params) {
             pageSize: PAGE_SIZE,
             dataVersion,
             ...params
+        }).catch(async error => {
+            if (!isVersionExpired(error) || !dataVersion) throw error
+            dataVersion = undefined
+            return getEnterpriseWarnings({ page, pageSize: PAGE_SIZE, ...params })
         })
         const nextList = (unwrap(next) || {}).list || []
         if (!nextList.length) break
@@ -65,13 +83,13 @@ async function fetchWarningList(params) {
     return { list, meta: (first && first.meta) || null }
 }
 
-/** 拉全量处置记录（超过 100 条自动翻页，最多 5 页） */
+/** 拉全量处置记录（超过 100 条自动翻页，最多 5 页；翻页遇 409 去掉版本号重试） */
 async function fetchDisposalList(params) {
     const first = await getEnterpriseDisposals({ page: 1, pageSize: PAGE_SIZE, ...params })
     const data = unwrap(first)
     if (!data) return []
 
-    const dataVersion = (first.meta && first.meta.dataVersion) || undefined
+    let dataVersion = (first.meta && first.meta.dataVersion) || undefined
     let list = data.list || []
     const total = Number(data.total) || list.length
     let page = 1
@@ -80,6 +98,11 @@ async function fetchDisposalList(params) {
         page += 1
         // eslint-disable-next-line no-await-in-loop
         const next = await getEnterpriseDisposals({ page, pageSize: PAGE_SIZE, dataVersion, ...params })
+            .catch(async error => {
+                if (!isVersionExpired(error) || !dataVersion) throw error
+                dataVersion = undefined
+                return getEnterpriseDisposals({ page, pageSize: PAGE_SIZE, ...params })
+            })
         const nextList = (unwrap(next) || {}).list || []
         if (!nextList.length) break
         list = list.concat(nextList)
@@ -88,18 +111,57 @@ async function fetchDisposalList(params) {
     return list
 }
 
+/** 拉区县代码 → 名称映射（/v1/shared/regions/tree，不可用时返回空映射退回原值展示） */
+async function fetchRegionMap() {
+    const res = await getRegions().catch(() => null)
+    const root = (res && (res.data || res)) || null
+    const map = {}
+    const append = node => {
+        if (!node) return
+        if (node.code && node.name) map[String(node.code)] = String(node.name)
+        if (Array.isArray(node.children)) node.children.forEach(append)
+    }
+    if (Array.isArray(root)) root.forEach(append)
+    else append(root)
+    return map
+}
+
+/** distribution 某维度里 dimension=值 的分组项 total（数据库全量统计） */
+function dimensionTotal(distribution, candidates, match) {
+    const groups = pickDimension(distribution, candidates)
+    const hit = groups.find(item => String(item.dimension || '') === match)
+    return hit ? itemValue(hit) : 0
+}
+
+/** distribution 企业维度 → { 企业id: total } */
+function dimensionTotals(distribution, candidates) {
+    const groups = pickDimension(distribution, candidates)
+    return groups.reduce((map, item) => {
+        map[String(item.dimension || '')] = itemValue(item)
+        return map
+    }, {})
+}
+
 /**
  * 装载整页数据
  * @param {Object} params 通用筛选（year/month/asOfDate/regionCode…）
  * @returns {Promise<Object|null>} null 表示接口不可用
  */
 export async function loadPageFourData(params = {}) {
-    const [overviewRes, disposalRes, listRes, disposalList] = await Promise.all([
-        getEnterpriseWarningsOverview({ ...params }).catch(() => null),
-        getEnterpriseDisposalsOverview({ ...params }).catch(() => null),
-        fetchWarningList({ ...params }).catch(() => null),
-        fetchDisposalList({ ...params }).catch(() => [])
-    ])
+    // 红码预警按区县 / 企业排名三类条数：按后端方案以 warningType 筛选总览追加请求
+    // （一次总览的 distribution 同时含 regionCode / enterpriseId 等全部维度），
+    // 统计在数据库全量执行，不依赖清单分页
+    const [overviewRes, disposalRes, listRes, disposalList, regionMap, redOverviewRes, qualRes, punishRes] =
+        await Promise.all([
+            getEnterpriseWarningsOverview({ ...params }).catch(() => null),
+            getEnterpriseDisposalsOverview({ ...params }).catch(() => null),
+            fetchWarningList({ ...params }).catch(() => null),
+            fetchDisposalList({ ...params }).catch(() => []),
+            fetchRegionMap(),
+            getEnterpriseWarningsOverview({ ...params, warningType: 'redCode' }).catch(() => null),
+            getEnterpriseWarningsOverview({ ...params, warningType: 'qualification' }).catch(() => null),
+            getEnterpriseWarningsOverview({ ...params, warningType: 'penaltyFrequency' }).catch(() => null)
+        ])
 
     const overviewData = unwrap(overviewRes)
     const disposalData = unwrap(disposalRes)
@@ -112,9 +174,11 @@ export async function loadPageFourData(params = {}) {
     const overview = (overviewData && overviewData.overview) || {}
     const distribution = (overviewData && overviewData.distribution) || {}
 
-    // 清单按企业聚合：补企业排名里的名称/区县/分类条数，以及区县涉及企业数
+    // 统一版本号：追加的总览筛选请求带同一 dataVersion，保证同屏同批次
+    const dataVersion = (overviewRes && overviewRes.meta && overviewRes.meta.dataVersion) || undefined
+
+    // 清单按企业聚合：仅作企业排名名称/区县的兜底（接口数据优先）
     const enterpriseIndex = {}
-    const districtEnterprises = {}
     riskRows.forEach(row => {
         const key = row.enterpriseId || row.name
         const item = enterpriseIndex[key] || {
@@ -128,20 +192,20 @@ export async function loadPageFourData(params = {}) {
         item[row.type] = (item[row.type] || 0) + 1
         item.count += 1
         enterpriseIndex[key] = item
-
-        const districtKey = row.districtKey
-        if (districtKey) {
-            if (!districtEnterprises[districtKey]) districtEnterprises[districtKey] = new Set()
-            districtEnterprises[districtKey].add(key)
-        }
     })
 
-    const districtRows = toDistrictRows(distribution, overview).map(item => ({
-        ...item,
-        enterprises: districtEnterprises[item.name]
-            ? districtEnterprises[item.name].size
-            : item.enterprises
-    }))
+    // 企业排名三类条数：各筛选总览的企业维度 { 企业id: 条数 }
+    const redDistribution = (unwrap(redOverviewRes) || {}).distribution || {}
+    const typeCounts = {
+        qual: dimensionTotals((unwrap(qualRes) || {}).distribution, ['enterpriseId']),
+        red: dimensionTotals(redDistribution, ['enterpriseId']),
+        punish: dimensionTotals((unwrap(punishRes) || {}).distribution, ['enterpriseId'])
+    }
+
+    // 红码预警数按区县代码合并（红码预警数 ≠ 当前红码企业数）
+    const redByCode = dimensionTotals(redDistribution, ['regionCode'])
+
+    const districtRows = toDistrictRows(distribution, overview, regionMap)
 
     // 数据截止日：概览卡右上角的统计口径标签
     const asOfDate = (overviewRes && overviewRes.meta && overviewRes.meta.asOfDate) || ''
@@ -158,7 +222,7 @@ export async function loadPageFourData(params = {}) {
     }
 
     return {
-        dataVersion: (overviewRes && overviewRes.meta && overviewRes.meta.dataVersion) || '',
+        dataVersion,
         dataState: (overviewRes && overviewRes.meta && overviewRes.meta.dataState) || 'NO_DATA',
         riskRows,
         disposalRows: riskRows.map(toDisposalRow),
@@ -167,60 +231,83 @@ export async function loadPageFourData(params = {}) {
             period: asOfDate ? `截至 ${asOfDate}` : '',
             total: Number(overview.total) || riskRows.length,
             pending: Number(overview.pendingCount) || 0,
-            // 接口 overview 没有紧急条数字段，按清单 level=urgent 统计
-            urgent: riskRows.filter(row => row.level === 'urgent').length,
-            enterprises: riskRows.length
-                ? new Set(riskRows.map(row => row.enterpriseId || row.name)).size
-                : 0
+            // 紧急条数：distribution.level 维度 dimension=urgent 的 total（全量统计）
+            urgent:
+                dimensionTotal(distribution, ['level'], 'urgent') ||
+                riskRows.filter(row => row.level === 'urgent').length,
+            // 涉及企业数：distribution 企业维度分组条数（全量统计）
+            enterprises:
+                countEnterpriseGroups(distribution) ||
+                (riskRows.length ? new Set(riskRows.map(row => row.enterpriseId || row.name)).size : 0)
         },
         disposalStats,
         districtRows,
-        // 区县排名（监测预警分析）：预警数取接口口径，红码数/办结率用清单聚合
-        districtRankRows: toDistrictRankRows(districtRows, riskRows),
+        // 区县排名（监测预警分析）：预警数/办结率取分组口径，红码数取筛选总览
+        districtRankRows: toDistrictRankRows(districtRows, redByCode),
         // 按企业类型预警分布
         bizTypeRows: toBizTypeRows(distribution, overview, riskRows),
         typeShares: toTypeShares(distribution, overview),
         enterpriseRankRows: toEnterpriseRankRows(
             (overviewData && overviewData.enterpriseRankings) || [],
             distribution,
-            enterpriseIndex
+            enterpriseIndex,
+            typeCounts
         ),
         // 反馈情况分析：按承办单位聚合处置记录（无记录时为 null，组件退回演示数据）
         feedback: toFeedbackModel(disposalList, disposalData && disposalData.overview)
     }
 }
 
+/**
+ * 处置状态筛选（后端已支持 status 参数，筛选在数据库执行）。
+ * 'all' 不传参；'done' → closed。返回该状态下的预警行与处置行。
+ * @param {string} statusCode all | pending | dispatched | done
+ * @param {Object} params     通用筛选与 dataVersion
+ */
+export async function loadDisposalRows(statusCode, params = {}) {
+    const status = statusCode === 'done' ? 'closed' : statusCode === 'all' ? undefined : statusCode
+    const { list } = await fetchWarningList({ ...params, status })
+    const riskRows = toRiskRows(list)
+    return { riskRows, disposalRows: riskRows.map(toDisposalRow) }
+}
+
 /* ------------------------------------------------------------------ 企业画像 */
 
 /**
- * 拉企业档案：先用 enterpriseId 直取详情，失败或字段不符时退回清单查询取第一条。
- * 文档里 profiles/{id} 的 path id 是「记录标识」，而预警只给 enterpriseId，
- * 盲接阶段两条路都试，联调时按后端实际行为收敛成一条。
+ * 拉企业档案（后端契约 2026-12-09）：统一调 GET profiles?enterpriseId=...，
+ * 不要把 enterpriseId 当 profiles/{id} 的路径 id 尝试（那是档案记录 id）。
+ * 同企业可能有多个 codeType 的档案，按产品决策取第一条。
  */
-async function fetchProfile(enterpriseId) {
-    const detail = unwrap(await getEnterpriseProfile(enterpriseId).catch(() => null))
-    if (detail && (detail.unifiedCreditCode || detail.legalRepresentative || detail.enterpriseName)) {
-        return detail
-    }
-    const listRes = unwrap(await getEnterpriseProfiles({ enterpriseId, pageSize: 1 }).catch(() => null))
+async function fetchProfile(enterpriseId, dataVersion) {
+    const listRes = unwrap(await getEnterpriseProfiles({
+        enterpriseId,
+        pageSize: 1,
+        dataVersion
+    }).catch(() => null))
     return ((listRes || {}).list || [])[0] || null
 }
 
 /**
  * 装载企业画像（抽屉打开时按需请求）
- * @param {Object} row 处置清单行
+ * @param {Object} row         处置清单行
+ * @param {string} dataVersion 同批次版本号（与主屏数据一致）
  * @returns {Promise<Object|null>} null 表示接口不可用，抽屉退回演示派生
  */
-export async function loadEnterpriseProfile(row) {
+export async function loadEnterpriseProfile(row, dataVersion) {
     const enterpriseId = row && row.enterpriseId
     if (!enterpriseId) return null
 
     const [profile, codesRes, warningsRes, disposalsRes] = await Promise.all([
-        fetchProfile(enterpriseId).catch(() => null),
-        getEnterpriseCodes({ enterpriseId, pageSize: 100, sortBy: 'assignedAt', sortDirection: 'desc' })
-            .catch(() => null),
-        getEnterpriseWarnings({ enterpriseId, pageSize: 100 }).catch(() => null),
-        getEnterpriseDisposals({ enterpriseId, pageSize: 100 }).catch(() => null)
+        fetchProfile(enterpriseId, dataVersion).catch(() => null),
+        getEnterpriseCodes({
+            enterpriseId,
+            pageSize: 100,
+            sortBy: 'assignedAt',
+            sortDirection: 'desc',
+            dataVersion
+        }).catch(() => null),
+        getEnterpriseWarnings({ enterpriseId, pageSize: 100, dataVersion }).catch(() => null),
+        getEnterpriseDisposals({ enterpriseId, pageSize: 100, dataVersion }).catch(() => null)
     ])
 
     const codes = ((unwrap(codesRes) || {}).list) || []
@@ -238,15 +325,16 @@ export async function loadEnterpriseProfile(row) {
 /**
  * 预警详情面板的档案与同企业预警记录（选中某条预警时按需请求）
  * 预警清单接口不返回嵌套档案，档案要单独查 profiles；同企业预警用 enterpriseId 查。
+ * @param {string} dataVersion 同批次版本号
  * @returns {Promise<Object|null>} { profile, records }，null 表示接口不可用
  */
-export async function loadRiskDetailExtra(row) {
+export async function loadRiskDetailExtra(row, dataVersion) {
     const enterpriseId = row && row.enterpriseId
     if (!enterpriseId) return null
 
     const [profile, warningsRes] = await Promise.all([
-        fetchProfile(enterpriseId).catch(() => null),
-        getEnterpriseWarnings({ enterpriseId, pageSize: 100 }).catch(() => null)
+        fetchProfile(enterpriseId, dataVersion).catch(() => null),
+        getEnterpriseWarnings({ enterpriseId, pageSize: 100, dataVersion }).catch(() => null)
     ])
     const list = ((unwrap(warningsRes) || {}).list) || []
     if (!profile && !list.length) return null

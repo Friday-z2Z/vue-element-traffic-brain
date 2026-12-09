@@ -98,6 +98,10 @@ export async function loadOverviewCodingData(params = {}) {
 
     const districtRows = toDistrictDistribution(profileDistribution, profileOverview)
 
+    // 发布批次截止日：停留天数等快照推算统一用它作截止日（无批次时退回今天）
+    const overviewAsOfDate = (overviewRes && overviewRes.meta && overviewRes.meta.asOfDate) || ''
+    const codeAsOfDate = (codeRes && codeRes.meta && codeRes.meta.asOfDate) || ''
+
     const overview = {
         insight: toInsight(profilePanel, qualPanel),
         districtRows,
@@ -113,8 +117,8 @@ export async function loadOverviewCodingData(params = {}) {
         },
         // 地图：区县 → 企业数（填色、悬浮提示、图例色阶共用）
         districtValueMap: toDistrictValueMap(districtRows),
-        points: toEnterprisePoints(profileList),
-        asOfDate: (overviewRes && overviewRes.meta && overviewRes.meta.asOfDate) || '',
+        points: toEnterprisePoints(profileList, overviewAsOfDate),
+        asOfDate: overviewAsOfDate,
         dataState: (overviewRes && overviewRes.meta && overviewRes.meta.dataState) || 'NO_DATA'
     }
 
@@ -132,13 +136,13 @@ export async function loadOverviewCodingData(params = {}) {
         // 顶部选中码类的总览：优先接口口径，接口没有红黄绿数时退回清单聚合
         overview: toCodingOverview(codeOverview),
         trend: toCodingTrend(codeData && codeData.trend),
-        redEnterprises: toRedEnterprises(profileList),
-        stayRows: toStayRows(profileList),
+        redEnterprises: toRedEnterprises(profileList, codeAsOfDate),
+        stayRows: toStayRows(profileList, 6, codeAsOfDate),
         districts: toRedYellowDistricts(codeDistribution, codeOverview, profileList),
         districtRows: codingDistrictRows,
         districtValueMap: toDistrictValueMap(codingDistrictRows),
-        points: toEnterprisePoints(profileList),
-        asOfDate: (codeRes && codeRes.meta && codeRes.meta.asOfDate) || '',
+        points: toEnterprisePoints(profileList, codeAsOfDate),
+        asOfDate: codeAsOfDate,
         dataState: (codeRes && codeRes.meta && codeRes.meta.dataState) || 'NO_DATA'
     }
 
