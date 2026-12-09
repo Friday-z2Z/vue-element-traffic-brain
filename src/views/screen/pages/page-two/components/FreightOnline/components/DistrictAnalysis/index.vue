@@ -1,7 +1,7 @@
 <template>
     <ScreenModule :title="data.districtTitle">
-        <DistrictAnalysisChart v-if="data.districts.length" class="district-analysis__chart" :data="data" :categories="data.categories" />
-        <Empty v-else auto />
+        <DistrictAnalysisChart v-if="data.districts.length" v-loading="loading" class="district-analysis__chart" :data="data" :categories="data.categories" />
+        <Empty v-else v-loading="loading" auto />
     </ScreenModule>
 </template>
 
@@ -17,6 +17,11 @@ export default {
         data: {
             type: Object,
             required: true
+        },
+        loading: {
+            type: Boolean,
+            required: true,
+            default: true
         }
     }
 }

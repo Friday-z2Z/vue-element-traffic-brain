@@ -37,7 +37,7 @@
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ missText(row.rate) }}</span>
                         </div>
                     </div>
-                    <Empty v-else v-loading="loading" auto />
+                    <Empty v-else v-loading="loading" auto style="height: fit-content;" />
 
                     <!-- 行业 + 搜索（筛选/搜索条件不加 loading） -->
                     <div class="invest-supervise__filters">
@@ -111,7 +111,7 @@
                                 </div>
                             </div>
                         </div>
-                        <Empty v-if="!filteredProjects.length" auto style="height: 200px;" />
+                        <Empty v-if="!filteredProjects.length" auto class="u-flex-fill" />
                     </div>
                 </template>
 

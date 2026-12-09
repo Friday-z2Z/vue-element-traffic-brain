@@ -25,10 +25,10 @@
                         <CapacityOverview />
 
                         <!-- 遮罩只盖页签之下的分析内容（CapacityOverview 自带独立 loading），页签保持可见 -->
-                        <div v-loading="loading" class="freight-online__content">
+                        <div class="freight-online__content">
                             <!-- 提前占位：tabData 初始为空骨架，两个分析模块始终渲染（内部空状态自显） -->
-                            <FormatAnalysis :data="currentData" />
-                            <DistrictAnalysis class="freight-online__district" :data="currentData" />
+                            <FormatAnalysis :loading="loading" :data="currentData" />
+                            <DistrictAnalysis :loading="loading" class="freight-online__district" :data="currentData" />
                         </div>
                     </div>
                 </ScreenPanel>

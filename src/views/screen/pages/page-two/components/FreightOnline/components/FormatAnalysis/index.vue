@@ -1,6 +1,6 @@
 <template>
     <ScreenModule :title="data.formatTitle">
-        <div class="format-analysis__body">
+        <div v-loading="loading" class="format-analysis__body">
             <template v-if="data.format.length">
                 <div class="format-analysis__chart-wrap">
                     <Pie3DChart :data="chartData" :distance="135" unit="" />
@@ -36,6 +36,11 @@ export default {
         data: {
             type: Object,
             required: true
+        },
+        loading: {
+            type: Boolean,
+            required: true,
+            default: true
         }
     },
     computed: {
