@@ -1,4 +1,11 @@
 import { REGION_COLORS } from './data/battleData'
+import { optionStore } from './optionStore'
+
+const FALLBACK_COLORS = ['#4b8bf5', '#22c7a5', '#f4a24a', '#7159e8', '#2ebed1', '#e35a72']
+const regionOrder = bucket => {
+    const shared = optionStore.regionOptions.map(item => item.value)
+    return [...new Set(shared.concat(REGION_ORDER, Object.keys(bucket || {})))].filter(name => name && name !== '其他')
+}
 
 // 区县顺序：直接取 REGION_COLORS 的键顺序（对象键有序），与生成数据单一来源，避免两处维护漂移
 export const REGION_ORDER = Object.keys(REGION_COLORS)
@@ -31,18 +38,19 @@ export function aggregate(list) {
     // 从分桶生成 regionData（按 REGION_ORDER 顺序、仅保留有值的地区）
     const regionData = {}
     const regionDetails = []
+    const order = regionOrder(bucket)
     CATS.concat('all').forEach(cat => {
-        regionData[cat] = REGION_ORDER.filter(r => bucket[r] && bucket[r][cat]).map(r => ({
+        regionData[cat] = order.filter(r => bucket[r] && bucket[r][cat]).map(r => ({
             name: r,
             value: bucket[r][cat],
-            color: REGION_COLORS[r]
+            color: REGION_COLORS[r] || FALLBACK_COLORS[order.indexOf(r) % FALLBACK_COLORS.length]
         }))
     })
-    REGION_ORDER.forEach(r => {
+    order.forEach(r => {
         if (bucket[r] && bucket[r].all) {
             regionDetails.push({
                 name: r,
-                color: REGION_COLORS[r],
+                color: REGION_COLORS[r] || FALLBACK_COLORS[order.indexOf(r) % FALLBACK_COLORS.length],
                 all: bucket[r].all,
                 continued: bucket[r].continued,
                 starting: bucket[r].starting,
@@ -57,7 +65,8 @@ export function aggregate(list) {
         monthActualYi: +(investSum.monthActual / 10000).toFixed(2),
         cumPlanYi: +(investSum.cumPlan / 10000).toFixed(2),
         cumActualYi: +(investSum.cumActual / 10000).toFixed(2),
-        rate: investSum.cumPlan ? (investSum.cumActual / investSum.cumPlan * 100).toFixed(1) + '%' : '0.0%'
+        rate: investSum.cumPlan ? (investSum.cumActual / investSum.cumPlan * 100).toFixed(1) + '%' : '0.0%',
+        annualRate: investSum.yearPlan ? (investSum.cumActual / investSum.yearPlan * 100).toFixed(1) + '%' : '0.0%'
     }
     const overview = {
         project: {

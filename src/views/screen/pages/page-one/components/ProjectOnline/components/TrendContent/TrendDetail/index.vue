@@ -49,7 +49,7 @@
                 <span>{{ sectionTitle }}</span>
             </div>
             <div class="trend-detail__summary">
-                单位：个 · 年度合计计划<b>{{ format(summary.plan) }}</b> · 实际<b>{{ format(summary.actual) }}</b> · 完成率<b>{{ summary.rate }}%</b>
+                单位：个 · 年度合计计划<b>{{ format(summary.plan) }}</b> · 实际<b>{{ format(summary.actual) }}</b> · 完成率<b>{{ formatRate(summary.rate) }}</b>
             </div>
         </div>
 
@@ -68,7 +68,7 @@
                 <span class="trend-detail__cell">{{ format(row.plan) }}</span>
                 <span class="trend-detail__cell">{{ format(row.actual) }}</span>
                 <span class="trend-detail__cell trend-detail__rate" :class="{ 'is-top': row.rate === maxRate }">
-                    {{ row.rate }}%
+                    {{ formatRate(row.rate) }}
                 </span>
                 <span class="trend-detail__cell">
                     <span class="trend-detail__bar">
@@ -108,6 +108,10 @@ export default {
             type: String,
             default: DEFAULT_YEAR
         },
+        trend: {
+            type: Object,
+            default: null
+        },
         regionOptions: {
             type: Array,
             default: () => []
@@ -124,14 +128,15 @@ export default {
     },
     computed: {
         rows() {
-            return monthlyRows(this.type)
+            return monthlyRows(this.type, this.trend)
         },
         summary() {
-            return monthlySummary(this.type)
+            return monthlySummary(this.type, this.trend)
         },
         // 完成率最高的月份：进度条与数值高亮为绿色
         maxRate() {
-            return Math.max(...this.rows.map(row => row.rate), 0)
+            const rates = this.rows.map(row => row.rate).filter(rate => rate !== null)
+            return rates.length ? Math.max(...rates) : null
         },
         word() {
             return this.type === 'done' ? '完工' : '开工'
@@ -155,11 +160,14 @@ export default {
             this.$emit('update:type', payload.value)
         },
         format(value) {
-            return Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+        },
+        formatRate(value) {
+            return value === null || value === undefined ? '—' : `${value}%`
         },
         // 进度条按当前最高完成率归一，最高月份占满整条
         barWidth(row) {
-            return this.maxRate ? `${Math.round((row.rate / this.maxRate) * 100)}%` : '0%'
+            return this.maxRate && row.rate !== null ? `${Math.round((row.rate / this.maxRate) * 100)}%` : '0%'
         }
     }
 }
