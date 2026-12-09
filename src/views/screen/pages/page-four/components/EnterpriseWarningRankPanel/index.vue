@@ -33,8 +33,6 @@
 </template>
 
 <script>
-import { enterpriseWarningRows } from './data'
-
 export default {
     name: 'EnterpriseWarningRankPanel',
     props: {
@@ -50,7 +48,7 @@ export default {
     },
     computed: {
         rows() {
-            const source = this.apiRows !== null ? this.apiRows : enterpriseWarningRows
+            const source = this.apiRows || []
             if (!this.district) return source
             const key = this.district.replace(/[区市县]$/, '')
             return source.filter(item => String(item.district || '').replace(/[区市县]$/, '') === key)

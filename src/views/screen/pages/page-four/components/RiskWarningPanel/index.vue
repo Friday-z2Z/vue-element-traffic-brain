@@ -87,7 +87,7 @@
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
-import { riskLevels, riskOverview, riskRowsOfType, riskTypeMap, riskTypes } from './data'
+import { riskLevels, riskTypeMap, riskTypes } from './data'
 import { shortDistrict } from '../DistrictWarningStrip/data'
 
 export default {
@@ -124,31 +124,27 @@ export default {
     },
     data() {
         return {
-            demoOverview: riskOverview,
             types: riskTypes
         }
     },
     computed: {
+        // 接口无数据时全部显示 0，不再回落到演示数据
         overview() {
-            if (!this.stat) return this.demoOverview
-            // 接口字段整体覆盖演示值；接口没给的字段（如 period）保持演示口径
-            return { ...this.demoOverview, ...this.stat }
+            const base = { period: '', pending: 0, total: 0, enterprises: 0, urgent: 0 }
+            return this.stat ? { ...base, ...this.stat } : base
         },
         currentType() {
             return riskTypeMap[this.type] || riskTypes[0]
         },
         rows() {
-            const list = this.allRows !== null
-                ? this.allRows.filter(row =>
-                    row.type === this.type && (this.biz === 'all' || row.biz === this.biz)
-                )
-                : riskRowsOfType(this.type, this.biz)
+            const list = (this.allRows || []).filter(row =>
+                row.type === this.type && (this.biz === 'all' || row.biz === this.biz)
+            )
             if (!this.district) return list
             return list.filter(row => (row.districtKey || shortDistrict(row.district)) === this.district)
         },
         typeTotal() {
-            if (this.allRows !== null) return this.allRows.filter(row => row.type === this.type).length
-            return riskRowsOfType(this.type).length
+            return (this.allRows || []).filter(row => row.type === this.type).length
         },
         emptyText() {
             if (this.district) return `${this.district}暂无${this.currentType.label}预警记录`

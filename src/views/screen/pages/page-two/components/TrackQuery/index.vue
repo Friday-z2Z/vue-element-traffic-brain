@@ -172,11 +172,24 @@ import mapService from '@/utils/map'
 import Empty from '@/components/Empty'
 import { getVehicleTracks } from '@/api/screen/freight'
 import { getDictOptions, getDictLabelMap } from '@/api/screen/freight-dict-miss'
-import { missText, pickData } from '../../utils'
+import { missText, pickData, hasValue } from '../../utils'
 
 const toSize = value => typeof value === 'number' ? `${value}px` : value
 
 const pad = value => String(value).padStart(2, '0')
+
+// 轨迹点定位时间展示：接口按服务时区 UTC 返回（trans-brain (4).md），统一换算为本地时间；
+// 解析不到时间结构时原样展示，缺失展示 '-'
+function formatLocatedAt(value) {
+    if (!hasValue(value)) return '-'
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/)
+    if (!match) return String(value)
+    const date = new Date(0)
+    date.setUTCFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    date.setUTCHours(Number(match[4]), Number(match[5]), Number(match[6] || 0))
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+        `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
 
 function createDefaultForm() {
     const now = new Date()
@@ -377,7 +390,7 @@ export default {
                             : missText(vehicle[field.key])
                     }))
                     this.points = (data.list || []).map(item => ({
-                        time: missText(item.locatedAt),
+                        time: formatLocatedAt(item.locatedAt),
                         speed: missText(item.speed),
                         direction: missText(item.direction),
                         lng: missText(item.longitude),

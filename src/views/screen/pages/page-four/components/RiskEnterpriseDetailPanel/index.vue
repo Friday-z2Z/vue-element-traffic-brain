@@ -1,6 +1,7 @@
 <template>
     <div class="risk-detail">
-        <el-scrollbar class="risk-detail__scroll" wrap-class="scrollbar-wrapper">
+        <div v-if="!hasRow" class="risk-detail__empty">暂无预警数据</div>
+        <el-scrollbar v-else class="risk-detail__scroll" wrap-class="scrollbar-wrapper">
             <div class="risk-detail__content">
                 <ScreenModule headless class="risk-detail__hero-module">
                     <div class="risk-detail__hero">
@@ -183,7 +184,7 @@
                 </ScreenModule>
             </div>
         </el-scrollbar>
-        <div class="risk-detail__rule">{{ rule }}</div>
+        <div v-if="hasRow" class="risk-detail__rule">{{ rule }}</div>
     </div>
 </template>
 
@@ -212,6 +213,10 @@ export default {
         }
     },
     computed: {
+        // 无选中预警（接口无数据）时整块显示空态
+        hasRow() {
+            return !!(this.source && (this.source.id || this.source.name))
+        },
         // 合并清单行与接口补充的档案/记录，模板仍按 row.* 取值
         row() {
             const base = this.source || {}

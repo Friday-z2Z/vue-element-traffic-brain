@@ -327,17 +327,12 @@ import RiskWarningPanel from './components/RiskWarningPanel'
 import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
 import ProductMapTransport from './components/ProductMapTransport'
-import { riskOverview, riskRows, riskRowsOfType } from './components/RiskWarningPanel/data'
-import { disposalRows as disposalDemoRows, disposalStatsOf } from './components/DisposalTable/data'
 import { loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
-import { districtStatOf, districtTipOf, shortDistrict, warningByDistrict } from './components/DistrictWarningStrip/data'
+import { districtTipOf, shortDistrict } from './components/DistrictWarningStrip/data'
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
 const ningboGeo = JSON.parse(ningboGeoRaw)
-const WARNING_VALUES = Object.values(warningByDistrict)
-const WARNING_MIN = Math.min(...WARNING_VALUES)
-const WARNING_MAX = Math.max(...WARNING_VALUES)
 
-function warningFillColor(value, min = WARNING_MIN, max = WARNING_MAX) {
+function warningFillColor(value, min, max) {
     const ratio = (value - min) / (max - min || 1)
     const start = [247, 220, 220]
     const end = [255, 47, 47]
@@ -473,43 +468,39 @@ export default {
             return ''
         },
         currentRiskRows() {
-            const rows = this.apiModel
-                ? this.apiModel.riskRows.filter(row =>
-                    row.type === this.activeRiskType &&
-                    (this.activeRiskBiz === 'all' || row.biz === this.activeRiskBiz)
-                )
-                : riskRowsOfType(this.activeRiskType, this.activeRiskBiz)
+            const all = (this.apiModel && this.apiModel.riskRows) || []
+            const rows = all.filter(row =>
+                row.type === this.activeRiskType &&
+                (this.activeRiskBiz === 'all' || row.biz === this.activeRiskBiz)
+            )
             if (!this.activeRiskDistrict) return rows
             return rows.filter(row => (row.districtKey || shortDistrict(row.district)) === this.activeRiskDistrict)
         },
         activeRiskRow() {
             const rows = this.currentRiskRows
-            const fallback = this.apiModel ? null : riskRowsOfType(this.activeRiskType)[0]
-            return rows.find(row => row.id === this.activeRiskId) || rows[0] || fallback || {}
+            return rows.find(row => row.id === this.activeRiskId) || rows[0] || {}
         },
-        // 接口下发给子组件的预警数据（null 时子组件用演示数据）
+        // 接口下发给子组件的预警数据（无数据时为空数组，组件显示空态）
         riskAllRows() {
-            return this.apiModel ? this.apiModel.riskRows : null
+            return (this.apiModel && this.apiModel.riskRows) || []
         },
         riskOverviewData() {
-            return (this.apiModel && this.apiModel.riskOverview) || riskOverview
+            return (this.apiModel && this.apiModel.riskOverview) || null
         },
         enterpriseRankRows() {
-            return this.apiModel ? this.apiModel.enterpriseRankRows : null
+            return (this.apiModel && this.apiModel.enterpriseRankRows) || []
         },
-        // 区县排名（统计分析左栏）：接口不可用时为 null，组件退回演示数据
+        // 区县排名（统计分析左栏）
         districtRankRows() {
-            return this.apiModel ? this.apiModel.districtRankRows : null
+            return (this.apiModel && this.apiModel.districtRankRows) || []
         },
         // 按企业类型预警分布（统计分析左栏）
         bizTypeRows() {
-            return this.apiModel ? this.apiModel.bizTypeRows : null
+            return (this.apiModel && this.apiModel.bizTypeRows) || []
         },
         // 接口的区县口径（底部横条、地图共用）
         districtApiRows() {
-            return this.apiModel && this.apiModel.districtRows.length
-                ? this.apiModel.districtRows
-                : null
+            return (this.apiModel && this.apiModel.districtRows) || []
         },
         // 预警种类构成 + 注册地划分（接口无数据时返回 null，组件用演示数据）
         analysisShareData() {
@@ -525,28 +516,26 @@ export default {
                 }))
             }
         },
-        // 区县名 → 预警条数（地图填色、标注、悬浮提示共用；接口无数据时用演示口径）
+        // 区县名 → 预警条数（地图填色、标注、悬浮提示共用；无数据时不填色）
         districtValueMap() {
-            if (!this.apiModel || !this.apiModel.districtRows.length) return warningByDistrict
-            return this.apiModel.districtRows.reduce((map, item) => {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            return rows.reduce((map, item) => {
                 map[item.name] = item.warnings
                 return map
             }, {})
         },
-        // 区县名 → 涉及企业数（悬浮提示用；null 表示接口不可用）
+        // 区县名 → 涉及企业数（悬浮提示用）
         districtEnterpriseMap() {
-            if (!this.apiModel || !this.apiModel.districtRows.length) return null
-            return this.apiModel.districtRows.reduce((map, item) => {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            if (!rows.length) return null
+            return rows.reduce((map, item) => {
                 map[item.name] = item.enterprises
                 return map
             }, {})
         },
         // 统计分析地图 pill：全市取十个区县合计，选中区县按该区县口径
         analysisStat() {
-            const rows = this.apiModel && this.apiModel.districtRows.length
-                ? this.apiModel.districtRows
-                : null
-            if (!rows) return districtStatOf(this.analysisDistrict)
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
             if (!this.analysisDistrict) {
                 return {
                     district: '全市',
@@ -563,14 +552,13 @@ export default {
         },
         // 风险预警地图 pill：全市取预警总览条数，选中区县按该区县预警条数
         riskMapCount() {
-            if (this.apiModel) {
-                if (!this.activeRiskDistrict) return this.riskOverviewData.total
-                return this.apiModel.riskRows.filter(
-                    row => (row.districtKey || shortDistrict(row.district)) === this.activeRiskDistrict
-                ).length
+            const rows = (this.apiModel && this.apiModel.riskRows) || []
+            if (!this.activeRiskDistrict) {
+                return (this.apiModel && this.apiModel.riskOverview.total) || 0
             }
-            if (!this.activeRiskDistrict) return riskOverview.total
-            return riskRows.filter(row => shortDistrict(row.district) === this.activeRiskDistrict).length
+            return rows.filter(
+                row => (row.districtKey || shortDistrict(row.district)) === this.activeRiskDistrict
+            ).length
         },
         isDisposalPage() {
             return this.enterpriseCodeActive && this.activeControl === 'disposal'
@@ -598,16 +586,15 @@ export default {
             return { flex: `0 0 ${height}px`, height: `${height}px` }
         },
         disposalAllRows() {
-            return this.apiModel ? this.apiModel.disposalRows : disposalDemoRows
+            return (this.apiModel && this.apiModel.disposalRows) || []
         },
         disposalRows() {
             if (this.disposalStatus === 'all') return this.disposalAllRows
             return this.disposalAllRows.filter(row => row.status === this.disposalStatus)
         },
         disposalStats() {
-            // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）
-            if (this.apiModel) return this.apiModel.disposalStats
-            return disposalStatsOf(this.disposalRows)
+            // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）；无数据时传 null 走空态
+            return this.apiModel ? this.apiModel.disposalStats : null
         },
         // 反馈情况分析（按承办单位聚合处置记录；null 时组件用演示数据）
         feedbackModel() {

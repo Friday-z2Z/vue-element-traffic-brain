@@ -29,12 +29,13 @@ const ICONS = {
     done: doneIcon
 }
 
-const DEFAULT_STATS = [
-    { key: 'enterprise', label: '清单企业', value: 137, unit: '家' },
-    { key: 'issue', label: '问题事项', value: 139, unit: '项' },
-    { key: 'pending', label: '待核查', value: 73, unit: '条' },
-    { key: 'dispatched', label: '已派单', value: 38, unit: '条' },
-    { key: 'done', label: '已办结', value: 28, unit: '条' }
+// 接口无数据时只保留卡片结构，数值归零，不展示演示数字
+const EMPTY_STATS = [
+    { key: 'enterprise', label: '清单企业', value: 0, unit: '家' },
+    { key: 'issue', label: '问题事项', value: 0, unit: '项' },
+    { key: 'pending', label: '待核查', value: 0, unit: '条' },
+    { key: 'dispatched', label: '已派单', value: 0, unit: '条' },
+    { key: 'done', label: '已办结', value: 0, unit: '条' }
 ]
 
 export default {
@@ -47,7 +48,7 @@ export default {
     },
     computed: {
         stats() {
-            const list = this.items && this.items.length ? this.items : DEFAULT_STATS
+            const list = this.items && this.items.length ? this.items : EMPTY_STATS
             return list.map(item => ({ ...item, icon: ICONS[item.key] }))
         }
     }

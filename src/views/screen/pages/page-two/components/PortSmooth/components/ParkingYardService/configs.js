@@ -7,9 +7,10 @@ const ORANGE_BAR = 'linear-gradient(90deg, #ff9d5c 0%, #ff7a45 100%)'
 // 分布维度解析说明：
 // /v1/freight/parking/overview、/v1/freight/yards/overview 的 distribution
 // 以及 /v1/freight/reservations/overview 的 enterpriseRankings，
-// 返回的 dimension 为编码，编码 → 名称的映射需字典确认（TODO）。
-// 接口分组数据可解析时展示接口数据；解析不到 / 接口失败时返回空数组，
-// 页面对应列表展示空状态，不再兜底演示值。
+// 返回的 dimension 为编码，编码 → 名称的映射需字典确认（TODO）；
+// trans-brain (4).md 仍未提供分组 key 与维度编码说明，字典以 (3).md 为准。
+// 另：(4).md 不再声明 distribution 分组记录包含与 overview 同名的指标（total），
+// 当前按实际返回取值，取不到 / 接口失败时返回空数组，页面对应列表展示空状态。
 // ============================================================
 
 // distribution 分组 → 图例列表；dimension 命中名称字典时用接口数据
@@ -100,7 +101,7 @@ export function buildYardConfig(overview, reservation) {
         title: '设施情况',
         stats: [
             { key: 'yards', label: '接入堆场', value: formatNumberOrDash(stat.total), unit: '个', tone: 'blue' },
-            // TODO 堆场能力 capacity 的计量单位待接口确认，暂按万TEU展示
+            // TODO 堆场能力 capacity 的计量单位接口未定义（(4).md 仍未给出），暂按万TEU展示
             { key: 'capacity', label: '堆场能力', value: formatNumberOrDash(stat.capacity), unit: '万TEU', tone: 'light' },
             { key: 'vacancy', label: '堆场平均空箱率', value: formatRateOrDash(stat.emptyRate), unit: '%', tone: 'orange' }
         ],
@@ -114,7 +115,7 @@ export function buildYardConfig(overview, reservation) {
         district: {
             coverage: overview ? districtItems.length : '-',
             label: '堆场平均周转率',
-            // TODO 周转率接口仅返回周转次数（turnoverCount），无次/月口径，展示值待后端确认
+            // (4).md 已明确 turnoverCount 为周转次数（求和口径），仍无“次/月周转率”百分比口径，展示值待后端确认
             value: formatNumberOrDash(stat.turnoverCount),
             unit: '次/月',
             // 进度环需要百分比，周转次数无对应百分比字段，待后端确认口径前环形比例不填充
