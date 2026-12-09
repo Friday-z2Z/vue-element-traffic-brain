@@ -106,7 +106,7 @@ export default {
         // TODO 查看更多弹层预留：已接入"货运场地查看更多"接口，列表展示待后续实现
         handleMore(type) {
             this.moreLoading = true
-            getFacilities({ type, year: this.year, regionCode: this.regionCode, page: 1, pageSize: 999 })
+            getFacilities({ type, year: this.year, regionCode: this.regionCode, page: 1, pageSize: 100 })
                 .then(res => pickData(res))
                 .then(list => {
                     this.$emit('more', { type, list })

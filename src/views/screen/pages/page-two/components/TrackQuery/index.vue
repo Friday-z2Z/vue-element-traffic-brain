@@ -382,7 +382,7 @@ export default {
                 startTime: this.toApiTime(this.form.startTime),
                 endTime: this.toApiTime(this.form.endTime),
                 page: 1,
-                pageSize: 999
+                pageSize: 100
             })
                 .then(res => {
                     const data = pickData(res)
