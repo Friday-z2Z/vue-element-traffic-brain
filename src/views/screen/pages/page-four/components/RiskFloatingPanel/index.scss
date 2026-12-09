@@ -5,59 +5,34 @@
     z-index: 5;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid $screen-module-border;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
     transform: translateX(-50%);
-    white-space: nowrap;
     pointer-events: none;
+    white-space: nowrap;
+    font-size: 14px;
+    color: $screen-text-body;
     transition: top 0.35s ease, left 0.35s ease, right 0.35s ease, transform 0.35s ease;
 
-    &__pill {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        height: 32px;
-        padding: 0 14px;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.95);
-        box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
-        color: $screen-text-muted;
-        font-size: 12.5px;
-
-        b {
-            color: $screen-title-color;
-            font-weight: 700;
-        }
-
-        .is-warning {
-            color: #f04867;
-            font-family: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
-        }
+    &__title {
+        color: $screen-title-color;
     }
 
-    &__pill--title {
-        b {
-            font-size: 13.5px;
-            font-weight: 800;
-            letter-spacing: 0.2px;
-        }
-
-        span {
-            margin-left: 7px;
-            color: $screen-text-muted;
-            font-size: 11.5px;
-            font-weight: 500;
-        }
+    &__area {
+        color: $screen-title-color;
     }
 
-    &__pill--clear {
-        color: $screen-blue;
-        font-weight: 700;
-        cursor: pointer;
-        pointer-events: auto;
-        transition: background 0.15s ease;
+    &__count {
+        color: #ef5265;
+    }
 
-        &:hover {
-            background: #fff;
-        }
+    &__divider {
+        width: 1px;
+        height: 14px;
+        background: $screen-card-border;
     }
 }

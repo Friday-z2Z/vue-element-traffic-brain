@@ -21,8 +21,6 @@
 </template>
 
 <script>
-import { getDistrictRows } from '../DistrictDistributionPanel/data'
-
 const ITEMS = [
     { key: 'red', label: '红码', color: '#f26d6d' },
     { key: 'yellow', label: '黄码', color: '#ffb347' },
@@ -33,14 +31,11 @@ const ITEMS = [
 export default {
     name: 'EnterpriseLegend',
     props: {
-        industry: {
-            type: String,
-            default: 'road'
-        },
         items: {
             type: Array,
             default: () => ITEMS
         },
+        // 区县企业数色阶上限，由接口数据算出；无数据时显示「—」，不回落演示数据
         maxValue: {
             type: [String, Number],
             default: ''
@@ -55,11 +50,8 @@ export default {
     },
     computed: {
         maxDistrictValue() {
-            if (this.maxValue !== '' && this.maxValue !== null) {
-                return Number(this.maxValue).toLocaleString('en-US')
-            }
-            const rows = getDistrictRows(this.industry)
-            return Math.max(...rows.map(item => item.value)).toLocaleString('en-US')
+            if (this.maxValue === '' || this.maxValue === null || this.maxValue === undefined) return '—'
+            return Number(this.maxValue).toLocaleString('en-US')
         },
         legendStyle() {
             const left = this.isMapFullscreen

@@ -19,21 +19,28 @@
 
 <script>
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { districtRows } from './data'
-
-const maxValue = Math.max(...districtRows.map(item => item.value))
 
 export default {
     name: 'RedYellowDistrictPanel',
     mixins: [BarGrowInMixin],
-    data() {
-        return {
-            districtRows
+    props: {
+        // 接口数据：[{ key, label, value }]，空数组表示无数据
+        rows: {
+            type: Array,
+            default: () => []
+        }
+    },
+    computed: {
+        districtRows() {
+            return this.rows || []
+        },
+        maxValue() {
+            return Math.max(...this.districtRows.map(item => Number(item.value) || 0), 1)
         }
     },
     methods: {
         barWidth(value) {
-            return Math.round((value / maxValue) * 100)
+            return Math.round(((Number(value) || 0) / this.maxValue) * 100)
         }
     }
 }

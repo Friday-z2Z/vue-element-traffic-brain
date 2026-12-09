@@ -42,35 +42,35 @@
 <script>
 import { ScreenPanel, ScreenModule } from '@/views/screen/components'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { getOverviewData } from './data'
 
 export default {
     name: 'CoreInsightPanel',
     components: { ScreenPanel, ScreenModule },
     mixins: [BarGrowInMixin],
     props: {
-        industry: {
-            type: String,
-            default: 'road'
+        // 接口数据：{ stats, categories }，null 表示接口不可用（显示空态，不回落演示数据）
+        data: {
+            type: Object,
+            default: null
         }
     },
     computed: {
         panelData() {
-            return getOverviewData(this.industry)
+            return this.data || { stats: [], categories: [] }
         },
         stats() {
-            return this.panelData.stats
+            return this.panelData.stats || []
         },
         categories() {
-            return this.panelData.categories
+            return this.panelData.categories || []
         },
         maxValue() {
-            return Math.max(...this.categories.map(item => item.value))
+            return Math.max(...this.categories.map(item => Number(item.value) || 0), 1)
         }
     },
     methods: {
         barWidth(value) {
-            return Math.round((value / this.maxValue) * 100)
+            return Math.round(((Number(value) || 0) / this.maxValue) * 100)
         }
     }
 }

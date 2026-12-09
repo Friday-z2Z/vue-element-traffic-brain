@@ -31,15 +31,15 @@
 import { ScreenPanel } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import totalIcon from '@/assets/page-four/enterprise-total-icon.png'
-import { getEnterpriseTypeData } from './data'
 
 export default {
     name: 'EnterpriseTypePanel',
     components: { ScreenPanel, Pie3DChart },
     props: {
-        industry: {
-            type: String,
-            default: 'road'
+        // 接口数据：{ total, types: [{ name, value, color }] }，null 表示接口不可用
+        data: {
+            type: Object,
+            default: null
         }
     },
     data() {
@@ -49,13 +49,13 @@ export default {
     },
     computed: {
         panelData() {
-            return getEnterpriseTypeData(this.industry)
+            return this.data || { total: 0, types: [] }
         },
         enterpriseTypes() {
-            return this.panelData.types
+            return this.panelData.types || []
         },
         formattedTotal() {
-            return this.panelData.total.toLocaleString('en-US')
+            return (Number(this.panelData.total) || 0).toLocaleString('en-US')
         }
     }
 }

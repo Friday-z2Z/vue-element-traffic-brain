@@ -1,28 +1,18 @@
 <template>
     <div class="analysis-floating">
-        <div class="analysis-floating__pill analysis-floating__pill--title">
-            <b>区县预警热力</b>
-            <span>按企业注册地</span>
-        </div>
-        <div class="analysis-floating__pill">
-            <span>当前范围</span>
-            <b>{{ district || '全市' }}</b>
-        </div>
-        <div class="analysis-floating__pill">
-            <span>预警</span>
-            <b class="is-warning">{{ warnings }}</b>
-            <span>条</span>
-        </div>
-        <div class="analysis-floating__pill">
-            <span>涉及企业</span>
-            <b class="is-enterprise">{{ enterprises }}</b>
-            <span>家</span>
-        </div>
-        <div
-            v-if="district"
-            class="analysis-floating__pill analysis-floating__pill--clear"
-            @click="$emit('clear')"
-        >全市 ×</div>
+        <strong class="analysis-floating__title">区县预警热力</strong>
+        <span class="analysis-floating__label">按企业注册地</span>
+        <i class="analysis-floating__divider" />
+        <span class="analysis-floating__label">当前范围</span>
+        <strong class="analysis-floating__area">{{ district || '全市' }}</strong>
+        <i class="analysis-floating__divider" />
+        <span class="analysis-floating__label">预警</span>
+        <strong class="analysis-floating__warning">{{ warnings }}</strong>
+        <span class="analysis-floating__unit">条</span>
+        <i class="analysis-floating__divider" />
+        <span class="analysis-floating__label">涉及企业</span>
+        <strong class="analysis-floating__enterprise">{{ enterprises }}</strong>
+        <span class="analysis-floating__unit">家</span>
     </div>
 </template>
 
@@ -30,17 +20,19 @@
 export default {
     name: 'AnalysisFloatingPanel',
     props: {
-        // 当前选中的区县（已去后缀），空串表示全市
+        // 当前范围（区县名），空表示全市
         district: {
             type: String,
             default: ''
         },
+        // 预警条数（接口）
         warnings: {
-            type: Number,
+            type: [String, Number],
             default: 0
         },
+        // 涉及企业家数（接口）
         enterprises: {
-            type: Number,
+            type: [String, Number],
             default: 0
         }
     }

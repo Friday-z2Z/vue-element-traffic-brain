@@ -2,15 +2,6 @@
     flex: 1 1 auto;
     min-height: 0;
 
-    &__empty {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: $screen-text-muted;
-        font-size: 13px;
-    }
-
     &__list {
         flex: 1;
         min-height: 0;

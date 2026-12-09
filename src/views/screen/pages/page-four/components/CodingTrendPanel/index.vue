@@ -18,20 +18,20 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import CodingTrendChart from './CodingTrendChart'
-import { getCodingTrendData } from './data'
 
 export default {
     name: 'CodingTrendPanel',
     components: { ScreenPanel, CodingTrendChart },
     props: {
-        code: {
-            type: String,
-            default: 'port-safety'
+        // 接口数据：{ dates, red, yellow }，null 表示接口不可用
+        data: {
+            type: Object,
+            default: null
         }
     },
     computed: {
         trendData() {
-            return getCodingTrendData(this.code)
+            return this.data || { dates: [], red: [], yellow: [] }
         }
     }
 }
