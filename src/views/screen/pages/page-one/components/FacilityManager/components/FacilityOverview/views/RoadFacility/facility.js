@@ -14,19 +14,27 @@ export function buildDeviceOverview(overview, typeCount) {
 }
 
 // 设备在线情况分析：在线/离线/停用 = overview.onlineCount / offlineCount / disabledCount
-export function buildOnlineData(overview) {
+// 「X 类」角标取 distribution.status 各组 deviceCategoryCount（按设备类型去重计数）；
+// 无对应分组 = 数据缺失置空，deviceCategoryCount=0 是有效值要显示
+export function buildOnlineData(overview, distribution) {
+    const countByDimension = {}
+    const statusGroups = (distribution && distribution.status) || []
+    statusGroups.forEach((item) => {
+        if (item && item.dimension != null) countByDimension[item.dimension] = item.deviceCategoryCount
+    })
     const onlineRate = overview && overview.averageOnlineRate != null ? overview.averageOnlineRate : ''
     const total = Number(overview && overview.total) || 0
     const states = [
-        { key: 'online', label: '在线', value: overview ? overview.onlineCount : null, color: '#22c7a5' },
-        { key: 'offline', label: '离线', value: overview ? overview.offlineCount : null, color: '#e94663' },
-        { key: 'disabled', label: '停用', value: overview ? overview.disabledCount : null, color: '#f5a623' }
+        { key: 'online', label: '在线', value: overview ? overview.onlineCount : null, count: countByDimension.online, color: '#22c7a5' },
+        { key: 'offline', label: '离线', value: overview ? overview.offlineCount : null, count: countByDimension.offline, color: '#e94663' },
+        { key: 'disabled', label: '停用', value: overview ? overview.disabledCount : null, count: countByDimension.disabled, color: '#f5a623' }
     ].map((item) => {
         const num = Number(item.value) || 0
         const percent = total ? formatShare(num / total * 100) : ''
         return {
             ...item,
             value: item.value == null ? '' : item.value,
+            count: item.count == null ? '' : item.count,
             percent,
             width: total ? Number(percent) : 0
         }
@@ -37,14 +45,15 @@ export function buildOnlineData(overview) {
     return { onlineRate, onlineStates: states, onlinePie }
 }
 
-// 设备分布（按区县）：接口未承诺 regionCode 维度，返回空时该板块留空；右上角在线率接口未提供，置空
+// 设备分布（按区县）：dimension=区县代码（关联地区树取名称）；
+// percent 取各组 averageOnlineRate（平均在线率 %，非空 onlineRate 算术平均，全空为 null）
 export function buildDeviceDistribution(items, nameMap) {
     const list = items || []
     const max = Math.max(...list.map(item => Number(item.total) || 0), 1)
     return list.map(item => ({
         name: (nameMap && nameMap[item.dimension]) || item.dimension,
         value: item.total == null ? '' : item.total,
-        percent: '',
+        percent: formatShare(item.averageOnlineRate),
         width: Math.round((Number(item.total) || 0) / max * 100)
     }))
 }

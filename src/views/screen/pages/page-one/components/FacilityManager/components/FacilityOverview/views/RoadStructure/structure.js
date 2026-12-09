@@ -16,15 +16,17 @@ const typeOrder = ['bridge', 'tunnel', 'slope']
 const findByType = (dist, key) =>
     ((dist && dist.facilityType) || []).find(item => item.dimension === key)
 
-// 重点结构物概况：value = distribution.facilityType 各项 total；重点数量接口未提供，置空
-export function buildStructureOverview(dist) {
+// 重点结构物概况：value = distribution.facilityType 各项 total；
+// 重点数量 = 按 facilityType 分别请求 keyStructure=yes 的 data.overview.total（缺请求/失败置空）
+export function buildStructureOverview(dist, focusTotals) {
     return typeOrder.map((key) => {
         const found = findByType(dist, key)
+        const focus = focusTotals && focusTotals[key] != null ? focusTotals[key] : ''
         return {
             key,
             value: found && found.total != null ? found.total : '',
             ...cardMeta[key],
-            focus: ''
+            focus
         }
     })
 }
