@@ -67,6 +67,7 @@ export function adaptProject(item, index = 0, organizationMap = {}) {
         totalInvest,
         remainingInvest: totalInvest === null || totalInvested === null ? null : Math.max(totalInvest - totalInvested, 0),
         yearPlan: wanFromCny(item.annualPlan),
+        fundsReceived: wanFromCny(item.fundsReceived),
         monthPlan: wanFromCny(item.monthPlan),
         monthActual: wanFromCny(item.monthActual),
         cumPlan: wanFromCny(item.cumulativePlan),
