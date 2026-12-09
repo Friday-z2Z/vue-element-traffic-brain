@@ -161,6 +161,12 @@ class MapService {
             '.map-poi-tooltip__desc{border-top:1px solid #E7F1FE;padding-top:8px;color:#414F6A;',
             'white-space:normal;word-break:break-word;}',
             '.map-poi-tooltip__desc em{font-style:normal;color:#5681A3;margin-right:4px;}',
+            // 轻量提示（区县面悬浮等）：内容自适应宽度，不占 400px
+            '.map-poi-tooltip--mini{width:auto;min-width:126px;padding:9px 12px;}',
+            '.map-mini-tip__title{margin-bottom:5px;color:#1C2439;font-size:13px;font-weight:700;line-height:18px;}',
+            '.map-mini-tip__row{display:flex;align-items:center;justify-content:space-between;gap:16px;',
+            'color:#5681A3;font-size:12px;line-height:19px;white-space:nowrap;}',
+            '.map-mini-tip__row b{color:#1668DC;font-weight:700;}',
             '.tdt-marker-icon{transition:width .22s ease,height .22s ease,margin-left .22s ease,margin-top .22s ease;}',
             // 区域绘制：端点小圆圈（白底蓝边，与原型一致）+ 地图顶部提示条
             '.map-draw-vertex-icon{background:transparent!important;border:0!important;}',
@@ -360,11 +366,22 @@ class MapService {
     showPoiFloat(point, anchor) {
         if (!point || !point.tooltip || !this.container) return
         this._ensurePoiFloat()
-        this._poiFloat.innerHTML = `<div class="map-poi-tooltip">${point.tooltip}</div>`
+        const tipClass = point.tooltipClass ? `map-poi-tooltip ${point.tooltipClass}` : 'map-poi-tooltip'
+        this._poiFloat.innerHTML = `<div class="${tipClass}">${point.tooltip}</div>`
         this._poiFloatPoint = point
         this._poiFloatAnchor = anchor || null
         this._poiFloatVisible = true
         this._poiFloat.style.display = 'block'
+        this._positionPoiFloat()
+    }
+
+    /**
+     * 只更新悬浮卡片的锚点（内容不变时不再重写 innerHTML），
+     * 用于 mousemove 这类高频场景（如区县面悬浮提示跟随光标）。
+     */
+    movePoiFloat(lng, lat) {
+        if (!this._poiFloat || !this._poiFloatVisible) return
+        this._poiFloatPoint = { lng, lat }
         this._positionPoiFloat()
     }
 

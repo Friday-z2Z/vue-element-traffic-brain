@@ -95,6 +95,11 @@
     flex: 1 1 auto
 }
 
+// 自动伸缩
+.u-flex-fill-important {
+    flex: 1 1 auto !important;
+}
+
 // 边界自动伸缩
 .u-margin-top-auto,
 .u-m-t-auto {

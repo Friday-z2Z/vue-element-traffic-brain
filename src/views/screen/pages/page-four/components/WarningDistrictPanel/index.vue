@@ -28,7 +28,12 @@
         </div>
 
         <div class="warning-district__districts">
-            <div v-for="item in districts" :key="item.name" class="warning-district__district">
+            <div
+                v-for="item in districts"
+                :key="item.name"
+                :class="['warning-district__district', { 'is-active': active === item.name }]"
+                @click="$emit('select', active === item.name ? '' : item.name)"
+            >
                 <span>{{ item.name }}</span>
                 <strong>{{ item.count }}<span class="warning-district__district-unit">家</span></strong>
             </div>
@@ -45,11 +50,26 @@ import { warningDistricts, warningPie, warningTotal } from './data'
 export default {
     name: 'WarningDistrictPanel',
     components: { Pie3DChart },
-    data() {
-        return {
-            total: warningTotal,
-            pie: warningPie,
-            districts: warningDistricts
+    props: {
+        active: {
+            type: String,
+            default: ''
+        },
+        // 接口数据 { pie, districts, total }：null 时用演示数据
+        source: {
+            type: Object,
+            default: null
+        }
+    },
+    computed: {
+        total() {
+            return this.source ? this.source.total : warningTotal
+        },
+        pie() {
+            return this.source ? this.source.pie : warningPie
+        },
+        districts() {
+            return this.source ? this.source.districts : warningDistricts
         }
     }
 }

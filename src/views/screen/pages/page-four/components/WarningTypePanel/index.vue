@@ -25,20 +25,28 @@ import { ScreenPanel } from '@/views/screen/components'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 import { warningTypeRows } from './data'
 
-const maxCount = Math.max(...warningTypeRows.map(item => item.count))
-
 export default {
     name: 'WarningTypePanel',
     components: { ScreenPanel },
     mixins: [BarGrowInMixin],
-    data() {
-        return {
-            rows: warningTypeRows
+    props: {
+        // 接口数据：[{ name, count, rate }]，null 表示接口不可用
+        apiRows: {
+            type: Array,
+            default: null
+        }
+    },
+    computed: {
+        rows() {
+            return this.apiRows && this.apiRows.length ? this.apiRows : warningTypeRows
+        },
+        maxCount() {
+            return Math.max(...this.rows.map(item => item.count), 1)
         }
     },
     methods: {
         barWidth(value) {
-            return Math.round((value / maxCount) * 100)
+            return Math.round((value / this.maxCount) * 100)
         }
     }
 }

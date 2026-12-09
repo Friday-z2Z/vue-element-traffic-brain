@@ -15,9 +15,9 @@
                     </div>
                 </div>
 
-                <div class="facility-situation__body">
+                <div v-if="config.chartData.length" class="facility-situation__body">
                     <div class="facility-situation__chart">
-                        <Pie3DChart :data="config.chartData" :distance="110" unit="" />
+                        <Pie3DChart :data="pieData" :distance="110" unit="" />
                     </div>
                     <ul class="facility-situation__legend">
                         <li v-for="item in config.chartData" :key="item.name">
@@ -28,6 +28,7 @@
                         </li>
                     </ul>
                 </div>
+                <Empty v-else auto />
             </div>
         </ScreenModule>
 
@@ -39,17 +40,28 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import ReservationPanel from './components/ReservationPanel'
 import DistrictPanel from './components/DistrictPanel'
 
 export default {
     name: 'FacilityView',
-    components: { ScreenModule, Pie3DChart, ReservationPanel, DistrictPanel },
+    components: { ScreenModule, Empty, Pie3DChart, ReservationPanel, DistrictPanel },
     props: {
         config: {
             type: Object,
             required: true
+        }
+    },
+    computed: {
+        // 3D 饼图绘制用数值（rawValue）；图例展示文案见 chartData 的 value/percent
+        pieData() {
+            return this.config.chartData.map(item => ({
+                name: item.name,
+                value: item.rawValue,
+                color: item.color
+            }))
         }
     }
 }

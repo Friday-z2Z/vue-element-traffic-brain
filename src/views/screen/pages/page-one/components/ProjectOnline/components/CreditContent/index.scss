@@ -82,6 +82,8 @@
 
     &__levels-list {
         display: flex;
+        // 空状态 Empty 水平居中（正常五档卡片 flex:1 占满整行，不受影响）
+        justify-content: center;
     }
 
     // 单个等级卡：背景为整卡切图（上排实色 + 下排浅色）

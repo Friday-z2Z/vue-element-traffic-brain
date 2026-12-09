@@ -128,7 +128,7 @@ export const MAP_PROJECTS = [
         cat: '在建（滞后）',
         imp: '市级重点',
         rate: 58,
-        color: '#F43F5E',
+        color: '#7BA8D4',
         lng: 121.4290,
         lat: 29.3770,
         tags: ['重点项目', '市级项目', '国道', '滞后'],
@@ -154,10 +154,6 @@ export function setMapProjects(projects) {
 
 export const CATEGORY_OPTIONS = ['全部类别', '规划计划', '促开工', '在建', '滞后']
 export const STATUS_OPTIONS = ['全部状态', '正常推进', '滞后']
-export const AREA_OPTIONS = [
-    '全部区域', '北仑区', '奉化区', '宁海县', '海曙区',
-    '象山县', '余姚市', '前湾新区', '鄞州区', '镇海区', '慈溪市'
-]
 export const TAG_GROUPS = [
     { group: '项目类别', tags: ['重点项目', '省级项目', '市级项目'] },
     { group: '建设阶段', tags: ['规划计划', '促开工', '在建', '滞后'] },

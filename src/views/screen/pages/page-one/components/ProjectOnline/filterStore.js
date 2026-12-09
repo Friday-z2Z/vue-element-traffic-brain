@@ -1,10 +1,10 @@
 import Vue from 'vue'
-import { projects } from './data/battleData'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import { getAllProjects } from '@/api/projectOnline'
 import { adaptProject } from './project-adapter'
+import { ensureOrganizations } from './optionStore'
 
-// 全局共享：所在地 / 年份（影响所有面板）；接口不可用时 projects 保持原型数据。
+// 全局共享：所在地 / 年份（影响所有面板）；项目数据仅来自接口。
 export const YEAR = getCurrentYear()
 export const YEARS = [YEAR]
 
@@ -13,9 +13,10 @@ export const filterState = new Vue({
         year: YEAR,
         region: 'all',
         viewType: 'pie',
-        projects: projects.slice(),
+        projects: [],
         projectsLoading: false,
-        dataStatus: 'fallback'
+        dataStatus: 'loading',
+        dataError: ''
     }
 })
 
@@ -29,19 +30,33 @@ function clearCache() {
     categoryCache.clear()
 }
 
-// 主面板与地图共用同一次项目查询；失败不覆盖当前原型数据，也不弹重复错误。
+// 主面板与地图共用同一次项目查询；失败时清空数据，由面板展示加载失败。
 export async function loadProjects() {
     if (filterState.projectsLoading) return null
     filterState.projectsLoading = true
+    filterState.dataStatus = 'loading'
+    filterState.dataError = ''
+    filterState.projects = []
+    clearCache()
+    const year = filterState.year
     try {
-        const result = await getAllProjects({ year: filterState.year })
-        const list = result.list.map((item, index) => adaptProject(item, index))
+        const [result, organizationMap] = await Promise.all([
+            getAllProjects({ year }),
+            // 公共单位名称只用于把 ownerOrgId 转成展示名称，失败不影响项目主数据。
+            ensureOrganizations()
+        ])
+        if (String(year) !== String(filterState.year)) return null
+        const list = result.list.map((item, index) => adaptProject(item, index, organizationMap))
         filterState.projects = list
         filterState.dataStatus = 'api'
+        filterState.dataError = ''
         clearCache()
         return list
     } catch (error) {
-        filterState.dataStatus = 'fallback'
+        filterState.projects = []
+        filterState.dataStatus = 'error'
+        filterState.dataError = error && error.message ? error.message : '项目接口暂不可用'
+        clearCache()
         return null
     } finally {
         filterState.projectsLoading = false

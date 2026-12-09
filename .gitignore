@@ -21,3 +21,6 @@ selenium-debug.log
 
 package-lock.json
 yarn.lock
+
+# 本地工作目录（AI 会话记忆/日志，不随仓库共享）
+.workbuddy/

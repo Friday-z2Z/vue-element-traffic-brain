@@ -37,16 +37,29 @@ import { feedbackRows, feedbackStats } from './data'
 export default {
     name: 'FeedbackAnalysisPanel',
     components: { ScreenTable },
+    props: {
+        // 接口数据：{ stats, rows }；null 表示接口不可用，退回演示数据
+        model: {
+            type: Object,
+            default: null
+        }
+    },
     data() {
         return {
-            stats: feedbackStats,
-            rows: feedbackRows,
             columns: [
                 { key: 'unit', label: '执法单位', flex: 1 },
                 { key: 'count', label: '反馈数', width: '76px' },
                 { key: 'rate', label: '完成率', width: '84px' },
                 { key: 'days', label: '时效/天', width: '80px' }
             ]
+        }
+    },
+    computed: {
+        stats() {
+            return (this.model && this.model.stats) || feedbackStats
+        },
+        rows() {
+            return (this.model && this.model.rows) || feedbackRows
         }
     }
 }

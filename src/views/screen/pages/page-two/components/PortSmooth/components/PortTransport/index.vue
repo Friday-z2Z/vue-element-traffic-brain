@@ -14,32 +14,38 @@
         </div>
 
         <div class="port-transport__chart">
-            <BarChart :rows="rows" color="#22C7A5" />
+            <BarChart v-if="rows.length" :rows="rows" color="#22C7A5" />
+            <Empty v-else auto />
         </div>
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import BarChart from '../BillAnalysis/BarChart'
 import { getPortFlows } from '@/api/screen/freight'
-import { toNum, formatNumber, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode } from '../../../../utils'
+import { toNum, formatNumberOrDash, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode, hasValue, pickData } from '../../../../utils'
+
+// 统计卡初始占位：无数据展示 '-'。
+// 货代企业 / 船代企业 / 年业务量过亿企业暂无对应接口字段，接口补充前固定展示 '-'
+const EMPTY_STATS = [
+    { key: 'freightAgency', label: '货代企业', value: '-', unit: '家' },
+    { key: 'shipAgency', label: '船代企业', value: '-', unit: '家' },
+    { key: 'volume', label: '本月港口运输量', value: '-', unit: '万吨' },
+    { key: 'billion', label: '年业务量过亿企业', value: '-', unit: '家' }
+]
 
 export default {
     name: 'PortTransport',
-    components: { ScreenPanel, BarChart },
+    components: { ScreenPanel, Empty, BarChart },
     data() {
         return {
             // TODO 业务年度 / 月份预留：当前默认当前年月，待接入统一筛选后替换
             year: getBusinessYear(),
             month: getBusinessMonth(),
             regionCode: getRegionCode(),
-            stats: [
-                { key: 'freightAgency', label: '货代企业', value: '240', unit: '家' },
-                { key: 'shipAgency', label: '船代企业', value: '96', unit: '家' },
-                { key: 'volume', label: '本月港口运输量', value: '0', unit: '万吨' },
-                { key: 'billion', label: '年业务量过亿企业', value: '50', unit: '家' }
-            ],
+            stats: EMPTY_STATS.map(item => ({ ...item })),
             rows: []
         }
     },
@@ -47,25 +53,47 @@ export default {
         this.fetchData()
     },
     methods: {
+        showEmpty() {
+            this.stats = EMPTY_STATS.map(item => ({ ...item }))
+            this.rows = []
+        },
         fetchData() {
             getPortFlows({ year: this.year, month: this.month, regionCode: this.regionCode })
                 .then(res => {
-                    const data = res.data || {}
-                    // 港口运输量 volume 的接口单位为吨，页面按万吨展示
-                    const volumeTons = toNum(data.overview && data.overview.volume)
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
+                    const overview = data.overview || {}
                     this.stats = [
-                        { key: 'freightAgency', label: '货代企业', value: '240', unit: '家' },
-                        { key: 'shipAgency', label: '船代企业', value: '96', unit: '家' },
-                        { key: 'volume', label: '本月港口运输量', value: formatNumber(Math.round(volumeTons / 1000) / 10), unit: '万吨' },
-                        { key: 'billion', label: '年业务量过亿企业', value: '50', unit: '家' }
+                        { key: 'freightAgency', label: '货代企业', value: '-', unit: '家' },
+                        { key: 'shipAgency', label: '船代企业', value: '-', unit: '家' },
+                        {
+                            key: 'volume',
+                            label: '本月港口运输量',
+                            // 港口运输量 volume 的接口单位为吨，页面按万吨展示
+                            value: hasValue(overview.volume)
+                                ? formatNumberOrDash(Math.round(toNum(overview.volume) / 1000) / 10)
+                                : '-',
+                            unit: '万吨'
+                        },
+                        { key: 'billion', label: '年业务量过亿企业', value: '-', unit: '家' }
                     ]
-                    this.rows = (data.trend || []).map(item => ({
-                        name: formatPeriodLabel(item.dimension),
-                        // 接口单位为吨，图表与统计卡统一按万吨展示
-                        value: Math.round(toNum(item.volume) / 1000) / 10
-                    }))
+                    // 运输量缺失的周期不参与柱状图绘制
+                    this.rows = (data.trend || [])
+                        .filter(item => hasValue(item.volume))
+                        .map(item => ({
+                            name: formatPeriodLabel(item.dimension),
+                            // 接口单位为吨，图表与统计卡统一按万吨展示
+                            value: Math.round(toNum(item.volume) / 1000) / 10
+                        }))
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 港口流量流向接口请求失败', err)
+                    this.showEmpty()
+                })
         }
     }
 }

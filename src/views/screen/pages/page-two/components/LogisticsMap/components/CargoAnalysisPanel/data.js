@@ -1,10 +1,10 @@
 import cargoTruck from '@/assets/page-two/cargo-truck.png'
 import cargoFlow from '@/assets/page-two/cargo-flow.png'
-import { toNum } from '../../../../utils'
+import { toNum, hasValue } from '../../../../utils'
 
 export const cargoStats = [
-    { key: 'traffic', label: '对外日均交通量', value: '0', unit: '辆', icon: cargoTruck },
-    { key: 'flow', label: '集卡省内流向占比', value: '0', unit: '%', icon: cargoFlow }
+    { key: 'traffic', label: '对外日均交通量', value: '-', unit: '辆', icon: cargoTruck },
+    { key: 'flow', label: '集卡省内流向占比', value: '-', unit: '%', icon: cargoFlow }
 ]
 
 export const cargoChartTitle = '宁波主要对外方向货运流量(日均交通量)'
@@ -13,14 +13,16 @@ export const cargoChartTitle = '宁波主要对外方向货运流量(日均交�
 const DIRECTION_COLORS = ['#f0555f', '#ffb033', '#5aa9f5', '#7cbcf7', '#2fbf9b', '#f26d6d']
 
 // 组装方向柱状数据（数据源：/v1/freight/cargo-flows/overview 的 directions）
-// TODO 接口仅返回单流向日车次（dailyTrips），无去程/回程拆分，当前按单系列渲染
+// TODO 接口仅返回单流向日车次（dailyTrips），无去程/回程拆分，当前按单系列渲染；
+// 日车次缺失（null / undefined / 空串）的方向不参与柱状图绘制
 export function buildCargoChart(directions = []) {
+    const valid = directions.filter(item => hasValue(item.dailyTrips))
     return {
-        directions: directions.map(item => item.name),
+        directions: valid.map(item => (hasValue(item.name) ? item.name : '-')),
         seriesConfig: [
             {
                 name: '日均交通量',
-                data: directions.map((item, index) => ({
+                data: valid.map((item, index) => ({
                     value: toNum(item.dailyTrips),
                     color: DIRECTION_COLORS[index % DIRECTION_COLORS.length]
                 }))

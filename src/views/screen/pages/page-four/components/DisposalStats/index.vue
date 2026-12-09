@@ -21,17 +21,34 @@ import pendingIcon from '@/assets/page-four/stat-pending.png'
 import dispatchedIcon from '@/assets/page-four/stat-dispatched.png'
 import doneIcon from '@/assets/page-four/stat-done.png'
 
+const ICONS = {
+    enterprise: enterpriseIcon,
+    issue: issueIcon,
+    pending: pendingIcon,
+    dispatched: dispatchedIcon,
+    done: doneIcon
+}
+
+const DEFAULT_STATS = [
+    { key: 'enterprise', label: '清单企业', value: 137, unit: '家' },
+    { key: 'issue', label: '问题事项', value: 139, unit: '项' },
+    { key: 'pending', label: '待核查', value: 73, unit: '条' },
+    { key: 'dispatched', label: '已派单', value: 38, unit: '条' },
+    { key: 'done', label: '已办结', value: 28, unit: '条' }
+]
+
 export default {
     name: 'DisposalStats',
-    data() {
-        return {
-            stats: [
-                { key: 'enterprise', label: '清单企业', value: '137', unit: '家', icon: enterpriseIcon },
-                { key: 'issue', label: '问题事项', value: '139', unit: '项', icon: issueIcon },
-                { key: 'pending', label: '待核查', value: '73', unit: '项', icon: pendingIcon },
-                { key: 'dispatched', label: '已派单', value: '38', unit: '项', icon: dispatchedIcon },
-                { key: 'done', label: '已办结', value: '28', unit: '项', icon: doneIcon }
-            ]
+    props: {
+        items: {
+            type: Array,
+            default: null
+        }
+    },
+    computed: {
+        stats() {
+            const list = this.items && this.items.length ? this.items : DEFAULT_STATS
+            return list.map(item => ({ ...item, icon: ICONS[item.key] }))
         }
     }
 }
