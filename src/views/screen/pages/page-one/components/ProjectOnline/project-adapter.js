@@ -52,7 +52,7 @@ export function adaptProject(item, index = 0, organizationMap = {}) {
     const tags = [...new Set([...tagSource.filter(Boolean), CATEGORY_LABELS[category], IMPORTANCE_LABELS[item.importance], isLagging ? '滞后' : ''].filter(Boolean))]
     const plannedStart = date(item.plannedStart)
     const plannedFinish = date(item.plannedFinish)
-    const color = isLagging ? '#F43F5E' : item.status === 'PLANNED' ? '#A7CBFF' : category === 'starting' ? '#F89533' : '#2C87FF'
+    const color = isLagging ? '#7BA8D4' : item.status === 'PLANNED' ? '#A7CBFF' : category === 'starting' ? '#F89533' : '#2C87FF'
     const cumulativePlanRate = nullableNumber(item.cumulativePlanCompletionRate)
 
     return {

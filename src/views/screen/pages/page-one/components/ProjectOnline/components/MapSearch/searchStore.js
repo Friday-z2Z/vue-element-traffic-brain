@@ -14,8 +14,9 @@ export const searchStore = Vue.observable({
     sort: 'rel',
     selectedTags: [],
     panel: '',
-    // 区域绘制查询：drawing 绘制中；areaLnglats 为已绘制的多边形顶点（查询条件）
+    // 区域绘制查询：drawing 绘制中；drawPointCount 为当前顶点数；areaLnglats 为已完成区域
     drawing: false,
+    drawPointCount: 0,
     areaLnglats: [],
     activeCode: null,
     hoverCode: null,
@@ -71,6 +72,7 @@ export function resetSearchState() {
     searchStore.activeCode = null
     searchStore.hoverCode = null
     searchStore.drawing = false
+    searchStore.drawPointCount = 0
     searchStore.areaLnglats = []
     searchStore.remoteProjects = []
     searchStore.resultStatus = 'idle'

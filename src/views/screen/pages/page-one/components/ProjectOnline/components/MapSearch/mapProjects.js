@@ -128,7 +128,7 @@ export const MAP_PROJECTS = [
         cat: '在建（滞后）',
         imp: '市级重点',
         rate: 58,
-        color: '#F43F5E',
+        color: '#7BA8D4',
         lng: 121.4290,
         lat: 29.3770,
         tags: ['重点项目', '市级项目', '国道', '滞后'],
