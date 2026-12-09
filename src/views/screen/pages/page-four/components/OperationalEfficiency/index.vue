@@ -54,6 +54,7 @@ export default {
     methods: {
         operationMetric(item) {
             return {
+                key: item.key,
                 label: item.label,
                 value: item.value,
                 unit: item.suffix === '%' ? '%' : (item.unit || ''),
@@ -61,7 +62,9 @@ export default {
             }
         },
         formatValue(item, value) {
-            const num = Number(value) || 0
+            if (value === null || value === undefined || value === '') return '—'
+            const num = Number(value)
+            if (Number.isNaN(num)) return '—'
             if (item.suffix === '%') return `${num.toFixed(2)}%`
             return `${Math.round(num)}`
         }

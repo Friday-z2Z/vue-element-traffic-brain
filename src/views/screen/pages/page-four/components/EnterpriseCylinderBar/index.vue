@@ -87,7 +87,9 @@ const buildPalette = (value) => {
 const createRenderItem = (palette, offset, showLabel) => (params, api) => {
     const index = api.value(0)
     const value = api.value(1)
+    if (value == null || Number.isNaN(Number(value))) return
     const location = api.coord([index, value])
+    if (!location) return
     const basePoint = api.coord([index, 0])
     const x = location[0] + offset
     const shape = {
@@ -198,13 +200,11 @@ export default {
                     axisLine: axisLine(),
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
                 }),
-                yAxis: valueAxis({
+                yAxis: valueAxis(Object.assign({
                     min: 0,
-                    max: this.max,
-                    interval: this.interval,
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
-                }),
+                }, this.max > 0 ? { max: this.max, interval: this.interval } : {})),
                 series: this.series.map((item, index) => ({
                     name: item.name,
                     type: 'custom',

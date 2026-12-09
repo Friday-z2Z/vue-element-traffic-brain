@@ -20,13 +20,20 @@
                 </div>
             </div>
         </div>
-        <MetricDistrictDialog :visible.sync="drillVisible" :metric="activeMetric" />
+        <MetricDistrictDialog
+            :visible.sync="drillVisible"
+            :metric="activeMetric"
+            :stat-year="statYear"
+            :district-rows="districtRows"
+            @year-change="$emit('year-change', $event)"
+        />
     </div>
 </template>
 
 <script>
 import { coreBusinessMetrics } from './data'
 import MetricDistrictDialog from './MetricDistrictDialog'
+import { districtRowsFor } from '../../industry/load'
 
 export default {
     name: 'CoreBusinessMetrics',
@@ -35,12 +42,26 @@ export default {
         metrics: {
             type: Array,
             default: () => coreBusinessMetrics
+        },
+        enterprises: {
+            type: Array,
+            default: () => []
+        },
+        statYear: {
+            type: Number,
+            default: 2024
         }
     },
     data() {
         return {
             drillVisible: false,
             activeMetric: null
+        }
+    },
+    computed: {
+        districtRows() {
+            if (!this.activeMetric || !this.activeMetric.key) return null
+            return districtRowsFor(this.activeMetric, this.enterprises)
         }
     },
     methods: {

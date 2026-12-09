@@ -9,13 +9,14 @@
                     </div>
                     <div class="economic-indicator__rest">
                         <EnterpriseCylinderBar
+                            v-if="data.chart.names && data.chart.names.length"
                             :names="data.chart.names"
                             :series="data.chart.series"
-                            :max="5000"
-                            :interval="1000"
+                            :max="data.chart.max || 0"
                             :show-legend="false"
                             :show-label="true"
                         />
+                        <Empty v-else auto description="暂无内容" />
                     </div>
                 </div>
             </ScreenModule>
@@ -37,23 +38,32 @@
                 </ScreenModule>
             </div>
         </div>
-        <MetricDistrictDialog :visible.sync="drillVisible" :metric="activeMetric" />
+        <MetricDistrictDialog
+            :visible.sync="drillVisible"
+            :metric="activeMetric"
+            :stat-year="statYear"
+            :district-rows="districtRows"
+            @year-change="$emit('year-change', $event)"
+        />
     </div>
 </template>
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
 import FinancialIndicators from '../FinancialIndicators'
 import OperationalEfficiency from '../OperationalEfficiency'
 import EfficiencyIndicators from '../EfficiencyIndicators'
 import MetricDistrictDialog from '../CoreBusinessMetrics/MetricDistrictDialog'
 import { defaultEconomicData } from './data'
+import { districtRowsFor } from '../../industry/load'
 
 export default {
     name: 'EnterpriseEconomicAnalysis',
     components: {
         ScreenModule,
+        Empty,
         EnterpriseCylinderBar,
         FinancialIndicators,
         OperationalEfficiency,
@@ -64,12 +74,26 @@ export default {
         data: {
             type: Object,
             default: () => defaultEconomicData
+        },
+        enterprises: {
+            type: Array,
+            default: () => []
+        },
+        statYear: {
+            type: Number,
+            default: 2024
         }
     },
     data() {
         return {
             drillVisible: false,
             activeMetric: null
+        }
+    },
+    computed: {
+        districtRows() {
+            if (!this.activeMetric || !this.activeMetric.key) return null
+            return districtRowsFor(this.activeMetric, this.enterprises)
         }
     },
     methods: {
