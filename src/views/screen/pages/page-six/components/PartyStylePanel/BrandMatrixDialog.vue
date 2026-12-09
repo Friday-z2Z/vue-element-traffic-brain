@@ -4,7 +4,7 @@
         :width="820"
         class="brand-matrix-dialog"
         title="党建品牌矩阵"
-        subtitle="1 个总品牌 · N 个局属单位品牌 · X 个支部品牌"
+        subtitle="总品牌 · 局属单位品牌 · 支部品牌"
     >
         <template #icon>
             <span class="brand-matrix__header-icon"><i /></span>
@@ -25,7 +25,19 @@
                 </button>
             </div>
 
-            <div v-if="currentKey === 'branch'" class="brand-matrix__branch-table">
+            <div v-if="loading" class="brand-matrix__empty">加载中...</div>
+            <div v-else-if="loadError" class="brand-matrix__empty">品牌矩阵加载失败</div>
+            <div v-else-if="detailLoading" class="brand-matrix__empty">品牌详情加载中...</div>
+            <div v-else-if="detailError" class="brand-matrix__empty">品牌详情加载失败 <button type="button" @click="clearDetail">返回列表</button></div>
+            <div v-else-if="detail" class="brand-matrix__frame">
+                <button type="button" class="brand-matrix__back" @click="clearDetail">返回列表</button>
+                <div class="brand-matrix__name">{{ detail.name || '—' }}</div>
+                <img class="brand-matrix__divider" src="@/assets/page-six/brand-dialog-divider.png" alt="">
+                <div class="brand-matrix__org">{{ detail.ownerName || '—' }}</div>
+                <div class="brand-matrix__desc">{{ detail.description || '暂无品牌说明' }}</div>
+            </div>
+            <div v-else-if="!currentItems.length" class="brand-matrix__empty">暂无数据</div>
+            <div v-else-if="currentKey === 'branch'" class="brand-matrix__branch-table">
                 <div class="brand-matrix__branch-head">
                     <span>序号</span>
                     <span>品牌logo</span>
@@ -33,87 +45,83 @@
                     <span>品牌名称</span>
                 </div>
                 <div class="brand-matrix__branch-body">
-                    <div v-for="item in branchItems" :key="item.key" class="brand-matrix__branch-row">
-                        <span>{{ item.seq }}</span>
-                        <span><img class="brand-matrix__branch-logo" :src="item.logo" alt=""></span>
-                        <span class="brand-matrix__branch-org">{{ item.org }}</span>
+                    <div v-for="(item, index) in currentItems" :key="item.id || index" class="brand-matrix__branch-row" @click="openDetail(item)">
+                        <span>{{ index + 1 }}</span>
+                        <span>—</span>
+                        <span class="brand-matrix__branch-org">{{ organizationName(item) }}</span>
                         <span class="brand-matrix__branch-name">{{ item.name }}</span>
                     </div>
                 </div>
             </div>
 
-            <div v-else-if="currentKey === 'unit'" class="brand-matrix__unit-grid">
-                <div v-for="item in unitItems" :key="item.key" class="brand-matrix__unit-card">
-                    <img class="brand-matrix__unit-logo" :src="item.logo" alt="">
+            <div v-else class="brand-matrix__unit-grid">
+                <div v-for="(item, index) in currentItems" :key="item.id || index" class="brand-matrix__unit-card" @click="openDetail(item)">
                     <div class="brand-matrix__unit-content">
                         <div class="brand-matrix__unit-title">{{ item.name }}</div>
-                        <div class="brand-matrix__unit-org">{{ item.org }}</div>
-                        <div class="brand-matrix__unit-org">{{ item.unit }}</div>
+                        <div class="brand-matrix__unit-org">{{ organizationName(item) }}</div>
+                        <div class="brand-matrix__unit-org">{{ item.ownerName || '—' }}</div>
                     </div>
                 </div>
             </div>
 
-            <div v-else class="brand-matrix__frame">
-                <div class="brand-matrix__avatar">
-                    <img class="brand-matrix__avatar-logo" src="@/assets/page-six/brand-dialog-avatar-logo.png" alt="">
-                </div>
-                <div class="brand-matrix__name">{{ detail.name }}</div>
-                <img class="brand-matrix__divider" src="@/assets/page-six/brand-dialog-divider.png" alt="">
-                <div class="brand-matrix__org">{{ detail.org }}</div>
-                <div class="brand-matrix__desc">
-                    <span class="brand-matrix__quote is-left">“</span>
-                    {{ detail.desc }}
-                    <span class="brand-matrix__quote is-right">”</span>
-                </div>
-            </div>
         </div>
     </ScreenDialog>
 </template>
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import { brandDialogTabs, brandDialogDetails, brandUnitItems, brandBranchItems } from './data'
+import { partyBrandDetail } from '@/api/workStyle'
 
 export default {
     name: 'BrandMatrixDialog',
     components: { ScreenDialog },
     props: {
-        visible: {
-            type: Boolean,
-            default: false
-        },
-        activeKey: {
-            type: String,
-            default: 'main'
-        }
+        visible: { type: Boolean, default: false },
+        activeKey: { type: String, default: 'main' },
+        records: { type: Array, default: () => [] },
+        dataVersion: { type: String, default: null },
+        loading: { type: Boolean, default: false },
+        loadError: { type: Boolean, default: false },
+        organizationNames: { type: Object, default: () => ({}) }
     },
-    data() {
-        return {
-            tabs: brandDialogTabs,
-            unitItems: brandUnitItems,
-            branchItems: brandBranchItems,
-            currentKey: this.activeKey
-        }
-    },
+    data() { return { currentKey: this.activeKey, detail: null, detailLoading: false, detailError: false, requestId: 0 } },
     computed: {
         innerVisible: {
-            get() {
-                return this.visible
-            },
-            set(val) {
-                this.$emit('update:visible', val)
-            }
+            get() { return this.visible },
+            set(val) { this.$emit('update:visible', val) }
         },
-        detail() {
-            return brandDialogDetails[this.currentKey] || brandDialogDetails.main
-        }
+        tabs() {
+            return [
+                { key: 'main', badge: '1', label: '总品牌' },
+                { key: 'unit', badge: 'N', label: '局属单位品牌' },
+                { key: 'branch', badge: 'X', label: '支部品牌' }
+            ].map(tab => ({ ...tab, count: this.loading || this.loadError ? '—' : this.records.filter(item => item.type === tab.key).length }))
+        },
+        currentItems() { return this.records.filter(item => item.type === this.currentKey) }
     },
     watch: {
         visible(val) {
+            this.clearDetail()
             if (val) this.currentKey = this.activeKey || 'main'
         },
-        currentKey(val) {
-            if (!brandDialogDetails[val]) this.currentKey = 'main'
+        currentKey() { this.clearDetail() }
+    },
+    methods: {
+        organizationName(item) { return this.organizationNames[String(item.partyOrgId)] || '—' },
+        clearDetail() { this.requestId++; this.detail = null; this.detailLoading = false; this.detailError = false },
+        async openDetail(item) {
+            if (item.id == null) return
+            const id = ++this.requestId
+            this.detailLoading = true
+            this.detailError = false
+            this.detail = null
+            try {
+                const params = this.dataVersion ? { dataVersion: this.dataVersion } : {}
+                const res = await partyBrandDetail(item.id, params)
+                if (id !== this.requestId) return
+                if (!res.data) throw new Error('品牌详情为空')
+                this.detail = res.data
+            } catch (e) { if (id === this.requestId) this.detailError = true } finally { if (id === this.requestId) this.detailLoading = false }
         }
     }
 }
@@ -128,6 +136,10 @@ export default {
 }
 
 .brand-matrix {
+    &__empty { padding: 40px; text-align: center; color: #8495ad; }
+
+    &__back { align-self: flex-start; cursor: pointer; }
+
     &__header-icon {
         display: flex;
         align-items: center;
@@ -243,6 +255,7 @@ export default {
     }
 
     &__branch-row {
+        cursor: pointer;
         height: 42px;
         border-bottom: 1px solid #f4e8ea;
         color: #1f2d3d;
@@ -284,9 +297,12 @@ export default {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
+        max-height: 420px;
+        overflow-y: auto;
     }
 
     &__unit-card {
+        cursor: pointer;
         position: relative;
         height: 96px;
         box-sizing: border-box;

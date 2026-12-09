@@ -24,6 +24,15 @@ module.exports = {
         hot: true,
         open: true,
         proxy: {
+            '/archive-showcase': {
+                target: 'http://jtdn.jtj.ningbo.gov.cn:38080',
+                changeOrigin: true,
+                pathRewrite: { '^/archive-showcase': '/filesystem/api/external/agency-showcase' },
+                onProxyReq(proxyReq) {
+                    proxyReq.removeHeader('x-api-key')
+                    proxyReq.setHeader('X-API-Key', process.env.AGENCY_SHOWCASE_API_KEY || "gCaE6XAJNaBavejTMF0yUnrdCfNtqg33fARgC8cbQPg")
+                }
+            },
             [process.env.VUE_APP_BASE_URL]: {
                 target: process.env.VUE_APP_BASE_API,
                 changeOrigin: true,

@@ -3,14 +3,15 @@
         :visible.sync="innerVisible"
         :width="940"
         title="行政处罚案件明细"
-        :subtitle="`累计 ${penaltyCount} 件 · 展示最近 60 件`"
+        :subtitle="`累计 ${penaltyCount} 件 · 已办结案件`"
     >
         <div class="penalty-detail-dialog__table">
             <div class="penalty-detail-dialog__row penalty-detail-dialog__row--head" :style="rowStyle">
                 <span v-for="column in columns" :key="column.key" class="penalty-detail-dialog__cell">{{ column.label }}</span>
             </div>
             <div class="penalty-detail-dialog__list-body">
-                <div v-for="row in pagedRows" :key="row.key" class="penalty-detail-dialog__row" :style="rowStyle">
+                <div v-if="!loading && !rows.length" class="penalty-detail-dialog__empty">{{ loadError ? '数据加载失败' : '暂无数据' }}</div>
+                <div v-for="row in rows" :key="row.key" class="penalty-detail-dialog__row" :style="rowStyle">
                     <span class="penalty-detail-dialog__cell">{{ row.caseNo }}</span>
                     <span class="penalty-detail-dialog__cell penalty-detail-dialog__reason">{{ row.reason }}</span>
                     <span class="penalty-detail-dialog__cell">{{ row.applicant }}</span>
@@ -23,7 +24,7 @@
         </div>
 
         <div class="penalty-detail-dialog__pagination">
-            <span class="penalty-detail-dialog__total">共 {{ total }} 条 · {{ page }}/{{ displayTotalPages }}页</span>
+            <span class="penalty-detail-dialog__total">{{ loadError ? '数据不可用' : `共 ${total} 条 · ${page}/${totalPages}页` }}</span>
             <Pagination
                 :total="total"
                 :page.sync="page"
@@ -40,67 +41,48 @@
 <script>
 import Pagination from '@/components/Pagination'
 import { ScreenDialog } from '@/views/screen/components'
-import {
-    penaltyStructureCenter,
-    penaltyDetailColumns,
-    penaltyDetailRows,
-    penaltyDetailTotal,
-    penaltyDetailPageSize,
-    penaltyDetailDisplayTotalPages
-} from './data'
+import { penaltyCases } from '@/api/workStyle'
+import { penaltyDetailColumns, penaltyDetailPageSize } from './data'
 
 export default {
     name: 'PenaltyDetailDialog',
     components: { ScreenDialog, Pagination },
     props: {
-        visible: {
-            type: Boolean,
-            default: false
-        }
+        visible: { type: Boolean, default: false },
+        filters: { type: Object, default: () => ({}) },
+        penaltyCount: { type: [String, Number], default: '—' }
     },
     data() {
-        return {
-            columns: penaltyDetailColumns,
-            rows: penaltyDetailRows,
-            total: penaltyDetailTotal,
-            pageSize: penaltyDetailPageSize,
-            displayTotalPages: penaltyDetailDisplayTotalPages,
-            displayPageSize: 12,
-            page: 1
-        }
+        return { columns: penaltyDetailColumns, rows: [], total: 0, pageSize: penaltyDetailPageSize, page: 1, requestId: 0, loading: false, loadError: false }
     },
     computed: {
-        rowStyle() {
-            return {
-                gridTemplateColumns: this.columns.map(column => column.width || `${column.flex || 1}fr`).join(' ')
-            }
-        },
-        penaltyCount() {
-            return penaltyStructureCenter.value
-        },
-        innerVisible: {
-            get() {
-                return this.visible
-            },
-            set(val) {
-                this.$emit('update:visible', val)
-            }
-        },
-        allRows() {
-            return Array.from({ length: this.total }, (_, index) => ({
-                ...this.rows[index % this.rows.length],
-                key: index
-            }))
-        },
-        pagedRows() {
-            const start = (this.page - 1) * this.displayPageSize
-            return this.allRows.slice(start, start + this.displayPageSize)
-        }
+        rowStyle() { return { gridTemplateColumns: this.columns.map(column => column.width || `${column.flex || 1}fr`).join(' ') } },
+        totalPages() { return Math.ceil(this.total / this.pageSize) || 1 },
+        innerVisible: { get() { return this.visible }, set(value) { this.$emit('update:visible', value) } }
+    },
+    watch: {
+        visible(value) { if (value) { if (this.page !== 1) this.page = 1; else this.loadRows() } else { this.requestId++ } },
+        page() { if (this.visible) this.loadRows() },
+        filters: { deep: true, handler() { if (this.visible) { if (this.page !== 1) this.page = 1; else this.loadRows() } } }
     },
     methods: {
-        handleDetailClick(row) {
-            this.$emit('detail', row)
-        }
+        async loadRows() {
+            const id = ++this.requestId
+            this.rows = []
+            this.loading = true
+            this.loadError = false
+            try {
+                const res = await penaltyCases({ ...this.filters, status: 'closed', page: this.page, pageSize: this.pageSize, sortBy: 'filedOn', sortDirection: 'desc' })
+                if (id !== this.requestId) return
+                this.total = res.data.total
+                this.rows = (res.data.list || []).map(x => ({ id: x.id, key: x.id, dataVersion: res.meta && res.meta.dataVersion, caseNo: x.acceptanceNo || '—', reason: x.caseReason || '—', applicant: x.counterpartyName || '—', agency: x.enforcementOrganization || '—', caseDate: x.filedOn || '—', fine: x.penaltyAmount == null || x.penaltyAmount === '' ? '—' : `${(Number(x.penaltyAmount) / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元` }))
+            } catch (e) {
+                if (id === this.requestId) { this.rows = []; this.total = 0; this.loadError = true }
+            } finally {
+                if (id === this.requestId) this.loading = false
+            }
+        },
+        handleDetailClick(row) { this.$emit('detail', row) }
     }
 }
 </script>
@@ -130,6 +112,12 @@ export default {
             color: #5b7295;
             background: #eef4ff;
         }
+    }
+
+    &__empty {
+        padding: 24px;
+        text-align: center;
+        color: $screen-text-muted;
     }
 
     &__list-body {

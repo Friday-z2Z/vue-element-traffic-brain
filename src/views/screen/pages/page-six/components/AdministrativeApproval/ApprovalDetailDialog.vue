@@ -3,13 +3,15 @@
         :visible.sync="innerVisible"
         :width="940"
         title="审批办件明细"
-        :subtitle="`累计 ${approvalCount} 件 · 展示最近 60 件`"
+        :subtitle="`累计 ${approvalCount} 件 · 按日期倒序`"
     >
         <div class="approval-detail-dialog__table">
             <div class="approval-detail-dialog__row approval-detail-dialog__row--head" :style="rowStyle">
                 <span v-for="column in columns" :key="column.key" class="approval-detail-dialog__cell">{{ column.label }}</span>
             </div>
             <div class="approval-detail-dialog__list-body">
+                <div v-if="loadError" class="approval-detail-dialog__empty">审批明细加载失败</div>
+                <div v-else-if="!loading && !rows.length" class="approval-detail-dialog__empty">暂无数据</div>
                 <div v-for="row in pagedRows" :key="row.key" class="approval-detail-dialog__row" :style="rowStyle">
                     <span class="approval-detail-dialog__cell">{{ row.documentNo }}</span>
                     <span class="approval-detail-dialog__cell approval-detail-dialog__applicant">{{ row.applicant }}</span>
@@ -23,7 +25,7 @@
         </div>
 
         <div class="approval-detail-dialog__pagination">
-            <span class="approval-detail-dialog__total">共 {{ total }} 条 · {{ page }}/{{ totalPages }}页</span>
+            <span class="approval-detail-dialog__total">{{ loadError ? '数据不可用' : `共 ${total} 条 · ${page}/${totalPages}页` }}</span>
             <Pagination
                 :total="total"
                 :page.sync="page"
@@ -39,12 +41,10 @@
 
 <script>
 import Pagination from '@/components/Pagination'
+import { approvalCases } from '@/api/workStyle'
 import { ScreenDialog } from '@/views/screen/components'
 import {
-    approvalStructureCenter,
     approvalDetailColumns,
-    approvalDetailRows,
-    approvalDetailTotal,
     approvalDetailPageSize
 } from './data'
 
@@ -52,19 +52,20 @@ export default {
     name: 'ApprovalDetailDialog',
     components: { ScreenDialog, Pagination },
     props: {
-        visible: {
-            type: Boolean,
-            default: false
-        }
+        visible: { type: Boolean, default: false },
+        filters: { type: Object, default: () => ({}) },
+        approvalCount: { type: [String, Number], default: '—' }
     },
     data() {
         return {
             columns: approvalDetailColumns,
-            rows: approvalDetailRows,
-            total: approvalDetailTotal,
+            rows: [],
+            total: 0,
             pageSize: approvalDetailPageSize,
-            displayPageSize: 12,
-            page: 1
+            page: 1,
+            requestId: 0,
+            loading: false,
+            loadError: false
         }
     },
     computed: {
@@ -76,9 +77,6 @@ export default {
         totalPages() {
             return Math.ceil(this.total / this.pageSize) || 1
         },
-        approvalCount() {
-            return approvalStructureCenter.value
-        },
         innerVisible: {
             get() {
                 return this.visible
@@ -87,18 +85,27 @@ export default {
                 this.$emit('update:visible', val)
             }
         },
-        allRows() {
-            return Array.from({ length: this.total }, (_, index) => ({
-                ...this.rows[index % this.rows.length],
-                key: index
-            }))
-        },
-        pagedRows() {
-            const start = (this.page - 1) * this.displayPageSize
-            return this.allRows.slice(start, start + this.displayPageSize)
-        }
+        pagedRows() { return this.rows }
+
+    },
+    watch: {
+        visible(value) { if (value) { this.page = 1; this.loadRows() } },
+        page() { if (this.visible) this.loadRows() },
+        filters: { deep: true, handler() { if (this.visible) { this.page = 1; this.loadRows() } } }
     },
     methods: {
+        async loadRows() {
+            const id = ++this.requestId
+            this.rows = []
+            this.loading = true
+            this.loadError = false
+            try {
+                const res = await approvalCases({ ...this.filters, page: this.page, pageSize: this.pageSize, sortBy: 'decisionDate', sortDirection: 'desc' })
+                if (id !== this.requestId) return
+                this.total = res.data.total
+                this.rows = (res.data.list || []).map(x => ({ id: x.id, key: x.id, dataVersion: res.meta && res.meta.dataVersion, documentNo: x.decisionDocumentNo || '—', applicant: x.counterpartyName || '—', category: x.licenseCategory || '—', permitNo: x.licenseNo || '—', decisionDate: x.decisionDate || '—', validUntil: x.validTo || '—' }))
+            } catch (e) { if (id === this.requestId) { this.rows = []; this.total = 0; this.loadError = true; this.$message.error('审批明细加载失败') } } finally { if (id === this.requestId) this.loading = false }
+        },
         handleDetailClick(row) {
             this.$emit('detail', row)
         }
@@ -131,6 +138,12 @@ export default {
             color: #5b7295;
             background: #eef4ff;
         }
+    }
+
+    &__empty {
+        padding: 24px;
+        text-align: center;
+        color: $screen-text-muted;
     }
 
     &__list-body {

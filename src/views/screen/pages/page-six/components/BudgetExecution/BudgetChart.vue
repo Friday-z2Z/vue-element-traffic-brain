@@ -17,15 +17,16 @@ export default {
             required: true
         }
     },
+    watch: { config: { deep: true, handler() { this.renderChart() } }},
     mounted() {
         this.initBarChart(this.$refs.wrap, () => this.getOption())
     },
     methods: {
         // 超预警的项目单独一套橙色柱体，其余走标准蓝
         getOption() {
-            const { names, values, warningStart } = this.config
-            const blueData = values.map((value, index) => (index < warningStart ? value : '-'))
-            const orangeData = values.map((value, index) => (index >= warningStart ? value : '-'))
+            const { names, values, warnings = [] } = this.config
+            const blueData = values.map((value, index) => (!warnings[index] && value != null ? value : '-'))
+            const orangeData = values.map((value, index) => (warnings[index] && value != null ? value : '-'))
             const labelOf = color => valueLabel({
                 color,
                 formatter: params => (params.value === '-' || params.value === undefined ? '' : params.value)
@@ -37,7 +38,7 @@ export default {
                     formatter: params => {
                         const item = params.find(p => p.value !== '-' && p.value !== undefined)
                         if (!item) return ''
-                        return `${item.axisValue}<br />${item.marker}${item.value} 万元`
+                        return `${item.axisValue}<br />${item.marker}${item.value}%`
                     }
                 }),
                 grid: grid({ left: 10, right: 0, top: 20, bottom: 0, containLabel: true }),
@@ -53,8 +54,6 @@ export default {
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 600,
-                    interval: 100,
                     axisLabel: axisLabel({ fontSize: 10, margin: 8, align: 'right' }),
                     splitLine: splitLine()
                 }),

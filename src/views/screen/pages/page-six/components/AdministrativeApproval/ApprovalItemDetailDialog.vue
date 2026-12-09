@@ -3,7 +3,7 @@
         <template #title>
             <div class="approval-item-detail__heading">
                 <span>行政许可办件详情</span>
-                <span class="approval-item-detail__status">已办结</span>
+                <span class="approval-item-detail__status">{{ detail.status }}</span>
             </div>
         </template>
         <template #subtitle>{{ detail.documentNo }}</template>
@@ -115,14 +115,14 @@
                     <i class="el-icon-document approval-item-detail__note-icon" />
                     <div>
                         <div class="approval-item-detail__note-title">许可内容</div>
-                        <div class="approval-item-detail__note-text">准予在许可范围内从事公路路政许可相关活动</div>
+                        <div class="approval-item-detail__note-text">{{ detail.licenseContent }}</div>
                     </div>
                 </div>
                 <div class="approval-item-detail__note">
                     <i class="el-icon-circle-check approval-item-detail__note-icon is-success" />
                     <div>
                         <div class="approval-item-detail__note-title">办理意见</div>
-                        <div class="approval-item-detail__note-text">材料齐全，符合法定条件，准予许可，已制发许可证并送达。</div>
+                        <div class="approval-item-detail__note-text">{{ detail.handlingOpinion }}</div>
                     </div>
                 </div>
             </section>
@@ -146,16 +146,31 @@ export default {
             default: () => ({})
         }
     },
-    data() {
-        return {
-            steps: [
-                { label: '受理', date: '12-30' },
-                { label: '审查', date: '12-31' },
-                { label: '决定', date: '01-01' },
-                { label: '送达', date: '01-03' }
-            ]
-        }
-    },
+    // 原详情弹窗示例数据，仅供参考，不参与页面展示。
+    // detail() {
+    // const row = this.row || {}
+    // const documentNo = row.documentNo
+    // ? row.documentNo.replace(/（/g, '〔').replace(/）/g, '〕')
+    // : '甬交许〔2025〕30001号'
+    // return {
+    // documentNo,
+    // applicant: row.applicant || '宁波交运集团',
+    // creditCode: '91330200MA2100000X',
+    // legalPerson: '王某某',
+    // idNumber: '33021980100010000',
+    // category: row.category || '普通',
+    // approvalType: '1 投资审批',
+    // documentName: '行政许可决定书',
+    // certificateName: '许可证',
+    // permitNo: row.permitNo || '甬交路许字2025第20001号',
+    // decisionDate: row.decisionDate || '2025-01-01',
+    // status: '已办结',
+    // validStart: row.decisionDate || '2025-01-01',
+    // validUntil: row.validUntil || '2025-02-01',
+    // authority: '宁波市交通运输局',
+    // dataSource: '省交通运输厅'
+    // }
+    // }
     computed: {
         innerVisible: {
             get() {
@@ -165,28 +180,15 @@ export default {
                 this.$emit('update:visible', val)
             }
         },
+        steps() {
+            const row = this.row || {}
+            return [{ label: '受理', date: row.acceptedOn || '—' }, ...(row.workflowStage ? [{ label: row.workflowStage, date: '—' }] : []), ...(row.completedOn ? [{ label: '办结', date: row.completedOn }] : [])]
+        },
         detail() {
             const row = this.row || {}
-            const documentNo = row.documentNo
-                ? row.documentNo.replace(/（/g, '〔').replace(/）/g, '〕')
-                : '甬交许〔2025〕30001号'
+            const value = key => row[key] == null || row[key] === '' ? '—' : row[key]
             return {
-                documentNo,
-                applicant: row.applicant || '宁波交运集团',
-                creditCode: '91330200MA2100000X',
-                legalPerson: '王某某',
-                idNumber: '33021980100010000',
-                category: row.category || '普通',
-                approvalType: '1 投资审批',
-                documentName: '行政许可决定书',
-                certificateName: '许可证',
-                permitNo: row.permitNo || '甬交路许字2025第20001号',
-                decisionDate: row.decisionDate || '2025-01-01',
-                status: '已办结',
-                validStart: row.decisionDate || '2025-01-01',
-                validUntil: row.validUntil || '2025-02-01',
-                authority: '宁波市交通运输局',
-                dataSource: '省交通运输厅'
+                documentNo: value('decisionDocumentNo'), applicant: value('counterpartyName'), creditCode: value('unifiedCreditCode'), legalPerson: value('legalRepresentative'), idNumber: value('identityNumberMasked'), category: value('licenseCategory'), approvalType: value('approvalType'), documentName: value('decisionDocumentName'), certificateName: value('certificateName'), permitNo: value('licenseNo'), decisionDate: value('decisionDate'), status: ({ accepted: '已受理', processing: '办理中', completed: '已办结' })[row.status] || '—', validStart: value('validFrom'), validUntil: value('validTo'), authority: value('licensingAuthority'), dataSource: value('sourceOrganization'), licenseContent: value('licenseContent'), handlingOpinion: value('handlingOpinion')
             }
         }
     }
