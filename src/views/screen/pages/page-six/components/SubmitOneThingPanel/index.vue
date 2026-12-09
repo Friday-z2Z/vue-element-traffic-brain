@@ -63,7 +63,8 @@ import { getCurrentYear } from '@/views/screen/utils/date'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import SubmitTrendChart from './SubmitTrendChart'
 import icon from '@/assets/page-six/submit-stat-icon.png'
-import { submitStats, submitTrend, departmentShare, departmentCenter } from './data'
+import { submitStats } from './data'
+import { getSubmissions } from '@/api/oneThing'
 
 export default {
     name: 'SubmitOneThingPanel',
@@ -73,10 +74,30 @@ export default {
             icon,
             period: 'month',
             year: getCurrentYear(),
-            stats: submitStats,
-            trend: submitTrend,
-            departments: departmentShare,
-            center: departmentCenter
+            stats: submitStats.map(item => ({ ...item, value: '—' })),
+            trend: { months: [], values: [] },
+            departments: [],
+            center: { value: '—', label: '在册企业' },
+            requestId: 0
+        }
+    },
+    watch: { period: 'load', year: 'load' },
+    mounted() { this.load() },
+    methods: {
+        async load() {
+            const id = ++this.requestId
+            try {
+                const { data = {}} = await getSubmissions({ year: Number(this.year), grain: this.period })
+                if (id !== this.requestId) return
+                const o = data.overview || {}; const fields = ['total', 'submittedCount', 'processingCount', 'urgedCount']
+                this.stats = submitStats.map((item, i) => ({ ...item, value: o[fields[i]] == null ? '—' : Number(o[fields[i]]).toLocaleString() }))
+                this.trend = { months: (data.trend || []).map(x => x.dimension), values: (data.trend || []).map(x => x.total == null ? null : x.total) }
+                const colors = ['#2F6FE0', '#5B9BFF', '#4A86E8', '#93B7F5', '#C7D9F2', '#7E97C4']
+                this.departments = ((data.distribution || {}).orgId || []).map((x, i) => ({ name: x.orgName || x.dimension || '—', value: x.total == null ? 0 : x.total, text: x.total == null ? '—' : Number(x.total).toLocaleString(), percent: x.share == null ? '—' : `${x.share}%`, color: colors[i % colors.length] }))
+                this.center = { value: o.registeredEnterpriseCount == null ? '—' : Number(o.registeredEnterpriseCount).toLocaleString(), label: '在册企业' }
+            } catch (e) {
+                // 请求错误由统一拦截器提示。
+            }
         }
     }
 }

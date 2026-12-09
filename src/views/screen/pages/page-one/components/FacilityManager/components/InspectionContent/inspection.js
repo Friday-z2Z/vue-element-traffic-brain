@@ -1,75 +1,61 @@
+// 巡检养护视图：页签配置 + 接口数据映射
+// 接口：GET /v1/link/maintenance/overview（含 roadAssessments / bridgePlans 嵌套统计）、GET /v1/link/bridge-plans
+
 export const roadTypes = [
     { label: '高速公路', value: 'expressway' },
     { label: '普通国省道', value: 'national' },
     { label: '农村公路', value: 'rural' }
 ]
 
-const bridgeRows = [
-    { no: 1, route: 'G15沈海高速', bridge: '涵江特大桥', type: '常规检测', status: '已完成' },
-    { no: 2, route: 'S1甬台温高速', bridge: '白峰大桥', type: '常规检测', status: '已完成' },
-    { no: 3, route: 'G228国道', bridge: '萧浦卫大桥', type: '常规检测', status: '已完成' },
-    { no: 4, route: 'S203省道', bridge: '峡江大桥', type: '常规检测', status: '已完成' },
-    { no: 5, route: 'G228国道', bridge: '九水湾大桥', type: '常规检测', status: '已完成' },
-    { no: 6, route: 'G228国道', bridge: '九水湾大桥', type: '常规检测', status: '已完成' },
-    { no: 7, route: 'G228国道', bridge: '九水湾大桥', type: '常规检测', status: '已完成' },
-    { no: 8, route: 'G228国道', bridge: '九水湾大桥', type: '常规检测', status: '已完成' },
-    { no: 9, route: 'G228国道', bridge: '九水湾大桥', type: '常规检测', status: '已完成' },
-    { no: 10, route: 'X011县道', bridge: '鄞江桥', type: '常规检测', status: '已完成' }
+const pick = value => (value == null ? '' : value)
+
+// 路况技术指标：PQI/PCI/RQI 取 maintenance.overview；同比趋势取 yearOnYear（同比百分比）
+const indicatorMeta = [
+    { key: 'pqi', code: 'PQI', name: '路面使用性能指数', accent: '#2b7cf3' },
+    { key: 'pci', code: 'PCI', name: '路面损坏状况指数', accent: '#12b886' },
+    { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', accent: '#8b5cf6' }
 ]
 
-export const inspectionData = {
-    expressway: {
-        indicators: [
-            { key: 'pqi', code: 'PQI', name: '路面使用性能指数', value: 93.4, change: '0.8', trend: 'up', accent: '#2b7cf3' },
-            { key: 'pci', code: 'PCI', name: '路面损坏状况指数', value: 91.1, change: '1.2', trend: 'down', accent: '#12b886' },
-            { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', value: 92.5, change: '0.8', trend: 'up', accent: '#8b5cf6' }
-        ],
-        excellence: { value: 92.6, yoy: '+1.2个百分点' },
-        bridge: {
-            period: '2026 年第二季度',
-            updated: '2026-06-30',
-            stats: [
-                { key: 'self', label: '应检', value: 324, unit: '座', theme: 'orange' },
-                { key: 'done', label: '已检', value: 324, unit: '座', theme: 'blue' },
-                { key: 'rate', label: '完成率', value: 100, unit: '%', theme: 'cyan' }
-            ],
-            rows: bridgeRows
+export function buildIndicators(overview, yearOnYear) {
+    return indicatorMeta.map((meta) => {
+        const yoy = yearOnYear ? Number(yearOnYear[meta.key]) : NaN
+        return {
+            ...meta,
+            value: pick(overview && overview[meta.key]),
+            change: Number.isFinite(yoy) ? String(Math.abs(yoy)) : '',
+            trend: Number.isFinite(yoy) && yoy < 0 ? 'down' : 'up'
         }
-    },
-    national: {
-        indicators: [
-            { key: 'pqi', code: 'PQI', name: '路面使用性能指数', value: 90.8, change: '0.6', trend: 'up', accent: '#2b7cf3' },
-            { key: 'pci', code: 'PCI', name: '路面损坏状况指数', value: 89.5, change: '0.9', trend: 'down', accent: '#12b886' },
-            { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', value: 91.2, change: '0.5', trend: 'up', accent: '#8b5cf6' }
-        ],
-        excellence: { value: 90.3, yoy: '+0.8个百分点' },
-        bridge: {
-            period: '2026 年第二季度',
-            updated: '2026-06-30',
-            stats: [
-                { key: 'self', label: '应检', value: 276, unit: '座', theme: 'orange' },
-                { key: 'done', label: '已检', value: 268, unit: '座', theme: 'blue' },
-                { key: 'rate', label: '完成率', value: 97.1, unit: '%', theme: 'cyan' }
-            ],
-            rows: bridgeRows.slice(0, 8)
-        }
-    },
-    rural: {
-        indicators: [
-            { key: 'pqi', code: 'PQI', name: '路面使用性能指数', value: 88.6, change: '1.1', trend: 'up', accent: '#2b7cf3' },
-            { key: 'pci', code: 'PCI', name: '路面损坏状况指数', value: 87.9, change: '0.7', trend: 'down', accent: '#12b886' },
-            { key: 'rqi', code: 'RQI', name: '路面行驶质量指数', value: 89.3, change: '0.9', trend: 'up', accent: '#8b5cf6' }
-        ],
-        excellence: { value: 88.7, yoy: '+1.5个百分点' },
-        bridge: {
-            period: '2026 年第二季度',
-            updated: '2026-06-30',
-            stats: [
-                { key: 'self', label: '应检', value: 412, unit: '座', theme: 'orange' },
-                { key: 'done', label: '已检', value: 389, unit: '座', theme: 'blue' },
-                { key: 'rate', label: '完成率', value: 94.4, unit: '%', theme: 'cyan' }
-            ],
-            rows: bridgeRows.slice(2, 10)
-        }
-    }
+    })
+}
+
+// 道路优良率：roadAssessments.overview.goodRate（%）；同比 = goodRateChangePoints（百分点）
+export function buildExcellence(roadAssessments) {
+    const overview = (roadAssessments && roadAssessments.overview) || {}
+    const change = roadAssessments ? Number(roadAssessments.goodRateChangePoints) : NaN
+    const yoy = Number.isFinite(change)
+        ? `${change >= 0 ? '↑' : '↓'} ${change >= 0 ? '+' : '-'}${Math.abs(change)}个百分点`
+        : ''
+    return { value: pick(overview.goodRate), yoy }
+}
+
+// 桥梁检测统计：bridgePlans.overview（应检/已检/完成率）
+export function buildBridgeStats(bridgePlans) {
+    const overview = (bridgePlans && bridgePlans.overview) || {}
+    return [
+        { key: 'self', label: '应检', value: pick(overview.plannedBridges), unit: '座', theme: 'orange' },
+        { key: 'done', label: '已检', value: pick(overview.completedBridges), unit: '座', theme: 'blue' },
+        { key: 'rate', label: '完成率', value: pick(overview.completionRate), unit: '%', theme: 'cyan' }
+    ]
+}
+
+// 桥梁检测列表：GET /v1/link/bridge-plans（按 roadType 过滤）
+// 路线名称接口无对应字段，置空
+export function buildBridgeRows(list) {
+    return (list || []).map((item, index) => ({
+        no: index + 1,
+        route: '',
+        bridge: item.name || '',
+        type: item.inspectionType || '',
+        status: item.completed === 'yes' ? '已完成' : (item.completed === 'no' ? '未完成' : '')
+    }))
 }

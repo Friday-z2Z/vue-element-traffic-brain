@@ -17,19 +17,33 @@
                 </div>
             </div>
         </div>
+        <IndustryDrill
+            :visible.sync="drillVisible"
+            title="营收与增加值占比"
+            subtitle="排名与区域对比"
+            :tabs="drillTabs"
+        />
     </div>
 </template>
 
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { addedValueRatio, revenueRatio } from './data'
+import IndustryDrill from '../IndustryDrill'
+import { addedValueRatio, drillTabs, revenueRatio } from './data'
 
 export default {
     name: 'RevenueAddedValueRatio',
-    components: { Pie3DChart },
+    components: { Pie3DChart, IndustryDrill },
     data() {
         return {
-            groups: [revenueRatio, addedValueRatio]
+            groups: [revenueRatio, addedValueRatio],
+            drillVisible: false,
+            drillTabs
+        }
+    },
+    methods: {
+        openDrill() {
+            this.drillVisible = true
         }
     }
 }

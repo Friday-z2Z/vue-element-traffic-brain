@@ -4,7 +4,7 @@
   "description": "Application template for xsy",
   "author": "Zxw",
   "scripts": {
-    "dev": "cross-env NODE_OPTIONS=--openssl-legacy-provider vue-cli-service serve",
+    "dev": "node scripts/serve.js",
     "lint": "eslint --fix --ext .js,.vue src",
     "build:prod": "vue-cli-service build",
     "build:stage": "vue-cli-service build --mode staging",

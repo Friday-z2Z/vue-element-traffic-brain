@@ -28,6 +28,7 @@ export default {
         getOption() {
             const names = this.items.map(item => item.name)
             const values = this.items.map(item => Number(item.value) || 0)
+            if (!values.length) return {}
             const maxValue = Math.max(...values)
             const interval = Math.max(500, Math.ceil(maxValue / 5 / 500) * 500)
             return buildOption(names, values, { max: interval * 5, interval })

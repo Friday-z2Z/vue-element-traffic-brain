@@ -39,15 +39,16 @@
             <div class="district-panel__subtitle">{{ config.subtitle }}</div>
 
             <div class="district-panel__list-wrap">
-                <ul class="district-panel__list">
+                <ul v-if="config.items.length" class="district-panel__list">
                     <li v-for="(item, index) in rankedItems" :key="item.name" class="district-panel__row">
                         <span class="district-panel__name">{{ item.name }}</span>
                         <span class="district-panel__track">
                             <i :style="[barGrowStyle(item.barWidth, index), { background: config.barGradient }]" />
                         </span>
-                        <strong class="district-panel__value">{{ item.value }}</strong>
+                        <strong class="district-panel__value">{{ item.text }}</strong>
                     </li>
                 </ul>
+                <Empty v-else auto />
             </div>
         </div>
     </ScreenModule>
@@ -55,11 +56,12 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 
 export default {
     name: 'DistrictPanel',
-    components: { ScreenModule },
+    components: { ScreenModule, Empty },
     mixins: [BarGrowInMixin],
     props: {
         config: {
@@ -76,10 +78,10 @@ export default {
             return this.gaugeCircumference * (1 - this.config.gauge / 100)
         },
         rankedItems() {
-            const max = Math.max(...this.config.items.map(item => item.value))
+            const max = Math.max(...this.config.items.map(item => item.value), 0)
             return this.config.items.map(item => ({
                 ...item,
-                barWidth: Math.round((item.value / max) * 78)
+                barWidth: max ? Math.round((item.value / max) * 78) : 0
             }))
         }
     }

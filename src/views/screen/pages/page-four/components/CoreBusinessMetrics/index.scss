@@ -13,6 +13,7 @@
 .core-business-metrics__item {
     min-width: 0;
     height: 64px;
+    cursor: pointer;
     box-sizing: border-box;
     padding: 10px 12px;
     display: flex;
@@ -22,6 +23,12 @@
     box-shadow: 0 6px 14px -10px rgba(23, 54, 110, 0.5);
     border: 1px solid rgba(150, 182, 222, 0.16);
     border-radius: 8px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+        border-color: rgba(44, 135, 255, 0.45);
+        box-shadow: 0 8px 16px -10px rgba(44, 135, 255, 0.55);
+    }
 }
 
 .core-business-metrics__icon {

@@ -18,34 +18,84 @@
             </div>
         </div>
 
-        <div ref="chart" class="freight-volume__chart" />
+        <div v-if="seriesConfig.length" ref="chart" class="freight-volume__chart" />
+        <Empty v-else auto />
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
-import { volumeStats, volumeYears, volumeSeries } from './data'
+import { volumeStats, buildVolumeSeries, buildVolumeAxisMax } from './data'
+import { getFreightVolumes } from '@/api/screen/freight'
+import { formatNumberOrDash, formatRateOrDash, getBusinessYear, pickData } from '../../../../utils'
 
 export default {
     name: 'FreightVolumePanel',
-    components: { ScreenPanel },
+    components: { ScreenPanel, Empty },
     mixins: [EChartMixin],
     data() {
         return {
+            // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
+            year: getBusinessYear(),
             stats: volumeStats,
-            years: volumeYears,
-            seriesConfig: volumeSeries
+            years: [],
+            seriesConfig: []
         }
     },
     mounted() {
-        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
-        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.fetchData()
     },
     methods: {
+        showEmpty() {
+            this.stats = volumeStats.map(item => ({ ...item }))
+            this.years = []
+            this.seriesConfig = []
+            this.destroyChart()
+        },
+        // 空状态切换会重建图表容器（v-if），容器存在时确保 ECharts 已初始化
+        ensureChart() {
+            if (this.chart) {
+                this.renderChart()
+            } else {
+                this.$nextTick(() => this.initChartScheduled(this.$refs.chart, () => this.renderChart()))
+            }
+        },
+        fetchData() {
+            getFreightVolumes({ year: this.year })
+                .then(res => {
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
+                    this.stats = [
+                        { key: 'total', label: '年货运总量', value: formatNumberOrDash(data.total), unit: '亿吨', icon: volumeStats[0].icon },
+                        { key: 'water', label: '水路占比', value: formatRateOrDash(data.waterShare), unit: '%', icon: volumeStats[1].icon }
+                    ]
+                    const built = buildVolumeSeries(data.series || {})
+                    this.years = built.years
+                    this.seriesConfig = built.seriesConfig
+                    if (!built.seriesConfig.length) {
+                        // 指标有值但系列为空：统计卡保留真实值，仅图表展示空状态
+                        this.destroyChart()
+                        return
+                    }
+                    this.ensureChart()
+                })
+                .catch(err => {
+                    console.warn('[物畅其流] 货运量分析接口请求失败', err)
+                    this.showEmpty()
+                })
+        },
         renderChart() {
             if (!this.chart) return
+            // 纵轴上限按数据自适应，8 等分刻度
+            const axisMax = buildVolumeAxisMax(this.seriesConfig)
+            const axisStep = Math.ceil(axisMax / 8000) * 1000
 
             const series = this.seriesConfig.map(item => ({
                 name: item.name,
@@ -98,8 +148,8 @@ export default {
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 80000,
-                    interval: 10000,
+                    max: axisMax,
+                    interval: axisStep,
                     name: '万吨',
                     nameGap: 8,
                     nameTextStyle: { color: '#424f6a', fontSize: 12, align: 'left' },

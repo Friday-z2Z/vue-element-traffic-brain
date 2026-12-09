@@ -9,7 +9,7 @@
                     :class="['port-structure__overview-item', { 'is-red': item.tone === 'red' }]"
                 >
                     <div class="port-structure__overview-value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+                        {{ formatCount(item.value) }}<em>{{ item.unit }}</em>
                     </div>
                     <span class="port-structure__overview-label">{{ item.label }}</span>
                 </div>
@@ -53,7 +53,7 @@
                 <div class="port-structure__chart">
                     <Pie3DChart :data="berthAreas" :distance="145" unit="" />
                     <div class="port-structure__chart-center">
-                        <strong>2<em>处</em></strong>
+                        <strong>{{ formatCount(waitingTotal) }}<em>处</em></strong>
                         <span>待泊区</span>
                     </div>
                 </div>
@@ -74,16 +74,62 @@
 
 <script>
 import Pie3DChart from '../../Pie3DChart'
-import { structureOverview, shipLocks, berthAreas } from './structure'
+import { formatNumber } from '../../overview'
+import { formatCount } from '../../constants'
+import { getPortStructuresOverview, getShipLocksList, getWaitingAreasList } from '@/api/facilityManager/facilityOverview'
+import { buildStructureOverview, buildShipLocks, buildBerthAreas } from './structure'
 
+// 接口：GET /v1/link/port-structures/overview + GET /v1/link/ship-locks + GET /v1/link/waiting-areas
 export default {
     name: 'PortStructure',
     components: { Pie3DChart },
+    props: {
+        category: {
+            type: String,
+            default: 'port'
+        },
+        regionCode: {
+            type: String,
+            default: ''
+        }
+    },
     data() {
         return {
-            overview: structureOverview,
-            shipLocks,
-            berthAreas
+            // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
+            overview: buildStructureOverview(null, null),
+            shipLocks: [],
+            berthAreas: [],
+            waitingTotal: ''
+        }
+    },
+    watch: {
+        regionCode() {
+            this.fetchData()
+        }
+    },
+    created() {
+        this.fetchData()
+    },
+    methods: {
+        formatNumber,
+        formatCount,
+        fetchData() {
+            const regionCode = this.regionCode || undefined
+            getPortStructuresOverview({ regionCode }).then((res) => {
+                const data = res.data || {}
+                this.overview = buildStructureOverview(data.locks, data.waitingAreas)
+                this.waitingTotal = data.waitingAreas && data.waitingAreas.overview
+                    ? (data.waitingAreas.overview.total != null ? data.waitingAreas.overview.total : '')
+                    : ''
+            }).catch(() => {})
+            getShipLocksList({ page: 1, pageSize: 100, regionCode }).then((res) => {
+                const data = res.data || {}
+                this.shipLocks = buildShipLocks(data.list)
+            }).catch(() => {})
+            getWaitingAreasList({ page: 1, pageSize: 100, regionCode }).then((res) => {
+                const data = res.data || {}
+                this.berthAreas = buildBerthAreas(data.list)
+            }).catch(() => {})
         }
     }
 }

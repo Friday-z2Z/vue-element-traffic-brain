@@ -16,8 +16,8 @@
             <ScreenDatePicker v-model="yearModel" type="year" :clearable="false" :editable="false" class="progress-detail__select is-year" />
         </div>
 
-        <CategoryProgressTable :category="category" :projects="filteredProjects" />
-        <KeyProjectsTable :category="category" :projects="filteredProjects" />
+        <CategoryProgressTable :data="categoryRows" />
+        <KeyProjectsTable :projects="keyProjects" />
     </div>
 </template>
 
@@ -26,29 +26,35 @@ import { ScreenDatePicker } from '@/views/screen/components'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import CategoryProgressTable from './tables/CategoryProgressTable'
 import KeyProjectsTable from './tables/KeyProjectsTable'
-import { stageOptions } from '../progress'
-import { getAllProjects } from '@/api/projectOnline'
-import { adaptProject } from '../../../project-adapter'
-import { filterState } from '../../../filterStore'
-import { optionStore, regionOptionsWithAll, ensureOrganizations } from '../../../optionStore'
+import { regionOptions } from '../../../selectors'
+import { getProjectsOverview, getProjects } from '@/api/screen/project-online-progress-miss'
+import {
+    missBaseParams,
+    missPageParams,
+    missPickData,
+    missPickList,
+    mapCategoryProgressRows,
+    mapKeyProjects
+} from '../../../progress-miss'
 
 const STAGE_MAP = { all: '全部阶段', continued: '续建', starting: '促开工', toBuilding: '促开工转在建' }
 const STAGE_INV = { '全部阶段': 'all', '续建': 'continued', '促开工': 'starting', '促开工转在建': 'toBuilding' }
+// 项目阶段下拉（弹窗内 UI 配置）
+const STAGE_OPTIONS = ['全部阶段', '续建', '促开工', '促开工转在建']
 
 export default {
     name: 'ProgressDetail',
     components: { ScreenDatePicker, CategoryProgressTable, KeyProjectsTable },
     data() {
         return {
-            stageOptions,
             // 本弹窗自身的筛选（与页头全局筛选互不干扰）
             category: 'all',
             region: 'all',
             year: getCurrentYear(),
-            localProjects: null,
-            status: 'idle',
-            errorText: '',
-            requestId: 0
+            // 接口数据（categoryRows 请求失败 / NO_DATA 时为 null → 类别进度表空状态；
+            // keyProjects 为空数组 → 项目清单表空状态）
+            categoryRows: null,
+            keyProjects: []
         }
     },
     computed: {
@@ -74,49 +80,66 @@ export default {
                 return this.year
             },
             set(val) {
-                this.year = val instanceof Date ? String(val.getFullYear()) : String(val || '').slice(0, 4)
+                this.year = val
             }
         },
         stageOptionsMapped() {
-            return stageOptions.map(s => ({ label: s, value: s }))
+            return STAGE_OPTIONS.map(s => ({ label: s, value: s }))
         },
+        // 区域下拉复用模块共享选项（全市 / 各区县）
         regionOptionsMapped() {
-            return regionOptionsWithAll()
-        },
-        filteredProjects() {
-            const source = this.localProjects || filterState.projects
-            return source.filter(item => this.region === 'all' || item.region === this.region || item.area === this.region)
+            return regionOptions
         }
     },
     watch: {
-        year: {
-            immediate: true,
-            handler() {
-                this.loadYearProjects()
-            }
+        // 筛选变更后重新请求并回显
+        category() {
+            this.fetchData()
+        },
+        region() {
+            this.fetchData()
+        },
+        year() {
+            this.fetchData()
         }
     },
+    created() {
+        this.fetchData()
+    },
     methods: {
-        async loadYearProjects() {
-            const year = Number(this.year)
-            if (!year) return
-            const requestId = ++this.requestId
-            this.status = 'loading'
-            this.errorText = ''
-            try {
-                const [result] = await Promise.all([
-                    getAllProjects({ year }),
-                    ensureOrganizations()
-                ])
-                if (requestId !== this.requestId) return
-                this.localProjects = result.list.map((item, index) => adaptProject(item, index, optionStore.organizationMap))
-                this.status = 'api'
-            } catch (error) {
-                if (requestId !== this.requestId) return
-                this.localProjects = null
-                this.status = 'fallback'
-                this.errorText = error && error.message ? error.message : '年度项目接口暂不可用'
-            }
+        // 弹窗数据：接口1（合计 + 三类各一次请求取各类别 projectSummary）+ 接口3（清单行）
+        fetchData() {
+            const base = missBaseParams()
+            const region = this.region === 'all' ? {} : { regionName: this.region }
+            const params = { ...base, year: Number(this.year) || base.year, ...region }
+            const categories = ['all', 'continued', 'starting', 'toBuilding']
+            Promise.all(categories.map(cat =>
+                getProjectsOverview(cat === 'all' ? params : { ...params, category: cat })
+                    .then(res => missPickData(res))
+                    .catch(err => {
+                        console.warn('[项目进度监管] 项目总览接口请求失败', err)
+                        return null
+                    })
+            )).then(resList => {
+                const allData = resList[0]
+                const catDataMap = {
+                    continued: resList[1],
+                    starting: resList[2],
+                    toBuilding: resList[3]
+                }
+                // 全部总览请求失败 / NO_DATA 时置 null，类别进度表显示空状态
+                this.categoryRows = (allData || catDataMap.continued || catDataMap.starting || catDataMap.toBuilding)
+                    ? mapCategoryProgressRows(allData, catDataMap)
+                    : null
+            })
+            getProjects({ ...params, ...missPageParams() })
+                .then(res => {
+                    this.keyProjects = mapKeyProjects(missPickList(res))
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 重点项目清单接口请求失败', err)
+                    this.keyProjects = []
+                })
         }
     }
 }
