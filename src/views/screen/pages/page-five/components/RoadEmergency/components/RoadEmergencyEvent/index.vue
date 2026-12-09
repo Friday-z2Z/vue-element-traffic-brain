@@ -2,11 +2,11 @@
     <div class="road-emergency-event">
         <div class="road-emergency-event__stats">
             <button
-                v-for="item in eventStats"
+                v-for="item in statList"
                 :key="item.key"
                 type="button"
                 :class="['road-emergency-event__stat', `is-${item.tone}`, { 'is-active': item.key === activeStatus }]"
-                @click="activeStatus = item.key"
+                @click="switchStatus(item.key)"
             >
                 <span class="road-emergency-event__icon-wrap">
                     <img class="road-emergency-event__icon" :src="item.icon" alt="">
@@ -37,31 +37,84 @@
 </template>
 
 <script>
-import { eventStats, eventListByStatus } from './data'
-
-const statusTextMap = {
-    pending: '待处置',
-    processing: '处理中',
-    disposed: '已处理'
-}
+import { eventStats } from './data'
+import { getEmergencyEvents } from '@/api/screen/emergency'
+import { EVENT_TYPE_LABELS, LEVEL_COLORS, STATUS_LABELS, formatValue, formatTimeHM } from '../../../../constants'
 
 export default {
     name: 'RoadEmergencyEvent',
+    props: {
+        overview: {
+            type: Object,
+            default: () => ({})
+        }
+    },
     data() {
         return {
-            eventStats,
-            eventListByStatus,
+            statValues: {},
+            eventListByStatus: {},
             activeStatus: 'pending'
         }
     },
     computed: {
+        statList() {
+            return eventStats.map(item => ({
+                ...item,
+                value: formatValue(this.statValues[item.key])
+            }))
+        },
         currentList() {
             return this.eventListByStatus[this.activeStatus] || []
         }
     },
+    watch: {
+        overview: {
+            immediate: true,
+            handler() {
+                this.mapStatValues()
+            }
+        }
+    },
+    created() {
+        this.fetchList(this.activeStatus)
+    },
     methods: {
+        mapStatValues() {
+            const events = (this.overview.events && this.overview.events.overview) || {}
+            this.statValues = {
+                pending: formatValue(events.pendingCount),
+                processing: formatValue(events.processingCount),
+                disposed: formatValue(events.disposedCount)
+            }
+        },
+        switchStatus(key) {
+            this.activeStatus = key
+            if (!this.eventListByStatus[key]) {
+                this.fetchList(key)
+            }
+        },
+        fetchList(status) {
+            getEmergencyEvents({
+                domain: 'road',
+                status,
+                page: 1,
+                pageSize: 20,
+                sortBy: 'occurredAt',
+                sortDirection: 'desc'
+            }).then(res => {
+                const list = (res.data && res.data.list) || []
+                this.$set(this.eventListByStatus, status, list.map(item => ({
+                    key: item.id,
+                    label: EVENT_TYPE_LABELS[item.type] || item.name,
+                    road: item.location || '',
+                    time: formatTimeHM(item.occurredAt),
+                    status: item.status || status,
+                    color: LEVEL_COLORS[item.level] || LEVEL_COLORS.low
+                })))
+            }).catch(() => {})
+        },
         statusText(status) {
-            return statusTextMap[status] || ''
+            return STATUS_LABELS[status] || ''
         },
         dotStyle(color) {
             return {

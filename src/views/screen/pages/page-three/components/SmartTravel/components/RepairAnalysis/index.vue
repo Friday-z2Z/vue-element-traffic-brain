@@ -9,6 +9,19 @@
             </ScreenFilterBar>
         </template>
 
+        <div class="repair-analysis__data-tabs-row">
+            <ScreenSegmenter
+                v-model="dataType"
+                :options="dataTypeOptions"
+                variant="flat"
+                track-bg="#fff"
+                track-border="1px solid #BCDAFF"
+                track-radius="4px"
+                track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
+                class="repair-analysis__data-tabs"
+            />
+        </div>
+
         <div class="repair-analysis__summary">
             <div class="repair-analysis__total">
                 <span class="repair-analysis__label">{{ total.label }}</span>
@@ -62,10 +75,10 @@
         </div>
         <div v-else class="repair-analysis__waste">
             <div class="repair-analysis__waste-chart">
-                <Pie3DChart :data="wasteTypes" :distance="120" unit="吨" />
+                <Pie3DChart :data="pieData" :distance="120" :unit="pieUnit" />
             </div>
             <ul class="repair-analysis__waste-legend">
-                <li v-for="item in wasteLegend" :key="item.name">
+                <li v-for="item in pieLegend" :key="item.name">
                     <i class="repair-analysis__waste-dot" :style="{ backgroundColor: item.color }" />
                     <span class="repair-analysis__waste-name">{{ item.name }}</span>
                     <em>{{ item.value }}<small>{{ item.unit }}</small></em>
@@ -80,7 +93,16 @@
 import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
-import { repairTotal, repairLevels, repairTrend, wasteTypes } from './data'
+import {
+    repairTotal,
+    repairLevels,
+    repairTrend,
+    wasteTypes,
+    repairVehicleTotal,
+    repairVehicleLevels,
+    repairVehicleTrend,
+    repairVehicleTypes
+} from './data'
 import { getCurrentYear } from '@/views/screen/utils/date'
 
 export default {
@@ -88,15 +110,34 @@ export default {
     components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
     data() {
         return {
-            total: repairTotal,
-            levels: repairLevels,
-            trend: repairTrend,
-            wasteTypes,
-            chartType: 'trend',
-            chartOptions: [
-                { value: 'waste', label: '危废类型统计' },
-                { value: 'trend', label: '数量趋势图' }
+            dataType: 'enterprise',
+            dataTypeOptions: [
+                { value: 'enterprise', label: '汽修企业数' },
+                { value: 'vehicle', label: '维修车辆数' }
             ],
+            enterpriseData: {
+                total: repairTotal,
+                levels: repairLevels,
+                trend: repairTrend,
+                pie: wasteTypes,
+                pieUnit: '吨',
+                chartOptions: [
+                    { value: 'waste', label: '危废类型统计' },
+                    { value: 'trend', label: '数量趋势图' }
+                ]
+            },
+            vehicleData: {
+                total: repairVehicleTotal,
+                levels: repairVehicleLevels,
+                trend: repairVehicleTrend,
+                pie: repairVehicleTypes,
+                pieUnit: '辆',
+                chartOptions: [
+                    { value: 'trend', label: '数量趋势图' },
+                    { value: 'vehicleType', label: '维修车辆类型' }
+                ]
+            },
+            chartType: 'trend',
             city: 'all',
             year: getCurrentYear(),
             period: 'month',
@@ -108,12 +149,38 @@ export default {
         }
     },
     computed: {
-        wasteLegend() {
-            const total = this.wasteTypes.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
-            return this.wasteTypes.map(item => ({
+        currentData() {
+            return this.dataType === 'vehicle' ? this.vehicleData : this.enterpriseData
+        },
+        total() {
+            return this.currentData.total
+        },
+        levels() {
+            return this.currentData.levels
+        },
+        trend() {
+            return this.currentData.trend
+        },
+        pieData() {
+            return this.currentData.pie
+        },
+        pieUnit() {
+            return this.currentData.pieUnit
+        },
+        chartOptions() {
+            return this.currentData.chartOptions
+        },
+        pieLegend() {
+            const total = this.pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+            return this.pieData.map(item => ({
                 ...item,
                 percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '0%'
             }))
+        }
+    },
+    watch: {
+        dataType() {
+            this.chartType = 'trend'
         }
     }
 }

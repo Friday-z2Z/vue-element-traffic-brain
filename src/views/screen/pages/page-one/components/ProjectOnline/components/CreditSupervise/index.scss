@@ -57,6 +57,13 @@
         gap: 8px;
     }
 
+    // 卡头以下内容包裹层：遮罩只盖这一层（卡头标题保持可见），间距与卡片一致
+    &__card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
     &__card-title {
         display: flex;
         align-items: center;

@@ -5,41 +5,38 @@
             height="100%"
             stripe
             :header-cell-style="{ background: 'rgba(255,255,255,0.6)', fontWeight: '400' }"
-            :row-style="{ height: '44px' }"
+            :row-style="{ height: '48px' }"
             :cell-style="{ padding: '0' }"
             @selection-change="handleSelectionChange"
         >
             <el-table-column type="selection" width="46" />
-            <el-table-column label="企业名称" min-width="240">
+            <el-table-column label="企业名称" min-width="220">
                 <template slot-scope="{ row }">
-                    <div class="disposal-table__name" :title="row.name">{{ row.name }}</div>
-                    <div class="disposal-table__code">{{ row.code || row.id }}</div>
+                    <div class="disposal-table__name">{{ row.name }}</div>
+                    <div class="disposal-table__code">{{ row.code }}</div>
                 </template>
             </el-table-column>
             <el-table-column label="预警类型" width="110">
                 <template slot-scope="{ row }">
-                    <span
-                        class="disposal-table__type-tag"
-                        :style="{ background: `${row.typeColor}1f`, color: row.typeColor }"
-                    >{{ row.typeLabel }}</span>
+                    <el-tag class="disposal-table__type-tag" type="danger" size="mini">{{ row.type }}</el-tag>
                 </template>
             </el-table-column>
-            <el-table-column prop="issues" label="问题数" width="84" align="center" />
-            <el-table-column label="主要问题" min-width="240">
+            <el-table-column prop="issues" label="问题数" width="90" />
+            <el-table-column prop="problem" label="主要问题" min-width="220" />
+            <el-table-column prop="district" label="注册地" width="90" />
+            <el-table-column prop="unit" label="建议执法单位" width="150" />
+            <el-table-column label="状态" width="100">
                 <template slot-scope="{ row }">
-                    <span class="disposal-table__problem" :title="row.problem">{{ row.problem }}</span>
+                    <el-tag
+                        :class="['disposal-table__status-tag', `is-${statusType(row.status)}`]"
+                        :type="statusType(row.status)"
+                        size="mini"
+                    >{{ row.status }}</el-tag>
                 </template>
             </el-table-column>
-            <el-table-column prop="district" label="注册地" width="96" />
-            <el-table-column prop="unit" label="建议执法单位" width="180" />
-            <el-table-column label="状态" width="96">
-                <template slot-scope="{ row }">
-                    <span :class="['disposal-table__status-tag', `is-${statusKey(row.status)}`]">{{ row.status }}</span>
-                </template>
-            </el-table-column>
-            <el-table-column label="操作" width="96" fixed="right">
-                <template slot-scope="{ row }">
-                    <el-button type="text" size="mini" @click="$emit('view', row)">查看画像</el-button>
+            <el-table-column label="操作" width="110" fixed="right">
+                <template>
+                    <el-button type="text" size="mini">查看画像</el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -47,16 +44,16 @@
 </template>
 
 <script>
-const STATUS_KEY = {
-    '待核查': 'pending',
-    '已派单': 'dispatched',
-    '处理中': 'processing',
-    '已办结': 'done'
+const STATUS_TYPES = {
+    '待核查': 'warning',
+    '已派单': 'primary',
+    '已办结': 'success'
 }
 
 export default {
     name: 'DisposalTable',
     props: {
+        // 接口数据：处置清单行（含 name/status/… 字段），空数组显示空态
         rows: {
             type: Array,
             default: () => []
@@ -67,7 +64,7 @@ export default {
         },
         pageSize: {
             type: Number,
-            default: 16
+            default: 10
         }
     },
     computed: {
@@ -77,11 +74,14 @@ export default {
         }
     },
     methods: {
-        statusKey(status) {
-            return STATUS_KEY[status] || 'pending'
+        statusType(status) {
+            return STATUS_TYPES[status] || 'info'
         },
         handleSelectionChange(rows) {
             this.$emit('selection-change', rows.length)
+        },
+        handleView(row) {
+            this.$emit('view', row)
         }
     }
 }
@@ -129,52 +129,29 @@ export default {
 .disposal-table__name {
     color: $screen-text-dark;
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .disposal-table__code {
     color: $screen-text-aux-4;
-    font-size: 12px;
-}
-
-.disposal-table__problem {
-    color: $screen-text-body;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .disposal-table__type-tag,
 .disposal-table__status-tag {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 12px;
-    line-height: 18px;
-    white-space: nowrap;
-}
+    border-color: transparent;
 
-.disposal-table__status-tag {
-    &.is-pending {
-        background: rgba(245, 166, 35, 0.14);
-        color: #d9820f;
+    &.is-warning {
+        background-color: rgba(245, 166, 35, 0.16) !important;
+        color: #f5a623;
     }
 
-    &.is-dispatched {
-        background: rgba(43, 124, 243, 0.12);
+    &.is-primary {
+        background-color: rgba(43, 124, 243, 0.14) !important;
         color: $screen-blue;
     }
 
-    &.is-processing {
-        background: rgba(168, 85, 247, 0.14);
-        color: #8b5cf6;
-    }
-
-    &.is-done {
-        background: rgba(30, 181, 122, 0.14);
-        color: #1eb57a;
+    &.is-success {
+        background-color: rgba(30, 181, 122, 0.14) !important;
+        color: $screen-success;
     }
 }
 </style>

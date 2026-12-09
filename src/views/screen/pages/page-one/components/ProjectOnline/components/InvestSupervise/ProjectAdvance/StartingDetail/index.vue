@@ -85,7 +85,7 @@
 
                 <div class="starting-detail__source">数据来源：{{ missText(detail.source) }}</div>
             </div>
-            <Empty v-else auto />
+            <Empty v-else v-loading="loading" auto />
         </ScreenDialog>
     </div>
 </template>
@@ -112,6 +112,8 @@ export default {
     },
     data() {
         return {
+            // 弹窗类 loading：初始 false，打开拉取详情期间遮罩盖在 Empty 骨架之上
+            loading: false,
             // 接口详情数据（请求失败 / NO_DATA 时为 null，弹窗主体显示空状态）
             fetchedDetail: null
         }
@@ -143,6 +145,7 @@ export default {
         // 项目详情（接口5，nodes 字段为关键批复节点）
         fetchDetail() {
             if (!this.projectId) return
+            this.loading = true
             getProjectDetail(this.projectId, missBaseParams())
                 .then(res => {
                     // 详情请求失败 / NO_DATA 时置 null，弹窗主体显示空状态
@@ -152,6 +155,9 @@ export default {
                 .catch(err => {
                     console.warn('[项目进度监管] 项目详情接口请求失败', err)
                     this.fetchedDetail = null
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         }
     }

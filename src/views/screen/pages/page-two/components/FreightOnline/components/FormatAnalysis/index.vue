@@ -19,7 +19,7 @@
                     </li>
                 </ul>
             </template>
-            <Empty v-else auto />
+            <Empty v-else auto class="u-flex-fill-important" />
         </div>
     </ScreenModule>
 </template>

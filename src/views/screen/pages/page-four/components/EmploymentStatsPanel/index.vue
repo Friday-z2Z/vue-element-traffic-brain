@@ -8,7 +8,7 @@
                 <i class="employment-stats__legend-dot is-previous" />2025年
             </span>
         </div>
-        <EmploymentChart class="employment-stats__chart" />
+        <EmploymentChart class="employment-stats__chart" :data="data" />
     </div>
 </template>
 
@@ -17,7 +17,14 @@ import EmploymentChart from './EmploymentChart'
 
 export default {
     name: 'EmploymentStatsPanel',
-    components: { EmploymentChart }
+    components: { EmploymentChart },
+    props: {
+        // 接口数据：{ categories, current, previous }，null 表示接口不可用
+        data: {
+            type: Object,
+            default: null
+        }
+    }
 }
 </script>
 

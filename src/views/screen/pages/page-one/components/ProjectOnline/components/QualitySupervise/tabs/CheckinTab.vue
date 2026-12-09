@@ -44,7 +44,7 @@
         <!-- 筛选 -->
         <ScreenFilterBar class="quality-supervise__filters">
             <el-select v-model="section" size="mini" popper-class="screen-select-dropdown" class="quality-supervise__select">
-                <el-option v-for="item in sectionOptions" :key="item" :label="item" :value="item" />
+                <el-option v-for="item in sectionOptions" :key="item.id || 'all'" :label="item.name" :value="item.id" />
             </el-select>
             <el-input
                 v-model="keyword"
@@ -60,7 +60,7 @@
 
         <!-- 人员打卡列表 -->
         <div class="quality-supervise__list">
-            <div v-for="item in filteredList" :key="item.id" class="quality-supervise__card">
+            <div v-for="item in list" :key="item.id" class="quality-supervise__card">
                 <span
                     class="quality-supervise__avatar"
                     :class="{ 'is-outer': item.scope === '范围外' }"
@@ -89,7 +89,7 @@
                     </div>
                 </div>
             </div>
-            <div v-if="!filteredList.length" class="quality-supervise__empty">暂无打卡记录</div>
+            <div v-if="!list.length" class="quality-supervise__empty">暂无打卡记录</div>
         </div>
     </div>
 </template>
@@ -97,15 +97,19 @@
 <script>
 import { ScreenFilterBar } from '@/views/screen/components'
 import YearPicker from '../../YearPicker'
-import { overview, sectionOptions } from '../quality-supervise'
+import { overview } from '../quality-supervise'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import { getAttendanceSummary, getAttendanceList } from '@/api/link/quality'
+import { getProjectSections } from '@/api/screen/project-online-progress-miss'
 
 // 打卡记录状态映射：normal / warning
 const STATUS_TEXT = {
     normal: '正常',
     warning: '预警'
 }
+
+// 「全部标段」伪选项，value 为空串时不向接口传 projectSectionId
+const ALL_SECTIONS = [{ id: '', name: '全部标段' }]
 
 export default {
     name: 'CheckinTab',
@@ -120,26 +124,16 @@ export default {
                 insideCount: 0,
                 outsideCount: 0
             },
-            sectionOptions,
+            // 标段下拉选项，来自 /v1/link/project-sections
+            sectionOptions: ALL_SECTIONS,
             // 打卡记录列表，来自 /v1/link/quality/attendances
             list: [],
             year: getCurrentYear(),
-            section: sectionOptions[0],
+            section: '',
             keyword: '',
-            // 点击「查询」后才生效的筛选条件
-            appliedSection: sectionOptions[0],
+            // 点击「查询」后才生效的筛选条件（标段存 id）
+            appliedSection: '',
             appliedKeyword: ''
-        }
-    },
-    computed: {
-        filteredList() {
-            // 关键字已由接口过滤，这里只做标段名称的本地过滤
-            return this.list.filter(item => {
-                const matchSection =
-                    this.appliedSection === sectionOptions[0] ||
-                    (item.project || '').includes(this.appliedSection)
-                return matchSection
-            })
         }
     },
     watch: {
@@ -149,10 +143,23 @@ export default {
         }
     },
     mounted() {
+        this.fetchSections()
         this.fetchOverview()
         this.fetchList()
     },
     methods: {
+        // 标段列表：/v1/link/project-sections（id 作 projectSectionId 查询值，name 作展示文案）
+        fetchSections() {
+            return getProjectSections({ page: 1, pageSize: 100 })
+                .then(res => {
+                    const data = res?.data || {}
+                    const sections = (data.list || [])
+                        .filter(item => item?.id)
+                        .map(item => ({ id: String(item.id), name: item.name || item.sectionCode || String(item.id) }))
+                    this.sectionOptions = ALL_SECTIONS.concat(sections)
+                })
+                .catch(() => {})
+        },
         fetchOverview() {
             return getAttendanceSummary({ year: Number(this.year) || undefined })
                 .then(res => this.applyOverview(res?.data || {}))
@@ -175,6 +182,7 @@ export default {
                 page: 1,
                 pageSize: 100,
                 year: Number(this.year) || undefined,
+                projectSectionId: this.appliedSection || undefined,
                 keyword: this.appliedKeyword.trim() || undefined
             }
             return getAttendanceList(params)
@@ -207,9 +215,9 @@ export default {
             this.fetchList()
         },
         handleReset() {
-            this.section = sectionOptions[0]
+            this.section = ''
             this.keyword = ''
-            this.appliedSection = sectionOptions[0]
+            this.appliedSection = ''
             this.appliedKeyword = ''
             this.fetchList()
         }

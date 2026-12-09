@@ -34,25 +34,34 @@
 
 <script>
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { statusStats, capitalScales } from './data'
-
-const maxValue = Math.max(...capitalScales.map(item => item.value))
 
 export default {
     name: 'EnterpriseScalePanel',
     mixins: [BarGrowInMixin],
-    data() {
-        return {
-            statusStats,
-            capitalScales
+    props: {
+        // 接口数据：{ statusStats, capitalScales }，null 表示接口不可用
+        data: {
+            type: Object,
+            default: null
+        }
+    },
+    computed: {
+        statusStats() {
+            return (this.data && this.data.statusStats) || []
+        },
+        capitalScales() {
+            return (this.data && this.data.capitalScales) || []
+        },
+        maxValue() {
+            return Math.max(...this.capitalScales.map(item => Number(item.value) || 0), 1)
         }
     },
     methods: {
         barWidth(value) {
-            return Math.round((value / maxValue) * 100)
+            return Math.round(((Number(value) || 0) / this.maxValue) * 100)
         },
         formatValue(value) {
-            return Number(value).toLocaleString('en-US')
+            return (Number(value) || 0).toLocaleString('en-US')
         }
     }
 }

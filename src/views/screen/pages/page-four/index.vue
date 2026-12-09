@@ -70,7 +70,8 @@
         </div>
         <CodingFloatingPanel
             v-if="enterpriseCodeActive && activeControl === 'coding'"
-            :code="activeCoding"
+            :label="activeCodingMeta ? activeCodingMeta.label : ''"
+            :count="codingCount"
             :style="codingFloatingStyle"
         />
         <AnalysisFloatingPanel
@@ -79,27 +80,26 @@
             :warnings="analysisStat.warnings"
             :enterprises="analysisStat.enterprises"
             :style="analysisFloatingStyle"
-            @clear="handleAnalysisDistrict('')"
         />
         <RiskFloatingPanel
             v-if="enterpriseCodeActive && activeControl === 'risk'"
             :district="activeRiskDistrict"
             :count="riskMapCount"
             :style="analysisFloatingStyle"
-            @clear="activeRiskDistrict = ''"
         />
         <EnterpriseLegend
             v-if="enterpriseCodeActive && activeControl === 'coding'"
-            :items="codingLegendItems"
+            :items="codingLegend"
+            :max-value="codingMaxDistrictValue"
         />
-        <DistrictWarningStrip
+        <AnalysisLegend
             v-if="enterpriseCodeActive && activeControl === 'analysis'"
-            :active="analysisDistrict"
-            :api-rows="districtApiRows"
-            @select="handleAnalysisDistrict"
+            :rows="analysisLegendRows"
+            :max-value="analysisLegendMax"
         />
         <RiskLegend
             v-if="enterpriseCodeActive && activeControl === 'risk'"
+            :max-value="riskMaxDistrictValue"
         />
         <template v-if="enterpriseCodeActive && activeControl === 'overview'">
             <Segmenter
@@ -109,32 +109,29 @@
                 :options="overviewViewOptions"
             />
             <OverviewFloatingPanel
-                :view="activeOverviewView"
-                :industry="activeIndustry"
+                :items="overviewFloatingItems"
                 :style="overviewFloatingStyle"
             />
-            <EnterpriseLegend :industry="activeIndustry" />
+            <EnterpriseLegend :items="overviewLegend" :max-value="overviewMaxDistrictValue" />
         </template>
         <ScreenDualColumn v-if="showEnterpriseContent">
             <template #left>
                 <div class="page-four-left">
                     <template v-if="activeControl === 'overview'">
-                        <ScreenSegmenter
-                            v-model="activeIndustry"
-                            class="page-four-industry"
-                            :options="industryOptions"
-                            variant="screen"
-                            size="large"
-                            block
-                        />
-                        <CoreInsightPanel :industry="activeIndustry" />
-                        <DistrictDistributionPanel :industry="activeIndustry" />
-                        <EnterpriseTypePanel :industry="activeIndustry" />
+                        <!-- 行业切换已移除：overview 接口没有 industryCode 筛选维度，
+                             保留切换条就是假交互；后端支持后可按 industryCode 重新请求 -->
+                        <CoreInsightPanel :data="overviewInsight" />
+                        <DistrictDistributionPanel :rows="overviewDistrictRows" />
+                        <EnterpriseTypePanel :data="overviewEnterpriseTypes" />
                     </template>
                     <template v-else-if="activeControl === 'coding'">
-                        <CodingSwitcher v-model="activeCoding" :options="codingOptions" />
-                        <CodingOverviewPanel class="page-four-panel--coding" :code="activeCoding" />
-                        <CodingTrendPanel class="page-four-panel--trend" :code="activeCoding" />
+                        <CodingSwitcher
+                            v-if="codingOptions.length"
+                            v-model="activeCoding"
+                            :options="codingOptions"
+                        />
+                        <CodingOverviewPanel class="page-four-panel--coding" :data="codingOverviewData" />
+                        <CodingTrendPanel class="page-four-panel--trend" :data="codingTrendData" />
                     </template>
                     <template v-else-if="activeControl === 'analysis'">
                         <MonitoringRankPanel :api-rows="districtRankRows" />
@@ -170,7 +167,7 @@
                         :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : (activeControl === 'analysis' ? '反馈情况分析' : (activeControl === 'risk' ? '预警企业详情' : '')))"
                     >
                         <template v-if="activeControl === 'overview'" #extra>
-                            <span class="page-four-panel__subtitle">各运输方式年度货运量对比</span>
+                            <span class="page-four-panel__subtitle">单位：千人</span>
                         </template>
                         <template v-else-if="activeControl === 'coding'" #extra>
                             <span class="page-four-panel__note">实时滚动</span>
@@ -181,8 +178,12 @@
                         <template v-else-if="activeControl === 'risk'" #extra>
                             <span class="page-four-panel__note page-four-panel__district-tag">{{ activeRiskRow.bizName }}-{{ activeRiskRow.district }}</span>
                         </template>
-                        <EmploymentStatsPanel v-if="activeControl === 'overview'" />
-                        <RedEnterprisePanel v-else-if="activeControl === 'coding'" />
+                        <EmploymentStatsPanel v-if="activeControl === 'overview'" :data="overviewEmployment" />
+                        <RedEnterprisePanel
+                            v-else-if="activeControl === 'coding'"
+                            :rows="redEnterpriseRows"
+                            @view="handleRedRowView"
+                        />
                         <FeedbackAnalysisPanel v-else-if="activeControl === 'analysis'" :model="feedbackModel" />
                         <RiskEnterpriseDetailPanel
                             v-else-if="activeControl === 'risk'"
@@ -231,7 +232,7 @@
                         class="page-four-panel page-four-panel--stay-rank"
                         title="红码停留时长排行"
                     >
-                        <RedStayRankPanel />
+                        <RedStayRankPanel :rows="redStayRows" @view="handleRedRowView" />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'coding'"
@@ -241,7 +242,7 @@
                         <template #extra>
                             <span class="page-four-panel__note">按注册地</span>
                         </template>
-                        <RedYellowDistrictPanel />
+                        <RedYellowDistrictPanel :rows="redYellowDistrictRows" />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'overview'"
@@ -250,9 +251,9 @@
                         title="重点企业清单"
                     >
                         <template #extra>
-                            <span class="page-four-panel__note">按码红点击查看画像</span>
+                            <span class="page-four-panel__note">按码色 · 点击查看画像</span>
                         </template>
-                        <KeyEnterprisePanel />
+                        <KeyEnterprisePanel :rows="keyEnterpriseRows" @view="handleKeyEnterpriseView" />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'overview'"
@@ -262,7 +263,7 @@
                         <template #extra>
                             <span class="page-four-panel__note">按注册资本</span>
                         </template>
-                        <EnterpriseScalePanel />
+                        <EnterpriseScalePanel :data="overviewScale" />
                     </ScreenPanel>
                 </div>
             </template>
@@ -292,7 +293,7 @@ import { ScreenSecondMenu, ScreenPanel, ScreenDualColumn, ScreenSegmenter } from
 import { tabs, defaultTab } from './tabs'
 import { industryOptions, defaultIndustry } from './industry'
 import { controlTabs, defaultControl } from './controlBar'
-import { codingOptions, defaultCoding } from './coding'
+import { defaultCoding } from './coding'
 import { overviewViewOptions, defaultOverviewView } from './overviewViews'
 import EnterpriseControlBar from './components/ControlBar'
 import CodingSwitcher from './components/CodingSwitcher'
@@ -302,6 +303,7 @@ import AnalysisFloatingPanel from './components/AnalysisFloatingPanel'
 import RiskFloatingPanel from './components/RiskFloatingPanel'
 import RiskLegend from './components/RiskLegend'
 import DistrictWarningStrip from './components/DistrictWarningStrip'
+import AnalysisLegend from './components/AnalysisLegend'
 import RedEnterprisePanel from './components/RedEnterprisePanel'
 import RedStayRankPanel from './components/RedStayRankPanel'
 import RedYellowDistrictPanel from './components/RedYellowDistrictPanel'
@@ -328,14 +330,31 @@ import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
 import ProductMapTransport from './components/ProductMapTransport'
 import { loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
+import { loadOverviewCodingData } from './api/overview'
 import { districtTipOf, shortDistrict } from './components/DistrictWarningStrip/data'
+import { CODE_COLOR_HEX, fullDistrict } from './api/enums'
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
+// 企业点位单独成组：切换视图 / 码类时只重绘点位，不动区县面
+const ENTERPRISE_POINT_GROUP = 'page-four-enterprise-points'
 const ningboGeo = JSON.parse(ningboGeoRaw)
 
 function warningFillColor(value, min, max) {
     const ratio = (value - min) / (max - min || 1)
     const start = [247, 220, 220]
     const end = [255, 47, 47]
+    const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
+    return `rgb(${rgb.join(',')})`
+}
+
+/**
+ * 企业数口径的区县填色（统揽 / 赋码页）
+ * 取原型 mapSVG 的企业数色阶：E6F0FF → 2C87FF，按 (v / max) 的 0.72 次幂取色，
+ * 低值区保持浅蓝，避免像预警页那样出现红色块。
+ */
+function enterpriseFillColor(value, max) {
+    const ratio = Math.pow(Math.min(1, value / (max || 1)), 0.72)
+    const start = [230, 240, 255]
+    const end = [44, 135, 255]
     const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
     return `rgb(${rgb.join(',')})`
 }
@@ -373,6 +392,7 @@ export default {
         RiskFloatingPanel,
         RiskLegend,
         DistrictWarningStrip,
+        AnalysisLegend,
         RedEnterprisePanel,
         RedStayRankPanel,
         RedYellowDistrictPanel,
@@ -427,21 +447,23 @@ export default {
             activeRiskDistrict: '',
             analysisDistrict: '',
             activeCoding: defaultCoding,
-            codingOptions,
-            codingLegendItems: [
-                { key: 'red', label: '红码', value: '8家', color: '#ef4c60' },
-                { key: 'yellow', label: '黄码', value: '34家', color: '#ff9a3d' },
-                { key: 'green', label: '绿码', value: '344家', color: '#16b886' }
-            ],
+            // 码类分类由接口返回（codeType 维度或档案清单聚合），接口无数据时为空
+            codingOptions: [],
             activeOverviewView: defaultOverviewView,
             overviewViewOptions,
+            // 地图选中区县：统揽页 / 赋码页各自独立，与风险预警、统计分析互不影响
+            overviewDistrict: '',
+            codingDistrict: '',
             isMapFullscreen: false,
             disposalStatus: 'all',
             disposalPage: 1,
             disposalPageSize: 16,
             disposalSelectedCount: 0,
-            // 接口数据：null 表示接口不可用，各组件退回演示数据
+            // 接口数据：null 表示接口不可用，各组件显示空态
             apiModel: null,
+            // 企业数据统揽 / 企业赋码的接口数据（null 表示接口不可用）
+            overviewModel: null,
+            codingModel: null,
             // 「查看画像」抽屉：处置清单行 → 企业画像
             profileVisible: false,
             profileRow: null,
@@ -461,11 +483,183 @@ export default {
         enterpriseCodeActive() {
             return this.activeTab === 'enterprise-governance-code'
         },
+        /**
+         * 地图区县渲染模式：
+         *   analysis / risk → 按预警数填色（原有口径）
+         *   overview / coding → 按企业数填色（统揽页、赋码页）
+         *   其余 → 不渲染区县面
+         */
         districtRenderMode() {
             if (!this.enterpriseCodeActive) return ''
             if (this.activeControl === 'analysis') return 'analysis'
             if (this.activeControl === 'risk') return 'risk'
+            if (this.activeControl === 'overview') return 'overview'
+            if (this.activeControl === 'coding') return 'coding'
             return ''
+        },
+        /** 预警数口径的两种模式 */
+        isWarningMapMode() {
+            return this.districtRenderMode === 'analysis' || this.districtRenderMode === 'risk'
+        },
+        /* ---------------- 企业数据统揽 ---------------- */
+        overviewData() {
+            return (this.overviewModel && this.overviewModel.overview) || null
+        },
+        overviewInsight() {
+            return this.overviewData ? this.overviewData.insight : null
+        },
+        overviewDistrictRows() {
+            return (this.overviewData && this.overviewData.districtRows) || []
+        },
+        overviewEnterpriseTypes() {
+            return this.overviewData ? this.overviewData.enterpriseTypes : null
+        },
+        overviewScale() {
+            return this.overviewData ? this.overviewData.scale : null
+        },
+        overviewEmployment() {
+            return this.overviewData ? this.overviewData.employment : null
+        },
+        keyEnterpriseRows() {
+            return (this.overviewData && this.overviewData.keyEnterprises) || []
+        },
+        overviewLegend() {
+            return (this.overviewData && this.overviewData.legend) || []
+        },
+        // 地图浮层：企业数量 / 企业类型 / 风险分布
+        overviewFloatingItems() {
+            const floating = this.overviewData && this.overviewData.floating
+            if (!floating) return []
+            return floating[this.activeOverviewView] || []
+        },
+        overviewScope() {
+            return this.overviewDistrict ? fullDistrict(this.overviewDistrict) : '全市'
+        },
+        /* ---------------- 企业赋码 ---------------- */
+        codingData() {
+            return (this.codingModel && this.codingModel.coding) || null
+        },
+        codingLegend() {
+            return (this.codingData && this.codingData.legend) || []
+        },
+        // 当前码类的赋码总览：优先按码类聚合，没有则退回接口总口径
+        codingOverviewData() {
+            const data = this.codingData
+            if (!data) return null
+            const byCode = data.overviewByCode || {}
+            return byCode[this.activeCoding] || data.overview || null
+        },
+        codingTrendData() {
+            return this.codingData ? this.codingData.trend : null
+        },
+        /**
+         * 红码企业清单 / 停留排行：跟着当前码类切换（原型按 codeKey 过滤）。
+         * 档案里没有 codeType 时无法过滤，退回全部红码企业，避免面板空掉。
+         */
+        redEnterpriseRows() {
+            const rows = (this.codingData && this.codingData.redEnterprises) || []
+            return this.filterByCodeType(rows)
+        },
+        redStayRows() {
+            const rows = (this.codingData && this.codingData.stayRows) || []
+            return this.filterByCodeType(rows)
+        },
+        redYellowDistrictRows() {
+            return (this.codingData && this.codingData.districts) || []
+        },
+        codingDistrictRows() {
+            return (this.codingData && this.codingData.districtRows) || []
+        },
+        // 图例「区县企业数」色阶的上限
+        overviewMaxDistrictValue() {
+            const values = this.overviewDistrictRows.map(item => Number(item.value) || 0)
+            return values.length ? Math.max(...values) : ''
+        },
+        codingMaxDistrictValue() {
+            const values = this.codingDistrictRows.map(item => Number(item.value) || 0)
+            return values.length ? Math.max(...values) : ''
+        },
+        activeCodingMeta() {
+            return this.codingOptions.find(item => item.value === this.activeCoding) || null
+        },
+        codingScope() {
+            return this.codingDistrict ? fullDistrict(this.codingDistrict) : '全市'
+        },
+        codingCount() {
+            return this.activeCodingMeta ? this.activeCodingMeta.count : '—'
+        },
+        /* ---------------- 地图数据源 ---------------- */
+        // 地图填色、标注、悬浮提示取哪套数字：预警模式用预警数，统揽/赋码用企业数
+        mapDistrictValues() {
+            const mode = this.districtRenderMode
+            if (mode === 'analysis' || mode === 'risk') return this.districtValueMap
+            if (mode === 'overview') return (this.overviewData && this.overviewData.districtValueMap) || {}
+            if (mode === 'coding') return (this.codingData && this.codingData.districtValueMap) || {}
+            return {}
+        },
+        // 风险预警图例「预警数」色阶上限
+        riskMaxDistrictValue() {
+            const values = Object.values(this.districtValueMap || {})
+            return values.length ? Math.max(...values) : ''
+        },
+        // 当前选中的区县（四种模式各自独立）
+        mapPickedDistrict() {
+            const mode = this.districtRenderMode
+            if (mode === 'analysis') return this.analysisDistrict
+            if (mode === 'risk') return this.activeRiskDistrict
+            if (mode === 'overview') return this.overviewDistrict
+            if (mode === 'coding') return this.codingDistrict
+            return ''
+        },
+        /** 企业类型视图下点位的分类配色（与「企业类型占比」同色） */
+        overviewTypeColors() {
+            const types = (this.overviewData && this.overviewData.enterpriseTypes && this.overviewData.enterpriseTypes.types) || []
+            return types.reduce((map, item) => {
+                map[item.name] = item.color
+                return map
+            }, {})
+        },
+        /**
+         * 当前地图要撒的企业点位（对应原型 mapSVG 的 dots）
+         *   统揽页：按选中区县过滤；风险分布视图只留非绿码；企业类型视图按分类上色
+         *   赋码页：按当前码类 + 选中区县过滤，红码点放大
+         */
+        mapPoints() {
+            const mode = this.districtRenderMode
+            const picked = shortDistrict(this.mapPickedDistrict)
+
+            if (mode === 'overview') {
+                const points = (this.overviewData && this.overviewData.points) || []
+                const view = this.activeOverviewView
+                return points
+                    .filter(point => !picked || point.districtKey === picked)
+                    // 风险分布视图只留非绿码（原型：p.e.color !== 'green'，码色缺失的仍保留）
+                    .filter(point => view !== 'risk' || point.codeColor !== 'green')
+                    .map(point => ({
+                        ...point,
+                        dotColor: view === 'type'
+                            ? (this.overviewTypeColors[point.businessType] || CODE_COLOR_HEX.blue)
+                            : (CODE_COLOR_HEX[point.codeColor] || CODE_COLOR_HEX.blue),
+                        dotSize: 7
+                    }))
+            }
+
+            if (mode === 'coding') {
+                const points = (this.codingData && this.codingData.points) || []
+                // 档案里没有 codeType 时无法按码类过滤，退回全部点位（不空图）
+                const byCode = points.filter(point => !this.activeCoding || point.codeType === this.activeCoding)
+                const list = byCode.length || !this.activeCoding ? byCode : points
+                return list
+                    .filter(point => !picked || point.districtKey === picked)
+                    .map(point => ({
+                        ...point,
+                        dotColor: CODE_COLOR_HEX[point.codeColor] || CODE_COLOR_HEX.blue,
+                        // 原型：红码点 5.0，其余 3.5（直径约 10 / 7）
+                        dotSize: point.codeColor === 'red' ? 10 : 7
+                    }))
+            }
+
+            return []
         },
         currentRiskRows() {
             const all = (this.apiModel && this.apiModel.riskRows) || []
@@ -501,6 +695,18 @@ export default {
         // 接口的区县口径（底部横条、地图共用）
         districtApiRows() {
             return (this.apiModel && this.apiModel.districtRows) || []
+        },
+        // 统计分析页图例（区县预警数）：接口行 → AnalysisLegend 的 { name, value }
+        analysisLegendRows() {
+            return (this.districtApiRows || [])
+                .map(item => {
+                    const raw = item.value != null ? item.value : (item.warnings != null ? item.warnings : item.count)
+                    return { name: item.name || item.label || '', value: Number(raw) || 0 }
+                })
+                .filter(item => item.name)
+        },
+        analysisLegendMax() {
+            return this.analysisLegendRows.reduce((max, item) => Math.max(max, item.value), 0)
         },
         // 预警种类构成 + 注册地划分（接口无数据时返回 null，组件用演示数据）
         analysisShareData() {
@@ -633,6 +839,21 @@ export default {
         activeRiskDistrict() {
             this.$nextTick(this.renderAnalysisDistricts)
         },
+        // 统揽页 / 赋码页选中区县后重绘
+        overviewDistrict() {
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        codingDistrict() {
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        // 统揽视图切换（企业数量 / 企业类型 / 风险分布）只换点位配色，区县面不重绘
+        activeOverviewView() {
+            this.$nextTick(this.renderEnterprisePoints)
+        },
+        // 赋码页切换码类：点位按码类过滤
+        activeCoding() {
+            this.$nextTick(this.renderEnterprisePoints)
+        },
         // 选中预警变化时补拉该企业档案与同企业预警记录
         'activeRiskRow.id': {
             immediate: true,
@@ -643,6 +864,7 @@ export default {
     },
     created() {
         this.loadApiData()
+        this.loadOverviewCoding()
         if (this.$EventBus) {
             this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
             this.$EventBus.$on('screen-map-ready', this.renderAnalysisDistricts)
@@ -675,6 +897,54 @@ export default {
             this.apiModel = model
             // 数据到位后重绘地图填色与标注
             this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 装载企业数据统揽 / 企业赋码的数据
+         * 接口不可用或返回空时保持 null，两个子页显示空态（不回填演示数据）。
+         */
+        async loadOverviewCoding() {
+            const model = await loadOverviewCodingData().catch(() => null)
+            if (!model) return
+            this.overviewModel = model
+            this.codingModel = model
+            // 码类分类由接口返回，默认选中第一项
+            const options = (model.coding && model.coding.options) || []
+            if (options.length) {
+                this.codingOptions = options
+                if (!options.some(item => item.value === this.activeCoding)) {
+                    this.activeCoding = options[0].value
+                }
+            }
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /** 按当前码类过滤清单行；过滤后为空时退回全部（档案缺 codeType 的情况） */
+        filterByCodeType(rows) {
+            if (!this.activeCoding || !rows.length) return rows
+            const hit = rows.filter(row => row.codeType === this.activeCoding)
+            return hit.length ? hit : rows
+        },
+        /** 红码清单 / 停留排行点击 → 打开企业画像 */
+        handleRedRowView(item) {
+            this.handleProfileView({
+                enterpriseId: item.enterpriseId,
+                name: item.name,
+                code: '红码',
+                tone: 'red'
+            })
+        },
+        /** 区县企业分布点击 → 地图选中该区县（再次点击取消） */
+        handleOverviewDistrictSelect(name) {
+            const key = shortDistrict(name)
+            this.overviewDistrict = this.overviewDistrict === key ? '' : key
+        },
+        /** 重点企业 / 红码企业点击 → 打开企业画像抽屉 */
+        handleKeyEnterpriseView(item) {
+            this.handleProfileView({
+                ...item,
+                typeKey: '',
+                typeLabel: '重点企业',
+                typeColor: ''
+            })
         },
         /** 处置清单「查看画像」：打开企业画像抽屉（对应原型 openDrawer） */
         handleProfileView(row) {
@@ -722,7 +992,8 @@ export default {
             // 立刻清空覆盖物会在其自身事件回调里移除自己
             this.$nextTick(this.renderAnalysisDistricts)
         },
-        // 地图区县点击：统计分析联动左侧区县排名与右栏构成，风险预警联动预警列表
+        // 地图区县点击：统计分析联动左侧区县排名与右栏构成，风险预警联动预警列表，
+        // 统揽 / 赋码页联动浮动面板的「当前范围」
         handleDistrictPick(name) {
             if (this.districtRenderMode === 'analysis') {
                 this.handleAnalysisDistrict(this.analysisDistrict === name ? '' : name)
@@ -730,6 +1001,14 @@ export default {
             }
             if (this.districtRenderMode === 'risk') {
                 this.activeRiskDistrict = this.activeRiskDistrict === name ? '' : name
+                return
+            }
+            if (this.districtRenderMode === 'overview') {
+                this.overviewDistrict = this.overviewDistrict === name ? '' : name
+                return
+            }
+            if (this.districtRenderMode === 'coding') {
+                this.codingDistrict = this.codingDistrict === name ? '' : name
             }
         },
         /**
@@ -737,23 +1016,30 @@ export default {
          * 优先跟随光标（事件自带 lnglat），取不到时退回区县中心点。
          */
         showDistrictTip(name, event, fallbackPosition) {
-            const tip = { ...districtTipOf(name) }
             const key = shortDistrict(name)
-            const hasApi = !!this.districtEnterpriseMap
-            // 接口有区县口径时以接口为准
-            const apiValue = this.districtValueMap[key]
-            if (apiValue !== undefined) tip.warnings = apiValue
-            if (hasApi) {
-                const enterprises = this.districtEnterpriseMap[key]
-                tip.enterprises = enterprises === undefined ? '—' : enterprises
+            const current = this.mapDistrictValues[key]
+            let rows
+
+            if (this.isWarningMapMode) {
+                const tip = { ...districtTipOf(name) }
+                const hasApi = !!this.districtEnterpriseMap
+                if (current !== undefined) tip.warnings = current
+                if (hasApi) {
+                    const enterprises = this.districtEnterpriseMap[key]
+                    tip.enterprises = enterprises === undefined ? '—' : enterprises
+                }
+                rows = [
+                    `<div class="map-mini-tip__row"><span>企业数</span><b>${tip.enterprises}</b></div>`,
+                    // 「产业企业」接口没有对应指标，接口模式下不展示
+                    hasApi ? '' : `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`,
+                    `<div class="map-mini-tip__row"><span>预警数</span><b>${tip.warnings}</b></div>`
+                ].join('')
+            } else {
+                // 统揽 / 赋码页地图按企业数填色，没有预警数口径
+                rows = `<div class="map-mini-tip__row"><span>企业数</span><b>${current === undefined ? '—' : current}</b></div>`
             }
-            const rows = [
-                `<div class="map-mini-tip__row"><span>企业数</span><b>${tip.enterprises}</b></div>`,
-                // 「产业企业」接口没有对应指标，接口模式下不展示
-                hasApi ? '' : `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`,
-                `<div class="map-mini-tip__row"><span>预警数</span><b>${tip.warnings}</b></div>`
-            ].join('')
-            const html = `<div class="map-mini-tip__title">${tip.district}</div>${rows}`
+
+            const html = `<div class="map-mini-tip__title">${fullDistrict(name)}</div>${rows}`
             const lnglat = event && event.lnglat
             const point = lnglat
                 ? { lng: lnglat.getLng(), lat: lnglat.getLat() }
@@ -793,8 +1079,84 @@ export default {
         },
         clearAnalysisDistricts() {
             mapService.clearGroup(ANALYSIS_DISTRICT_GROUP)
+            mapService.clearGroup(ENTERPRISE_POINT_GROUP)
             // 覆盖物被清空时提示框不会收到 mouseout，需主动收起
             mapService.hidePoiFloat()
+        },
+        /**
+         * 撒企业点位（对应原型 mapSVG 的 dots）
+         * 悬浮出企业卡片、点击打开企业画像抽屉（原型 data-act="ent" → openDrawer）。
+         */
+        renderEnterprisePoints() {
+            if (!mapService.isReady()) return
+            mapService.clearGroup(ENTERPRISE_POINT_GROUP)
+            const T = mapService.getT()
+            if (!T || !T.Marker || !T.DivIcon) return
+
+            this.mapPoints.forEach(point => {
+                const size = point.dotSize
+                const box = size + 4
+                const marker = new T.Marker(new T.LngLat(point.lng, point.lat), {
+                    icon: new T.DivIcon({
+                        html: `<span class="ent-dot" style="width:${size}px;height:${size}px;background:${point.dotColor}"></span>`,
+                        className: 'ent-dot-icon',
+                        iconSize: new T.Point(box, box),
+                        iconAnchor: new T.Point(box / 2, box / 2)
+                    })
+                })
+                marker.addEventListener('mouseover', () => this.showEnterpriseTip(point))
+                marker.addEventListener('mouseout', () => mapService.hidePoiFloat())
+                marker.addEventListener('click', () => this.handleEnterprisePoint(point))
+                mapService.addOverlay(marker, ENTERPRISE_POINT_GROUP)
+            })
+        },
+        /**
+         * 企业点位悬浮卡片（对应原型 dots 的 data-tiph / data-tipb）
+         * 统揽页：类型 / 区县 / 赋码 / 人员；赋码页：赋码 / 停留 / 区县
+         */
+        showEnterpriseTip(point) {
+            const rows = this.districtRenderMode === 'coding'
+                ? [
+                    ['赋码', point.code],
+                    ['停留', point.dwell ? `${point.dwell} 天` : '—'],
+                    ['区县', point.district]
+                ]
+                : [
+                    ['类型', point.typeLabel],
+                    ['区县', point.district],
+                    ['赋码', point.code],
+                    ['人员', point.staff ? `${point.staff}人` : '—']
+                ]
+            const html = `<div class="map-mini-tip__title">${point.name}</div>` +
+                rows.map(([label, value]) =>
+                    `<div class="map-mini-tip__row"><span>${label}</span><b>${value || '—'}</b></div>`
+                ).join('')
+            mapService.showPoiFloat(
+                {
+                    lng: point.lng,
+                    lat: point.lat,
+                    tooltip: html,
+                    tooltipClass: 'map-poi-tooltip--mini map-poi-tooltip--ent'
+                },
+                { iconSize: point.dotSize, iconShape: 'dot' }
+            )
+        },
+        /** 点击企业点位 → 打开企业画像抽屉（对应原型 openDrawer(id)） */
+        handleEnterprisePoint(point) {
+            mapService.hidePoiFloat()
+            if (!point.enterpriseId) {
+                if (this.$message) this.$message.warning('该点位缺少企业 ID，无法打开画像')
+                return
+            }
+            this.handleProfileView({
+                enterpriseId: point.enterpriseId,
+                name: point.name,
+                district: point.district,
+                category: point.typeLabel,
+                code: point.code,
+                tone: point.tone,
+                people: point.staff
+            })
         },
         async renderAnalysisDistricts() {
             if (!this.districtRenderMode || this._analysisDistrictsDestroyed) return
@@ -811,16 +1173,16 @@ export default {
             this.clearAnalysisDistricts()
 
             const labelConfigs = []
-            const values = Object.values(this.districtValueMap)
+            // 预警模式用预警数，统揽 / 赋码用企业数
+            const valueMap = this.mapDistrictValues
+            const values = Object.values(valueMap)
             const fillMin = values.length ? Math.min(...values) : 0
             const fillMax = values.length ? Math.max(...values) : 1
-            const pickedDistrict = shortDistrict(
-                this.districtRenderMode === 'analysis' ? this.analysisDistrict : this.activeRiskDistrict
-            )
+            const pickedDistrict = shortDistrict(this.mapPickedDistrict)
             ningboGeo.features.forEach(feature => {
                 const properties = feature.properties || {}
                 const name = String(properties.name || '').replace(/[市区县]$/, '')
-                const value = this.districtValueMap[name]
+                const value = valueMap[name]
                 if (!value) return
 
                 const selected = !!pickedDistrict && name === pickedDistrict
@@ -828,7 +1190,10 @@ export default {
                 const labelWidth = selected ? 84 : 72
                 if (position && T.Label) labelConfigs.push({ name, value, selected, position, labelWidth })
 
-                const fillColor = warningFillColor(value, fillMin, fillMax)
+                // 预警模式按预警数取红色阶；统揽 / 赋码按企业数取蓝色阶（原型同款）
+                const fillColor = this.isWarningMapMode
+                    ? warningFillColor(value, fillMin, fillMax)
+                    : enterpriseFillColor(value, fillMax)
                 const polygons = (feature.geometry && feature.geometry.coordinates) || []
                 polygons.forEach(polygon => {
                     const rings = polygon.map(ring => ring.map(point => new T.LngLat(point[0], point[1])))
@@ -838,7 +1203,7 @@ export default {
                         weight: 1,
                         opacity: 0.95,
                         fillColor,
-                        fillOpacity: 0.76
+                        fillOpacity: this.isWarningMapMode ? 0.76 : 0.62
                     })
                     overlay.addEventListener('click', () => this.handleDistrictPick(name))
                     // 悬浮提示：区县名 + 企业数 / 产业企业 / 预警数（与原型 data-tiph 一致）
@@ -869,6 +1234,9 @@ export default {
                 })
                 mapService.addOverlay(label, ANALYSIS_DISTRICT_GROUP)
             })
+
+            // 企业点位压在区县面之上（与原型顺序一致：面 → 标注 → 点位）
+            this.renderEnterprisePoints()
 
             mapService.fitBounds(NINGBO_BOUNDS, { padding: [90, 520, 70, 520] })
         }

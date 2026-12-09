@@ -7,9 +7,7 @@
             </div>
         </div>
 
-        <div v-if="!rows.length" class="feedback-analysis__empty">暂无反馈数据</div>
         <ScreenTable
-            v-else
             class="feedback-analysis__table"
             :columns="columns"
             :rows="rows"
@@ -39,7 +37,7 @@ export default {
     name: 'FeedbackAnalysisPanel',
     components: { ScreenTable },
     props: {
-        // 接口数据：{ stats, rows }；无数据时显示空态
+        // 接口数据 { stats, rows }，null 表示接口不可用（显示空，不回落演示数据）
         model: {
             type: Object,
             default: null

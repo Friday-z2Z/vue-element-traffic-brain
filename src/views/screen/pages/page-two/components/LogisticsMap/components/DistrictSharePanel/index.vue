@@ -10,7 +10,8 @@
             >{{ tab.label }}</button>
         </div>
 
-        <div class="district-share__body">
+        <!-- 遮罩只盖图表区，面板标题与页签保持可见 -->
+        <div v-loading="loading" class="district-share__body">
             <template v-if="current.items.length">
                 <div class="district-share__chart">
                     <Pie3DChart :data="chartData" :distance="130" unit="" />
@@ -54,6 +55,8 @@ export default {
             activeKey: 'all',
             // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
             year: getBusinessYear(),
+            // 数据加载中：面板遮罩盖在骨架之上，切换页签重新请求时同样置 true
+            loading: true,
             shareData: {}
         }
     },
@@ -79,6 +82,7 @@ export default {
     },
     methods: {
         fetchData() {
+            this.loading = true
             const tab = shareTabs.find(item => item.key === this.activeKey) || shareTabs[0]
             getFacilitiesDistricts({ year: this.year, type: tab.type || undefined })
                 .then(res => {
@@ -90,6 +94,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 场地各区县占比接口请求失败', err)
                     this.$set(this.shareData, this.activeKey, buildShareData({}))
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         }
     }

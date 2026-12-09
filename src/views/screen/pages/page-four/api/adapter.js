@@ -70,7 +70,7 @@ export function daysFromToday(value) {
 }
 
 /** 从分组项里取数值：优先显式计数字段，其次 share × total 反推 */
-function itemValue(item, total) {
+export function itemValue(item, total) {
     if (!item || typeof item !== 'object') return 0
     const keys = ['count', 'total', 'value', 'recordCount', 'num', 'amount']
     const hit = keys.find(key => {

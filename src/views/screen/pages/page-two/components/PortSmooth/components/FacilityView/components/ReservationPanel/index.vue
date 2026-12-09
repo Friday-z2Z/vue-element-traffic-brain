@@ -6,7 +6,7 @@
             </span>
         </template>
 
-        <div class="reservation__body">
+        <div v-loading="loading" class="reservation__body">
             <ul v-if="config.items.length" class="reservation__list">
                 <li v-for="(item, index) in rankedItems" :key="item.name" class="reservation__row">
                     <span class="reservation__name">{{ item.name }}</span>
@@ -34,6 +34,11 @@ export default {
         config: {
             type: Object,
             required: true
+        },
+        // 数据加载中：遮罩只盖模块标题以下的内容区
+        loading: {
+            type: Boolean,
+            default: false
         }
     },
     computed: {

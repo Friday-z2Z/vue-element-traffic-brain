@@ -10,6 +10,41 @@
 .revenue-added-value-ratio__group {
     min-width: 0;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-sizing: border-box;
+    padding: 10px 12px 8px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+    border: 1px solid rgba(150, 182, 222, 0.28);
+}
+
+.revenue-added-value-ratio__group-title {
+    flex: 0 0 auto;
+    position: relative;
+    padding-left: 14px;
+    color: $screen-title-color;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 7px;
+        height: 7px;
+        transform: translateY(-50%) rotate(45deg);
+        background: #2f6bff;
+        border-radius: 1px;
+    }
+}
+
+.revenue-added-value-ratio__group-body {
+    flex: 1 1 auto;
+    min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     align-items: center;

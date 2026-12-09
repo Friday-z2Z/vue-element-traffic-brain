@@ -21,9 +21,6 @@ export const overview = {
 // 年度
 export const yearOptions = ['2026年', '2025年', '2024年']
 
-// 标段筛选
-export const sectionOptions = ['全部标段', '施工一标', '施工二标', '监理标']
-
 // ── 试验检测 ─────────────────────────────────────────────────
 // 试验检测直报汇总：数值一律来自 /v1/link/quality/tests/summary，失败或无数据时显示 0
 export const testSummary = [

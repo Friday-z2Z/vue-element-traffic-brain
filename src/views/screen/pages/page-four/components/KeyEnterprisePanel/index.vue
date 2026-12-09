@@ -41,21 +41,29 @@
 import locationIcon from '@/assets/page-four/location-icon.png'
 import roadIcon from '@/assets/page-four/road-icon.png'
 import peopleIcon from '@/assets/page-four/people-icon.png'
-import { enterprises } from './data'
 
 export default {
     name: 'KeyEnterprisePanel',
+    props: {
+        // 接口数据：[{ key, name, district, people, code, tone, enterpriseId }]，空数组表示无数据
+        rows: {
+            type: Array,
+            default: () => []
+        }
+    },
     data() {
         return {
             locationIcon,
             roadIcon,
             peopleIcon,
             keyword: '',
-            query: '',
-            enterprises
+            query: ''
         }
     },
     computed: {
+        enterprises() {
+            return this.rows || []
+        },
         filteredEnterprises() {
             const keyword = this.query.trim()
             if (!keyword) return this.enterprises
@@ -67,6 +75,9 @@ export default {
     methods: {
         handleSearch() {
             this.query = this.keyword
+        },
+        handleView(item) {
+            this.$emit('view', item)
         }
     }
 }

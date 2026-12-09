@@ -24,7 +24,7 @@
         padding: 8px 12px;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        justify-content: space-aetween;
         border-radius: 5px;
         color: #fff;
 
@@ -72,10 +72,6 @@
     }
 
     &__tab {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
         height: 40px;
         padding: 0;
         border: 0;
@@ -91,51 +87,22 @@
         }
     }
 
-    &__tab-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-    }
-
     &__filters {
         flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
         margin-top: 10px;
-        padding: 8px 10px 10px;
-        border: 1px solid rgba(169, 204, 255, 0.55);
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.55);
-    }
-
-    &__filters-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        color: $screen-text-muted;
-        font-size: 13px;
-
-        strong {
-            color: $screen-blue;
-            font-family: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
-            font-size: 13px;
-        }
-    }
-
-    &__filters-body {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
     }
 
     &__filter {
-        height: 26px;
-        padding: 0 10px;
+        height: 30px;
+        padding: 0 6px;
         border: 1px solid $screen-module-border;
         border-radius: 4px;
         background: $screen-module-bg;
         color: $screen-text-body;
-        font-size: 12px;
-        white-space: nowrap;
+        font-size: 13px;
         cursor: pointer;
 
         &.is-active {
@@ -145,28 +112,6 @@
             color: $screen-blue;
             font-weight: 700;
         }
-    }
-
-    &__desc {
-        flex: 0 0 auto;
-        margin: 10px 0 0;
-        color: $screen-text-muted;
-        font-size: 12px;
-        line-height: 18px;
-    }
-
-    &__divider {
-        flex: 0 0 auto;
-        height: 1px;
-        margin: 10px 0 0;
-        background: linear-gradient(90deg, rgba(43, 124, 243, 0.18), rgba(43, 124, 243, 0));
-    }
-
-    &__empty {
-        padding: 40px 0;
-        color: $screen-text-muted;
-        font-size: 13px;
-        text-align: center;
     }
 
     &__scroll {
@@ -230,9 +175,7 @@
     }
 
     &__name {
-        flex: 1;
-        min-width: 0;
-        color: $screen-title-color;
+        color: $screen-blue;
         font-size: 14px;
         font-weight: 700;
         overflow: hidden;
@@ -244,19 +187,30 @@
         flex: 0 0 auto;
         padding: 2px 6px;
         border-radius: 3px;
+        background: rgba(245, 166, 35, 0.14);
+        color: #f5a623;
         font-size: 12px;
         font-style: normal;
-        font-weight: 400;
         white-space: nowrap;
+
+        &.is-urgent {
+            background: rgba(240, 72, 103, 0.14);
+            color: #f04867;
+        }
     }
 
-    &__desc-text {
+    &__desc {
         min-width: 0;
         color: $screen-text-body;
         font-size: 13px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        strong {
+            color: $screen-title-color;
+            font-weight: 700;
+        }
     }
 
     &__time {

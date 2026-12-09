@@ -14,7 +14,7 @@
                 </span>
             </div>
             <template v-if="overview">
-                <div class="issue-monitor__overview">
+                <div v-loading="loading" class="issue-monitor__overview">
                     <div class="issue-monitor__alert">
                         <strong>{{ overview.alertCount }}</strong>
                         <span>黄灯及以上</span>
@@ -31,13 +31,13 @@
                         />
                     </div>
                 </div>
-                <div class="issue-monitor__legend">
+                <div v-loading="loading" class="issue-monitor__legend">
                     <span v-for="item in overview.legend" :key="item.key" :style="{ color: item.color }">
                         <i :style="{ backgroundColor: item.color }" />{{ item.label }} {{ item.value }} {{ item.percent }}%
                     </span>
                 </div>
             </template>
-            <Empty v-else auto />
+            <Empty v-else v-loading="loading" auto />
         </section>
 
         <!-- 亮灯分类统计 -->
@@ -46,7 +46,7 @@
                 <strong class="issue-monitor__head-title">亮灯分类统计</strong>
                 <span class="issue-monitor__head-extra">按项目类型</span>
             </div>
-            <template v-if="categoryRows">
+            <div v-if="categoryRows" v-loading="loading" class="issue-monitor__loading">
                 <div v-for="row in categoryRows" :key="row.label" class="issue-monitor__cat">
                     <div class="issue-monitor__cat-row">
                         <span class="issue-monitor__cat-name">{{ row.label }}</span>
@@ -63,8 +63,8 @@
                         />
                     </div>
                 </div>
-            </template>
-            <Empty v-else auto />
+            </div>
+            <Empty v-else v-loading="loading" auto />
         </section>
 
         <!-- 项目问题分布 -->
@@ -75,7 +75,7 @@
                 <span v-else class="issue-monitor__head-extra">共 - 个项目</span>
             </div>
             <template v-if="problemDist">
-                <div class="issue-monitor__dist">
+                <div v-loading="loading" class="issue-monitor__dist">
                     <div class="issue-monitor__donut">
                         <svg viewBox="0 0 100 100" aria-hidden="true">
                             <circle
@@ -106,7 +106,7 @@
                     </ul>
                 </div>
             </template>
-            <Empty v-else auto />
+            <Empty v-else v-loading="loading" auto />
         </section>
 
         <!-- 问题类型分布 -->
@@ -115,7 +115,7 @@
                 <strong class="issue-monitor__head-title">问题类型分布</strong>
                 <span class="issue-monitor__head-extra">按主因归类</span>
             </div>
-            <template v-if="issueTypes">
+            <div v-if="issueTypes" v-loading="loading" class="issue-monitor__loading">
                 <div v-for="item in issueTypes" :key="item.key" class="issue-monitor__type-row">
                     <span class="issue-monitor__type-label">{{ item.label }}</span>
                     <span class="issue-monitor__type-track">
@@ -123,8 +123,8 @@
                     </span>
                     <span class="issue-monitor__type-value">{{ item.value }}</span>
                 </div>
-            </template>
-            <Empty v-else auto />
+            </div>
+            <Empty v-else v-loading="loading" auto />
         </section>
 
         <!-- 重点关注项目 -->
@@ -136,7 +136,7 @@
             <span class="issue-monitor__focus-count">{{ focusProjects.length || '-' }}个项目</span>
         </div>
 
-        <div class="issue-monitor__focus-list">
+        <div v-loading="loading" class="issue-monitor__focus-list">
             <div
                 v-for="item in focusProjects"
                 :key="item.id"
@@ -187,6 +187,8 @@ export default {
     components: { Empty },
     data() {
         return {
+            // 数据加载中：遮罩分块盖在各分区数据区（分区标题露出），全部请求结束后按数据情况展示内容或空状态
+            loading: true,
             donutRadius: DONUT_RADIUS,
             donutStroke: DONUT_STROKE,
             maxTypeCount: 8, // 问题类型条形归一基准（设计稿最长条约 8 个）
@@ -243,15 +245,16 @@ export default {
         }
     },
     created() {
-        this.fetchProjects()
-        this.fetchIssuesOverview()
-        this.fetchIssueTypes()
+        // 项目清单 / 问题状态分布 / 问题类型清单都结束后统一关闭 loading
+        Promise.all([this.fetchProjects(), this.fetchIssuesOverview(), this.fetchIssueTypes()]).finally(() => {
+            this.loading = false
+        })
     },
     methods: {
         missText,
         // 项目清单（接口3）：亮灯总览 / 分类统计 / 重点问题的数据源
         fetchProjects() {
-            getProjects({ ...missBaseParams(), ...missPageParams() })
+            return getProjects({ ...missBaseParams(), ...missPageParams() })
                 .then(res => {
                     this.missList = missPickList(res).map(mapProjectRow)
                 })
@@ -262,7 +265,7 @@ export default {
         },
         // 问题状态分布（接口4 总览：待处理 / 办理中 / 已处置）
         fetchIssuesOverview() {
-            getIssuesOverview({ ...missBaseParams() })
+            return getIssuesOverview({ ...missBaseParams() })
                 .then(res => {
                     const data = missPickData(res)
                     this.missStatusDist = data ? mapIssueStatusDist(data) : null
@@ -274,7 +277,7 @@ export default {
         },
         // 问题类型分布（接口12 按问题类型编码归类）
         fetchIssueTypes() {
-            getProjectIssues({ ...missBaseParams(), ...missPageParams() })
+            return getProjectIssues({ ...missBaseParams(), ...missPageParams() })
                 .then(res => {
                     const list = missPickList(res)
                     this.missTypes = list.length ? mapIssueTypes(list) : null

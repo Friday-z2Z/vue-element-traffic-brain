@@ -1,5 +1,5 @@
 <template>
-    <div class="credit-content">
+    <div v-loading="loading" class="credit-content">
         <div class="credit-content__stats">
             <div v-for="item in stats" :key="item.key" class="credit-content__stat">
                 <span class="credit-content__stat-label">{{ item.label }}</span>
@@ -66,6 +66,8 @@ export default {
         return {
             // 设计稿固定文案（非接口数据）
             remark: '按公路水运建设市场信用评价规则评定，年度认定并公示',
+            // 数据加载中：遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            loading: true,
             // 接口数据：初始 / 无数据（NO_DATA）/ 请求失败时统计位显示 '-'、五档列表展示空状态
             stats: buildCreditStats(null, null, null, null),
             levels: [],
@@ -117,6 +119,8 @@ export default {
                 this.levels = []
                 this.levelTotal = null
                 this.deductions = buildCreditDeductions(null, null, null)
+            }).finally(() => {
+                this.loading = false
             })
         }
     }

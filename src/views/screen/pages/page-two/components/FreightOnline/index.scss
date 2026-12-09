@@ -19,6 +19,15 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+
+    // 页签之下的分析内容包裹层：遮罩只盖这一层，保持内部纵向 flex 布局与间距
+    &__content {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
     // 地图透传模式下重新开启左列交互
     pointer-events: auto;
 
