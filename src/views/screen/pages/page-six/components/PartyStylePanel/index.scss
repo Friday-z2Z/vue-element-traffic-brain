@@ -33,6 +33,7 @@
     }
 
     &__org-module {
+        flex: 0 0 auto;
         padding-bottom: 0;
     }
 
@@ -115,7 +116,7 @@
     }
 
     &__gallery {
-        flex: 0 0 auto;
+        flex: 1 0 auto;
         margin-top: 12px;
     }
 
