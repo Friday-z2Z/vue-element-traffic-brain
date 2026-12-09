@@ -1,32 +1,33 @@
 <template>
-    <ScreenModule hide-icon title="业务总览" gap="8px" fill class="storage-business-overview">
-        <template #extra>
-            <span class="industry-extra">仓储量 / 操作量</span>
-        </template>
-        <MetricGrid :items="items" />
+    <ScreenModule hide-icon title="业务总览" fill class="storage-business-overview">
+        <div class="storage-business-overview__stats">
+            <div v-for="item in stats" :key="item.label" class="storage-business-overview__stat">
+                <div class="storage-business-overview__stat-icon">
+                    <img :src="item.icon" alt="">
+                </div>
+                <div class="storage-business-overview__stat-label">{{ item.label }}</div>
+                <div class="storage-business-overview__stat-value">
+                    {{ item.value }}<span>{{ item.unit }}</span>
+                </div>
+                <div class="storage-business-overview__stat-change">▲ {{ item.change }}</div>
+            </div>
+        </div>
     </ScreenModule>
 </template>
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
-import MetricGrid from '../industryWidgets/MetricGrid'
-import { items } from './data'
+import { stats } from './data'
 
 export default {
     name: 'StorageBusinessOverview',
-    components: { ScreenModule, MetricGrid },
+    components: { ScreenModule },
     data() {
-        return { items }
+        return { stats }
     }
 }
 </script>
 
 <style lang="scss" scoped>
-@import '../industryWidgets/more.scss';
-
-.storage-business-overview {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-}
+@import './index.scss';
 </style>

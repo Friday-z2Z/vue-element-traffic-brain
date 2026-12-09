@@ -2,7 +2,7 @@
     <div class="product-map-transport">
         <div class="product-map-transport__left">
             <div class="product-map-transport__item">
-                <ScreenModule hide-icon title="核心经营指标" gap="8px" fill>
+                <ScreenModule hide-icon title="核心经营指标" fill>
                     <template #extra>
                         <span class="product-map-transport__extra">2024年</span>
                     </template>

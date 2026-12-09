@@ -1,0 +1,374 @@
+- generic [ref=e6]:
+  - generic [ref=e8]:
+    - generic [ref=e9]:
+      - link "内畅外联" [ref=e10] [cursor=pointer]:
+        - /url: "#/screen/pages/page-one/index"
+      - link "物畅其流" [ref=e11] [cursor=pointer]:
+        - /url: "#/screen/pages/page-two/index"
+      - link "人享其行" [ref=e12] [cursor=pointer]:
+        - /url: "#/screen/pages/page-three/index"
+    - generic [ref=e13]:
+      - link "企业智服" [ref=e14] [cursor=pointer]:
+        - /url: "#/screen/pages/page-four/index"
+      - link "交通应急" [ref=e15] [cursor=pointer]:
+        - /url: "#/screen/pages/page-five/index"
+      - link "机关智治" [ref=e16] [cursor=pointer]:
+        - /url: "#/screen/pages/page-six/index"
+  - generic [ref=e19]:
+    - generic [ref=e20]:
+      - generic [ref=e21] [cursor=pointer]: 工作风采
+      - generic [ref=e22] [cursor=pointer]: 内跑一件事
+      - generic [ref=e23] [cursor=pointer]: 重大任务追踪
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]: 预算执行
+          - generic [ref=e31]:
+            - textbox [ref=e32]: 2026-12
+            - generic [ref=e33]: 
+        - generic [ref=e36]:
+          - generic [ref=e37]:
+            - generic [ref=e38]:
+              - generic [ref=e39]:
+                - text: 18,642
+                - emphasis [ref=e40]: 万元
+              - generic [ref=e41]: 本年预算
+              - generic [ref=e42]: 预算项目 12 个
+            - generic [ref=e43]:
+              - generic [ref=e44]:
+                - text: 9,517
+                - emphasis [ref=e45]: 万元
+              - generic [ref=e46]: 累计支出
+              - generic [ref=e47]: 整体执行率 51.1%
+            - generic [ref=e48]:
+              - generic [ref=e49]:
+                - text: "5"
+                - emphasis [ref=e50]: 个
+              - generic [ref=e51]: 进度预警数
+              - generic [ref=e52]: 滞后 5 · 正常 6
+          - generic [ref=e53]:
+            - generic [ref=e54]: 预算执行
+            - generic [ref=e58]: 预算执行率
+          - generic [ref=e62]:
+            - generic [ref=e63]: 执行进度排名
+            - generic [ref=e68]:
+              - generic [ref=e69]:
+                - generic [ref=e70]: "#"
+                - generic [ref=e71]: 预算项目
+                - generic [ref=e72]: 责任处室
+                - generic [ref=e73]: 执行率 ▼
+                - generic [ref=e74]: 预警
+              - generic [ref=e75]:
+                - generic [ref=e76]:
+                  - generic [ref=e77]: "1"
+                  - generic "交通发展研究经费" [ref=e78]
+                  - generic "组人处" [ref=e79]
+                  - generic [ref=e80]: 87.09%
+                  - generic [ref=e81]: 正常
+                - generic [ref=e82]:
+                  - generic [ref=e83]: "2"
+                  - generic "交通运输事业费" [ref=e84]
+                  - generic "办公室、组…" [ref=e85]
+                  - generic [ref=e86]: 64.68%
+                  - generic [ref=e87]: 正常
+                - generic [ref=e88]:
+                  - generic [ref=e89]: "3"
+                  - generic "教育培训费" [ref=e90]
+                  - generic "财务处、文…" [ref=e91]
+                  - generic [ref=e92]: 63.16%
+                  - generic [ref=e93]: 正常
+                - generic [ref=e94]:
+                  - generic [ref=e95]: "4"
+                  - generic "审计专项经费" [ref=e96]
+                  - generic "组人处" [ref=e97]
+                  - generic [ref=e98]: 59.23%
+                  - generic [ref=e99]: 正常
+                - generic [ref=e100]:
+                  - generic [ref=e101]: "5"
+                  - generic "综合运输协调保障经费" [ref=e102]
+                  - generic "办公室、科…" [ref=e103]
+                  - generic [ref=e104]: 55.93%
+                  - generic [ref=e105]: 正常
+                - generic [ref=e106]:
+                  - generic [ref=e107]: "6"
+                  - generic "交通运输安全工作经费" [ref=e108]
+                  - generic "安全处、港…" [ref=e109]
+                  - generic [ref=e110]: 52.66%
+                  - generic [ref=e111]: 正常
+                - generic [ref=e112]:
+                  - generic [ref=e113]: "7"
+                  - generic "信息化项目运行维护" [ref=e114]
+                  - generic "机关各处处室" [ref=e115]
+                  - generic [ref=e116]: 32.87%
+                  - generic [ref=e117]: 滞后
+                - generic [ref=e118]:
+                  - generic [ref=e119]: "8"
+                  - generic "文明创建" [ref=e120]
+                  - generic "运输处" [ref=e121]
+                  - generic [ref=e122]: 29.73%
+                  - generic [ref=e123]: 滞后
+                - generic [ref=e124]:
+                  - generic [ref=e125]: "9"
+                  - generic "审计专项经费" [ref=e126]
+                  - generic "审计处" [ref=e127]
+                  - generic [ref=e128]: 26.45%
+                  - generic [ref=e129]: 滞后
+                - generic [ref=e130]:
+                  - generic [ref=e131]: "10"
+                  - generic "机关运行保障经费" [ref=e132]
+                  - generic "后勤中心" [ref=e133]
+                  - generic [ref=e134]: 24.80%
+                  - generic [ref=e135]: 滞后
+      - generic [ref=e136]:
+        - generic [ref=e137]:
+          - generic [ref=e138]: 行政审批
+          - generic [ref=e140]:
+            - generic [ref=e142]:
+              - textbox "请选择" [ref=e143] [cursor=pointer]: 全大市
+              - generic [ref=e145] [cursor=pointer]
+            - generic [ref=e147]:
+              - textbox "请选择" [ref=e148] [cursor=pointer]: 按年
+              - generic [ref=e150] [cursor=pointer]
+            - generic [ref=e151]:
+              - textbox [ref=e152]: "2026"
+              - generic [ref=e153]: 
+        - generic [ref=e155]:
+          - generic [ref=e156]:
+            - generic [ref=e157]:
+              - generic [ref=e158]: 审批总件数
+              - generic [ref=e159]:
+                - text: 39,718
+                - emphasis [ref=e160]: 件
+                - text: 同比 +6.3%
+            - button "查看明细>" [ref=e161] [cursor=pointer]
+          - generic [ref=e162]:
+            - generic [ref=e163]: 审批量结构
+            - generic [ref=e168]:
+              - generic [ref=e169]:
+                - generic:
+                  - strong: 39,718
+                  - generic: 累计件数
+              - generic [ref=e173]:
+                - list [ref=e174]:
+                  - listitem [ref=e175]:
+                    - generic [ref=e177]: 公路政改
+                    - emphasis [ref=e178]: 22,290
+                    - generic [ref=e179]: 56.1%
+                  - listitem [ref=e180]:
+                    - generic [ref=e182]: 道路运输
+                    - emphasis [ref=e183]: 8,385
+                    - generic [ref=e184]: 21.1%
+                  - listitem [ref=e185]:
+                    - generic [ref=e187]: 渔检
+                    - emphasis [ref=e188]: 8,660
+                    - generic [ref=e189]: 21.8%
+                  - listitem [ref=e190]:
+                    - generic [ref=e192]: 港检
+                    - emphasis [ref=e193]: "17"
+                    - generic [ref=e194]: 1.0%
+                  - listitem [ref=e195]:
+                    - generic [ref=e197]: 质监
+                    - emphasis [ref=e198]: "5"
+                    - generic [ref=e199]: 0.1%
+                - generic [ref=e200]:
+                  - generic [ref=e201]: 合计
+                  - strong [ref=e202]: 15,359 件
+          - generic [ref=e203]: 处罚量分布情况
+          - generic [ref=e211]:
+            - generic [ref=e212]: 审批量趋势图
+            - generic [ref=e215]: 近5年
+      - generic [ref=e219]:
+        - generic [ref=e220]:
+          - generic [ref=e221]: 行政处罚
+          - generic [ref=e223]:
+            - generic [ref=e225]:
+              - textbox "请选择" [ref=e226] [cursor=pointer]: 全大市
+              - generic [ref=e228] [cursor=pointer]
+            - generic [ref=e230]:
+              - textbox "请选择" [ref=e231] [cursor=pointer]: 按年
+              - generic [ref=e233] [cursor=pointer]
+            - generic [ref=e234]:
+              - textbox [ref=e235]: "2026"
+              - generic [ref=e236]: 
+        - generic [ref=e238]:
+          - generic [ref=e239]:
+            - generic [ref=e240]:
+              - generic [ref=e241]:
+                - text: 累计处罚案件数
+                - generic [ref=e242]: ···
+              - generic [ref=e243]:
+                - text: 15,359
+                - emphasis [ref=e244]: 件
+            - generic [ref=e245]:
+              - generic [ref=e246]: 罚没金额
+              - generic [ref=e247]:
+                - text: "2923.67"
+                - emphasis [ref=e248]: 万元
+            - generic [ref=e249]:
+              - generic [ref=e250]: 重大事故隐患
+              - generic [ref=e251]:
+                - text: "927"
+                - emphasis [ref=e252]: 件
+          - generic [ref=e253]:
+            - generic [ref=e254]:
+              - generic [ref=e255]: 处罚量结构
+              - generic [ref=e258]: 查看全图>
+            - generic [ref=e261]:
+              - generic [ref=e262]:
+                - generic:
+                  - strong: 15,359
+                  - generic: 累计案件数
+              - generic [ref=e264]:
+                - list [ref=e265]:
+                  - listitem [ref=e266]:
+                    - generic [ref=e268]: 公路领域
+                    - emphasis [ref=e269]: 11,040
+                    - generic [ref=e270]: 71.9%
+                  - listitem [ref=e271]:
+                    - generic [ref=e273]: 道路运输领域
+                    - emphasis [ref=e274]: 4,282
+                    - generic [ref=e275]: 27.9%
+                  - listitem [ref=e276]:
+                    - generic [ref=e278]: 港口水运领域
+                    - emphasis [ref=e279]: "20"
+                    - generic [ref=e280]: 0.1%
+                  - listitem [ref=e281]:
+                    - generic [ref=e283]: 交通工程领域
+                    - emphasis [ref=e284]: "17"
+                    - generic [ref=e285]: 0.1%
+                - generic [ref=e286]:
+                  - generic [ref=e287]: 合计
+                  - strong [ref=e288]: 15,359 件
+          - generic [ref=e289]: 处罚事件分布情况·执法主体
+          - generic [ref=e297]:
+            - generic [ref=e298]: 行政处罚案件趋势图
+            - generic [ref=e301]: 近5年
+      - generic [ref=e305]:
+        - generic [ref=e306]:
+          - generic [ref=e307]: 党建风采
+          - generic [ref=e308]: 市交通运输局机关党委
+        - generic [ref=e310]:
+          - generic [ref=e311]:
+            - generic [ref=e312]:
+              - generic [ref=e313]: 组织架构
+              - generic [ref=e316]: 查看全图>
+            - generic [ref=e319]:
+              - generic [ref=e320]: 宁波市交通运输局党组
+              - generic [ref=e321]: 基层党组织103个，其中党委8个，党总支4个，党支部91个，党员人数1270人
+              - generic [ref=e322]:
+                - generic [ref=e323]:
+                  - generic [ref=e324]: 局机关党组织
+                  - generic [ref=e325]:
+                    - text: "18"
+                    - emphasis [ref=e326]: 个
+                  - generic [ref=e327]:
+                    - generic [ref=e328]:
+                      - generic [ref=e329]:
+                        - text: 党委
+                        - strong [ref=e330]: "1"
+                      - generic [ref=e332]:
+                        - text: 党总支
+                        - strong [ref=e333]: "0"
+                    - generic [ref=e334]:
+                      - generic [ref=e335]:
+                        - text: 党支部
+                        - strong [ref=e336]: "17"
+                      - generic [ref=e338]:
+                        - text: 党员
+                        - strong [ref=e339]: 171人
+                - generic [ref=e340]:
+                  - generic [ref=e341]: 局属单位党组织
+                  - generic [ref=e342]:
+                    - text: "48"
+                    - emphasis [ref=e343]: 个
+                  - generic [ref=e344]:
+                    - generic [ref=e345]:
+                      - generic [ref=e346]:
+                        - text: 党委
+                        - strong [ref=e347]: "3"
+                      - generic [ref=e349]:
+                        - text: 党总支
+                        - strong [ref=e350]: "2"
+                    - generic [ref=e351]:
+                      - generic [ref=e352]:
+                        - text: 党支部
+                        - strong [ref=e353]: "43"
+                      - generic [ref=e355]:
+                        - text: 党员
+                        - strong [ref=e356]: 624人
+                - generic [ref=e357]:
+                  - generic [ref=e358]: 交通相关企业党组织
+                  - generic [ref=e359]:
+                    - text: "37"
+                    - emphasis [ref=e360]: 个
+                  - generic [ref=e361]:
+                    - generic [ref=e362]:
+                      - generic [ref=e363]:
+                        - text: 党委
+                        - strong [ref=e364]: "4"
+                      - generic [ref=e366]:
+                        - text: 党总支
+                        - strong [ref=e367]: "2"
+                    - generic [ref=e368]:
+                      - generic [ref=e369]:
+                        - text: 党支部
+                        - strong [ref=e370]: "31"
+                      - generic [ref=e372]:
+                        - text: 党员
+                        - strong [ref=e373]: 475人
+          - generic [ref=e374]:
+            - generic [ref=e375]: 品牌矩阵
+            - generic [ref=e380]:
+              - generic [ref=e381]:
+                - generic [ref=e382]: "1"
+                - generic [ref=e383]: 开路先锋
+              - generic [ref=e385]:
+                - generic [ref=e386]: "N"
+                - generic [ref=e387]: 局属单位品牌
+                - generic [ref=e389]:
+                  - text: "7"
+                  - emphasis [ref=e390]: 个
+              - generic [ref=e391]:
+                - generic [ref=e392]: X
+                - generic [ref=e393]: 支部品牌
+                - generic [ref=e395]:
+                  - text: "39"
+                  - emphasis [ref=e396]: 个
+          - generic [ref=e397]:
+            - generic [ref=e398]:
+              - generic [ref=e399]: 先锋模范
+              - generic [ref=e402]: 查看全部>
+            - generic [ref=e405]:
+              - list [ref=e408]:
+                - listitem [ref=e409]:
+                  - generic [ref=e410]: 两优一先
+                  - generic "【2025年】中共宁波市委关于表彰宁波市优秀共产党员、宁..." [ref=e411]
+                - listitem [ref=e412]:
+                  - generic [ref=e413]: 两优一先
+                  - generic "1. 中共浙江省交通运输行业委员会关于公布2023年度全省交通..." [ref=e414]
+                - listitem [ref=e415]:
+                  - generic [ref=e416]: 行业先进
+                  - generic "2. 中共浙江省交通运输行业委员会关于公布2024年度全省交通..." [ref=e417]
+                - listitem [ref=e418]:
+                  - generic [ref=e419]: 示范点
+                  - generic "【2026】22号 关于全市机关党建品牌示范点推荐结果的通知..." [ref=e420]
+              - generic [ref=e422] [cursor=pointer]
+          - generic [ref=e423]:
+            - generic [ref=e424]:
+              - generic [ref=e425]: 风采展示
+              - generic [ref=e428]: 查看大图>
+            - generic [ref=e430]:
+              - generic [ref=e432]:
+                - generic [ref=e433] [cursor=pointer]: 开路先锋 · 模范机关创建动员大会
+                - generic [ref=e436] [cursor=pointer]: 党建品牌成果展示
+                - generic [ref=e439] [cursor=pointer]: 主题党日活动
+                - generic [ref=e442] [cursor=pointer]: 开路先锋 · 模范机关创建动员大会
+                - generic [ref=e445] [cursor=pointer]: 党建品牌成果展示
+                - generic [ref=e448] [cursor=pointer]: 主题党日活动
+                - generic [ref=e451] [cursor=pointer]: 开路先锋 · 模范机关创建动员大会
+                - generic [ref=e454] [cursor=pointer]: 党建品牌成果展示
+                - generic [ref=e457] [cursor=pointer]: 主题党日活动
+              - generic [ref=e460]:
+                - button "Go to slide 1" [ref=e461] [cursor=pointer]
+                - button "Go to slide 2" [ref=e462] [cursor=pointer]
+                - button "Go to slide 3" [ref=e463] [cursor=pointer]

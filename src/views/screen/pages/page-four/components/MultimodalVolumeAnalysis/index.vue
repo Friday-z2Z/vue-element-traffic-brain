@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="联运总量统计分析" gap="6px" fill class="multimodal-volume-analysis">
+    <ScreenModule hide-icon title="联运总量统计分析" fill class="multimodal-volume-analysis">
         <template #extra>
             <ScreenSegmenter
                 v-model="activePeriod"

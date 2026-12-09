@@ -9,7 +9,6 @@
 import * as echarts from 'echarts/lib/echarts'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
-import { report } from './quality'
 
 // 右侧伪3D 厚度：横向厚度、顶部斜切高度（像素）
 const THICKNESS = 12
@@ -37,8 +36,17 @@ const THUMB = (() => {
 export default {
     name: 'QualityChart',
     mixins: [EChartMixin],
-    data() {
-        return { report }
+    props: {
+        report: {
+            type: Object,
+            required: true
+        }
+    },
+    watch: {
+        report: {
+            deep: true,
+            handler: 'render'
+        }
     },
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
@@ -51,9 +59,11 @@ export default {
             }
         },
         buildOption() {
-            const { months, values } = report
+            const { months, values } = this.report
             const lastIdx = months.length - 1
             const lastVal = values[lastIdx]
+            const maxY = Math.max(...values, 0)
+            const yAxisMax = Math.max(80, Math.ceil(maxY / 80) * 80)
 
             return {
                 animationDuration: 700,
@@ -67,7 +77,7 @@ export default {
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 240,
+                    max: yAxisMax,
                     interval: 80,
                     axisLabel: { color: '#4a5b7d', fontSize: 11 }
                 }),
@@ -111,7 +121,7 @@ export default {
                                 style: { fill: '#0f9e83' }
                             }
                         },
-                        data: [[lastIdx, lastVal]],
+                        data: months.length ? [[lastIdx, lastVal]] : [],
                         encode: { x: 0, y: 1 },
                         z: 2
                     }

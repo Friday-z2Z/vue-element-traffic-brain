@@ -1,0 +1,85 @@
+.other-service-overview {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.other-service-overview__stats {
+    flex: 0 0 124px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.other-service-overview__stat {
+    height: 124px;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px 0 20px;
+    background: url('~@/assets/page-four/other-service-stat-bg.png') no-repeat center / 100% 100%;
+}
+
+.other-service-overview__stat-icon {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+        display: block;
+        width: 56px;
+        height: 66px;
+        object-fit: contain;
+    }
+}
+
+.other-service-overview__stat-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.other-service-overview__stat-label {
+    @include screen-ellipsis;
+
+    color: $screen-text-muted;
+    font-size: 13px;
+    line-height: 1.2;
+}
+
+.other-service-overview__stat-value {
+    min-width: 0;
+    color: $screen-blue;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+
+    span {
+        margin-left: 3px;
+        color: $screen-text-muted;
+        font-size: 12px;
+        font-weight: 400;
+    }
+}
+
+.other-service-overview__stat-sub {
+    @include screen-ellipsis;
+
+    color: $screen-text-muted;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.other-service-overview__chart {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}

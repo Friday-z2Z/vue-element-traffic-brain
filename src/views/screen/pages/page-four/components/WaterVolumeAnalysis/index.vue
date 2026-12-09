@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="运量分析" gap="8px" fill class="water-volume-analysis">
+    <ScreenModule hide-icon title="运量分析" fill class="water-volume-analysis">
         <template #extra>
             <DrillMore title="运量分析" subtitle="水路运量" :tabs="drillTabs">
                 <ScreenSegmenter
