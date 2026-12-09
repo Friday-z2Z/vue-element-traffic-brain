@@ -13,7 +13,10 @@
                     </div>
                     <div class="product-map-overview__item">
                         <ScreenModule hide-icon title="营收与增加值占比" fill>
-                            <RevenueAddedValueRatio />
+                            <template #extra>
+                                <button type="button" class="industry-more" @click="$refs.revenueRatio.openDrill()">更多 ›</button>
+                            </template>
+                            <RevenueAddedValueRatio ref="revenueRatio" />
                         </ScreenModule>
                     </div>
                     <div class="product-map-overview__item">
@@ -153,4 +156,5 @@ export default {
 
 <style lang="scss" scoped>
 @import './index.scss';
+@import '../industryWidgets/more.scss';
 </style>

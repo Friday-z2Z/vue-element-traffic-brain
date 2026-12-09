@@ -1,0 +1,27 @@
+.industry-more {
+    border: 0;
+    padding: 0 2px;
+    background: transparent;
+    color: #2c87ff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+        color: #1668dc;
+    }
+}
+
+.industry-extra {
+    color: #7f97bd;
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.industry-extra-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
