@@ -25,9 +25,9 @@ module.exports = {
         open: true,
         proxy: {
             '/archive-showcase': {
-                target: 'http://jtdn.jtj.ningbo.gov.cn:38080',
+                target: 'http://192.168.2.14:48082',
                 changeOrigin: true,
-                pathRewrite: { '^/archive-showcase': '/filesystem/api/external/agency-showcase' },
+                pathRewrite: { '^/archive-showcase': '/api/external/agency-showcase' },
                 onProxyReq(proxyReq) {
                     proxyReq.removeHeader('x-api-key')
                     proxyReq.setHeader('X-API-Key', process.env.AGENCY_SHOWCASE_API_KEY || "gCaE6XAJNaBavejTMF0yUnrdCfNtqg33fARgC8cbQPg")
