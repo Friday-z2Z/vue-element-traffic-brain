@@ -25,6 +25,7 @@
 
 <script>
 import { getMapFeatures } from '@/api/screen/freight'
+import { pickData } from '../../../../utils'
 
 const GROUPS = [
     {
@@ -91,11 +92,14 @@ export default {
             // TODO 地图点位查询预留：已接入货运地图要素接口，返回结果绘制到地图待联调
             const keyword = this.keyword.trim()
             getMapFeatures({ mapView: 'port', keyword, page: 1, pageSize: 100 })
-                .then(res => res.data)
+                .then(res => pickData(res))
                 .then(list => {
                     this.$emit('search-result', list)
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 货运地图要素接口请求失败', err)
+                    this.$emit('search-result', null)
+                })
         }
     }
 }

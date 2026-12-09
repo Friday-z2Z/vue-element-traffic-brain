@@ -23,20 +23,21 @@
         <div class="enterprise-economic-analysis__bottom">
             <div class="enterprise-economic-analysis__item">
                 <ScreenModule hide-icon title="财务指标" fill>
-                    <FinancialIndicators :indicators="data.finance" />
+                    <FinancialIndicators :indicators="data.finance" @drill="openDrill" />
                 </ScreenModule>
             </div>
             <div class="enterprise-economic-analysis__item">
                 <ScreenModule hide-icon title="运营效率" fill>
-                    <OperationalEfficiency :indicators="data.operation" />
+                    <OperationalEfficiency :indicators="data.operation" @drill="openDrill" />
                 </ScreenModule>
             </div>
             <div class="enterprise-economic-analysis__item">
                 <ScreenModule hide-icon title="人效指标" fill>
-                    <EfficiencyIndicators :indicators="data.efficiency" />
+                    <EfficiencyIndicators :indicators="data.efficiency" @drill="openDrill" />
                 </ScreenModule>
             </div>
         </div>
+        <MetricDistrictDialog :visible.sync="drillVisible" :metric="activeMetric" />
     </div>
 </template>
 
@@ -46,6 +47,7 @@ import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
 import FinancialIndicators from '../FinancialIndicators'
 import OperationalEfficiency from '../OperationalEfficiency'
 import EfficiencyIndicators from '../EfficiencyIndicators'
+import MetricDistrictDialog from '../CoreBusinessMetrics/MetricDistrictDialog'
 import { defaultEconomicData } from './data'
 
 export default {
@@ -55,12 +57,25 @@ export default {
         EnterpriseCylinderBar,
         FinancialIndicators,
         OperationalEfficiency,
-        EfficiencyIndicators
+        EfficiencyIndicators,
+        MetricDistrictDialog
     },
     props: {
         data: {
             type: Object,
             default: () => defaultEconomicData
+        }
+    },
+    data() {
+        return {
+            drillVisible: false,
+            activeMetric: null
+        }
+    },
+    methods: {
+        openDrill(metric) {
+            this.activeMetric = metric
+            this.drillVisible = true
         }
     }
 }

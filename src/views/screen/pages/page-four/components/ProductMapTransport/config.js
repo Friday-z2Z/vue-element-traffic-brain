@@ -27,6 +27,7 @@ import PostalBusinessOverview from '../PostalBusinessOverview'
 import ExpressEnterpriseOverview from '../ExpressEnterpriseOverview'
 import OtherServiceOverview from '../OtherServiceOverview'
 import OtherInvestmentAnalysis from '../OtherInvestmentAnalysis'
+import { transportDrillTabs } from '../industryWidgets/transportDrills'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -63,7 +64,7 @@ export const transportConfigs = {
             modules: [
                 { title: '铁路客货运量', extra: '年 / 月 / 旬 累计 · 客运与货运对照', component: RailwayVolume },
                 { title: '运输吞吐趋势', selfContained: true, component: RailwayThroughputTrend },
-                { title: '市域各车站吞吐趋势', selfContained: true, component: RailwayStationTrend }
+                { title: '市域各车站吞吐趋势', selfContained: true, component: RailwayStationTrend, props: { drillTabs: transportDrillTabs.railStation }}
             ]
         }
     }),
@@ -71,9 +72,9 @@ export const transportConfigs = {
         right: {
             rows: '250px 250px minmax(0, 1fr)',
             modules: [
-                { title: '集装箱道路运输', extra: '', component: RoadContainerTransport },
-                { title: '危险货物道路运输', extra: '', component: RoadDangerousTransport },
-                { title: '城市公共交通', extra: '', component: RoadPublicTransport }
+                { title: '集装箱道路运输', extra: '', component: RoadContainerTransport, drillTabs: transportDrillTabs.roadContainer },
+                { title: '危险货物道路运输', extra: '', component: RoadDangerousTransport, drillTabs: transportDrillTabs.roadDanger },
+                { title: '城市公共交通', extra: '', component: RoadPublicTransport, drillTabs: transportDrillTabs.roadPublic }
             ]
         }
     }),
@@ -81,9 +82,9 @@ export const transportConfigs = {
         right: {
             rows: '250px 250px minmax(0, 1fr)',
             modules: [
-                { title: '运量分析', selfContained: true, component: WaterVolumeAnalysis },
-                { title: '航运企业各航线货量', extra: '', component: WaterCargoVolume },
-                { title: '宁波港域集装箱吞吐量', extra: '', component: WaterPortThroughput }
+                { title: '运量分析', selfContained: true, component: WaterVolumeAnalysis, props: { drillTabs: transportDrillTabs.waterVolume }},
+                { title: '航运企业各航线货量', extra: '', component: WaterCargoVolume, drillTabs: transportDrillTabs.waterCargo },
+                { title: '宁波港域集装箱吞吐量', extra: '', component: WaterPortThroughput, drillTabs: transportDrillTabs.waterPort }
             ]
         }
     }),
@@ -93,7 +94,7 @@ export const transportConfigs = {
             modules: [
                 { title: '运量分析', selfContained: true, component: AirVolumeAnalysis },
                 { title: '航空货邮吞吐量', selfContained: true, component: AirCargoThroughput },
-                { title: '航空旅客吞吐量', selfContained: true, component: AirPassengerThroughput }
+                { title: '航空旅客吞吐量', selfContained: true, component: AirPassengerThroughput, props: { drillTabs: transportDrillTabs.airPassenger }}
             ]
         }
     }),
@@ -113,7 +114,7 @@ export const transportConfigs = {
             modules: [
                 { title: '多式联运 · 总量与占比', selfContained: true, component: MultimodalVolumeOverview },
                 { title: '联运总量统计分析', selfContained: true, component: MultimodalVolumeAnalysis },
-                { title: '联运量分类型统计', selfContained: true, component: MultimodalTypeStatistics }
+                { title: '联运量分类型统计', selfContained: true, component: MultimodalTypeStatistics, props: { drillTabs: transportDrillTabs.multimodalType }}
             ]
         }
     }),
@@ -147,5 +148,7 @@ export const transportConfigs = {
         }
     })
 }
+
+transportConfigs.road.left.economy.drillTabs = transportDrillTabs.roadEconomy
 
 export const defaultTransportConfig = createConfig('rail')

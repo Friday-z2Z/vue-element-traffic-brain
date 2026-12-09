@@ -8,7 +8,7 @@
         </div>
 
         <ProgressBars v-if="bars" class="progress-content__bars" :items="bars" />
-        <Empty v-else auto class="progress-content__bars" />
+        <Empty v-else auto icon-hide class="progress-content__bars" />
 
         <div v-if="status" class="progress-content__status">
             <div class="progress-content__status-bar">
@@ -22,7 +22,7 @@
                 </div>
             </div>
         </div>
-        <Empty v-else auto class="progress-content__status" />
+        <Empty v-else auto icon-hide class="progress-content__status" />
     </div>
 </template>
 

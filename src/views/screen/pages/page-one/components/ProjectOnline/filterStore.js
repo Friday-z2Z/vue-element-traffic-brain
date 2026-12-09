@@ -3,6 +3,7 @@ import { projects } from './data/battleData'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import { getAllProjects } from '@/api/projectOnline'
 import { adaptProject } from './project-adapter'
+import { ensureOrganizations } from './optionStore'
 
 // 全局共享：所在地 / 年份（影响所有面板）；接口不可用时 projects 保持原型数据。
 export const YEAR = getCurrentYear()
@@ -15,7 +16,8 @@ export const filterState = new Vue({
         viewType: 'pie',
         projects: projects.slice(),
         projectsLoading: false,
-        dataStatus: 'fallback'
+        dataStatus: 'fallback',
+        dataError: ''
     }
 })
 
@@ -29,19 +31,27 @@ function clearCache() {
     categoryCache.clear()
 }
 
-// 主面板与地图共用同一次项目查询；失败不覆盖当前原型数据，也不弹重复错误。
+// 主面板与地图共用同一次项目查询；失败保留原型/缓存数据，并在页面明确标识。
 export async function loadProjects() {
     if (filterState.projectsLoading) return null
     filterState.projectsLoading = true
+    const year = filterState.year
     try {
-        const result = await getAllProjects({ year: filterState.year })
-        const list = result.list.map((item, index) => adaptProject(item, index))
+        const [result, organizationMap] = await Promise.all([
+            getAllProjects({ year }),
+            // 公共单位名称只用于把 ownerOrgId 转成展示名称，失败不影响项目主数据。
+            ensureOrganizations()
+        ])
+        if (String(year) !== String(filterState.year)) return null
+        const list = result.list.map((item, index) => adaptProject(item, index, organizationMap))
         filterState.projects = list
         filterState.dataStatus = 'api'
+        filterState.dataError = ''
         clearCache()
         return list
     } catch (error) {
         filterState.dataStatus = 'fallback'
+        filterState.dataError = error && error.message ? error.message : '项目接口暂不可用'
         return null
     } finally {
         filterState.projectsLoading = false

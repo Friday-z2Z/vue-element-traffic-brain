@@ -4,6 +4,7 @@
 // 请求失败 catch 与 meta.dataState === 'NO_DATA' 统一置 null / 空数组（数值位显示 '-'、列表/图表显示空状态，不算错误）；
 // 展示字段缺失时返回 null，由组件用 missText 显示 '-'；聚合计算用 toNum 兜底
 import { toNum, toRate, getMissYear, getMissMonth, getMissRegionCode } from './miss-utils'
+export { missPageParams } from './miss-utils'
 import iconProject from '@/assets/page-one/icon-pre-project.png'
 import iconProjectDelete from '@/assets/page-one/icon-pre-project-delete.png'
 

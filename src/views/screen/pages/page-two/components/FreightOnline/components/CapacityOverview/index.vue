@@ -6,22 +6,24 @@
             </ScreenFilterBar>
         </template>
 
-        <div ref="chart" class="capacity-overview__chart" />
+        <div v-if="months.length" ref="chart" class="capacity-overview__chart" />
+        <Empty v-else auto />
     </ScreenModule>
 </template>
 
 <script>
 import { ScreenFilterBar, ScreenModule, ScreenDatePicker } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
 import { getCapacityOverview } from '@/api/screen/freight'
-import { toNum, formatPeriodLabel } from '../../../../utils'
+import { toNum, formatPeriodLabel, pickData } from '../../../../utils'
 
 export default {
     name: 'CapacityOverview',
-    components: { ScreenFilterBar, ScreenModule, ScreenDatePicker },
+    components: { ScreenFilterBar, ScreenModule, ScreenDatePicker, Empty },
     mixins: [EChartMixin],
     data() {
         return {
@@ -36,26 +38,48 @@ export default {
     },
     watch: {
         year() {
-            this.fetchData().then(() => this.renderChart(true))
+            this.fetchData()
         }
     },
     mounted() {
-        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
-        this.initChartScheduled(this.$refs.chart, () => {
-            this.fetchData().then(() => this.renderChart())
-        })
+        this.fetchData()
     },
     methods: {
         fetchData() {
-            return getCapacityOverview({ year: Number(this.year), subjectType: this.subjectType })
+            getCapacityOverview({ year: Number(this.year), subjectType: this.subjectType })
                 .then(res => {
-                    const trend = (res.data && res.data.trend) || []
+                    const data = pickData(res)
+                    const trend = (data && data.trend) || []
+                    if (!trend.length) {
+                        // 失败 / NO_DATA / 空列表：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
                     this.months = trend.map(item => formatPeriodLabel(item.month))
                     this.normal = trend.map(item => toNum(item.normalCount))
                     this.expired = trend.map(item => toNum(item.expiredCount))
                     this.added = trend.map(item => toNum(item.newCount))
+                    this.ensureChart()
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 运力规模总览接口请求失败', err)
+                    this.showEmpty()
+                })
+        },
+        showEmpty() {
+            this.months = []
+            this.normal = []
+            this.expired = []
+            this.added = []
+            this.destroyChart()
+        },
+        // 空状态切换会重建图表容器（v-if），容器存在时确保 ECharts 已初始化
+        ensureChart() {
+            if (this.chart) {
+                this.renderChart()
+            } else {
+                this.$nextTick(() => this.initChartScheduled(this.$refs.chart, () => this.renderChart()))
+            }
         },
         renderChart(replay = false) {
             if (!this.chart) return

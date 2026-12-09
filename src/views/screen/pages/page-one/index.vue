@@ -86,7 +86,9 @@ export default {
         // 地图 POI / 搜索结果点击：按项目名匹配投资台账，打开「投资进度详情」弹窗
         onOpenProjectDetail(project) {
             this.investDetailProject = project || null
-            this.investDetailProjectId = matchInvestProjectId(project && project.name)
+            this.investDetailProjectId = project && project.id !== null && project.id !== undefined
+                ? project.id
+                : matchInvestProjectId(project && project.name)
             this.investDetailVisible = true
         }
     }

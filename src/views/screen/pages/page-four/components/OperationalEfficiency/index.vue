@@ -1,6 +1,12 @@
 <template>
     <div class="operational-efficiency">
-        <div v-for="item in indicators" :key="item.label" class="operational-efficiency__item">
+        <div
+            v-for="item in indicators"
+            :key="item.label"
+            class="operational-efficiency__item"
+            title="点击查看区县分布"
+            @click="$emit('drill', operationMetric(item))"
+        >
             <div class="operational-efficiency__ring">
                 <vue-ellipse-progress
                     :progress="item.progress"
@@ -46,6 +52,14 @@ export default {
         }
     },
     methods: {
+        operationMetric(item) {
+            return {
+                label: item.label,
+                value: item.value,
+                unit: item.suffix === '%' ? '%' : (item.unit || ''),
+                change: ''
+            }
+        },
         formatValue(item, value) {
             const num = Number(value) || 0
             if (item.suffix === '%') return `${num.toFixed(2)}%`

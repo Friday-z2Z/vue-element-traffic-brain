@@ -24,7 +24,7 @@
                     </div>
                     <div class="credit-content__level-value">{{ item.value }}<em>{{ item.unit }}</em></div>
                 </div>
-                <Empty v-if="!levels.length" auto />
+                <Empty v-if="!levels.length" auto image-size="36px" />
             </div>
         </div>
 

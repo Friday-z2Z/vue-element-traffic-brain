@@ -53,7 +53,7 @@
 
         <ScreenModule title="先锋模范" class="party-style-panel__model">
             <template #extra>
-                <span class="party-style-panel__link">查看全部&gt;</span>
+                <span class="party-style-panel__link" @click="modelVisible = true">查看全部&gt;</span>
             </template>
             <el-scrollbar class="party-style-panel__model-scroll">
                 <ul class="party-style-panel__model-list">
@@ -67,21 +67,26 @@
 
         <ScreenModule title="风采展示" class="party-style-panel__gallery">
             <template #extra>
-                <span class="party-style-panel__link">查看大图&gt;</span>
+                <span class="party-style-panel__link" @click="previewVisible = true">查看大图&gt;</span>
             </template>
             <swiper
                 ref="gallerySwiper"
                 class="party-style-panel__gallery-swiper"
                 :options="swiperOptions"
+                @slide-change="handleSlideChange"
             >
                 <swiper-slide v-for="slide in gallerySlides" :key="slide.key">
                     <div :class="['party-style-panel__gallery-slide', `is-${slide.tone}`]">
+                        <img class="party-style-panel__gallery-image" :src="slide.image" :alt="slide.caption">
                         <span class="party-style-panel__gallery-caption">{{ slide.caption }}</span>
                     </div>
                 </swiper-slide>
             </swiper>
             <div class="party-style-panel__gallery-pagination" />
         </ScreenModule>
+
+        <GalleryPreviewDialog :visible.sync="previewVisible" :index="activeSlideIndex" />
+        <ModelDetailDialog :visible.sync="modelVisible" />
     </ScreenPanel>
 </template>
 
@@ -89,13 +94,18 @@
 import { ScreenPanel, ScreenModule } from '@/views/screen/components'
 import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
 import 'swiper/css/swiper.css'
+import GalleryPreviewDialog from './GalleryPreviewDialog'
+import ModelDetailDialog from './ModelDetailDialog'
 import { orgSummary, orgUnits, brandMatrix, modelRows, gallerySlides } from './data'
 
 export default {
     name: 'PartyStylePanel',
-    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide },
+    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog, ModelDetailDialog },
     data() {
         return {
+            previewVisible: false,
+            modelVisible: false,
+            activeSlideIndex: 0,
             summary: orgSummary,
             units: orgUnits,
             brands: brandMatrix,
@@ -120,6 +130,12 @@ export default {
                     clickable: true
                 }
             }
+        }
+    },
+    methods: {
+        handleSlideChange(swiper) {
+            const instance = swiper || (this.$refs.gallerySwiper && this.$refs.gallerySwiper.swiperInstance)
+            this.activeSlideIndex = instance && typeof instance.realIndex === 'number' ? instance.realIndex : 0
         }
     }
 }

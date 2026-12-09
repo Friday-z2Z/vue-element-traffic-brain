@@ -17,21 +17,23 @@
         <div class="cargo-analysis__chart-title">
             <span>{{ chartTitle }}</span>
         </div>
-        <div ref="chart" class="cargo-analysis__chart" />
+        <div v-if="seriesConfig.length" ref="chart" class="cargo-analysis__chart" />
+        <Empty v-else auto />
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip } from '@/views/screen/utils/chartOption'
 import { cargoStats, cargoChartTitle, buildCargoChart, buildCargoAxisMax } from './data'
 import { getCargoFlowsOverview } from '@/api/screen/freight'
-import { toRate, getBusinessYear } from '../../../../utils'
+import { formatNumberOrDash, formatRateOrDash, getBusinessYear, pickData } from '../../../../utils'
 
 export default {
     name: 'CargoAnalysisPanel',
-    components: { ScreenPanel },
+    components: { ScreenPanel, Empty },
     mixins: [EChartMixin],
     data() {
         return {
@@ -44,26 +46,50 @@ export default {
         }
     },
     mounted() {
-        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
-        this.initChartScheduled(this.$refs.chart, () => {
-            this.fetchData()
-        })
+        this.fetchData()
     },
     methods: {
+        showEmpty() {
+            this.stats = cargoStats.map(item => ({ ...item }))
+            this.directions = []
+            this.seriesConfig = []
+            this.destroyChart()
+        },
+        // 空状态切换会重建图表容器（v-if），容器存在时确保 ECharts 已初始化
+        ensureChart() {
+            if (this.chart) {
+                this.renderChart()
+            } else {
+                this.$nextTick(() => this.initChartScheduled(this.$refs.chart, () => this.renderChart()))
+            }
+        },
         fetchData() {
             getCargoFlowsOverview({ year: this.year })
                 .then(res => {
-                    const data = res.data || {}
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
                     this.stats = [
-                        { key: 'traffic', label: '对外日均交通量', value: String(data.dailyTrips || 0), unit: '辆', icon: cargoStats[0].icon },
-                        { key: 'flow', label: '集卡省内流向占比', value: String(toRate(data.containerInProvinceShare)), unit: '%', icon: cargoStats[1].icon }
+                        { key: 'traffic', label: '对外日均交通量', value: formatNumberOrDash(data.dailyTrips), unit: '辆', icon: cargoStats[0].icon },
+                        { key: 'flow', label: '集卡省内流向占比', value: formatRateOrDash(data.containerInProvinceShare), unit: '%', icon: cargoStats[1].icon }
                     ]
                     const built = buildCargoChart(data.directions || [])
                     this.directions = built.directions
                     this.seriesConfig = built.seriesConfig
-                    this.renderChart()
+                    if (!built.seriesConfig.length) {
+                        // 指标有值但方向数据为空：统计卡保留真实值，仅图表展示空状态
+                        this.destroyChart()
+                        return
+                    }
+                    this.ensureChart()
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 货运流量总览接口请求失败', err)
+                    this.showEmpty()
+                })
         },
         renderChart() {
             if (!this.chart) return

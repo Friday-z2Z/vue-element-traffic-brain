@@ -12,14 +12,17 @@
                 <span>处置状态</span>
             </div>
             <div class="warning-list__body">
-                <div v-for="row in rows" :key="row.plate" class="warning-list__row">
-                    <span class="warning-list__plate">{{ row.plate }}</span>
-                    <span class="warning-list__company">{{ row.company }}</span>
-                    <span class="warning-list__type">{{ row.type }}</span>
-                    <span class="warning-list__status">
-                        <i :class="['warning-list__badge', statusClass[row.status]]">{{ row.status }}</i>
-                    </span>
-                </div>
+                <template v-if="rows.length">
+                    <div v-for="row in rows" :key="row.plate" class="warning-list__row">
+                        <span class="warning-list__plate">{{ row.plate }}</span>
+                        <span class="warning-list__company">{{ row.company }}</span>
+                        <span class="warning-list__type">{{ row.type }}</span>
+                        <span class="warning-list__status">
+                            <i :class="['warning-list__badge', statusClass[row.status]]">{{ row.status }}</i>
+                        </span>
+                    </div>
+                </template>
+                <Empty v-else auto />
             </div>
         </div>
     </ScreenPanel>
@@ -27,18 +30,25 @@
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
-import { warningRows, statusClass } from './data'
+import Empty from '@/components/Empty'
+
+// 状态文案到徽标 class 的映射
+const STATUS_CLASS = {
+    已处置: 'is-done',
+    处理中: 'is-processing',
+    待处置: 'is-pending'
+}
 
 export default {
     name: 'WarningList',
-    components: { ScreenPanel },
+    components: { ScreenPanel, Empty },
     // TODO 预警明细清单暂无对应接口：接口文档仅提供安全预警统计总览
     // （/v1/freight/warnings/overview，无"预警对象 / 所属企业 / 预警类型 / 处置状态"
-    // 的列表查询），当前展示演示数据，待后端补充明细接口后替换
+    // 的列表查询），无数据期间展示空状态，待后端补充明细接口后接入
     data() {
         return {
-            rows: warningRows,
-            statusClass
+            rows: [],
+            statusClass: STATUS_CLASS
         }
     }
 }

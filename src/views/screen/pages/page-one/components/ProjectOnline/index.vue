@@ -19,6 +19,7 @@
                             :is="panel.component"
                             v-if="panel.component"
                             @view-supervise="openRightDetail('progress')"
+                            @view-all="openProjectList"
                         />
                         <Empty v-else auto />
                     </template>
@@ -52,6 +53,7 @@
             </template>
         </ScreenDualColumn>
         <MapSearch />
+        <ProjectListDialog :visible.sync="projectListVisible" :filters="projectListFilters" />
     </div>
 </template>
 
@@ -63,7 +65,9 @@ import QualitySupervise from './components/QualitySupervise'
 import CreditSupervise from './components/CreditSupervise'
 import MapSearch from './components/MapSearch'
 import { setMapProjects, PROJECTS_UPDATED_EVENT } from './components/MapSearch/mapProjects'
-import { loadProjects } from './filterStore'
+import { filterState, loadProjects } from './filterStore'
+import ProjectListDialog from './components/ProjectListDialog'
+import { loadSharedOptions, optionStore } from './optionStore'
 import { leftPanels, rightPanels } from './panels'
 
 // 右列详情视图映射：与 panels.js 的 key 对应，新增详情只需在此登记
@@ -82,10 +86,15 @@ export default {
         InvestSupervise,
         QualitySupervise,
         CreditSupervise,
-        MapSearch
+        MapSearch,
+        ProjectListDialog
     },
     data() {
         return {
+            filterState,
+            optionStore,
+            projectListVisible: false,
+            projectListFilters: {},
             // 右列整体切换：null 三块面板；'progress' 投资监管；'quality' 甬路品质；'credit' 信用监管
             rightDetail: null
         }
@@ -95,9 +104,18 @@ export default {
         rightPanels: () => rightPanels,
         rightDetailComponent() {
             return rightDetailViews[this.rightDetail] || null
+        },
+        globalYear() {
+            return filterState.year
+        }
+    },
+    watch: {
+        globalYear() {
+            this.loadProjectData()
         }
     },
     created() {
+        loadSharedOptions()
         this.loadProjectData()
     },
     methods: {
@@ -110,6 +128,10 @@ export default {
         // 面板标题栏「查看」/总览跨列事件 → 右列切到对应详情视图
         openRightDetail(key) {
             if (rightDetailViews[key]) this.rightDetail = key
+        },
+        openProjectList(filters = {}) {
+            this.projectListFilters = { ...filters }
+            this.projectListVisible = true
         }
     }
 }
