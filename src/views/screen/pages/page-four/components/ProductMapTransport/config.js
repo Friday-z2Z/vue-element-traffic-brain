@@ -22,6 +22,9 @@ import MultimodalTypeStatistics from '../MultimodalTypeStatistics'
 import StorageOperationAnalysis from '../StorageOperationAnalysis'
 import StorageCapacityAnalysis from '../StorageCapacityAnalysis'
 import StorageBusinessOverview from '../StorageBusinessOverview'
+import PostalBusinessAnalysis from '../PostalBusinessAnalysis'
+import PostalBusinessOverview from '../PostalBusinessOverview'
+import ExpressEnterpriseOverview from '../ExpressEnterpriseOverview'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -122,7 +125,16 @@ export const transportConfigs = {
             ]
         }
     }),
-    postal: createConfig('postal'),
+    postal: createConfig('postal', {
+        right: {
+            rows: '200px 320px minmax(0, 1fr)',
+            modules: [
+                { title: '业务总览', selfContained: true, component: PostalBusinessOverview },
+                { title: '快递企业基本情况', selfContained: true, component: ExpressEnterpriseOverview },
+                { title: '业务量统计分析', selfContained: true, component: PostalBusinessAnalysis }
+            ]
+        }
+    }),
     other: createConfig('other')
 }
 
