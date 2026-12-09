@@ -26,15 +26,30 @@
 <script>
 import peopleIcon from '@/assets/page-four/people-icon.png'
 import timeIcon from '@/assets/page-four/time-icon.png'
-import { redEnterprises } from './data'
 
 export default {
     name: 'RedEnterprisePanel',
+    props: {
+        // 接口数据：[{ key, name, reason, days, enterpriseId }]，空数组表示无数据
+        rows: {
+            type: Array,
+            default: () => []
+        }
+    },
     data() {
         return {
             peopleIcon,
-            timeIcon,
-            enterprises: redEnterprises
+            timeIcon
+        }
+    },
+    computed: {
+        enterprises() {
+            return this.rows || []
+        }
+    },
+    methods: {
+        handleView(item) {
+            this.$emit('view', item)
         }
     }
 }

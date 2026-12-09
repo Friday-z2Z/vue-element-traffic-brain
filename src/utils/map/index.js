@@ -167,6 +167,11 @@ class MapService {
             '.map-mini-tip__row{display:flex;align-items:center;justify-content:space-between;gap:16px;',
             'color:#5681A3;font-size:12px;line-height:19px;white-space:nowrap;}',
             '.map-mini-tip__row b{color:#1668DC;font-weight:700;}',
+            // 企业点位小圆点（独立类名，不影响已有样式；悬停放大）
+            '.ent-dot-icon{background:transparent!important;border:0!important;}',
+            '.ent-dot{display:block;box-sizing:border-box;border-radius:50%;border:1px solid rgba(255,255,255,.9);',
+            'opacity:.82;cursor:pointer;transition:transform .16s ease,opacity .16s ease,box-shadow .16s ease;}',
+            '.ent-dot:hover{transform:scale(1.5);opacity:1;border-color:#fff;box-shadow:0 0 0 2px rgba(44,135,255,.22);}',
             '.tdt-marker-icon{transition:width .22s ease,height .22s ease,margin-left .22s ease,margin-top .22s ease;}',
             // 区域绘制：端点小圆圈（白底蓝边，与原型一致）+ 地图顶部提示条
             '.map-draw-vertex-icon{background:transparent!important;border:0!important;}',

@@ -13,19 +13,26 @@
 </template>
 
 <script>
-import { codingOptions } from '../../coding'
-
 export default {
     name: 'CodingFloatingPanel',
     props: {
-        code: {
+        // 当前码类名称（由父组件从接口 options 里取）
+        label: {
             type: String,
             default: ''
+        },
+        // 该码类企业数（接口）
+        count: {
+            type: [String, Number],
+            default: '—'
         }
     },
     computed: {
         current() {
-            return codingOptions.find(item => item.value === this.code) || codingOptions[0]
+            return {
+                label: this.label || '—',
+                count: this.count
+            }
         }
     }
 }

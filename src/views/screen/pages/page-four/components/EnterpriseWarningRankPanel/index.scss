@@ -100,19 +100,8 @@
         font-weight: 700;
     }
 
-    &__qual {
-        color: #d9820f;
-    }
-
     &__penalty {
         color: #7f8fa8;
-    }
-
-    &__empty {
-        padding: 40px 0;
-        color: $screen-text-muted;
-        font-size: 13px;
-        text-align: center;
     }
 
     &__count {

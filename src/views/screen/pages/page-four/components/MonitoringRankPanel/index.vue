@@ -10,9 +10,7 @@
                 block
             />
 
-            <div v-if="!rows.length" class="monitoring-rank__empty">暂无区县预警数据</div>
             <ScreenTable
-                v-else
                 class="monitoring-rank__table"
                 :columns="columns"
                 :rows="rows"
@@ -52,7 +50,7 @@ export default {
     name: 'MonitoringRankPanel',
     components: { ScreenPanel, ScreenSegmenter, ScreenTable },
     props: {
-        // 接口数据：[{ district, warning, red, rate, rateValue }]，null 表示接口不可用
+        // 接口数据：[{ rank, district, warning, red, rate }]，null/空数组表示无数据
         apiRows: {
             type: Array,
             default: null
@@ -73,12 +71,8 @@ export default {
     },
     computed: {
         rows() {
-            // 只认接口数据，无数据时表格显示空态
-            if (!this.apiRows || !this.apiRows.length) return []
-            const sortKey = this.activeMode === 'rate' ? 'rateValue' : 'warning'
-            return [...this.apiRows]
-                .sort((a, b) => b[sortKey] - a[sortKey] || b.warning - a.warning)
-                .map((item, index) => ({ ...item, rank: index + 1 }))
+            // 补行号（排名列），接口行不带 rank
+            return (this.apiRows || []).map((item, index) => ({ rank: index + 1, ...item }))
         }
     },
     methods: {

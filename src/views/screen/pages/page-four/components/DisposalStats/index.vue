@@ -29,27 +29,18 @@ const ICONS = {
     done: doneIcon
 }
 
-// 接口无数据时只保留卡片结构，数值归零，不展示演示数字
-const EMPTY_STATS = [
-    { key: 'enterprise', label: '清单企业', value: 0, unit: '家' },
-    { key: 'issue', label: '问题事项', value: 0, unit: '项' },
-    { key: 'pending', label: '待核查', value: 0, unit: '条' },
-    { key: 'dispatched', label: '已派单', value: 0, unit: '条' },
-    { key: 'done', label: '已办结', value: 0, unit: '条' }
-]
-
 export default {
     name: 'DisposalStats',
     props: {
+        // 接口数据：[{ key, label, value, unit }]，null/空数组表示无数据
         items: {
             type: Array,
-            default: null
+            default: () => []
         }
     },
     computed: {
         stats() {
-            const list = this.items && this.items.length ? this.items : EMPTY_STATS
-            return list.map(item => ({ ...item, icon: ICONS[item.key] }))
+            return this.items.map(item => ({ ...item, icon: ICONS[item.key] || enterpriseIcon }))
         }
     }
 }
