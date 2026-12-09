@@ -19,6 +19,9 @@ import PipelineSafetyCostAnalysis from '../PipelineSafetyCostAnalysis'
 import MultimodalVolumeOverview from '../MultimodalVolumeOverview'
 import MultimodalVolumeAnalysis from '../MultimodalVolumeAnalysis'
 import MultimodalTypeStatistics from '../MultimodalTypeStatistics'
+import StorageOperationAnalysis from '../StorageOperationAnalysis'
+import StorageCapacityAnalysis from '../StorageCapacityAnalysis'
+import StorageBusinessOverview from '../StorageBusinessOverview'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -109,7 +112,16 @@ export const transportConfigs = {
             ]
         }
     }),
-    storage: createConfig('storage'),
+    storage: createConfig('storage', {
+        right: {
+            rows: '200px 320px minmax(0, 1fr)',
+            modules: [
+                { title: '业务总览', selfContained: true, component: StorageBusinessOverview },
+                { title: '仓储量统计分析', selfContained: true, component: StorageCapacityAnalysis },
+                { title: '操作量统计分析', selfContained: true, component: StorageOperationAnalysis }
+            ]
+        }
+    }),
     postal: createConfig('postal'),
     other: createConfig('other')
 }
