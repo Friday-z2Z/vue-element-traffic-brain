@@ -51,7 +51,7 @@
                             </li>
                         </ul>
                     </el-scrollbar>
-                    <Empty v-else auto />
+                    <Empty v-else auto class="u-flex-fill-important" icon-hide />
                 </div>
             </section>
 
@@ -69,7 +69,7 @@
                             <span class="pre-progress__scale-value">{{ item.value }}</span>
                         </div>
                     </template>
-                    <Empty v-else auto />
+                    <Empty v-else auto class="u-flex-fill-important" icon-hide />
                 </div>
             </section>
         </div>
@@ -114,7 +114,7 @@
                     </span>
                 </div>
             </div>
-            <Empty v-if="!projects.length" auto />
+            <Empty v-if="!projects.length" auto description="暂无项目" style="height: 200px;" />
         </div>
     </div>
 </template>

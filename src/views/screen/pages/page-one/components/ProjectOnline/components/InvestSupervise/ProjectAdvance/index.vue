@@ -112,7 +112,7 @@
                     </div>
                 </div>
             </div>
-            <Empty v-if="!visibleProjects.length" auto icon-hide />
+            <Empty v-if="!visibleProjects.length" auto />
         </div>
 
         <!-- 续建项目详情弹窗 -->

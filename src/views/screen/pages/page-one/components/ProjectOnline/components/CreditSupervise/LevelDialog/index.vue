@@ -47,7 +47,7 @@
                     </span>
                     <span class="is-date">{{ missText(row.date) }}</span>
                 </div>
-                <Empty v-if="!rows.length" auto />
+                <Empty v-if="!rows.length" auto style="height: 200px;" />
             </div>
 
             <template #footer>
