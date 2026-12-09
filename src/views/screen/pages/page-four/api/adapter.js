@@ -16,6 +16,7 @@
  *   5. 分组项里没有明确的计数字段时，用 share(%) × total 反推。
  */
 
+import { getRegions } from '@/api/projectOnline'
 import { riskTypeMap } from '../components/RiskWarningPanel/data'
 import {
     ACTION_LABEL,
@@ -115,6 +116,25 @@ export function countEnterpriseGroups(distribution) {
     return groups.length
 }
 
+/**
+ * 拉区县代码 → 名称映射（/v1/shared/regions/tree，不可用时返回空映射退回原值展示）。
+ * profiles / codes / warnings 的 distribution 区县维度键均为 regionCode（后端契约 B1），
+ * 需要用地区树把代码翻译成中文名。
+ */
+export async function fetchRegionMap() {
+    const res = await getRegions().catch(() => null)
+    const root = (res && (res.data || res)) || null
+    const map = {}
+    const append = node => {
+        if (!node) return
+        if (node.code && node.name) map[String(node.code)] = String(node.name)
+        if (Array.isArray(node.children)) node.children.forEach(append)
+    }
+    if (Array.isArray(root)) root.forEach(append)
+    else append(root)
+    return map
+}
+
 /* ------------------------------------------------------------------ 预警 */
 
 /** warnings 列表项 → 页面预警行 */
@@ -149,7 +169,12 @@ export function toRiskRow(dto) {
         bizName: biz.label,
         bizFull: biz.full,
         enterpriseId: dto.enterpriseId || '',
-        creditCode: '',
+        // 后端契约 2026-12-09（A11/A19）：warnings 补齐 unifiedCreditCode / certificateNo /
+        // qualificationId / responsiblePerson / 阈值字段；缺失仍留空
+        creditCode: dto.unifiedCreditCode || '',
+        responsiblePerson: dto.responsiblePerson || '',
+        issueCode: dto.issueCode || '',
+        issueCount: dto.issueCount != null ? Number(dto.issueCount) : null,
         ruleCode: dto.ruleCode || '',
         ruleDescription: dto.ruleDescription || '',
         // 处置闭环记录：warnings 接口只有单条，处置时间线由 disposals 接口补
@@ -170,8 +195,8 @@ export function toRiskRow(dto) {
         row.dwell = triggered ? Math.max(0, Math.round((end - triggered) / 86400000)) : 0
     } else {
         row.monthCount = Number(dto.penaltyCount) || 0
-        // 处罚阈值是业务规则（超过 3 次预警），接口未提供字段
-        row.threshold = 3
+        // 处罚阈值：后端补了阈值字段（字段名待接口文档核对），缺省退回 3
+        row.threshold = Number(dto.threshold) || Number(dto.penaltyThreshold) || 3
         row.penaltyRecords = []
     }
 
@@ -192,8 +217,8 @@ export function toDisposalRow(row) {
         typeKey: row.type,
         typeLabel: typeMeta.label,
         typeColor: typeMeta.color,
-        // 「问题事项」接口无对应字段：处罚类按处罚次数计，其余一条预警记 1 项
-        issues: row.type === 'punish' ? row.monthCount : 1,
+        // 「问题事项」：优先接口 issueCount（A17，通常为 1），无该字段时按原派生口径
+        issues: row.issueCount != null ? row.issueCount : (row.type === 'punish' ? row.monthCount : 1),
         problem: row.title,
         district: row.district,
         districtKey: row.districtKey,
@@ -245,7 +270,8 @@ export function toRiskProfile(dto) {
 /**
  * 处置/预警统计卡
  * 清单企业：distribution 企业维度分组条数（产品确认口径）
- * 问题事项：overview.total
+ * 问题事项：overview.issueCount（后端 A17：按企业+来源系统按事项编号去重后的总数，
+ *           不能用单条预警的 issueCount 相加；无该字段时退回 total）
  * 待核查 / 已派单 / 处理中 / 已办结：overview.pendingCount 等
  */
 export function toDisposalStats(overview, distribution) {
@@ -253,17 +279,18 @@ export function toDisposalStats(overview, distribution) {
     const num = key => Number(ov[key]) || 0
     return [
         { key: 'enterprise', label: '清单企业', value: countEnterpriseGroups(distribution), unit: '家' },
-        { key: 'issue', label: '问题事项', value: num('total'), unit: '项' },
+        { key: 'issue', label: '问题事项', value: ov.issueCount != null ? num('issueCount') : num('total'), unit: '项' },
         { key: 'pending', label: '待核查', value: num('pendingCount'), unit: '条' },
         { key: 'dispatched', label: '已派单', value: num('dispatchedCount'), unit: '条' },
         { key: 'done', label: '已办结', value: num('closedCount'), unit: '条' }
     ]
 }
 
-/** 区县维度：{ code, name, warnings, enterprises, closed, total }
+/** 区县维度：{ code, name, warnings, enterprises, industry, closed, total }
  * 后端契约（2026-12-09）：regionCode 组的 dimension 是区县代码，
  * 中文名用 /v1/shared/regions/tree 的 code/name 映射；分组项自带 total/closedCount，
  * 办结率按 closedCount/total 计算（shares.closedCount 是占比，不是办结率）。
+ * industryEnterpriseCount 是同批次产业主体库的企业去重数（A39，地图悬浮「产业企业」）。
  */
 export function toDistrictRows(distribution, overview, regionMap = {}) {
     const total = Number((overview || {}).total) || 0
@@ -279,6 +306,7 @@ export function toDistrictRows(distribution, overview, regionMap = {}) {
                 name: normalizeDistrict(fullName),
                 warnings: itemValue(item, total),
                 enterprises: Number(item.enterpriseCount) || 0,
+                industry: item.industryEnterpriseCount != null ? Number(item.industryEnterpriseCount) : null,
                 closed: Number(item.closedCount) || 0,
                 total: Number(item.total) || 0
             }

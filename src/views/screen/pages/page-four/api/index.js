@@ -17,9 +17,9 @@ import {
     getEnterpriseWarnings,
     getEnterpriseWarningsOverview
 } from '@/api/enterprise'
-import { getRegions } from '@/api/projectOnline'
 import {
     countEnterpriseGroups,
+    fetchRegionMap,
     itemValue,
     pickDimension,
     toBizTypeRows,
@@ -36,7 +36,6 @@ import {
 } from './adapter'
 
 const PAGE_SIZE = 100
-const MAX_PAGES = 5
 
 const unwrap = res => (res && res.data ? res.data : null)
 
@@ -51,7 +50,7 @@ function isVersionExpired(error) {
         /DATA_VERSION_EXPIRED/i.test(String(error.message || ''))
 }
 
-/** 拉全量预警清单（超过 100 条自动翻页，最多 5 页；翻页遇 409 去掉版本号重试） */
+/** 拉全量预警清单（后端无页数上限：翻页至 total 取完；翻页遇 409 去掉版本号重试） */
 async function fetchWarningList(params) {
     const first = await getEnterpriseWarnings({ page: 1, pageSize: PAGE_SIZE, ...params })
     const data = unwrap(first)
@@ -62,7 +61,7 @@ async function fetchWarningList(params) {
     const total = Number(data.total) || list.length
     let page = 1
 
-    while (list.length < total && page < MAX_PAGES) {
+    while (list.length < total) {
         page += 1
         // eslint-disable-next-line no-await-in-loop
         const next = await getEnterpriseWarnings({
@@ -83,7 +82,7 @@ async function fetchWarningList(params) {
     return { list, meta: (first && first.meta) || null }
 }
 
-/** 拉全量处置记录（超过 100 条自动翻页，最多 5 页；翻页遇 409 去掉版本号重试） */
+/** 拉全量处置记录（后端无页数上限：翻页至 total 取完；翻页遇 409 去掉版本号重试） */
 async function fetchDisposalList(params) {
     const first = await getEnterpriseDisposals({ page: 1, pageSize: PAGE_SIZE, ...params })
     const data = unwrap(first)
@@ -94,7 +93,7 @@ async function fetchDisposalList(params) {
     const total = Number(data.total) || list.length
     let page = 1
 
-    while (list.length < total && page < MAX_PAGES) {
+    while (list.length < total) {
         page += 1
         // eslint-disable-next-line no-await-in-loop
         const next = await getEnterpriseDisposals({ page, pageSize: PAGE_SIZE, dataVersion, ...params })
@@ -109,21 +108,6 @@ async function fetchDisposalList(params) {
     }
 
     return list
-}
-
-/** 拉区县代码 → 名称映射（/v1/shared/regions/tree，不可用时返回空映射退回原值展示） */
-async function fetchRegionMap() {
-    const res = await getRegions().catch(() => null)
-    const root = (res && (res.data || res)) || null
-    const map = {}
-    const append = node => {
-        if (!node) return
-        if (node.code && node.name) map[String(node.code)] = String(node.name)
-        if (Array.isArray(node.children)) node.children.forEach(append)
-    }
-    if (Array.isArray(root)) root.forEach(append)
-    else append(root)
-    return map
 }
 
 /** distribution 某维度里 dimension=值 的分组项 total（数据库全量统计） */

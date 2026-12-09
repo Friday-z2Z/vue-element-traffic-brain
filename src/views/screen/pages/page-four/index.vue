@@ -735,6 +735,15 @@ export default {
                 return map
             }, {})
         },
+        // 区县名 → 产业企业数（A39：distribution.regionCode[].industryEnterpriseCount）
+        districtIndustryMap() {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            if (!rows.length) return null
+            return rows.reduce((map, item) => {
+                map[item.name] = item.industry
+                return map
+            }, {})
+        },
         // 统计分析地图 pill：全市取十个区县合计，选中区县按该区县口径
         analysisStat() {
             const rows = (this.apiModel && this.apiModel.districtRows) || []
@@ -1040,15 +1049,22 @@ export default {
             if (this.isWarningMapMode) {
                 const tip = { ...districtTipOf(name) }
                 const hasApi = !!this.districtEnterpriseMap
+                const industryMap = this.districtIndustryMap
                 if (current !== undefined) tip.warnings = current
                 if (hasApi) {
                     const enterprises = this.districtEnterpriseMap[key]
                     tip.enterprises = enterprises === undefined ? '—' : enterprises
                 }
+                // 产业企业：接口模式下取 industryEnterpriseCount（后端 A39），无值时该行不展示
+                const industryValue = industryMap ? industryMap[key] : undefined
+                const industryRow = !hasApi
+                    ? `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`
+                    : (industryValue != null
+                        ? `<div class="map-mini-tip__row"><span>产业企业</span><b>${industryValue}</b></div>`
+                        : '')
                 rows = [
                     `<div class="map-mini-tip__row"><span>企业数</span><b>${tip.enterprises}</b></div>`,
-                    // 「产业企业」接口没有对应指标，接口模式下不展示
-                    hasApi ? '' : `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`,
+                    industryRow,
                     `<div class="map-mini-tip__row"><span>预警数</span><b>${tip.warnings}</b></div>`
                 ].join('')
             } else {
