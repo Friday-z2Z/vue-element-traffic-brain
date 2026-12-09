@@ -14,6 +14,45 @@ export const gallerySlides = [
     { key: 'brand', tone: 'teal', caption: '党建品牌成果展示', image: galleryImage3 }
 ]
 
+export const orgBureauBranches = [
+    { key: 1, name: '办公室党支部', secretary: '张建国', count: 8 },
+    { key: 2, name: '组织人事处党支部', secretary: '王海峰', count: 10 },
+    { key: 3, name: '财务审计处党支部', secretary: '李明华', count: 12 },
+    { key: 4, name: '综合运输处党支部', secretary: '陈志强', count: 9 },
+    { key: 5, name: '公路管理处党支部', secretary: '周文斌', count: 11 },
+    { key: 6, name: '港航管理处党支部', secretary: '吴晓东', count: 8 },
+    { key: 7, name: '运输管理处党支部', secretary: '徐国强', count: 10 },
+    { key: 8, name: '安全监督处党支部', secretary: '孙立平', count: 12 },
+    { key: 9, name: '科技信息处党支部', secretary: '胡建军', count: 9 },
+    { key: 10, name: '政策法规处党支部', secretary: '朱伟民', count: 11 },
+    { key: 11, name: '规划发展处党支部', secretary: '林志远', count: 8 },
+    { key: 12, name: '建设管理处党支部', secretary: '何春雷', count: 10 },
+    { key: 13, name: '铁路管理处党支部', secretary: '罗建平', count: 12 },
+    { key: 14, name: '民航管理处党支部', secretary: '韩振宇', count: 9 },
+    { key: 15, name: '邮政管理处党支部', secretary: '童卫东', count: 11 },
+    { key: 16, name: '机关党委党支部', secretary: '邵明', count: 10 },
+    { key: 17, name: '纪检监察室党支部', secretary: '郑敏', count: 11 }
+]
+
+const orgSecretaries = ['张建国', '王海峰', '李明华', '陈志强', '周文斌', '吴晓东', '徐国强', '孙立平', '胡建军', '朱伟民']
+
+const orgSubordinateCounts = [12, 13, 14, 13]
+const orgEnterpriseCounts = [13, 13, 13, 13, 13, 12]
+
+export const orgSubordinateBranches = Array.from({ length: 48 }, (_, index) => ({
+    key: index + 1,
+    name: `${['市公路管理局', '市港航管理中心', '市道路运输管理中心', '市交通工程管理中心', '市交通研究中心', '市渔船检验中心', '市交通执法队', '市轨道交通中心'][index % 8]}${['机关党支部', '业务党支部', '服务党支部', '一线党支部'][Math.floor(index / 8) % 4]}`,
+    secretary: orgSecretaries[index % orgSecretaries.length],
+    count: orgSubordinateCounts[index % orgSubordinateCounts.length]
+}))
+
+export const orgEnterpriseBranches = Array.from({ length: 37 }, (_, index) => ({
+    key: index + 1,
+    name: `${['宁波交运集团', '市公交集团', '宁波港股份', '明州客运', '甬安物流', '华通建设', '三江运输', '东钱湖旅游'][index % 8]}${['机关党支部', '运营党支部', '服务党支部', '一线党支部', '联合党支部'][Math.floor(index / 8) % 5]}`,
+    secretary: orgSecretaries[index % orgSecretaries.length],
+    count: orgEnterpriseCounts[index % orgEnterpriseCounts.length]
+}))
+
 export const modelRows = [
     {
         key: 1,

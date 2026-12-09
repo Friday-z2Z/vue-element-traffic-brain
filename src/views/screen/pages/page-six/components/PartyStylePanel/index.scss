@@ -381,6 +381,14 @@
         background: url('~@/assets/page-six/org-card-bg.png') no-repeat center / 100% 100%;
         text-align: center;
 
+        &.is-clickable {
+            cursor: pointer;
+
+            &:hover {
+                filter: brightness(1.05);
+            }
+        }
+
         &::before {
             content: '';
             position: absolute;
