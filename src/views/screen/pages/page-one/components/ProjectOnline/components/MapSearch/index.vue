@@ -171,7 +171,7 @@
 import mapService from '@/utils/map'
 import {
     MAP_PROJECT_GROUP,
-    MAP_PROJECTS,
+    mapState,
     CATEGORY_OPTIONS,
     STATUS_OPTIONS,
     AREA_OPTIONS,
@@ -328,12 +328,12 @@ export default {
         list() {
             // 区域绘制查询：多边形即筛选条件，独立于关键词/标签/下拉筛选
             if (this.areaLnglats.length >= 3) {
-                const rows = MAP_PROJECTS
+                const rows = mapState.projects
                     .filter(project => pointInPolygon(project.lng, project.lat, this.areaLnglats))
                     .map(project => ({ project, score: 0 }))
                 return this.sortRows(rows)
             }
-            let rows = MAP_PROJECTS.map(project => ({ project, score: 0 }))
+            let rows = mapState.projects.map(project => ({ project, score: 0 }))
             if (this.filters.cat !== '全部类别') {
                 rows = rows.filter(row => row.project.cat.indexOf(this.filters.cat) >= 0)
             }
@@ -448,7 +448,7 @@ export default {
             return String(imp).replace('重点', '')
         },
         tagCount(tag) {
-            return MAP_PROJECTS.filter(project => hasProjectTag(project, tag)).length
+            return mapState.projects.filter(project => hasProjectTag(project, tag)).length
         },
         runSearch() {
             this.committedKeyword = this.keyword.trim()

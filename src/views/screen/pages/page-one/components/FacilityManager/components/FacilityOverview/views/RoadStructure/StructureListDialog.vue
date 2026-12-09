@@ -53,7 +53,7 @@
             <ScreenTable
                 class="structure-list__table"
                 :columns="columns"
-                :rows="pagedRows"
+                :rows="rows"
                 :row-height="38"
                 :header-height="38"
                 :body-height="380"
@@ -84,7 +84,7 @@
             </ScreenTable>
 
             <div class="structure-list__pager">
-                <span>共 10,165 条 · {{ page }}/{{ totalPages }} 页</span>
+                <span>共 {{ formatNumber(total) }} 条 · {{ page }}/{{ totalPages }} 页</span>
                 <Pagination
                     :total="total"
                     :page="page"
@@ -118,18 +118,22 @@
 <script>
 import { ScreenDialog, ScreenFilterBar, ScreenTable } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
-import { structureConfigs, tableTotal, tablePageSize, tableTotalPages } from './structureList'
+import { formatNumber } from '../../overview'
+import { loadRegions } from '../../constants'
+import { getStructuresList, getStructuresOverview, getStructureDetail } from '@/api/facilityManager/facilityOverview'
+import { structureConfigs, mapStructureRow, mapStructureDetail } from './structureList'
 
 const getConfig = type => structureConfigs[type] || structureConfigs.tunnel
 
-const createFilters = type => {
+const createFilters = (type, regionCode) => {
     const filters = { name: '' }
-    getConfig(type).filterGroups.forEach(group => {
-        filters[group.key] = 'all'
+    getConfig(type).filterGroups.forEach((group) => {
+        filters[group.key] = group.key === 'district' ? (regionCode || 'all') : 'all'
     })
     return filters
 }
 
+// 接口 GET /v1/link/structures：真实分页 + facilityType/conditionGrade/structureType/regionCode/keyword 直传
 export default {
     name: 'StructureListDialog',
     components: { ScreenDialog, ScreenFilterBar, ScreenTable, Pagination },
@@ -138,20 +142,27 @@ export default {
             type: Boolean,
             default: false
         },
-        // tunnel / slope / bridge
+        // bridge / tunnel / slope
         type: {
             type: String,
             default: 'tunnel'
+        },
+        // 顶部区县下拉选中的编码，作为弹窗区县筛选的默认值
+        regionCode: {
+            type: String,
+            default: ''
         }
     },
     data() {
         return {
-            filters: createFilters(this.type),
-            applied: createFilters(this.type),
+            filters: createFilters(this.type, this.regionCode),
+            applied: createFilters(this.type, this.regionCode),
+            rows: [],
             page: 1,
-            pageSize: tablePageSize,
-            total: tableTotal,
-            totalPages: tableTotalPages,
+            pageSize: 10,
+            total: 0,
+            totalPages: 1,
+            typeTotal: '',
             detailVisible: false,
             detailRow: null
         }
@@ -161,7 +172,13 @@ export default {
             return getConfig(this.type)
         },
         stats() {
-            return this.config.stats
+            // 重点结构物/重点/需处治三项接口总览未提供，置空仅保留卡片
+            const unit = this.config.facilityType === 'slope' ? '处' : '座'
+            return this.config.stats.map(stat => ({
+                ...stat,
+                value: stat.key === this.type ? this.typeTotal : '',
+                unit
+            }))
         },
         columns() {
             return this.config.columns
@@ -178,26 +195,6 @@ export default {
             set(val) {
                 this.$emit('update:visible', val)
             }
-        },
-        matchedRows() {
-            return this.config.rows.filter(row => {
-                const matched = this.config.filterGroups.every(group => {
-                    const value = this.applied[group.key]
-                    return value === 'all' || row[group.key] === value
-                })
-                if (!matched) return false
-                if (!this.applied.name) return true
-                const keyword = this.applied.name.toLowerCase()
-                return row.name.toLowerCase().includes(keyword) || row.code.toLowerCase().includes(keyword)
-            })
-        },
-        pagedRows() {
-            const base = this.matchedRows.length ? this.matchedRows : this.config.rows
-            const offset = (this.page - 1) * this.pageSize
-            return Array.from({ length: this.pageSize }, (_, index) => {
-                const number = offset + index + 1
-                return { ...base[index % base.length], key: number, index: number }
-            })
         }
     },
     watch: {
@@ -208,27 +205,85 @@ export default {
         type() {
             if (!this.visible) return
             this.resetFilters()
+        },
+        regionCode(val) {
+            if (!this.visible) return
+            this.filters.district = val || 'all'
         }
     },
+    created() {
+        this.fetchRegions()
+    },
     methods: {
+        formatNumber,
+        fetchRegions() {
+            loadRegions().then(({ options }) => {
+                const districtGroup = this.config.filterGroups.find(group => group.key === 'district')
+                if (districtGroup) {
+                    districtGroup.options = [
+                        { label: '全部区县', value: 'all' },
+                        ...options.map(item => ({ label: item.name, value: item.code }))
+                    ]
+                }
+            })
+        },
+        fetchOverview() {
+            getStructuresOverview({ domain: 'road', regionCode: this.applied.district === 'all' ? undefined : this.applied.district }).then((res) => {
+                const items = (res.data && res.data.distribution && res.data.distribution.facilityType) || []
+                const found = items.find(item => item.dimension === this.config.facilityType)
+                this.typeTotal = found && found.total != null ? found.total : ''
+            }).catch(() => {})
+        },
+        fetchList() {
+            const { grade, district, type, name } = this.applied
+            getStructuresList({
+                page: this.page,
+                pageSize: this.pageSize,
+                facilityType: this.config.facilityType,
+                conditionGrade: grade === 'all' ? undefined : grade,
+                structureType: type === 'all' || type === undefined ? undefined : type,
+                regionCode: district === 'all' ? undefined : district,
+                keyword: name || undefined
+            }).then((res) => {
+                const data = res.data || {}
+                this.rows = (data.list || []).map((item, index) => ({
+                    ...mapStructureRow(item),
+                    index: (this.page - 1) * this.pageSize + index + 1
+                }))
+                this.total = data.total || 0
+                this.totalPages = Math.max(1, Math.ceil(this.total / this.pageSize))
+            }).catch(() => {})
+        },
         resetFilters() {
-            this.filters = createFilters(this.type)
-            this.applied = createFilters(this.type)
+            this.filters = createFilters(this.type, this.regionCode)
+            this.applied = { ...this.filters }
             this.page = 1
             this.detailVisible = false
+            this.detailRow = null
+            this.fetchOverview()
+            this.fetchList()
         },
         handleSearch() {
             this.applied = { ...this.filters }
             this.page = 1
+            this.fetchOverview()
+            this.fetchList()
         },
         handleReset() {
             this.resetFilters()
         },
         handlePageChange(page) {
             this.page = page
+            this.fetchList()
         },
         openDetail(row) {
-            this.detailRow = row
+            getStructureDetail(row.id)
+                .then((res) => {
+                    this.detailRow = mapStructureDetail(res.data || row)
+                })
+                .catch(() => {
+                    this.detailRow = mapStructureDetail(row)
+                })
             this.detailVisible = true
         }
     }

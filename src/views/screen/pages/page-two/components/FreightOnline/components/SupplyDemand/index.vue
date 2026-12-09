@@ -7,14 +7,14 @@
             </div>
         </template>
 
-        <div class="supply-demand__stats">
+        <!-- <div class="supply-demand__stats">
             <div v-for="item in stats" :key="item.key" class="supply-demand__stat">
                 <span class="supply-demand__stat-label">{{ item.label }}</span>
                 <div class="supply-demand__stat-value">
                     {{ item.value }}<em>{{ item.unit }}</em>
                 </div>
             </div>
-        </div>
+        </div> -->
 
         <div class="supply-demand__chart">
             <BarChart :rows="rows" />

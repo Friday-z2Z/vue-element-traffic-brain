@@ -5,7 +5,7 @@ export const riskFilters = [
     '港口危货',
     '危货',
     '交建',
-    '维修培培',
+    '维修驾培',
     '两客',
     '重载普货'
 ]
@@ -111,7 +111,7 @@ export const riskRows = [
         ...baseRow,
         name: '宁波交联众驾驶员培训有限公司',
         logo: '交联',
-        type: '维修培培',
+        type: '维修驾培',
         district: '鄞州区',
         warningId: 'YJ20261104',
         triggerTime: '2026-10-30 08:36',

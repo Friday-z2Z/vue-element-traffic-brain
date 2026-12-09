@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="运输类型构成" gap="6px" fill class="pipeline-transport-composition">
+    <ScreenModule hide-icon title="运输类型构成" fill class="pipeline-transport-composition">
         <div class="pipeline-transport-composition__body">
             <div class="pipeline-transport-composition__chart-wrap">
                 <Pie3DChart :data="types" :distance="130" unit="" />

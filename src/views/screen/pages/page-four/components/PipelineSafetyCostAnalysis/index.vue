@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="安全事故与维护成本分析" gap="8px" fill class="pipeline-safety-cost-analysis">
+    <ScreenModule hide-icon title="安全事故与维护成本分析" fill class="pipeline-safety-cost-analysis">
         <div class="pipeline-safety-cost-analysis__stats">
             <div v-for="item in stats" :key="item.label" class="pipeline-safety-cost-analysis__stat">
                 <div class="pipeline-safety-cost-analysis__stat-icon">
