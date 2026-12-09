@@ -10,7 +10,7 @@
                 <span class="pre-progress__stat-label">{{ stat.label }}</span>
             </div>
         </div>
-        <Empty v-else v-loading="loading" auto />
+        <Empty v-else v-loading="loading" auto style="height: fit-content;" />
 
         <!-- 领域分布 / 投资规模分布 -->
         <div class="pre-progress__boards">

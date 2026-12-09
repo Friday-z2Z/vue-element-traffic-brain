@@ -113,7 +113,10 @@ export default {
         },
         fetchData() {
             this.loading = true
-            getWarningsOverview({ period: PERIOD_MAP[this.period] || PERIOD_MAP.week, year: this.year })
+            // 滚动周期（7d/30d）不允许携带 year（后端报 YEAR_NOT_ALLOWED_FOR_ROLLING_PERIOD），仅自然年口径传 year
+            const params = { period: PERIOD_MAP[this.period] || PERIOD_MAP.week }
+            if (this.period === 'year') params.year = this.year
+            getWarningsOverview(params)
                 .then(res => {
                     const data = pickData(res)
                     if (!data) {
