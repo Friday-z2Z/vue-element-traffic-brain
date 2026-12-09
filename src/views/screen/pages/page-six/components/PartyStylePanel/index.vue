@@ -67,21 +67,25 @@
 
         <ScreenModule title="风采展示" class="party-style-panel__gallery">
             <template #extra>
-                <span class="party-style-panel__link">查看大图&gt;</span>
+                <span class="party-style-panel__link" @click="previewVisible = true">查看大图&gt;</span>
             </template>
             <swiper
                 ref="gallerySwiper"
                 class="party-style-panel__gallery-swiper"
                 :options="swiperOptions"
+                @slide-change="handleSlideChange"
             >
                 <swiper-slide v-for="slide in gallerySlides" :key="slide.key">
                     <div :class="['party-style-panel__gallery-slide', `is-${slide.tone}`]">
+                        <img class="party-style-panel__gallery-image" :src="slide.image" :alt="slide.caption">
                         <span class="party-style-panel__gallery-caption">{{ slide.caption }}</span>
                     </div>
                 </swiper-slide>
             </swiper>
             <div class="party-style-panel__gallery-pagination" />
         </ScreenModule>
+
+        <GalleryPreviewDialog :visible.sync="previewVisible" :index="activeSlideIndex" />
     </ScreenPanel>
 </template>
 
@@ -89,13 +93,16 @@
 import { ScreenPanel, ScreenModule } from '@/views/screen/components'
 import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
 import 'swiper/css/swiper.css'
+import GalleryPreviewDialog from './GalleryPreviewDialog'
 import { orgSummary, orgUnits, brandMatrix, modelRows, gallerySlides } from './data'
 
 export default {
     name: 'PartyStylePanel',
-    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide },
+    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog },
     data() {
         return {
+            previewVisible: false,
+            activeSlideIndex: 0,
             summary: orgSummary,
             units: orgUnits,
             brands: brandMatrix,
@@ -120,6 +127,11 @@ export default {
                     clickable: true
                 }
             }
+        }
+    },
+    methods: {
+        handleSlideChange(swiper) {
+            this.activeSlideIndex = swiper.realIndex || 0
         }
     }
 }

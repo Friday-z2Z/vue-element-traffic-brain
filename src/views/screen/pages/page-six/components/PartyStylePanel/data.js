@@ -1,9 +1,13 @@
+import galleryImage1 from '@/assets/page-six/gallery-1.jpg'
+import galleryImage2 from '@/assets/page-six/gallery-2.jpg'
+import galleryImage3 from '@/assets/page-six/gallery-3.jpg'
+
 export const orgSummary = '基层党组织103个，其中党委8个，党总支4个，党支部91个，党员人数1270人'
 
 export const gallerySlides = [
-    { key: 'meeting', tone: 'red', caption: '开路先锋 · 模范机关创建动员大会' },
-    { key: 'brand', tone: 'blue', caption: '党建品牌成果展示' },
-    { key: 'activity', tone: 'teal', caption: '主题党日活动' }
+    { key: 'team', tone: 'red', caption: '爱心帮车队启动仪式', image: galleryImage1 },
+    { key: 'meeting', tone: 'blue', caption: '开路先锋 · 模范机关创建动员大会', image: galleryImage2 },
+    { key: 'brand', tone: 'teal', caption: '党建品牌成果展示', image: galleryImage3 }
 ]
 
 export const modelRows = [
