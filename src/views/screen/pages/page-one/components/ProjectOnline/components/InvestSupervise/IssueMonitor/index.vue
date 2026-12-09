@@ -133,7 +133,7 @@
                 <i class="issue-monitor__diamond" />
                 <span>重点关注项目</span>
             </div>
-            <span class="issue-monitor__focus-count">{{ focusProjects.length }}个项目</span>
+            <span class="issue-monitor__focus-count">{{ focusProjects.length || '-' }}个项目</span>
         </div>
 
         <div class="issue-monitor__focus-list">
