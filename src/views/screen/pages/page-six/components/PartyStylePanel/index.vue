@@ -39,7 +39,7 @@
 
         <ScreenModule title="品牌矩阵" class="party-style-panel__brand">
             <div class="party-style-panel__brand-list">
-                <div v-for="item in brands" :key="item.key" class="party-style-panel__brand-card">
+                <div v-for="item in brands" :key="item.key" class="party-style-panel__brand-card" @click="openBrandDialog(item)">
                     <span class="party-style-panel__brand-badge">{{ item.badge }}</span>
                     <div class="party-style-panel__brand-info">
                         <div class="party-style-panel__brand-title">{{ item.title }}</div>
@@ -87,6 +87,7 @@
 
         <GalleryPreviewDialog :visible.sync="previewVisible" :index="activeSlideIndex" />
         <ModelDetailDialog :visible.sync="modelVisible" />
+        <BrandMatrixDialog :visible.sync="brandVisible" :active-key="brandActiveKey" />
     </ScreenPanel>
 </template>
 
@@ -96,15 +97,18 @@ import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
 import 'swiper/css/swiper.css'
 import GalleryPreviewDialog from './GalleryPreviewDialog'
 import ModelDetailDialog from './ModelDetailDialog'
+import BrandMatrixDialog from './BrandMatrixDialog'
 import { orgSummary, orgUnits, brandMatrix, modelRows, gallerySlides } from './data'
 
 export default {
     name: 'PartyStylePanel',
-    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog, ModelDetailDialog },
+    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog, ModelDetailDialog, BrandMatrixDialog },
     data() {
         return {
             previewVisible: false,
             modelVisible: false,
+            brandVisible: false,
+            brandActiveKey: 'main',
             activeSlideIndex: 0,
             summary: orgSummary,
             units: orgUnits,
@@ -136,6 +140,10 @@ export default {
         handleSlideChange(swiper) {
             const instance = swiper || (this.$refs.gallerySwiper && this.$refs.gallerySwiper.swiperInstance)
             this.activeSlideIndex = instance && typeof instance.realIndex === 'number' ? instance.realIndex : 0
+        },
+        openBrandDialog(item) {
+            this.brandActiveKey = item.key || 'main'
+            this.brandVisible = true
         }
     }
 }
