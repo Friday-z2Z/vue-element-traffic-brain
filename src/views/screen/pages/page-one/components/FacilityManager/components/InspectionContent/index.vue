@@ -20,6 +20,7 @@
                     </div>
                     <div class="inspection-content__indicator-name">{{ item.code }}（{{ item.name }}）</div>
                     <div
+                        v-if="item.change"
                         :class="['inspection-content__indicator-trend', `is-${item.trend}`]"
                     >
                         {{ item.trend === 'up' ? '↑' : '↓' }}{{ item.change }} 较上年
@@ -37,7 +38,7 @@
             <div class="inspection-content__excellence">
                 <div class="inspection-content__gauge">
                     <vue-ellipse-progress
-                        :progress="data.excellence.value"
+                        :progress="Number(data.excellence.value) || 0"
                         line-mode="out 5"
                         :size="140"
                         :thickness="8"
@@ -62,9 +63,9 @@
                         </template>
                     </vue-ellipse-progress>
                 </div>
-                <div class="inspection-content__excellence-yoy">
+                <div v-if="data.excellence.yoy" class="inspection-content__excellence-yoy">
                     <span>同比去年</span>
-                    <strong>↑ {{ data.excellence.yoy }}</strong>
+                    <strong>{{ data.excellence.yoy }}</strong>
                 </div>
             </div>
         </section>
@@ -114,20 +115,85 @@
 
 <script>
 import OverviewSegmenter from '../../../ProjectOnline/components/OverviewSegmenter'
-import { roadTypes, inspectionData } from './inspection'
-
+import { getMaintenanceOverview, getBridgePlansList } from '@/api/facilityManager/facilityOverview'
+import {
+    roadTypes,
+    buildIndicators,
+    buildExcellence,
+    buildBridgeStats,
+    buildBridgeRows
+} from './inspection'
+// 接口：GET /v1/link/maintenance/overview（路况指标 + roadAssessments 优良率 + bridgePlans 检测统计）
+//       GET /v1/link/bridge-plans（桥梁检测列表，按 roadType 过滤）
 export default {
     name: 'InspectionContent',
     components: { OverviewSegmenter },
+    props: {
+        // 顶部区县下拉选中的编码，透传给巡检养护接口
+        regionCode: {
+            type: String,
+            default: ''
+        }
+    },
     data() {
         return {
             roadType: 'expressway',
-            roadTypes
+            roadTypes,
+            // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
+            viewData: {
+                indicators: buildIndicators(null, null),
+                excellence: buildExcellence(null),
+                bridge: {
+                    period: '',
+                    updated: '',
+                    stats: buildBridgeStats(null),
+                    rows: []
+                }
+            }
         }
     },
     computed: {
         data() {
-            return inspectionData[this.roadType] || inspectionData.expressway
+            return this.viewData
+        }
+    },
+    watch: {
+        roadType() {
+            // 路网类型仅桥梁检测列表接口支持 roadType 过滤，指标与优良率共用同一份数据
+            this.fetchBridgeRows()
+        },
+        regionCode() {
+            this.fetchOverview()
+            this.fetchBridgeRows()
+        }
+    },
+    created() {
+        this.fetchOverview()
+        this.fetchBridgeRows()
+    },
+    methods: {
+        fetchOverview() {
+            getMaintenanceOverview({ regionCode: this.regionCode || undefined }).then((res) => {
+                const data = res.data || {}
+                this.viewData.indicators = buildIndicators(data.overview, data.yearOnYear)
+                this.viewData.excellence = buildExcellence(data.roadAssessments)
+                const bridge = this.viewData.bridge
+                bridge.stats = buildBridgeStats(data.bridgePlans)
+                // 数据周期接口未提供，置空；上次更新取 meta.asOfDate
+                bridge.period = ''
+                bridge.updated = (res.meta && res.meta.asOfDate) || ''
+            }).catch(() => {})
+        },
+        fetchBridgeRows() {
+            getBridgePlansList({
+                page: 1,
+                pageSize: 10,
+                regionCode: this.regionCode || undefined,
+                roadType: this.roadType
+            }).then((res) => {
+                const data = res.data || {}
+                this.viewData.bridge.rows = buildBridgeRows(data.list)
+            }).catch(() => {})
         }
     }
 }

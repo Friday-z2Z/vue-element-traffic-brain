@@ -3,7 +3,7 @@
         <OverviewSegmenter v-model="module" :options="moduleTabs" />
         <!-- 缓存各视图，避免切换时反复销毁/重建 echarts-gl 3D 饼图造成卡顿 -->
         <keep-alive>
-            <component :is="currentView" :category="category" />
+            <component :is="currentView" :category="category" :region-code="regionCode" />
         </keep-alive>
     </div>
 </template>
@@ -21,6 +21,11 @@ export default {
         category: {
             type: String,
             default: 'road'
+        },
+        // 区县编码（由标题栏区县下拉驱动）
+        regionCode: {
+            type: String,
+            default: ''
         }
     },
     data() {

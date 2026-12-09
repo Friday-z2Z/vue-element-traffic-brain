@@ -1,8 +1,8 @@
-<template>
+﻿<template>
     <div class="road-mileage">
         <div class="road-mileage__banner" :style="{ backgroundImage: `url('${bannerBg}')` }">
             <div class="road-mileage__banner-value">
-                {{ formatNumber(TOTAL_MILEAGE) }}<em>总里程（km）</em>
+                {{ formatCount(totalMileage) }}<em>总里程（km）</em>
             </div>
         </div>
 
@@ -27,7 +27,7 @@
                 <div class="road-mileage__chart">
                     <Pie3DChart :data="routeData" :distance="160" />
                     <div class="road-mileage__center">
-                        <strong>{{ formatNumber(TOTAL_MILEAGE) }}</strong>
+                        <strong>{{ formatCount(totalMileage) }}</strong>
                         <span>总里程(km)</span>
                     </div>
                 </div>
@@ -64,7 +64,7 @@
                     <div v-if="districtChartType === 'pie'" class="road-mileage__chart">
                         <Pie3DChart :data="districtData" />
                         <div class="road-mileage__center">
-                            <strong>{{ formatNumber(TOTAL_MILEAGE) }}</strong>
+                            <strong>{{ formatCount(totalMileage) }}</strong>
                             <span>总里程(km)</span>
                         </div>
                     </div>
@@ -89,22 +89,38 @@ import { ScreenSegmenter } from '@/views/screen/components'
 import Pie3DChart from '../../Pie3DChart'
 import DistrictBar from './DistrictBar'
 import bannerBg from '@/assets/page-one/bg-facility-mileage.png'
+import { routeLevelTabs, formatNumber } from '../../overview'
 import {
-    TOTAL_MILEAGE,
-    routeLevelTabs,
-    mileageByRoute,
-    mileageByAdministrative,
-    mileageByDistrict,
-    formatNumber
-} from '../../overview'
+    technicalGradeLabels,
+    administrativeGradeLabels,
+    formatShare,
+    formatCount,
+    chartColors,
+    loadRegions
+} from '../../constants'
+import { getMileageOverview } from '@/api/facilityManager/facilityOverview'
 
+// 接口 GET /v1/link/facilities/mileage?domain=road
+// 总里程 = data.overview.length（km）；技术/行政分级 = data.distribution.technicalGrade / administrativeGrade
+// 区县占比 = data.distribution.regionCode（dimension 为地区编码，名称按地区字典匹配）
 export default {
     name: 'RoadMileage',
     components: { ScreenSegmenter, Pie3DChart, DistrictBar },
+    props: {
+        category: {
+            type: String,
+            default: 'road'
+        },
+        regionCode: {
+            type: String,
+            default: ''
+        }
+    },
     data() {
         return {
             bannerBg,
-            TOTAL_MILEAGE,
+            totalMileage: '',
+            regionNames: {},
             routeLevel: 'technical',
             districtChartType: 'pie',
             routeTabs: routeLevelTabs,
@@ -112,15 +128,58 @@ export default {
                 { label: '饼状图', value: 'pie' },
                 { label: '柱状图', value: 'bar' }
             ],
-            districtData: mileageByDistrict
+            technicalData: [],
+            administrativeData: [],
+            districtData: []
         }
     },
     computed: {
         routeData() {
-            return this.routeLevel === 'administrative' ? mileageByAdministrative : mileageByRoute
+            return this.routeLevel === 'administrative' ? this.administrativeData : this.technicalData
         }
     },
-    methods: { formatNumber }
+    watch: {
+        regionCode() {
+            this.fetchOverview()
+        }
+    },
+    created() {
+        this.fetchOverview()
+    },
+    methods: {
+        formatNumber,
+        formatCount,
+        fetchOverview() {
+            Promise.all([
+                loadRegions(),
+                getMileageOverview({ domain: 'road', regionCode: this.regionCode || undefined })
+            ]).then(([regions, res]) => {
+                this.regionNames = regions.nameMap
+                const data = res.data || {}
+                this.totalMileage = data.overview ? data.overview.length : ''
+                const dist = data.distribution || {}
+                this.technicalData = this.mapGradeDistribution(dist.technicalGrade, technicalGradeLabels)
+                this.administrativeData = this.mapGradeDistribution(dist.administrativeGrade, administrativeGradeLabels)
+                this.districtData = this.mapDistrictDistribution(dist.regionCode)
+            }).catch(() => {})
+        },
+        mapGradeDistribution(items, labels) {
+            return (items || []).map((item, index) => ({
+                name: labels[item.dimension] || item.dimension,
+                value: Number(item.length) || 0,
+                percent: formatShare(item.shares && item.shares.length),
+                color: chartColors[index % chartColors.length]
+            }))
+        },
+        mapDistrictDistribution(items) {
+            return (items || []).map((item, index) => ({
+                name: this.regionNames[item.dimension] || item.dimension,
+                value: Number(item.length) || 0,
+                percent: formatShare(item.shares && item.shares.length),
+                color: chartColors[index % chartColors.length]
+            }))
+        }
+    }
 }
 </script>
 <style lang="scss" scoped>
