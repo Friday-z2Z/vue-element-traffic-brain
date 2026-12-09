@@ -46,7 +46,7 @@
                             <span class="road-facility__state-label">
                                 <i class="road-facility__state-dot" :style="{ backgroundColor: item.color }" />{{ item.label }}
                             </span>
-                            <span v-if="item.count" class="road-facility__state-count">{{ item.count }} 类</span>
+                            <span v-if="item.count !== ''" class="road-facility__state-count">{{ item.count }} 类</span>
                         </div>
                         <div class="road-facility__state-main">
                             <span class="road-facility__state-value">
@@ -171,7 +171,7 @@ export default {
                 const dist = data.distribution || {}
                 this.offlineCount = overview.offlineCount == null ? '' : overview.offlineCount
                 this.deviceOverview = buildDeviceOverview(overview, (dist.type || []).length)
-                const online = buildOnlineData(overview)
+                const online = buildOnlineData(overview, dist)
                 this.onlineRate = online.onlineRate
                 this.onlineStates = online.onlineStates
                 this.onlinePie = online.onlinePie

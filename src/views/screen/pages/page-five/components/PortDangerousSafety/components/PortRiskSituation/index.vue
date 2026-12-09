@@ -2,7 +2,7 @@
     <div class="port-risk-situation">
         <div class="port-risk-situation__stats">
             <div
-                v-for="item in riskStats"
+                v-for="item in statList"
                 :key="item.key"
                 :class="['port-risk-situation__stat', `is-${item.tone}`]"
             >
@@ -41,15 +41,32 @@
 
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { riskStats, riskTypes } from './data'
+import { riskStats } from './data'
+import { getPortRisksOverview, getEmergencyRisks } from '@/api/screen/emergency'
+import { RISK_TYPE_LABELS, RISK_TYPE_COLORS, RISK_TYPE_FALLBACK_COLOR, formatValue } from '../../../../constants'
 
 export default {
     name: 'PortRiskSituation',
     components: { Pie3DChart },
+    props: {
+        warningsTotal: {
+            type: [String, Number],
+            default: ''
+        }
+    },
     data() {
-        return { riskStats, riskTypes }
+        return {
+            statValues: {},
+            riskTypes: []
+        }
     },
     computed: {
+        statList() {
+            return riskStats.map(item => ({
+                ...item,
+                value: item.key === 'warning' ? this.warningsTotal : formatValue(this.statValues[item.key])
+            }))
+        },
         pieData() {
             return this.riskTypes.map(item => ({
                 name: item.name,
@@ -59,6 +76,48 @@ export default {
         },
         total() {
             return this.riskTypes.reduce((sum, item) => sum + item.value, 0)
+        }
+    },
+    created() {
+        this.fetchData()
+    },
+    methods: {
+        fetchData() {
+            getPortRisksOverview().then(res => {
+                const data = res.data || {}
+                this.statValues = {
+                    company: '',
+                    source: '',
+                    transport: formatValue(data.dangerousGoodsEnterpriseCount)
+                }
+            }).catch(() => {})
+            getEmergencyRisks({ domain: 'port', page: 1, pageSize: 100 }).then(res => {
+                const list = (res.data && res.data.list) || []
+                this.riskTypes = this.groupByType(list)
+            }).catch(() => {})
+        },
+        groupByType(list) {
+            const counter = {}
+            const order = []
+            list.forEach(item => {
+                const key = item.type || 'other'
+                if (!counter[key]) {
+                    counter[key] = 0
+                    order.push(key)
+                }
+                counter[key] += 1
+            })
+            const sum = order.reduce((acc, key) => acc + counter[key], 0)
+            return order.map(key => {
+                const value = counter[key]
+                return {
+                    key,
+                    name: RISK_TYPE_LABELS[key] || key,
+                    value,
+                    percent: sum ? Math.round((value / sum) * 100) : 0,
+                    color: RISK_TYPE_COLORS[key] || RISK_TYPE_FALLBACK_COLOR
+                }
+            })
         }
     }
 }
