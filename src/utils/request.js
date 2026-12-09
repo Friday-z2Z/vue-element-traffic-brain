@@ -92,12 +92,13 @@ service.interceptors.response.use(
 			res.code !== 200 &&
 			res.code !== undefined
         ) {
-            !logoutCode.includes(res.code) &&
-				Message({
-				    message: res.msg || 'Error',
-				    type: 'error',
-				    duration: 5 * 1000
-				})
+            !response.config.silent &&
+                !logoutCode.includes(res.code) &&
+                Message({
+                    message: res.msg || 'Error',
+                    type: 'error',
+                    duration: 5 * 1000
+                })
 
             if (logoutCode.includes(res.code) && !logouted && getToken()) {
                 logouted = true
@@ -126,13 +127,14 @@ service.interceptors.response.use(
         }
     },
     (error) => {
-        const message = error.response.data.msg || error.message
-        message &&
-			Message({
-			    message: message || error.msg || '系统错误',
-			    type: 'error',
-			    duration: 3 * 1000
-			})
+        const response = error.response || {}
+        const message = (response.data && response.data.msg) || error.message
+        !(error.config && error.config.silent) && message &&
+            Message({
+                message: message || error.msg || '系统错误',
+                type: 'error',
+                duration: 3 * 1000
+            })
         return Promise.reject(error)
     }
 )

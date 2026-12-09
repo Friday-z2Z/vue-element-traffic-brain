@@ -1,5 +1,5 @@
 import Vue from 'vue'
-import { projects as battleProjects } from '../../data/battleData'
+import { filterState } from '../../filterStore'
 
 export const MAP_PROJECT_GROUP = 'project-online-map'
 
@@ -143,6 +143,15 @@ export const MAP_PROJECTS = [
     }
 ]
 
+export const PROJECTS_UPDATED_EVENT = 'project-online-projects-updated'
+export const mapState = new Vue({
+    data: { projects: MAP_PROJECTS.slice() }
+})
+
+export function setMapProjects(projects) {
+    if (Array.isArray(projects)) mapState.projects = projects
+}
+
 export const CATEGORY_OPTIONS = ['全部类别', '规划计划', '促开工', '在建', '滞后']
 export const STATUS_OPTIONS = ['全部状态', '正常推进', '滞后']
 export const AREA_OPTIONS = [
@@ -196,8 +205,8 @@ export function buildTooltipHtml(project) {
 }
 
 /** 转换为 mapService.addPois 可用的点位配置 */
-export function buildMapPoints(projects = MAP_PROJECTS) {
-    return projects.map(project => ({
+export function buildMapPoints(projects = mapState.projects) {
+    return projects.filter(project => Number.isFinite(project.lng) && Number.isFinite(project.lat) && (project.lng || project.lat)).map(project => ({
         lng: project.lng,
         lat: project.lat,
         // 不传 name，避免地图点位下方显示固定标题；项目名称仅在悬浮卡片中展示
@@ -257,7 +266,7 @@ export function matchInvestProjectId(mapName) {
     if (!target) return null
     let bestId = null
     let bestScore = 0
-    battleProjects.forEach(project => {
+    filterState.projects.forEach(project => {
         const name = normalizeName(project.name)
         let score = 0
         if (name === target || name.indexOf(target) >= 0 || target.indexOf(name) >= 0) {
