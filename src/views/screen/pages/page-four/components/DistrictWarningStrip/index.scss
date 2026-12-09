@@ -17,6 +17,12 @@
     pointer-events: auto;
     transition: top 0.35s ease;
 
+    &__empty {
+        padding: 0 12px;
+        color: $screen-text-muted;
+        font-size: 12.5px;
+    }
+
     &__label {
         margin-right: 2px;
         color: $screen-title-color;

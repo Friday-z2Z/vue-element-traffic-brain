@@ -1,6 +1,7 @@
 <template>
     <div class="district-strip">
         <span class="district-strip__label">区县预警数<em>条</em></span>
+        <span v-if="!rows.length" class="district-strip__empty">暂无区县数据</span>
         <div
             v-for="item in rows"
             :key="item.name"
@@ -18,8 +19,6 @@
 </template>
 
 <script>
-import { districtWarningRank } from './data'
-
 export default {
     name: 'DistrictWarningStrip',
     props: {
@@ -36,8 +35,7 @@ export default {
     },
     computed: {
         rows() {
-            if (this.apiRows === null) return districtWarningRank
-            return [...this.apiRows].sort((a, b) => b.warnings - a.warnings)
+            return [...(this.apiRows || [])].sort((a, b) => b.warnings - a.warnings)
         },
         maxValue() {
             return this.rows.reduce((max, item) => Math.max(max, item.warnings), 0) || 1

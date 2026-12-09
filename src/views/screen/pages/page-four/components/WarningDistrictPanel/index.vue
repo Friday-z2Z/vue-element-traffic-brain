@@ -1,6 +1,7 @@
 <template>
     <div class="warning-district">
-        <div class="warning-district__top">
+        <div v-if="!pie.length && !districts.length" class="warning-district__empty">暂无预警种类数据</div>
+        <div v-if="pie.length" class="warning-district__top">
             <div class="warning-district__chart">
                 <Pie3DChart :data="pie" :distance="100" unit="条" />
                 <div class="warning-district__chart-center">
@@ -19,7 +20,7 @@
             </div>
         </div>
 
-        <div class="warning-district__section">
+        <div v-if="districts.length" class="warning-district__section">
             <div class="warning-district__section-title">
                 <i class="warning-district__diamond" />
                 <span>预警企业注册地划分</span>
@@ -27,7 +28,7 @@
             <span class="warning-district__section-unit">涉及企业/家</span>
         </div>
 
-        <div class="warning-district__districts">
+        <div v-if="districts.length" class="warning-district__districts">
             <div
                 v-for="item in districts"
                 :key="item.name"
@@ -39,13 +40,12 @@
             </div>
         </div>
 
-        <div class="warning-district__hint">同一企业只计1家  点击方块与地图联动筛选</div>
+        <div v-if="pie.length" class="warning-district__hint">同一企业只计1家  点击方块与地图联动筛选</div>
     </div>
 </template>
 
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { warningDistricts, warningPie, warningTotal } from './data'
 
 export default {
     name: 'WarningDistrictPanel',
@@ -55,7 +55,7 @@ export default {
             type: String,
             default: ''
         },
-        // 接口数据 { pie, districts, total }：null 时用演示数据
+        // 接口数据 { pie, districts, total }：无数据时显示空态
         source: {
             type: Object,
             default: null
@@ -63,13 +63,13 @@ export default {
     },
     computed: {
         total() {
-            return this.source ? this.source.total : warningTotal
+            return this.source ? this.source.total : 0
         },
         pie() {
-            return this.source ? this.source.pie : warningPie
+            return (this.source && this.source.pie) || []
         },
         districts() {
-            return this.source ? this.source.districts : warningDistricts
+            return (this.source && this.source.districts) || []
         }
     }
 }

@@ -1,6 +1,7 @@
 <template>
     <ScreenPanel class="warning-type-panel" title="按企业类型预警分布">
-        <div class="warning-type-panel__list">
+        <div v-if="!rows.length" class="warning-type-panel__empty">暂无企业类型预警数据</div>
+        <div v-else class="warning-type-panel__list">
             <div class="warning-type-panel__group">
                 <div v-for="(item, index) in rows" :key="item.name" class="warning-type-panel__row">
                     <div class="warning-type-panel__head">
@@ -23,14 +24,13 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { warningTypeRows } from './data'
 
 export default {
     name: 'WarningTypePanel',
     components: { ScreenPanel },
     mixins: [BarGrowInMixin],
     props: {
-        // 接口数据：[{ name, count, rate }]，null 表示接口不可用
+        // 接口数据：[{ name, count, rate }]，无数据时显示空态
         apiRows: {
             type: Array,
             default: null
@@ -38,7 +38,7 @@ export default {
     },
     computed: {
         rows() {
-            return this.apiRows && this.apiRows.length ? this.apiRows : warningTypeRows
+            return this.apiRows || []
         },
         maxCount() {
             return Math.max(...this.rows.map(item => item.count), 1)

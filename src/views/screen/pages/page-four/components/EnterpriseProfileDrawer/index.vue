@@ -25,7 +25,8 @@
                 </header>
 
                 <el-scrollbar class="profile-drawer__scroll" wrap-class="scrollbar-wrapper">
-                    <div class="profile-drawer__body">
+                    <div v-if="!detail.name" class="profile-drawer__empty">未获取到该企业档案数据</div>
+                    <div v-else class="profile-drawer__body">
                         <div class="profile-drawer__kpis">
                             <div v-for="item in detail.kpis" :key="item.key" class="profile-drawer__kpi">
                                 <span>{{ item.label }}</span>
@@ -121,8 +122,6 @@
 </template>
 
 <script>
-import { buildEnterpriseProfile } from './data'
-
 const EMPTY_DETAIL = {
     name: '',
     kpis: [],
@@ -152,7 +151,8 @@ export default {
     },
     computed: {
         detail() {
-            return this.apiDetail || buildEnterpriseProfile(this.row) || EMPTY_DETAIL
+            // 只认接口数据；接口未返回时显示空态，不再按 row 派生演示画像
+            return this.apiDetail || EMPTY_DETAIL
         }
     }
 }
