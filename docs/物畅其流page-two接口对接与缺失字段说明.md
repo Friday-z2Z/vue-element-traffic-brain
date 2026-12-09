@@ -1,6 +1,6 @@
 # 物畅其流（page-two）接口对接说明与缺失字段梳理
 
-> 依据接口文档 `trans-brain.md`（共 21 个接口）完成对接。
+> 依据接口文档（物畅其流 21 个接口，2026-12-08 修订版）完成对接；字典接口以无 /v1/shared/ 章节）。
 > 接口封装：`src/api/screen/freight.js`；公共参数/兜底工具：`src/views/screen/pages/page-two/utils.js`。
 
 ## 一、接口封装清单（src/api/screen/freight.js）
@@ -58,38 +58,46 @@
 | regionCode 地区编码 | 甬港畅通 6 个、物畅其流总览、货运场地查看更多、地图要素 | 统一传空（全域） | `page-two/utils.js` 的 `getRegionCode()`，接入字典后一处修改全局生效 |
 | subjectType 统计主体 | 运力规模总览（CapacityOverview） | 暂定 vehicle | 组件内 `subjectType` 字段，待确认是否与顶部 tab 联动 |
 | 业务年度 year | 全部接口 | 默认当前年 | 各组件 `year`，待接入统一筛选后替换 |
-| 统计月份 month | 甬港畅通类接口 | 默认当前月（YYYY-MM） | `getBusinessMonth()`，月份格式（MM 还是 YYYY-MM）待联调确认 |
+| 统计月份 month | 甬港畅通类接口 | 默认当前月（YYYY-MM） | (4).md 确认请求 month 支持 MM 或 YYYY-MM；trend[].month 返回格式 YYYY-MM（capacity/overview 已明确） |
 
 ## 四、必填字段 / 数据缺口清单（重点）
 
 ### A. 接口完全没有对应字段（演示数据已移除，无数据期间展示 '-' / 空状态，需后端补充）
 
+> 已对照 `trans-brain (4).md` 逐接口复核：以下 3 项在新版中**仍未解决**，字段/接口未新增。
+
 | # | 页面位置 | 缺失内容 | 说明 |
 | --- | --- | --- | --- |
-| 1 | 甬港畅通-港口整体运输能力统计 | 货代企业数、船代企业数、年业务量过亿企业数 | 21 个接口中无对应字段（getPortCapacity 仅货运企业在营/停业数）；统计卡固定展示 '-'，仅"本月港口运输量"已接 getPortFlows.volume |
-| 2 | 甬港畅通-预警清单表格 | 预警对象 / 所属企业 / 预警类型 / 处置状态明细 | 仅有安全预警统计总览接口，无明细列表查询接口；演示数据文件（WarningList/data.js）已删除，无数据期间展示空状态 |
-| 3 | 货运车船在线-对外货运流向图 | 去程 / 回程两个流向数据 | getCargoFlowsOverview.directions 仅有单流向 dailyTrips，无去/回程拆分；图表已改为单系列渲染 |
+| 1 | 甬港畅通-港口整体运输能力统计 | 货代企业数、船代企业数、年业务量过亿企业数 | 21 个接口中无对应字段（getPortCapacity 仅货运企业在营/停业数，(4).md 复核未变）；统计卡固定展示 '-'，仅"本月港口运输量"已接 getPortFlows.volume |
+| 2 | 甬港畅通-预警清单表格 | 预警对象 / 所属企业 / 预警类型 / 处置状态明细 | (4).md 复核：安全预警统计总览未新增明细字段，也未新增明细列表查询接口；演示数据文件（WarningList/data.js）已删除，无数据期间展示空状态 |
+| 3 | 货运车船在线-对外货运流向图 | 去程 / 回程两个流向数据 | (4).md 复核：getCargoFlowsOverview.directions 仍仅有单流向 dailyTrips（描述改为"日均运输车次"），无去/回程拆分；图表已改为单系列渲染 |
 
 ### B. 接口有字段但编码/单位/口径待字典确认（响应侧映射预留）
 
+> 已对照 `trans-brain (4).md` 复核：#4/#11 口径已明确；#1/#2/#5/#7/#8/#9 仍待字典；#12/#13/#14/#15/#16 状态不变；新增 #17~#20（新版文档变化项）。
+
 | # | 页面位置 | 待确认项 | 当前处理 |
 | --- | --- | --- | --- |
-| 1 | 停车场/堆场-预约排名 | enterpriseRankings.dimension 为编码，编码→企业/场地名称字典缺失 | dimension 是名称时直接展示；解析不到时返回空数组，列表展示空状态（configs.js `buildRankItems`） |
-| 2 | 停车场/堆场-业态构成 & 区县分布 | distribution 分组维度 key 与 dimension 编码字典缺失 | 解析不到分组时返回空数组，图表/列表展示空状态（configs.js `buildChartItems`/`buildDistrictItems`，`DIMENSION_KEY` 待替换） |
-| 3 | 停车场/堆场-预约统计拆分 | 预约统计接口无停车场/堆场类型拆分参数，两个 tab 共用同一数据 | 已按文档对接，拆分口径待后端确认 |
-| 4 | 堆场-周转率仪表盘 | 接口仅 turnoverCount（周转次数求和），无"次/月周转率"百分比口径 | 数值展示 turnoverCount（缺失 '-'），仪表盘环形比例无百分比口径，待确认前不填充 |
-| 5 | 堆场-堆场能力 | capacity 计量单位未定义 | 页面按"万TEU"展示 |
-| 6 | 港口运输量 | overview.volume 单位为吨 | 页面按万吨换算（/10000）展示 |
-| 7 | 安全预警-预警种类 | types 的 key 为预警类型编码，编码→名称字典缺失 | `TYPE_NAMES` 预留映射，缺失时展示原始 key |
-| 8 | 货运车船在线-区县分布堆叠 | 区县明细 industries 分布的 key 与展示业态映射字典缺失 | 按业态名称、兜底展示 key 双重匹配，匹配不上计 0（FreightOnline/data.js `buildDistricts`） |
-| 9 | 货运量/周转量折线 | series 的年份与运输方式均为 additionalProperties，编码→中文名字典缺失 | 按系列中文名直取，取不到的系列不渲染（`buildVolumeSeries`/`buildTurnoverSeries`） |
+| 1 | 停车场/堆场-预约排名 | enterpriseRankings.dimension 为编码，编码→企业/场地名称字典缺失（(4).md 仍未提供，字典以 (3).md 为准） | dimension 是名称时直接展示；解析不到时返回空数组，列表展示空状态（configs.js `buildRankItems`） |
+| 2 | 停车场/堆场-业态构成 & 区县分布 | distribution 分组维度 key 与 dimension 编码字典缺失（(4).md 仍未提供分组 key 说明） | 解析不到分组时返回空数组，图表/列表展示空状态（configs.js `buildChartItems`/`buildDistrictItems`，`DIMENSION_KEY` 待替换） |
+| 3 | 停车场/堆场-预约统计拆分 | 接口标题已明确为"停车场、堆场预约统计查询"（覆盖两类），仍无停车场/堆场类型拆分参数，两个 tab 共用同一数据 | 已按文档对接，是否需要拆分待后端确认 |
+| 4 | 堆场-周转率仪表盘 | (4).md 已明确 turnoverCount 为周转次数（求和口径），仍无"次/月周转率"百分比口径 | 数值展示 turnoverCount（缺失 '-'），仪表盘环形比例无百分比口径，待确认前不填充 |
+| 5 | 堆场-堆场能力 | capacity 计量单位仍未定义（(4).md 仅描述"有效容量"） | 页面按"万TEU"展示 |
+| 6 | 港口运输量 | overview.volume 单位为吨（(4).md 确认不变） | 页面按万吨换算（/10000）展示 |
+| 7 | 安全预警-预警种类 | types 的 key 为预警类型编码，编码→名称字典缺失（(4).md 未新增预警类型字典） | `TYPE_NAMES` 预留映射，缺失时展示原始 key |
+| 8 | 货运车船在线-区县分布堆叠 | 区县明细 industries 分布的 key 与展示业态映射字典缺失（(4).md 仍未枚举） | 按业态名称、兜底展示 key 双重匹配，匹配不上计 0（FreightOnline/data.js `buildDistricts`） |
+| 9 | 货运量/周转量折线 | series 的年份与运输方式均为 additionalProperties，编码→中文名字典缺失（(4).md 仍未枚举） | 按系列中文名直取，取不到的系列不渲染（`buildVolumeSeries`/`buildTurnoverSeries`） |
 | 10 | 提箱单/流量流向折线 | trend.dimension 统计周期粒度未定义（日/月） | 通用格式化：2026-01→"1月"、2026-01-05→"1-5"、其余原样（`formatPeriodLabel`） |
-| 11 | 运力规模总览折线 | trend.month 月份标签格式未定义 | 同上走 `formatPeriodLabel` |
-| 12 | 民航货运场站 | "水路占比"标签实际字段为 waterFreightVolume（水路货运量），口径不一致 | 沿用设计稿文案，data.js 已注释待确认 |
-| 13 | 邮政快递 | expressVolume / businessAmount 单位口径未定义 | 页面按"万件/亿元"展示，接口有 amountUnit 字段可回填 |
-| 14 | 区县场地占比 | type 枚举无"全部"，全部 tab 无对应枚举值 | 全部 tab 不传 type |
-| 15 | 轨迹查询 | plateColor 传中文（黄/蓝…），接口可能要编码；startTime/endTime 格式（当前 YYYY-MM-DD HH:mm:ss） | 已接入字典接口 `plate_color`（见「六、无数据与异常处理约定」第 5 条）：字典返回后下拉传编码、车辆信息按编码转名称；字典未覆盖时回退静态枚举（中文）。时间格式由组件内 `toApiTime` 统一转换 |
-| 16 | 货运地图要素 | 搜索结果点位绘制到地图 | 已接 getMapFeatures 并 emit `search-result`，绘制逻辑待联调 |
+| 11 | 运力规模总览折线 | (4).md 已明确 trend.month 格式 YYYY-MM | 走 `formatPeriodLabel`（2026-01→"1月"），已确认无需调整 |
+| 12 | 民航货运场站 | "水路占比"标签实际字段为 waterFreightVolume（水路货运量，单位见 volumeUnit），口径不一致 | 沿用设计稿文案，data.js 已注释待确认 |
+| 13 | 邮政快递 | expressVolume / businessAmount 单位口径未定义（(4).md 仍提供 amountUnit 字段） | 页面按"万件/亿元"展示，接口有 amountUnit 字段可回填 |
+| 14 | 区县场地占比 | type 枚举无"全部"，全部 tab 无对应枚举值（(4).md 枚举不变：road/water/rail/air/postal） | 全部 tab 不传 type |
+| 15 | 轨迹查询 | plateColor 传中文（黄/蓝…），接口可能要编码（(4).md 仍无枚举）；startTime/endTime 格式（当前 YYYY-MM-DD HH:mm:ss） | 已接入字典接口 `plate_color`（见「六、无数据与异常处理约定」第 5 条）：字典返回后下拉传编码、车辆信息按编码转名称；字典未覆盖时回退静态枚举（中文）。时间格式由组件内 `toApiTime` 统一转换 |
+| 16 | 货运地图要素 | 搜索结果点位绘制到地图（map/features mapView/layer 枚举不变，pageSize 上限 100 保持） | 已接 getMapFeatures 并 emit `search-result`，绘制逻辑待联调 |
+| 17 | 甬港畅通-折线图 & 停车场/堆场图表 | (4).md 的 trend/distribution 描述**不再声明**"各项还包含与 overview 同名的指标"，图表柱值/分组值（trend[].volume、trend[].trips、trend[].completedDeclarations、distribution[].total）失去文档保证 | 按"指标缺失的周期不参与绘制"口径消费，取不到时展示空状态；需联调确认实际返回后补充声明或调整数据源 |
+| 18 | 提箱单-流量流向统计卡 | 接口口径与页面文案不一致：overview.turnover 为周转量（吨公里），页面为"单车进出港周转次数 次/月"；overview.trips 为当月累计趟次，页面为"今日集卡进出港趟次" | 数据照常回填，已在 BillAnalysis 注释标注，展示口径待联调确认 |
+| 19 | 注册地分析 | 接口 monthlyTurnovers 口径为"各统计月份的货运周转量"，页面文案为"单车月均周转（次）"；emptyRate 已明确为"空载率"（旧版"空置率"） | 统计卡文案已改为"空载率"（(4).md 口径）；monthlyTurnovers 展示口径待联调确认 |
+| 20 | 全部接口（通用响应结构） | (4).md 通用结构新增 dataset、title、previousPeriod、definitions（指标定义/单位，Metric 列表）、filters、quantityAggregation、goodRateChangePoints 及 waste/bridgePlans/roadAssessments 递归样板字段；vehicle-tracks 与 facilities/map/features 的 list 项新增 units（字段→单位映射）；vehicle-tracks locatedAt 明确按 UTC 返回 | 样板字段与 definitions/units 暂不消费（无展示需求）；locatedAt 已按 UTC→本地时间换算展示（TrackQuery `formatLocatedAt`）；如需单位兜底可后续接入 units/definitions |
 
 ### C. 已封装暂未使用的接口
 
@@ -113,7 +121,7 @@
 
 | 形态 | 适用点位 | 示例 |
 | --- | --- | --- |
-| `'-'` | 统计卡、单值字段、列表行内字段 | 顶部 4 主体卡、安全预警统计卡、空驶率/运价指数、区县合计、车辆信息行内字段等 |
+| `'-'` | 统计卡、单值字段、列表行内字段 | 顶部 4 主体卡、安全预警统计卡、空载率/运价指数、区县合计、车辆信息行内字段等 |
 | 空状态 `<Empty auto />` | 列表、图表、明细表格 | 供需柱状图、业态环图、企业排名列表、预警清单、轨迹列表等 |
 
 - 容器高度较小处（估算显示高度 < 120px 的卡片/条状区，如轨迹查询的车辆信息面板）使用 `<Empty auto icon-hide />`（只显示"暂无内容"文本，不渲染图标）。
@@ -170,4 +178,49 @@
 2. 后端返回 `meta.dataState === 'NO_DATA'`：表现与请求失败一致；
 3. 后端返回真实 0：统计卡展示 0（不是 '-'），列表展示 0 行数据；
 4. 字典接口正常返回 `plate_color`：轨迹查询车牌颜色下拉切换为字典项、查询参数传编码；字典接口异常时下拉回退静态枚举。
+
+## 七、版本变更记录（trans-brain (4).md 相对旧版 trans-brain.md）
+
+> 复核范围：物畅其流 21 个 `/v1/freight/*` 接口的请求参数、响应字段、枚举与口径描述。字典章节（/v1/shared/）仅存在于 (3).md，本次未变化。
+
+### 1. 全部接口的通用变化
+
+- overview 类字段类型由 `number` 细化为 `number¦null`（缺失值 ≠ 0，与既有兜底约定一致，代码无需调整）。
+- "通用统计对象"类接口（parking / yards / reservations / port-capacity / port-flows / bills / overview）响应新增 `dataset`、`title`、`previousPeriod`、`definitions[]`（指标定义：code/label/operation/field/unit/numerator/denominator 等）、`filters`、`quantityAggregation`、`goodRateChangePoints`，以及 `waste / bridgePlans / roadAssessments` 递归样板字段（文档生成伪影）。**代码不消费**；definitions 可作为后续单位兜底的数据源（见 B-20）。
+- capacity/overview、capacity/industries、capacity/districts、enterprise-rankings、supply-demand、warnings/overview 响应新增 `filters` 对象（不消费）。
+- vehicle-tracks 的 vehicle/list 项、facilities 与 map/features 的 list 项新增 `units` 对象（键为字段名、值为计量单位，不消费）。
+
+### 2. 逐接口差异（参数无变化的接口仅列响应/口径变化）
+
+| 接口 | 变化 | 代码响应 |
+| --- | --- | --- |
+| parking/overview | utilizationRate/vacancyRate 明确公式与单位（occupied÷capacity / available÷capacity，%）；distribution/trend 描述不再声明含 overview 同名指标 | 无需调整（B-17 联调确认） |
+| yards/overview | emptyRate 描述明确为"空箱率；available ÷ capacity；单位 %"；turnoverCount 明确"周转次数；求和" | 组件标签已是"堆场平均空箱率"；周转率注释同步（configs.js） |
+| reservations/overview | 接口标题改为"停车场、堆场预约统计查询"；其余不变 | 无需调整（B-3） |
+| port/capacity | 字段不变（total / ACTIVECount / INACTIVECount）；"统计范围为全域"口径句保留 | 无需调整（A-1 仍缺货代/船代/过亿字段） |
+| port/flows | 字段与描述不变（volume=t、turnover=吨公里、trips=趟次） | 无需调整（B-18 口径错配记录） |
+| port/bills/overview | declarationCompletionRate 明确公式 completedDeclarations ÷ declaredCount、单位 % | 与现实现一致，无需调整 |
+| capacity/overview | trend[].month 明确"格式 YYYY-MM" | 已按 `formatPeriodLabel` 处理，确认无需调整（B-11） |
+| capacity/industries、capacity/districts | 字段不变，仅描述细化 | 无需调整 |
+| enterprise-rankings | 字段不变，描述细化（score=企业信用评价得分、rank 从 1 开始等） | 无需调整 |
+| supply-demand | emptyRate "空置率"→**"空载率"**；monthlyTurnovers 描述改为"各统计月份的货运周转量"（类型仍为 number）；districts[].dailyVolume 明确"日均货运量，单位见 volumeUnit" | 统计卡文案改为"空载率"（SupplyDemand/index.vue）；monthlyTurnovers 口径记录（B-19） |
+| warnings/overview | qualificationCount/operationCount 等描述细化为"资质类/运营类预警数量"；**未新增明细字段/明细接口** | 无需调整（A-2 仍缺明细） |
+| vehicle-tracks | locatedAt 明确**按服务时区 UTC 返回**；id 明确"以字符串返回，避免大整数精度丢失"；speed 单位 km/h | TrackQuery 新增 `formatLocatedAt` 做 UTC→本地时间换算；id/单位无需调整 |
+| facilities/overview | 描述细化（largeEnterpriseCount 无来源数据时为空、businessAmount 单位见 amountUnit 等），字段不变 | 无需调整（B-12/B-13 维持） |
+| facilities/districts、facilities | 字段不变，list 项新增 units | 不消费 |
+| volumes、turnovers | 字段不变（series 键仍未枚举） | 无需调整（B-9 维持） |
+| cargo-flows/overview | dailyTrips "日车次"→"日均运输车次"；containerInProvinceShare 明确"省内集装箱运输占比，单位 %"；**directions 无去/回程拆分** | 无需调整（A-3 仍缺拆分） |
+| overview | 四块汇总字段不变，通用新增字段同上 | 不消费 |
+| map/features | 字段不变（mapView/layer 枚举不变，pageSize 上限 100 保持），list 项新增 units | 不消费 |
+
+### 3. 本次代码改动清单
+
+| 文件 | 改动 | 理由 |
+| --- | --- | --- |
+| src/api/screen/freight.js | 头注释更新文档版本与通用响应约定 | 21 个接口的路径/方法/参数与 (4).md 逐一比对无变化，仅注释同步 |
+| SupplyDemand/index.vue | 统计卡"空驶率"→"空载率"（占位与回填两处） | (4).md 明确 emptyRate 为空载率 |
+| BillAnalysis/index.vue | trend 柱值注释更新（不再声明同名指标）；turnover 统计卡加口径注释 | (4).md 删除了 trend 指标声明；turnover=周转量（吨公里）与页面文案不一致需联调确认 |
+| ParkingYardService/configs.js | 头部注释与 TODO 注释按 (4).md 口径同步 | 空箱率公式、周转次数口径已明确；distribution 维度字典仍缺 |
+| TrackQuery/index.vue | 新增 `formatLocatedAt`：locatedAt 按 UTC 返回，换算本地时间展示；解析失败原样展示 | (4).md 新增 UTC 口径说明 |
+| freight-dict-miss.js | 无改动 | (4).md 未新增字典类型，字典仍以 (3).md 为准 |
 
