@@ -1,4 +1,5 @@
 import { LIGHT_LABEL } from './data/battleData'
+import { shortRegionName } from './optionStore'
 
 const CATEGORY_LABELS = {
     continued: '续建',
@@ -24,26 +25,35 @@ const INDUSTRY_LABELS = {
     postal: '邮政',
     lowAltitude: '低空'
 }
-const number = value => value === null || value === undefined || value === '' ? 0 : Number(value) || 0
+
+export const nullableNumber = value => {
+    if (value === null || value === undefined || value === '') return null
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+}
 const text = (value, fallback = '—') => value === null || value === undefined || value === '' ? fallback : String(value)
 const date = value => value ? String(value).slice(0, 10) : ''
-const percent = value => value === null || value === undefined || value === '' ? '—' : `${number(value)}%`
+const percent = value => nullableNumber(value) === null ? '—' : `${nullableNumber(value)}%`
+const wanFromCny = value => nullableNumber(value) === null ? null : nullableNumber(value) / 10000
 
-// 将 /v1/link/projects 的 CNY、状态枚举等字段转换为现有面板与地图共用结构。
-export function adaptProject(item, index = 0) {
+// /v1/link/projects 金额均为 CNY；现有页面统一使用万元，展示为亿元时再除 10000。
+export function adaptProject(item, index = 0, organizationMap = {}) {
     const category = item.category || 'continued'
     const status = STATUS_LABELS[item.status] || CATEGORY_LABELS[category] || text(item.status)
     const isLagging = item.light === 'red'
-    const currentProgress = number(item.currentProgress)
-    const totalInvest = number(item.totalInvestment) / 10000
-    const totalInvested = number(item.totalInvested) / 10000
-    const region = text(item.regionName, '其他').replace('新区', '').replace(/[市区]$/, '') || '其他'
+    const currentProgress = nullableNumber(item.physicalProgress)
+    const totalInvest = wanFromCny(item.totalInvestment)
+    const totalInvested = wanFromCny(item.totalInvested)
+    const region = shortRegionName(text(item.regionName, '其他')) || '其他'
     const importance = IMPORTANCE_LABELS[item.importance] || '一般'
-    const rawTags = String(item.tags || '').split(/[,，]/).filter(Boolean)
-    const tags = [...new Set([...rawTags, CATEGORY_LABELS[category], IMPORTANCE_LABELS[item.importance], isLagging ? '滞后' : ''].filter(Boolean))]
+    const tagSource = Array.isArray(item.tags)
+        ? item.tags
+        : (item.tags && Array.isArray(item.tags.list) ? item.tags.list.map(tag => tag.name || tag.tag) : String(item.tags || '').split(/[,，]/))
+    const tags = [...new Set([...tagSource.filter(Boolean), CATEGORY_LABELS[category], IMPORTANCE_LABELS[item.importance], isLagging ? '滞后' : ''].filter(Boolean))]
     const plannedStart = date(item.plannedStart)
     const plannedFinish = date(item.plannedFinish)
     const color = isLagging ? '#F43F5E' : item.status === 'PLANNED' ? '#A7CBFF' : category === 'starting' ? '#F89533' : '#2C87FF'
+    const cumulativePlanRate = nullableNumber(item.cumulativePlanCompletionRate)
 
     return {
         ...item,
@@ -52,38 +62,41 @@ export function adaptProject(item, index = 0) {
         seq: String(index + 1),
         name: text(item.name, ''),
         region,
-        planDuration: plannedStart && plannedFinish ? `${plannedStart.slice(0, 4)}-${plannedFinish.slice(0, 4)}` : '—',
-        routeLength: number(item.routeLength),
+        planDuration: plannedStart && plannedFinish ? `${plannedStart} 至 ${plannedFinish}` : '—',
+        routeLength: nullableNumber(item.routeLength),
         totalInvest,
-        remainingInvest: Math.max(totalInvest - totalInvested, 0),
-        yearPlan: number(item.annualPlan) / 10000,
-        monthPlan: number(item.monthPlan) / 10000,
-        monthActual: number(item.monthActual) / 10000,
-        cumPlan: number(item.cumulativePlan) / 10000,
-        cumActual: number(item.cumulativeActual) / 10000,
-        cumRate: number(item.cumulativePlanRate) / 100,
+        remainingInvest: totalInvest === null || totalInvested === null ? null : Math.max(totalInvest - totalInvested, 0),
+        yearPlan: wanFromCny(item.annualPlan),
+        monthPlan: wanFromCny(item.monthPlan),
+        monthActual: wanFromCny(item.monthActual),
+        cumPlan: wanFromCny(item.cumulativePlan),
+        cumActual: wanFromCny(item.cumulativeActual),
+        cumRate: cumulativePlanRate === null ? null : cumulativePlanRate / 100,
         totalInvested,
-        imageProgress2026: percent(item.currentProgress),
-        q4Target: percent(item.yearTargetProgress),
-        octImageProgress: percent(item.currentProgress),
-        octPipeline: '—',
-        octLand: '—',
-        octCable: '—',
-        unit: text(item.ownerOrgId),
+        baselineProgress: nullableNumber(item.baselineProgress),
+        targetProgress: nullableNumber(item.targetProgress),
+        physicalProgress: currentProgress,
+        imageProgress2026: percent(item.physicalProgress),
+        q4Target: percent(item.targetProgress),
+        octImageProgress: percent(item.physicalProgress),
+        octPipeline: '',
+        octLand: '',
+        octCable: '',
+        unit: text(organizationMap[item.ownerOrgId] || item.ownerOrgName || item.ownerOrgId),
         light: item.light || 'green',
         lightLabel: LIGHT_LABEL[item.light] || '—',
-        problems: text(item.problem),
-        suggestions: text(item.suggestion),
-        code: text(item.recordCode, item.id),
+        problems: text(item.problem, ''),
+        suggestions: text(item.suggestion, ''),
+        code: text(item.recordCode || item.code, item.id),
         cat: isLagging && status === '在建' ? '在建（滞后）' : status,
         imp: importance,
         rate: currentProgress,
         color,
-        lng: number(item.longitude),
-        lat: number(item.latitude),
+        lng: nullableNumber(item.longitude),
+        lat: nullableNumber(item.latitude),
         tags,
         ptype: INDUSTRY_LABELS[item.industryCode] || text(item.industryCode),
-        invest: `${totalInvest.toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`,
+        invest: totalInvest === null ? '—' : `${totalInvest.toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`,
         area: text(item.regionName),
         place: text(item.regionName),
         start: plannedStart.slice(0, 7) || '—',
@@ -91,3 +104,5 @@ export function adaptProject(item, index = 0) {
         desc: text(item.description)
     }
 }
+
+export { CATEGORY_LABELS, STATUS_LABELS, IMPORTANCE_LABELS, INDUSTRY_LABELS }

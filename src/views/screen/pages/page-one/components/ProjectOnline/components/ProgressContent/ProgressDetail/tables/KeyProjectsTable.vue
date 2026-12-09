@@ -24,7 +24,7 @@
                         {{ row.name }}
                     </span>
                     <span class="progress-detail__cell">{{ row.category }}</span>
-                    <span class="progress-detail__cell progress-detail__cell--progress">{{ row.progress }}%</span>
+                    <span class="progress-detail__cell progress-detail__cell--progress">{{ formatRate(row.progress) }}</span>
                     <span class="progress-detail__cell">
                         <span class="progress-detail__status" :class="'is-' + row.status">{{ statusOf(row.status) }}</span>
                     </span>
@@ -41,7 +41,8 @@ import { filterBy } from '../../../../filterStore'
 export default {
     name: 'KeyProjectsTable',
     props: {
-        category: { type: String, default: 'all' }
+        category: { type: String, default: 'all' },
+        projects: { type: Array, default: null }
     },
     data() {
         return {
@@ -50,12 +51,16 @@ export default {
     },
     computed: {
         keyProjects() {
-            return buildKeyProjects(filterBy(this.category))
+            const list = this.projects || filterBy()
+            return buildKeyProjects(list.filter(item => this.category === 'all' || item.category === this.category))
         }
     },
     methods: {
         statusOf(status) {
             return statusText[status] || status
+        },
+        formatRate(value) {
+            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : `${value}%`
         }
     }
 }

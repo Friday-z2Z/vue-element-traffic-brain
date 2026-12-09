@@ -5,7 +5,7 @@ import { projects } from '../../data/battleData'
 
 const CAT_LABEL = { continued: '续建', starting: '促开工', toBuilding: '促开工转在建' }
 const LIGHT_TO_STATUS = { green: 'normal', yellow: 'watch', red: 'lag' }
-const toYi = v => (v == null ? 0 : +(v / 10000).toFixed(2)) // 万元 → 亿元
+const toYi = v => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : +(Number(v) / 10000).toFixed(2)) // 万元 → 亿元
 
 // 顶部页签：投资监管 / 前期进度 / 项目推进已实现，问题监测暂为占位
 export const superviseTabs = [
@@ -16,7 +16,8 @@ export const superviseTabs = [
 ]
 
 // 行业筛选（与项目行业标签保持一致）
-export const industryOptions = ['全部行业', '公路', '水运', '市政', '铁路']
+// 行业值来自接口文档枚举；公共字典未提供本模块字典类型，不能猜测类型调用。
+export const industryOptions = ['全部行业', '公路', '港口', '铁路', '航空', '轨道交通', '城市公交', '邮政', '低空']
 
 // 投资进度状态筛选
 export const investStatusTabs = [
@@ -49,23 +50,36 @@ export function buildInvestProjects(list) {
         .map(p => ({
             id: p.id,
             name: p.name,
+            ptype: p.ptype,
             tags: [p.region, CAT_LABEL[p.category]],
             status: LIGHT_TO_STATUS[p.light] || 'watch',
             metricGroups: metricsOf(p)
         }))
 }
 
-// 投资情况汇总表（年度/当月 计划-完成-完成率），来自聚合后的 overview
-export function buildInvestSummary(agg) {
-    const inv = agg.overview.invest
+// 投资情况汇总表：年度完成率 = 累计实际 ÷ 年度计划；月份取接口记录日期。
+const sumNullable = (list, key) => {
+    const values = (list || []).map(item => item[key]).filter(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+    return values.length ? values.reduce((total, value) => total + Number(value), 0) : null
+}
+const summaryYi = value => value === null ? '—' : (value / 10000).toFixed(2)
+const summaryRate = (done, plan) => done === null || plan === null || !Number(plan) ? '—' : `${(done / plan * 100).toFixed(1)}%`
+
+export function buildInvestSummary(agg, list = [], year = '') {
+    const yearPlan = sumNullable(list, 'yearPlan')
+    const cumActual = sumNullable(list, 'cumActual')
+    const monthPlan = sumNullable(list, 'monthPlan')
+    const monthActual = sumNullable(list, 'monthActual')
+    const record = list.map(item => item.recordDate).filter(Boolean).sort().pop()
+    const month = record && /^\d{4}-(\d{2})/.test(record) ? Number(RegExp.$1) : null
     return [
-        { key: 'year', label: '2026年计划投资', plan: inv.yearPlanYi, done: inv.cumActualYi, rate: inv.rate },
+        { key: 'year', label: `${year || '本'}年计划投资`, plan: summaryYi(yearPlan), done: summaryYi(cumActual), rate: summaryRate(cumActual, yearPlan) },
         {
             key: 'month',
-            label: '10月计划/完成',
-            plan: inv.monthPlanYi,
-            done: inv.monthActualYi,
-            rate: inv.monthPlanYi ? (inv.monthActualYi / inv.monthPlanYi * 100).toFixed(1) + '%' : '0.0%'
+            label: month ? `${month}月计划/完成` : '当月计划/完成',
+            plan: summaryYi(monthPlan),
+            done: summaryYi(monthActual),
+            rate: summaryRate(monthActual, monthPlan)
         }
     ]
 }

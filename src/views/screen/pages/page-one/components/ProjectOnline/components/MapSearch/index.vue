@@ -85,7 +85,7 @@
             </div>
             <div class="map-search__list">
                 <div v-if="!list.length" class="map-search__empty">
-                    {{ areaLnglats.length >= 3 ? '绘制区域内没有项目点位' : '没有匹配的项目，换个关键词或减少标签试试' }}
+                    {{ searchStore.resultStatus === 'loading' ? '正在检索…' : (areaLnglats.length >= 3 ? '绘制区域内没有项目点位' : '没有匹配的项目，换个关键词或减少标签试试') }}
                 </div>
                 <div
                     v-for="(row, index) in list"
@@ -104,7 +104,7 @@
                         </span>
                     </span>
                     <span class="map-search__rate">
-                        <b>{{ sort === 'imp' ? shortImportance(row.project.imp) : row.project.rate + '%' }}</b>
+                        <b>{{ sort === 'imp' ? shortImportance(row.project.imp) : formatRate(row.project.rate) }}</b>
                         <s>{{ sort === 'imp' ? '重要度' : '完成度' }}</s>
                     </span>
                 </div>
@@ -174,7 +174,6 @@ import {
     mapState,
     CATEGORY_OPTIONS,
     STATUS_OPTIONS,
-    AREA_OPTIONS,
     TAG_GROUPS,
     openProjectDetail,
     hasTag as hasProjectTag
@@ -185,10 +184,17 @@ import {
     removeHistory as removeStoreHistory,
     clearHistory as clearStoreHistory
 } from './searchStore'
+import { getAllProjects, getProjectTags, searchProjectsByPolygon, pageData, responseData } from '@/api/projectOnline'
+import { adaptProject } from '../../project-adapter'
+import { filterState } from '../../filterStore'
+import { optionStore, ensureRegions, fullRegionNames } from '../../optionStore'
+import { toRegionName } from '../../region-adapter'
 
 const IMP_WEIGHT = { '省级重点': 3, '市级重点': 2, '一般': 1 }
 // 普通模式与全屏模式的两个实例都监听共享绘制工具，重复提示用时间戳去重
 let lastAreaWarnAt = 0
+let tagsPromise = null
+let cachedTagGroups = null
 
 // 射线法判断点是否在多边形内（lng/lat 平面近似，用于区域绘制查询）
 function pointInPolygon(lng, lat, polygon) {
@@ -241,10 +247,11 @@ export default {
             leftPanelCollapsed: false,
             sideWidth: 500,
             isMapFullscreen: false,
+            searchStore,
             categoryOptions: CATEGORY_OPTIONS,
             statusOptions: STATUS_OPTIONS,
-            areaOptions: AREA_OPTIONS,
             tagGroups: TAG_GROUPS,
+            tagStatus: 'idle',
             sortOptions: [
                 { key: 'rel', label: '相关度' },
                 { key: 'imp', label: '重要度' },
@@ -325,8 +332,16 @@ export default {
                 : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
             return { left: `${left}px` }
         },
+        areaOptions() {
+            // 依赖响应式公共选项；地区树失败时 optionStore 保留明确标识的原型地区。
+            return ['全部区域'].concat(optionStore.regionOptions.length ? fullRegionNames() : [])
+        },
         list() {
-            // 区域绘制查询：多边形即筛选条件，独立于关键词/标签/下拉筛选
+            if (this.searchStore.resultStatus === 'loading') return []
+            if (this.searchStore.resultStatus === 'api') {
+                return this.sortRows(this.searchStore.remoteProjects.map(project => ({ project, score: 0 })))
+            }
+            // 接口失败才使用本地缓存降级；多边形同样只在空间检索失败后走射线法。
             if (this.areaLnglats.length >= 3) {
                 const rows = mapState.projects
                     .filter(project => pointInPolygon(project.lng, project.lat, this.areaLnglats))
@@ -365,7 +380,23 @@ export default {
             return parts.length ? parts.join(' · ') : '全部项目'
         }
     },
+    watch: {
+        filters: {
+            deep: true,
+            handler() {
+                if (this.panel === 'result' && this.areaLnglats.length < 3) this.runSearch()
+            }
+        },
+        selectedTags: {
+            deep: true,
+            handler() {
+                if (this.panel === 'result' && this.areaLnglats.length < 3) this.runSearch()
+            }
+        }
+    },
     created() {
+        ensureRegions()
+        this.loadTags()
         this.loadHistory()
         if (this.$EventBus) {
             this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
@@ -448,12 +479,107 @@ export default {
             return String(imp).replace('重点', '')
         },
         tagCount(tag) {
+            const group = this.tagGroups.find(item => item.counts && Object.prototype.hasOwnProperty.call(item.counts, tag))
+            if (group) return group.counts[tag]
             return mapState.projects.filter(project => hasProjectTag(project, tag)).length
         },
-        runSearch() {
+        formatRate(value) {
+            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : `${value}%`
+        },
+        searchParams() {
+            const params = {
+                year: Number(filterState.year) || undefined,
+                keyword: this.committedKeyword || undefined,
+                regionName: toRegionName(this.filters.area),
+                tags: this.selectedTags.length ? this.selectedTags.join(',') : undefined
+            }
+            const categoryMap = { 促开工: 'starting' }
+            const statusMap = { 规划计划: 'PLANNED', 在建: 'CONSTRUCTION' }
+            if (this.filters.cat === '滞后') params.light = 'red'
+            else if (categoryMap[this.filters.cat]) params.category = categoryMap[this.filters.cat]
+            else if (statusMap[this.filters.cat]) params.status = statusMap[this.filters.cat]
+            if (this.filters.stat === '滞后') params.light = 'red'
+            if (this.filters.stat === '正常推进') params.light = 'green'
+            return params
+        },
+        adaptResults(list) {
+            return (list || []).map((item, index) => adaptProject(item, index, optionStore.organizationMap))
+        },
+        parseTagGroups(data) {
+            // 最新契约：view=groups 时 data.tags[] 返回 code、label、groupName、projectCount。
+            if (data && Array.isArray(data.tags)) {
+                const groupMap = {}
+                data.tags.forEach(tag => {
+                    const label = tag.label || tag.tagLabel || tag.name || tag.tag || tag.code
+                    if (!label) return
+                    const groupName = tag.groupName || tag.tagGroup || '项目标签'
+                    if (!groupMap[groupName]) groupMap[groupName] = { group: groupName, tags: [], counts: {}}
+                    if (!groupMap[groupName].tags.includes(label)) groupMap[groupName].tags.push(label)
+                    const count = Number(tag.projectCount)
+                    if (Number.isFinite(count)) groupMap[groupName].counts[label] = count
+                })
+                return Object.keys(groupMap).map(key => groupMap[key]).filter(group => group.tags.length)
+            }
+            // 兼容旧缓存结构，不把其他分页数组误识别为分组。
+            let source = data
+            if (source && !Array.isArray(source) && Array.isArray(source.groups)) source = source.groups
+            if (!Array.isArray(source)) return []
+            return source.map((item, index) => {
+                if (typeof item === 'string') return { group: '项目标签', tags: [item] }
+                const tags = item.tags || item.list || item.items || item.options || []
+                return {
+                    group: item.group || item.groupName || item.name || item.label || `标签分组${index + 1}`,
+                    tags: (Array.isArray(tags) ? tags : []).map(tag => typeof tag === 'string' ? tag : (tag.name || tag.tag || tag.label || tag.value)).filter(Boolean)
+                }
+            }).filter(group => group.tags.length)
+        },
+        loadTags() {
+            if (cachedTagGroups) {
+                this.tagGroups = cachedTagGroups
+                this.tagStatus = 'api'
+                return Promise.resolve(cachedTagGroups)
+            }
+            if (tagsPromise) {
+                this.tagStatus = 'loading'
+                return tagsPromise.then(groups => {
+                    this.tagGroups = groups
+                    this.tagStatus = groups === TAG_GROUPS ? 'fallback' : 'api'
+                })
+            }
+            this.tagStatus = 'loading'
+            tagsPromise = getProjectTags({ view: 'groups' }).then(response => {
+                const groups = this.parseTagGroups(responseData(response))
+                if (!groups.length) throw new Error('标签分组响应为空')
+                cachedTagGroups = groups
+                this.tagGroups = groups
+                this.tagStatus = 'api'
+                return groups
+            }).catch(() => {
+                this.tagStatus = 'fallback'
+                tagsPromise = null
+                return TAG_GROUPS
+            })
+            // 两个地图搜索实例共享请求；失败只显示页面标识，不弹出重复错误。
+            return tagsPromise
+        },
+        async runSearch() {
+            if (this.areaLnglats.length) this.clearArea()
             this.committedKeyword = this.keyword.trim()
             this.panel = 'result'
             if (this.committedKeyword) pushHistory(this.committedKeyword)
+            const requestId = ++this.searchStore.resultRequestId
+            this.searchStore.resultStatus = 'loading'
+            this.searchStore.resultError = ''
+            try {
+                const result = await getAllProjects(this.searchParams())
+                if (requestId !== this.searchStore.resultRequestId) return
+                this.searchStore.remoteProjects = this.adaptResults(result.list)
+                this.searchStore.resultStatus = 'api'
+            } catch (error) {
+                if (requestId !== this.searchStore.resultRequestId) return
+                this.searchStore.resultStatus = 'fallback'
+                this.searchStore.resultError = error && error.message ? error.message : '项目检索接口暂不可用'
+            }
         },
         reset() {
             this.keyword = ''
@@ -464,6 +590,10 @@ export default {
             this.panel = ''
             this.activeCode = null
             this.hoverCode = null
+            this.searchStore.remoteProjects = []
+            this.searchStore.resultStatus = 'idle'
+            this.searchStore.resultError = ''
+            this.searchStore.resultRequestId += 1
             this.clearArea()
             mapService.highlightPoi(MAP_PROJECT_GROUP, null)
         },
@@ -525,11 +655,32 @@ export default {
             this.panel = 'result'
             this.activeCode = null
             this.hoverCode = null
-            // 区域内的 POI 全部高亮
-            mapService.highlightPoi(
-                MAP_PROJECT_GROUP,
-                this.list.map(row => row.project.code)
-            )
+            this.runAreaSearch()
+        },
+        async runAreaSearch() {
+            const requestId = ++this.searchStore.resultRequestId
+            this.searchStore.resultStatus = 'loading'
+            this.searchStore.resultError = ''
+            try {
+                const response = await searchProjectsByPolygon({
+                    polygon: this.areaLnglats.map(point => [point.lng, point.lat]),
+                    coordinateSystem: 'WGS84',
+                    filters: this.searchParams()
+                })
+                if (requestId !== this.searchStore.resultRequestId) return
+                const result = pageData(response)
+                this.searchStore.remoteProjects = this.adaptResults(result.list)
+                this.searchStore.resultStatus = 'api'
+                if (result.total > result.list.length) {
+                    this.searchStore.resultError = `接口返回共 ${result.total} 条，当前仅收到 ${result.list.length} 条；文档未提供空间检索分页参数。`
+                }
+            } catch (error) {
+                if (requestId !== this.searchStore.resultRequestId) return
+                this.searchStore.resultStatus = 'fallback'
+                this.searchStore.resultError = error && error.message ? error.message : '空间检索接口暂不可用'
+            }
+            // 区域内的 POI 全部高亮；接口失败时 list 自动使用本地射线法降级。
+            mapService.highlightPoi(MAP_PROJECT_GROUP, this.list.map(row => row.project.code))
         },
         onDrawDisabled() {
             // ESC 或手动关闭工具时结束绘制态（不清空已绘制图形与结果）
@@ -570,9 +721,7 @@ export default {
         },
         applyHistory(query) {
             this.keyword = query
-            this.committedKeyword = query
-            this.panel = 'result'
-            pushHistory(query)
+            this.runSearch()
         },
         // 相对时间：刚刚 / N 分钟前 / N 小时前 / 月-日（与原型一致）
         timeAgo(t) {

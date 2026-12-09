@@ -19,7 +19,11 @@ export const searchStore = Vue.observable({
     areaLnglats: [],
     activeCode: null,
     hoverCode: null,
-    history: []
+    history: [],
+    remoteProjects: [],
+    resultStatus: 'idle',
+    resultError: '',
+    resultRequestId: 0
 })
 
 export function loadHistory() {
@@ -68,6 +72,10 @@ export function resetSearchState() {
     searchStore.hoverCode = null
     searchStore.drawing = false
     searchStore.areaLnglats = []
+    searchStore.remoteProjects = []
+    searchStore.resultStatus = 'idle'
+    searchStore.resultError = ''
+    searchStore.resultRequestId += 1
 }
 
 // 模块加载时即恢复历史记录

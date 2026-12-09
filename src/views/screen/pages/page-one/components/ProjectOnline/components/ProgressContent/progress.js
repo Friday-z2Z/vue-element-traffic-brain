@@ -1,8 +1,6 @@
 // 项目进度监管（对应设计稿）
 // 数据来源：src/views/screen/pages/page-one/components/ProjectOnline/data/battleData.js
 // 以下均为「由筛选后项目列表构建」的函数，配合 filterStore 实现数据联动
-import { REGION_COLORS } from '../../data/battleData'
-
 const CAT_LABEL = { continued: '续建', starting: '促开工', toBuilding: '促开工转在建' }
 const LIGHT_TO_STATUS = { green: 'normal', yellow: 'watch', red: 'lag' }
 
@@ -54,7 +52,9 @@ export function buildKeyProjects(list) {
             const done = stageKeys.filter(k => p.stages && p.stages[k] != null && p.stages[k] !== '/' && String(p.stages[k]).trim() !== '').length
             progress = Math.round((done / stageKeys.length) * 100)
         } else {
-            progress = p.cumRate != null ? Math.round(p.cumRate * 100) : 0
+            progress = p.physicalProgress !== null && p.physicalProgress !== undefined && Number.isFinite(Number(p.physicalProgress))
+                ? Number(p.physicalProgress)
+                : null
         }
         return {
             id: p.id,
@@ -68,7 +68,5 @@ export function buildKeyProjects(list) {
 
 // 筛选下拉（弹窗内）
 export const stageOptions = ['全部阶段', '续建', '促开工', '促开工转在建']
-export const regionOptions = ['全市', ...Object.keys(REGION_COLORS).filter(k => k !== '其他')]
-export const yearOptions = ['2026', '2025', '2024']
 export const statusText = { normal: '正常', watch: '关注', lag: '滞后' }
 export { CAT_LABEL }

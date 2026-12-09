@@ -6,7 +6,7 @@
             title="投资进度详情"
             :subtitle="`项目编号 ${detail.code} · 数据更新 ${detail.updated}`"
         >
-            <div class="invest-project-detail__content">
+            <div v-loading="detailStatus === 'loading'" class="invest-project-detail__content">
                 <!-- 项目抬头 -->
                 <div class="invest-project-detail__project">
                     <div class="invest-project-detail__project-line">
@@ -15,7 +15,7 @@
                     </div>
                     <div class="invest-project-detail__meta">
                         <span><label>计划工期：</label>{{ detail.planDuration }}</span>
-                        <span><label>路线总长：</label>{{ detail.routeLength }} 千米</span>
+                        <span><label>路线总长：</label>{{ detail.routeLength === null ? '—' : `${detail.routeLength} 千米` }}</span>
                         <span><label>责任单位：</label>{{ detail.unit }}</span>
                     </div>
                 </div>
@@ -41,6 +41,7 @@
                         <div class="invest-project-detail__ring-area">
                             <RingProgress
                                 :value="detail.imageProgress"
+                                :value-text="detail.imageProgressText"
                                 :size="124"
                                 :stroke="14"
                                 :value-size="28"
@@ -58,7 +59,7 @@
                         <div class="invest-project-detail__bars">
                             <div v-for="item in detail.preconditions" :key="item.key" class="invest-project-detail__bar-row">
                                 <span class="invest-project-detail__bar-label">{{ item.label }}</span>
-                                <span class="invest-project-detail__bar-value">{{ item.value.toFixed(1) }}%</span>
+                                <span class="invest-project-detail__bar-value">{{ formatPercent(item.value) }}</span>
                                 <span class="invest-project-detail__bar-track">
                                     <i :style="{ width: `${item.width}%` }" />
                                 </span>
@@ -80,6 +81,7 @@
                                 v-for="item in detail.structures"
                                 :key="item.key"
                                 :value="item.value"
+                                :value-text="item.valueText"
                                 :size="structureSize"
                                 :stroke="structureStroke"
                                 :value-size="structureValueSize"
@@ -117,10 +119,13 @@
 import { ScreenDialog } from '@/views/screen/components'
 import RingProgress from './RingProgress'
 import { buildInvestProjectDetail } from '../invest'
+import { buildApiInvestDetail } from '../detail-adapter'
+import projectDetailMixin from '../projectDetailMixin'
 
 export default {
     name: 'InvestProjectDetail',
     components: { ScreenDialog, RingProgress },
+    mixins: [projectDetailMixin],
     props: {
         visible: {
             type: Boolean,
@@ -150,10 +155,11 @@ export default {
             }
         },
         detail() {
-            const base = buildInvestProjectDetail(this.projectId)
+            const base = this.remoteProjectDetail
+                ? buildApiInvestDetail(this.remoteProjectDetail)
+                : buildInvestProjectDetail(this.projectId)
             return {
                 ...base,
-                // 抬头与点击项目保持一致：地图/搜索入口的名称、编码优先
                 name: this.projectName || base.name,
                 code: this.projectCode || base.code
             }
@@ -182,6 +188,11 @@ export default {
         },
         ringAreaStyle() {
             return { gap: `${this.structureLayout.gap}px` }
+        }
+    },
+    methods: {
+        formatPercent(value) {
+            return value === null || value === undefined ? '—' : `${Number(value).toFixed(1)}%`
         }
     }
 }

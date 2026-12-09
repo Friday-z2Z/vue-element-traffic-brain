@@ -16,8 +16,8 @@
             <ScreenDatePicker v-model="yearModel" type="year" :clearable="false" :editable="false" class="progress-detail__select is-year" />
         </div>
 
-        <CategoryProgressTable :category="category" />
-        <KeyProjectsTable :category="category" />
+        <CategoryProgressTable :category="category" :projects="filteredProjects" />
+        <KeyProjectsTable :category="category" :projects="filteredProjects" />
     </div>
 </template>
 
@@ -26,7 +26,11 @@ import { ScreenDatePicker } from '@/views/screen/components'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import CategoryProgressTable from './tables/CategoryProgressTable'
 import KeyProjectsTable from './tables/KeyProjectsTable'
-import { stageOptions, regionOptions, yearOptions } from '../progress'
+import { stageOptions } from '../progress'
+import { getAllProjects } from '@/api/projectOnline'
+import { adaptProject } from '../../../project-adapter'
+import { filterState } from '../../../filterStore'
+import { optionStore, regionOptionsWithAll, ensureOrganizations } from '../../../optionStore'
 
 const STAGE_MAP = { all: '全部阶段', continued: '续建', starting: '促开工', toBuilding: '促开工转在建' }
 const STAGE_INV = { '全部阶段': 'all', '续建': 'continued', '促开工': 'starting', '促开工转在建': 'toBuilding' }
@@ -37,12 +41,14 @@ export default {
     data() {
         return {
             stageOptions,
-            regionOptions,
-            yearOptions,
             // 本弹窗自身的筛选（与页头全局筛选互不干扰）
             category: 'all',
             region: 'all',
-            year: getCurrentYear()
+            year: getCurrentYear(),
+            localProjects: null,
+            status: 'idle',
+            errorText: '',
+            requestId: 0
         }
     },
     computed: {
@@ -68,19 +74,49 @@ export default {
                 return this.year
             },
             set(val) {
-                this.year = val
+                this.year = val instanceof Date ? String(val.getFullYear()) : String(val || '').slice(0, 4)
             }
         },
         stageOptionsMapped() {
             return stageOptions.map(s => ({ label: s, value: s }))
         },
         regionOptionsMapped() {
-            return [{ label: '全市', value: 'all' }].concat(
-                regionOptions.filter(r => r !== '全市').map(r => ({ label: r, value: r }))
-            )
+            return regionOptionsWithAll()
         },
-        yearOptionsMapped() {
-            return yearOptions.map(y => ({ label: y, value: y }))
+        filteredProjects() {
+            const source = this.localProjects || filterState.projects
+            return source.filter(item => this.region === 'all' || item.region === this.region || item.area === this.region)
+        }
+    },
+    watch: {
+        year: {
+            immediate: true,
+            handler() {
+                this.loadYearProjects()
+            }
+        }
+    },
+    methods: {
+        async loadYearProjects() {
+            const year = Number(this.year)
+            if (!year) return
+            const requestId = ++this.requestId
+            this.status = 'loading'
+            this.errorText = ''
+            try {
+                const [result] = await Promise.all([
+                    getAllProjects({ year }),
+                    ensureOrganizations()
+                ])
+                if (requestId !== this.requestId) return
+                this.localProjects = result.list.map((item, index) => adaptProject(item, index, optionStore.organizationMap))
+                this.status = 'api'
+            } catch (error) {
+                if (requestId !== this.requestId) return
+                this.localProjects = null
+                this.status = 'fallback'
+                this.errorText = error && error.message ? error.message : '年度项目接口暂不可用'
+            }
         }
     }
 }

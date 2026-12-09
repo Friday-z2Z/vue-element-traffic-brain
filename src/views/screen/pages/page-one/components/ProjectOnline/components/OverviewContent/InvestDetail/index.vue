@@ -44,7 +44,7 @@
                     <span class="invest-detail__cell">{{ row.funds }}</span>
                     <span class="invest-detail__cell">{{ row.done }}</span>
                     <span class="invest-detail__cell invest-detail__rate" :class="row.rate >= 100 ? 'is-good' : 'is-low'">
-                        {{ row.rate }}%
+                        {{ formatRate(row.rate) }}
                     </span>
                     <span class="invest-detail__cell">
                         <span class="invest-detail__bar">
@@ -64,7 +64,7 @@
                     <span class="invest-detail__cell">{{ totalRow.funds }}</span>
                     <span class="invest-detail__cell">{{ totalRow.done }}</span>
                     <span class="invest-detail__cell invest-detail__rate" :class="totalRow.rate >= 100 ? 'is-good' : 'is-low'">
-                        {{ totalRow.rate }}%
+                        {{ formatRate(totalRow.rate) }}
                     </span>
                     <span class="invest-detail__cell">
                         <span class="invest-detail__bar">
@@ -109,14 +109,14 @@
                         <span class="invest-detail__cell">
                             <span class="invest-detail__pill" :class="row.rate >= 50 ? 'is-good' : 'is-low'">{{ row.done }}</span>
                         </span>
-                        <span class="invest-detail__cell">{{ row.rate }}%</span>
+                        <span class="invest-detail__cell">{{ formatRate(row.rate) }}</span>
                     </div>
                 </div>
             </div>
         </div>
 
         <template #footer>
-            <span>数据口径：1-6月已完成 / 年度计划投资</span>
+            <span>数据口径：{{ globalYear }}年累计实际完成 / 年度计划投资</span>
             <div class="invest-detail__footer-actions">
                 <button type="button" class="invest-detail__btn" @click="innerVisible = false">关闭</button>
                 <button type="button" class="invest-detail__btn is-primary" @click="handleViewSupervise">查看投资监管</button>
@@ -127,16 +127,20 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import { sumBy, trimYi, fixedYi } from '@/views/screen/utils/format'
-import { regionOptions } from '../../../selectors'
-import { filterBy } from '../../../filterStore'
+import { regionOptionsWithAll } from '../../../optionStore'
+import { filterBy, filterState } from '../../../filterStore'
 
 const CATEGORY_ROWS = [
     { key: 'continued', label: '续建' },
     { key: 'starting', label: '促开工' },
     { key: 'toBuilding', label: '促开工转在建' }
 ]
-const sum = sumBy
+const sum = (items, key) => {
+    const values = items.map(item => item[key]).filter(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+    return values.length ? values.reduce((total, value) => total + Number(value), 0) : null
+}
+const yiText = (value, digits = 1) => value === null || value === undefined ? '—' : (Number(value) / 10000).toFixed(digits)
+const rateOf = (done, plan) => done === null || plan === null || !Number(plan) ? null : Math.round(done / plan * 100)
 
 export default {
     name: 'InvestDetail',
@@ -165,7 +169,10 @@ export default {
     computed: {
         // 区域下拉选项（与项目其它面板一致：导入后在此引用，供模板使用）
         regionOptions() {
-            return regionOptions
+            return regionOptionsWithAll()
+        },
+        globalYear() {
+            return filterState.year
         },
         innerVisible: {
             get() {
@@ -221,32 +228,31 @@ export default {
         detailRows() {
             return [...this.list]
                 .sort((a, b) => (b.yearPlan || 0) - (a.yearPlan || 0))
-                .map((p, i) => {
-                    const planYi = (p.yearPlan || 0) / 10000
-                    const doneYi = (p.cumActual || 0) / 10000
-                    return {
-                        id: i + 1,
-                        name: p.name,
-                        plan: trimYi(p.yearPlan),
-                        funds: trimYi(p.totalInvested),
-                        done: fixedYi(p.cumActual),
-                        rate: planYi ? Math.round(doneYi / planYi * 100) : 0
-                    }
-                })
+                .map((p, i) => ({
+                    id: i + 1,
+                    name: p.name,
+                    plan: yiText(p.yearPlan),
+                    funds: '—',
+                    done: yiText(p.cumActual),
+                    rate: rateOf(p.cumActual, p.yearPlan)
+                }))
         }
     },
     methods: {
         buildRow(key, label, items) {
-            const planYi = sum(items, 'yearPlan') / 10000
-            const doneYi = sum(items, 'cumActual') / 10000
+            const plan = sum(items, 'yearPlan')
+            const done = sum(items, 'cumActual')
             return {
                 key,
                 label,
-                plan: trimYi(sum(items, 'yearPlan')),
-                funds: trimYi(sum(items, 'totalInvested')),
-                done: fixedYi(sum(items, 'cumActual')),
-                rate: planYi ? Math.round(doneYi / planYi * 100) : 0
+                plan: yiText(plan),
+                funds: '—',
+                done: yiText(done),
+                rate: rateOf(done, plan)
             }
+        },
+        formatRate(value) {
+            return value === null || value === undefined ? '—' : `${value}%`
         },
         handleViewSupervise() {
             this.$emit('view-supervise')

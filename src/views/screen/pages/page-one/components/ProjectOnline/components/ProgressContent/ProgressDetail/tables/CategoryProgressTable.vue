@@ -55,11 +55,16 @@ export default {
     name: 'CategoryProgressTable',
     props: {
         // 本弹窗选中的类别（all / continued / starting / toBuilding）
-        category: { type: String, default: 'all' }
+        category: { type: String, default: 'all' },
+        projects: { type: Array, default: null }
     },
     computed: {
+        sourceList() {
+            const list = this.projects || filterBy()
+            return list.filter(item => this.category === 'all' || item.category === this.category)
+        },
         rows() {
-            return buildCategoryProgress(filterBy(this.category)).map(item => ({
+            return buildCategoryProgress(this.sourceList).map(item => ({
                 ...item,
                 rate: item.plan ? Math.round((item.started / item.plan) * 100) : 0
             }))
