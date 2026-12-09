@@ -23,7 +23,9 @@
 <script>
 const ITEMS = [
     { label: '紧急', color: '#ef5265' },
-    { label: '高', color: '#f5a623' }
+    { label: '高', color: '#f5a623' },
+    { label: '中', color: '#2b7cf3' },
+    { label: '低', color: '#5b8ff9' }
 ]
 
 export default {

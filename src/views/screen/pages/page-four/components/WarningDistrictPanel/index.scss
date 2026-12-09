@@ -127,9 +127,16 @@
         border: 1px solid rgba(214, 229, 247, 0.9);
         color: $screen-text-body;
         white-space: nowrap;
+        cursor: pointer;
+        transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
         strong {
             color: $screen-blue;
+        }
+
+        &.is-active {
+            border-color: rgba(43, 124, 243, 0.6);
+            box-shadow: 0 4px 10px -4px rgba(43, 124, 243, 0.5), inset 0 1px 0 0 #fff;
         }
     }
 

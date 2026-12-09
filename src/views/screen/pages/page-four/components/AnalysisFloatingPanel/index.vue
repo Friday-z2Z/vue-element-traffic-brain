@@ -1,24 +1,49 @@
 <template>
     <div class="analysis-floating">
-        <strong class="analysis-floating__title">区县预警热力</strong>
-        <span class="analysis-floating__label">按企业注册地</span>
-        <i class="analysis-floating__divider" />
-        <span class="analysis-floating__label">当前范围</span>
-        <strong class="analysis-floating__area">慈溪区</strong>
-        <i class="analysis-floating__divider" />
-        <span class="analysis-floating__label">预警</span>
-        <strong class="analysis-floating__warning">20</strong>
-        <span class="analysis-floating__unit">条</span>
-        <i class="analysis-floating__divider" />
-        <span class="analysis-floating__label">涉及企业</span>
-        <strong class="analysis-floating__enterprise">20</strong>
-        <span class="analysis-floating__unit">家</span>
+        <div class="analysis-floating__pill analysis-floating__pill--title">
+            <b>区县预警热力</b>
+            <span>按企业注册地</span>
+        </div>
+        <div class="analysis-floating__pill">
+            <span>当前范围</span>
+            <b>{{ district || '全市' }}</b>
+        </div>
+        <div class="analysis-floating__pill">
+            <span>预警</span>
+            <b class="is-warning">{{ warnings }}</b>
+            <span>条</span>
+        </div>
+        <div class="analysis-floating__pill">
+            <span>涉及企业</span>
+            <b class="is-enterprise">{{ enterprises }}</b>
+            <span>家</span>
+        </div>
+        <div
+            v-if="district"
+            class="analysis-floating__pill analysis-floating__pill--clear"
+            @click="$emit('clear')"
+        >全市 ×</div>
     </div>
 </template>
 
 <script>
 export default {
-    name: 'AnalysisFloatingPanel'
+    name: 'AnalysisFloatingPanel',
+    props: {
+        // 当前选中的区县（已去后缀），空串表示全市
+        district: {
+            type: String,
+            default: ''
+        },
+        warnings: {
+            type: Number,
+            default: 0
+        },
+        enterprises: {
+            type: Number,
+            default: 0
+        }
+    }
 }
 </script>
 

@@ -1,14 +1,65 @@
-export const warningRows = [
-    { code: 'YJ20261116', name: '宁波三江供应链管理有限公司', type: '红码', issues: 1, problem: '危险货物运输资质过期', district: '象山县', unit: '港航执法大队', status: '待核查' },
-    { code: 'YJ20261117', name: '宁波明州场站运营有限公司', type: '红码', issues: 1, problem: '超限运输未报备', district: '海曙区', unit: '港航执法大队', status: '已派单' },
-    { code: 'YJ20261118', name: '宁波姚江场站运营有限公司', type: '红码', issues: 3, problem: '押运员配备不合规', district: '慈溪市', unit: '港航执法大队', status: '待核查' },
-    { code: 'YJ20261119', name: '宁波东海港海运有限公司', type: '红码', issues: 3, problem: '安全管理人员未持证', district: '慈溪市', unit: '港航执法大队', status: '已办结' },
-    { code: 'YJ20261120', name: '宁波甬盛货运集团有限公司', type: '红码', issues: 3, problem: '车辆动态监控离线', district: '北仑区', unit: '道路运输执法大队', status: '已派单' },
-    { code: 'YJ20261121', name: '宁波甬路航运集团有限公司', type: '红码', issues: 3, problem: '应急演练记录缺失', district: '镇海区', unit: '道路运输执法大队', status: '待核查' },
-    { code: 'YJ20261122', name: '宁波姚江船舶服务有限公司', type: '红码', issues: 2, problem: '危货堆场超量存放', district: '北仑区', unit: '道路运输执法大队', status: '待核查' },
-    { code: 'YJ20261123', name: '宁波甬盛物流有限公司', type: '红码', issues: 3, problem: '车辆动态监控离线', district: '镇海区', unit: '港航执法大队', status: '已派单' },
-    { code: 'YJ20261124', name: '宁波甬路船舶服务集团有限公司', type: '红码', issues: 4, problem: '重大危险源未备案', district: '鄞州区', unit: '港航执法大队', status: '已办结' },
-    { code: 'YJ20261125', name: '宁波梁祝码头运营有限公司', type: '红码', issues: 1, problem: '安全管理人员未持证', district: '象山县', unit: '港航执法大队', status: '待核查' },
-    { code: 'YJ20261126', name: '宁波奉运港口经营集团有限公司', type: '红码', issues: 3, problem: '应急演练记录缺失', district: '鄞州区', unit: '道路运输执法大队', status: '已派单' },
-    { code: 'YJ20261127', name: '宁波四明货运集团有限公司', type: '红码', issues: 3, problem: '超限运输未报备', district: '北仑区', unit: '道路运输执法大队', status: '待核查' }
+/**
+ * 靶向处置 · 企业预警问题清单
+ *
+ * 与「企业风险预警」同源：一条预警 = 一条待处置问题，
+ * 后续接接口时把 disposalRows 换成接口返回即可（字段保持一致）。
+ */
+import { riskRows, riskTypeMap } from '../RiskWarningPanel/data'
+
+const problemOf = (row) => {
+    if (row.type === 'qual') {
+        return row.days < 0 ? `${row.cert}已过期` : `${row.cert}即将到期`
+    }
+    if (row.type === 'red') {
+        return `${row.codeName}红码未转码`
+    }
+    const first = (row.penaltyRecords || [])[0]
+    return first ? first.desc : '行政处罚累计超限'
+}
+
+const issuesOf = (row) => {
+    if (row.type === 'punish') return row.monthCount
+    return 1
+}
+
+export const disposalRows = riskRows.map(row => ({
+    id: row.id,
+    name: row.name,
+    typeKey: row.type,
+    typeLabel: riskTypeMap[row.type].label,
+    typeColor: riskTypeMap[row.type].color,
+    issues: issuesOf(row),
+    problem: problemOf(row),
+    district: row.district,
+    unit: row.unit,
+    status: row.status,
+    // 以下字段供「查看画像」抽屉使用：与风险预警同源，接口返回时一并带上即可
+    title: row.title,
+    time: row.time,
+    level: row.level,
+    creditCode: row.creditCode,
+    bizName: row.bizName,
+    bizFull: row.bizFull,
+    records: row.records || [],
+    profile: row.profile || null,
+    cert: row.cert,
+    validTo: row.validTo,
+    dwell: row.dwell,
+    monthCount: row.monthCount
+}))
+
+export const disposalStatusOptions = [
+    { key: 'all', label: '全部' },
+    { key: '待核查', label: '待核查' },
+    { key: '已派单', label: '已派单' },
+    { key: '处理中', label: '处理中' },
+    { key: '已办结', label: '已办结' }
+]
+
+export const disposalStatsOf = (rows) => [
+    { key: 'enterprise', label: '清单企业', value: new Set(rows.map(row => row.name)).size, unit: '家' },
+    { key: 'issue', label: '问题事项', value: rows.length, unit: '项' },
+    { key: 'pending', label: '待核查', value: rows.filter(row => row.status === '待核查').length, unit: '条' },
+    { key: 'dispatched', label: '已派单', value: rows.filter(row => row.status === '已派单').length, unit: '条' },
+    { key: 'done', label: '已办结', value: rows.filter(row => row.status === '已办结').length, unit: '条' }
 ]

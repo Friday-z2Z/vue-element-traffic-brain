@@ -49,6 +49,13 @@ import { defaultRankMode, getRankRows, rankModes } from './data'
 export default {
     name: 'MonitoringRankPanel',
     components: { ScreenPanel, ScreenSegmenter, ScreenTable },
+    props: {
+        // 接口数据：[{ district, warning, red, rate, rateValue }]，null 表示接口不可用
+        apiRows: {
+            type: Array,
+            default: null
+        }
+    },
     data() {
         return {
             activeMode: defaultRankMode,
@@ -64,7 +71,11 @@ export default {
     },
     computed: {
         rows() {
-            return getRankRows(this.activeMode)
+            if (!this.apiRows || !this.apiRows.length) return getRankRows(this.activeMode)
+            const sortKey = this.activeMode === 'rate' ? 'rateValue' : 'warning'
+            return [...this.apiRows]
+                .sort((a, b) => b[sortKey] - a[sortKey] || b.warning - a.warning)
+                .map((item, index) => ({ ...item, rank: index + 1 }))
         }
     },
     methods: {
