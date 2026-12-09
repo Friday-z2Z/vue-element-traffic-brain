@@ -25,6 +25,8 @@ import StorageBusinessOverview from '../StorageBusinessOverview'
 import PostalBusinessAnalysis from '../PostalBusinessAnalysis'
 import PostalBusinessOverview from '../PostalBusinessOverview'
 import ExpressEnterpriseOverview from '../ExpressEnterpriseOverview'
+import OtherServiceOverview from '../OtherServiceOverview'
+import OtherInvestmentAnalysis from '../OtherInvestmentAnalysis'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -135,7 +137,15 @@ export const transportConfigs = {
             ]
         }
     }),
-    other: createConfig('other')
+    other: createConfig('other', {
+        right: {
+            rows: 'repeat(2, minmax(0, 1fr))',
+            modules: [
+                { title: '维修 · 驾培 · 检测', selfContained: true, component: OtherServiceOverview },
+                { title: '投资数据分析', selfContained: true, component: OtherInvestmentAnalysis }
+            ]
+        }
+    })
 }
 
 export const defaultTransportConfig = createConfig('rail')
