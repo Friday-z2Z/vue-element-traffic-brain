@@ -25,77 +25,19 @@ export const yearOptions = ['2026年', '2025年', '2024年']
 export const sectionOptions = ['全部标段', '施工一标', '施工二标', '监理标']
 
 // ── 试验检测 ─────────────────────────────────────────────────
-// 试验检测直报汇总（截止 2026 年 11 月）
+// 试验检测直报汇总：数值一律来自 /v1/link/quality/tests/summary，失败或无数据时显示 0
 export const testSummary = [
-    { key: 'total', label: '直报记录', value: 1907 },
-    { key: 'unqualified', label: '不合格数据', value: 297 },
-    { key: 'closed', label: '已闭合', value: 254 },
-    { key: 'rectifying', label: '整改中', value: 43 }
+    { key: 'total', label: '直报记录', value: 0 },
+    { key: 'unqualified', label: '不合格数据', value: 0 },
+    { key: 'closed', label: '已闭合', value: 0 },
+    { key: 'rectifying', label: '整改中', value: 0 }
 ]
 
-// 检测类别分布（按直报记录）
+// 检测类别分布（按直报记录，取总览 distribution.role）：数值来自接口，失败或无数据时显示 0
 export const testCategories = [
-    { key: 'builder', value: 1148, label: '施工单位', tag: '自检' },
-    { key: 'supervisor', value: 365, label: '监理单位', tag: '抽检' },
-    { key: 'owner', value: 344, label: '业主单位', tag: '检测' }
-]
-
-// 不合格数据清单（status: 整改中 / 已闭合）
-export const testRecords = [
-    {
-        id: 1,
-        project: 'S312北仑至嵊州公路奉化区鄞州界至下陈段拓宽工程（沿浦至下陈段）',
-        status: '整改中',
-        method: '自检',
-        parts: ['路基土石方', '地基承载力'],
-        date: '2026-11-04',
-        report: '报告一'
-    },
-    {
-        id: 2,
-        project: 'G15沈海高速宁波姜山至西坞段改扩建工程',
-        status: '整改中',
-        method: '抽检',
-        parts: ['桥梁支座', '板式橡胶支座', '表面平整度'],
-        date: '2026-11-02',
-        report: '报告一'
-    },
-    {
-        id: 3,
-        project: 'G15沈海高速宁波西坞至麻岙岭段改扩建工程',
-        status: '整改中',
-        method: '抽检',
-        parts: ['路基土石方', '压实度'],
-        date: '2026-11-02',
-        report: '报告一'
-    },
-    {
-        id: 4,
-        project: 'S312北仑至嵊州公路奉化区鄞州界至下陈段拓宽工程（沿浦至下陈段）',
-        status: '整改中',
-        method: '自检',
-        parts: ['细集料', '机制砂', '亚甲蓝值'],
-        date: '2026-10-31',
-        report: '报告一'
-    },
-    {
-        id: 5,
-        project: 'G92杭州湾地区环线高速公路宁波好思房至戚家山段',
-        status: '整改中',
-        method: '业主',
-        parts: ['钢结构', '钢材及焊缝无损检测', '超声'],
-        date: '2026-10-26',
-        report: '报告一'
-    },
-    {
-        id: 6,
-        project: '宁波舟山港疏港通道连接线工程（奉莪二通道）九峰山隧道',
-        status: '已闭合',
-        method: '自检',
-        parts: ['隧道衬砌', '厚度检测'],
-        date: '2026-10-24',
-        report: '报告二'
-    }
+    { key: 'contractor', value: 0, label: '施工单位', tag: '自检' },
+    { key: 'supervisor', value: 0, label: '监理单位', tag: '抽检' },
+    { key: 'owner', value: 0, label: '业主单位', tag: '检测' }
 ]
 
 // ── 质量工单 ─────────────────────────────────────────────────

@@ -26,3 +26,21 @@ export function getAttendanceList(params) {
         params
     })
 }
+
+// 试验检测总览（汇总 + 分维度分布 + 趋势）
+export function getTestsSummary(params) {
+    return request({
+        url: '/v1/link/quality/tests/summary',
+        method: 'get',
+        params
+    })
+}
+
+// 试验检测记录列表（分页，page 从 1 开始，pageSize 最大 100）
+export function getTestsList(params) {
+    return request({
+        url: '/v1/link/quality/tests',
+        method: 'get',
+        params
+    })
+}
