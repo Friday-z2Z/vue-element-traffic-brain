@@ -29,7 +29,7 @@
         <div v-if="showPenalty" class="administrative-approval__penalty-stats">
             <div class="administrative-approval__penalty-card is-case">
                 <div class="administrative-approval__penalty-label">
-                    累计处罚案件数<span class="administrative-approval__penalty-more">···</span>
+                    累计处罚案件数<span class="administrative-approval__penalty-more" @click.stop="penaltyDetailVisible = true">···</span>
                 </div>
                 <div class="administrative-approval__penalty-value">15,359<em>件</em></div>
             </div>
@@ -134,6 +134,8 @@
 
         <ApprovalDetailDialog :visible.sync="detailVisible" @detail="handleApprovalDetail" />
         <ApprovalItemDetailDialog :visible.sync="itemVisible" :row="activeRow" />
+        <PenaltyDetailDialog :visible.sync="penaltyDetailVisible" @detail="handlePenaltyDetail" />
+        <PenaltyItemDetailDialog :visible.sync="penaltyItemVisible" :row="activePenaltyRow" />
     </ScreenPanel>
 </template>
 
@@ -145,6 +147,8 @@ import ApprovalWorkloadChart from './ApprovalWorkloadChart'
 import ApprovalTrendChart from './ApprovalTrendChart'
 import ApprovalDetailDialog from './ApprovalDetailDialog'
 import ApprovalItemDetailDialog from './ApprovalItemDetailDialog'
+import PenaltyDetailDialog from './PenaltyDetailDialog'
+import PenaltyItemDetailDialog from './PenaltyItemDetailDialog'
 import {
     approvalStructure,
     approvalStructureCenter,
@@ -169,7 +173,9 @@ export default {
         ApprovalWorkloadChart,
         ApprovalTrendChart,
         ApprovalDetailDialog,
-        ApprovalItemDetailDialog
+        ApprovalItemDetailDialog,
+        PenaltyDetailDialog,
+        PenaltyItemDetailDialog
     },
     props: {
         title: {
@@ -198,7 +204,10 @@ export default {
         return {
             detailVisible: false,
             itemVisible: false,
+            penaltyDetailVisible: false,
+            penaltyItemVisible: false,
             activeRow: null,
+            activePenaltyRow: null,
             region: 'all',
             period: 'year',
             year: getCurrentYear(),
@@ -218,6 +227,10 @@ export default {
         handleApprovalDetail(row) {
             this.activeRow = row
             this.itemVisible = true
+        },
+        handlePenaltyDetail(row) {
+            this.activePenaltyRow = row
+            this.penaltyItemVisible = true
         }
     }
 }

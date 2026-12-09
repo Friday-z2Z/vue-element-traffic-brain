@@ -94,3 +94,33 @@ export const approvalDetailRows = [
 
 export const approvalDetailTotal = 10165
 export const approvalDetailPageSize = 10
+
+// 行政处罚案件明细（设计稿示例数据）
+export const penaltyDetailColumns = [
+    { key: 'caseNo', label: '案件受理号', flex: 2.2 },
+    { key: 'reason', label: '案由', flex: 2.5 },
+    { key: 'applicant', label: '行政相对人', flex: 1.8 },
+    { key: 'agency', label: '执法机构', flex: 1.4 },
+    { key: 'caseDate', label: '立案日期', flex: 1.2 },
+    { key: 'fine', label: '罚款金额', flex: 1 },
+    { key: 'action', label: '操作', flex: 0.7 }
+]
+
+export const penaltyDetailRows = [
+    { caseNo: '甬交受罚〔2025〕50001号', reason: '未按规定进行车辆维护', applicant: '王某', agency: '市本级', caseDate: '2025-01-01', fine: '0.20 万' },
+    { caseNo: '甬交受罚〔2026〕50014号', reason: '超越许可范围从事道路运输经营', applicant: '宁波三江运输公司', agency: '海曙执法大队', caseDate: '2026-06-02', fine: '1.50 万' },
+    { caseNo: '甬交受罚〔2026〕50027号', reason: '未取得从业资格证驾驶道路货物运输车辆', applicant: '华通工程建设有限公司', agency: '鄞州执法大队', caseDate: '2026-11-03', fine: '2.80 万' },
+    { caseNo: '甬交受罚〔2026〕50040号', reason: '货运车辆违法超限运输', applicant: '陈某', agency: '北仑执法大队', caseDate: '2026-04-04', fine: '4.10 万' },
+    { caseNo: '甬交受罚〔2026〕50053号', reason: '危险货物运输车辆未按规定线路行驶', applicant: '明州客运有限公司', agency: '慈溪执法大队', caseDate: '2026-09-05', fine: '5.40 万' },
+    { caseNo: '甬交受罚〔2026〕50066号', reason: '未按规定投保承运人责任险', applicant: '南安物流有限公司', agency: '余姚执法大队', caseDate: '2026-02-06', fine: '6.70 万' },
+    { caseNo: '甬交受罚〔2026〕50079号', reason: '客运车辆站外揽客', applicant: '李某', agency: '市本级', caseDate: '2026-07-07', fine: '8.00 万' },
+    { caseNo: '甬交受罚〔2026〕50092号', reason: '码头未按规定配置防治污染设施', applicant: '华通工程建设有限公司', agency: '海曙执法大队', caseDate: '2026-12-08', fine: '9.30 万' },
+    { caseNo: '甬交受罚〔2026〕50105号', reason: '公路建筑控制区内违法建设', applicant: '宁波港股份有限公司', agency: '鄞州执法大队', caseDate: '2026-05-09', fine: '10.60 万' },
+    { caseNo: '甬交受罚〔2026〕50118号', reason: '出租汽车无正当理由拒载', applicant: '刘某', agency: '北仑执法大队', caseDate: '2026-10-10', fine: '11.90 万' },
+    { caseNo: '甬交受罚〔2026〕50131号', reason: '未按规定进行车辆维护', applicant: '南安物流有限公司', agency: '慈溪执法大队', caseDate: '2026-03-11', fine: '13.20 万' },
+    { caseNo: '甬交受罚〔2025〕50144号', reason: '超越许可范围从事道路运输经营', applicant: '宁波三江运输公司', agency: '余姚执法大队', caseDate: '2025-08-12', fine: '14.50 万' }
+]
+
+export const penaltyDetailTotal = 10165
+export const penaltyDetailPageSize = 10
+export const penaltyDetailDisplayTotalPages = 12
