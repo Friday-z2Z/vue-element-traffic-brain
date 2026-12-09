@@ -116,10 +116,23 @@ export default {
     },
     methods: {
         fetchOverview() {
-            getStructuresOverview({ domain: 'road', regionCode: this.regionCode || undefined }).then((res) => {
-                const data = res.data || {}
-                const dist = data.distribution || {}
-                this.structureOverview = buildStructureOverview(dist)
+            const params = { domain: 'road', regionCode: this.regionCode || undefined }
+            // 重点数量无独立汇总字段：按 facilityType 分别请求 keyStructure=yes 的 overview.total
+            const focusTypes = ['bridge', 'tunnel', 'slope']
+            Promise.all([
+                getStructuresOverview(params),
+                ...focusTypes.map(type => getStructuresOverview({
+                    ...params,
+                    keyStructure: 'yes',
+                    facilityType: type
+                }).then(res => ((res.data || {}).overview || {}).total).catch(() => null))
+            ]).then(([res, ...focusTotals]) => {
+                const dist = ((res.data || {}).distribution) || {}
+                const focusMap = focusTypes.reduce((acc, type, index) => {
+                    acc[type] = focusTotals[index]
+                    return acc
+                }, {})
+                this.structureOverview = buildStructureOverview(dist, focusMap)
                 this.structureSections = buildStructureSections(dist)
             }).catch(() => {})
         },

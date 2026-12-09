@@ -1,12 +1,11 @@
 <template>
     <div class="road-risk-warning">
         <div class="road-risk-warning__stats">
-            <div v-for="item in riskStats" :key="item.key" class="road-risk-warning__stat">
+            <div v-for="item in statList" :key="item.key" class="road-risk-warning__stat">
                 <span class="road-risk-warning__label">{{ item.label }}</span>
                 <div class="road-risk-warning__value" :class="`is-${item.tone}`">
                     <strong>{{ item.value }}</strong>
                     <em v-if="item.unit">{{ item.unit }}</em>
-                    <i v-if="item.trend">{{ item.trend }}</i>
                 </div>
             </div>
         </div>
@@ -25,14 +24,71 @@
 </template>
 
 <script>
-import { riskStats, warningList } from './data'
+import { riskStats } from './data'
+import { getEmergencyWarnings } from '@/api/screen/emergency'
+import { WARNING_TYPE_LABELS, LEVEL_COLORS, formatValue, formatTimeHM } from '../../../../constants'
 
 export default {
     name: 'RoadRiskWarning',
+    props: {
+        overview: {
+            type: Object,
+            default: () => ({})
+        }
+    },
     data() {
-        return { riskStats, warningList }
+        return {
+            riskValues: {},
+            warningList: []
+        }
+    },
+    computed: {
+        statList() {
+            return riskStats.map(item => ({
+                ...item,
+                value: formatValue(this.riskValues[item.key])
+            }))
+        }
+    },
+    watch: {
+        overview: {
+            immediate: true,
+            handler() {
+                this.mapRiskValues()
+            }
+        }
+    },
+    created() {
+        this.fetchWarnings()
     },
     methods: {
+        mapRiskValues() {
+            const risks = (this.overview.risks && this.overview.risks.overview) || {}
+            this.riskValues = {
+                point: formatValue(risks.activeCount),
+                weather: '',
+                drought: '',
+                device: ''
+            }
+        },
+        fetchWarnings() {
+            getEmergencyWarnings({
+                domain: 'road',
+                page: 1,
+                pageSize: 20,
+                sortBy: 'triggeredAt',
+                sortDirection: 'desc'
+            }).then(res => {
+                const list = (res.data && res.data.list) || []
+                this.warningList = list.map(item => ({
+                    key: item.id,
+                    label: WARNING_TYPE_LABELS[item.type] || item.name,
+                    road: item.location || item.regionName || '',
+                    time: formatTimeHM(item.triggeredAt),
+                    color: LEVEL_COLORS[item.level] || LEVEL_COLORS.low
+                }))
+            }).catch(() => {})
+        },
         dotStyle(color) {
             return {
                 backgroundColor: color,
@@ -93,12 +149,6 @@ export default {
             font-size: 13px;
             font-style: normal;
             font-weight: 400;
-        }
-
-        i {
-            font-size: 14px;
-            font-style: normal;
-            font-weight: 700;
         }
 
         &.is-red {
