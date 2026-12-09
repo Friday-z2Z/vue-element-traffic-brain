@@ -1,31 +1,13 @@
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { CYLINDER_TONES, cylinderBarSeries, cylinderHighlight } from '@/views/screen/utils/cylinderBar'
 
-// 注册地分析：3 个统计卡
-export const supplyStats = [
-    { key: 'index', label: '运价指数', value: '104.6', unit: '点' },
-    { key: 'empty', label: '空驶率', value: '21.4', unit: '%' },
-    { key: 'turnover', label: '单车月均周转', value: '12.8', unit: '次' }
-]
-
-// 按区县日均货运量（万吨）
-export const freightRows = [
-    { name: '海曙区', value: 6.8 },
-    { name: '鄞州区', value: 5.3 },
-    { name: '镇海区', value: 4.8 },
-    { name: '江北区', value: 3.9 },
-    { name: '北仑区', value: 3.2 },
-    { name: '奉化区', value: 2.9 },
-    { name: '余姚市', value: 2.3 },
-    { name: '慈溪市', value: 1.8 },
-    { name: '宁海县', value: 1.4 },
-    { name: '象山县', value: 1.3 }
-]
-
 // 立体圆柱柱状图（复用 utils/cylinderBar 公共柱体组装）
+// 纵轴上限按数据自适应，避免写死导致截断
 export function buildFreightOption(rows) {
     const names = rows.map(item => item.name)
     const values = rows.map(item => item.value)
+    const max = Math.max(...values, 1)
+    const step = Math.ceil(max / 7)
     return {
         grid: grid({ left: 2, right: 4, top: 20, bottom: 0 }),
         tooltip: tooltip({
@@ -37,8 +19,8 @@ export function buildFreightOption(rows) {
         }),
         yAxis: valueAxis({
             min: 0,
-            max: 7,
-            interval: 1,
+            max: step * 7,
+            interval: step,
             axisLabel: axisLabel({ fontSize: 11 }),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),

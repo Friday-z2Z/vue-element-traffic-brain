@@ -34,7 +34,7 @@
                 <div class="port-mileage__chart">
                     <Pie3DChart :data="channelGrades" :distance="180" />
                     <div class="port-mileage__chart-center">
-                        <strong>1,247</strong>
+                        <strong>{{ formatCount(totalMileage) }}</strong>
                         <span>总里程(km)</span>
                     </div>
                 </div>
@@ -72,16 +72,58 @@
 
 <script>
 import Pie3DChart from '../../Pie3DChart'
-import { portOverview, channelGrades, portTop5 } from './portMileage'
+import { formatNumber } from '../../overview'
+import { formatCount, loadRegions } from '../../constants'
+import { getMileageOverview } from '@/api/facilityManager/facilityOverview'
+import { buildPortOverview, buildChannelGrades, buildPortTop5 } from './portMileage'
 
+// 接口 GET /v1/link/facilities/mileage?domain=port
 export default {
     name: 'PortMileage',
     components: { Pie3DChart },
+    props: {
+        category: {
+            type: String,
+            default: 'port'
+        },
+        regionCode: {
+            type: String,
+            default: ''
+        }
+    },
     data() {
         return {
-            portOverview,
-            channelGrades,
-            portTop5
+            // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
+            portOverview: buildPortOverview(null, []),
+            channelGrades: [],
+            portTop5: [],
+            totalMileage: ''
+        }
+    },
+    watch: {
+        regionCode() {
+            this.fetchOverview()
+        }
+    },
+    created() {
+        this.fetchOverview()
+    },
+    methods: {
+        formatNumber,
+        formatCount,
+        fetchOverview() {
+            Promise.all([
+                loadRegions(),
+                getMileageOverview({ domain: 'port', regionCode: this.regionCode || undefined })
+            ]).then(([regions, res]) => {
+                const data = res.data || {}
+                const dist = data.distribution || {}
+                const gradeItems = dist.technicalGrade || []
+                this.totalMileage = data.overview ? data.overview.length : ''
+                this.portOverview = buildPortOverview(data.overview, gradeItems)
+                this.channelGrades = buildChannelGrades(gradeItems)
+                this.portTop5 = buildPortTop5(dist.regionCode, regions.nameMap)
+            }).catch(() => {})
         }
     }
 }

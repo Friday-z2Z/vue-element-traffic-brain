@@ -33,20 +33,20 @@
                     <div class="major-tasks__dist">
                         <div class="major-tasks__dist-head">
                             <strong>解决时效分布</strong>
-                            <span>共 {{ timelinessTotal }} 项</span>
+                            <span>共 {{ overviewTotal }} 项</span>
                         </div>
                         <div class="major-tasks__dist-bar">
                             <span
                                 v-for="item in timeliness"
                                 :key="item.name"
-                                :style="{ flexGrow: item.value, backgroundColor: item.color }"
-                            >{{ item.value }}</span>
+                                :style="{ flexGrow: item.value || 0, backgroundColor: item.color }"
+                            >{{ displayValue(item.value) }}</span>
                         </div>
                         <ul class="major-tasks__dist-legend">
                             <li v-for="item in timeliness" :key="item.name">
                                 <i :style="{ backgroundColor: item.color }" />
                                 <span class="major-tasks__dist-name">{{ item.name }}</span>
-                                <em>{{ item.value }} 项</em>
+                                <em>{{ displayValue(item.value) }} 项</em>
                                 <span class="major-tasks__dist-percent">{{ item.percent }}</span>
                             </li>
                         </ul>
@@ -56,20 +56,20 @@
                     <div class="major-tasks__dist">
                         <div class="major-tasks__dist-head">
                             <strong>重要等级分布</strong>
-                            <span>共 {{ importanceTotal }} 项</span>
+                            <span>共 {{ overviewTotal }} 项</span>
                         </div>
                         <div class="major-tasks__dist-bar">
                             <span
                                 v-for="item in importance"
                                 :key="item.name"
-                                :style="{ flexGrow: item.value, backgroundColor: item.color }"
-                            >{{ item.value }}</span>
+                                :style="{ flexGrow: item.value || 0, backgroundColor: item.color }"
+                            >{{ displayValue(item.value) }}</span>
                         </div>
                         <ul class="major-tasks__dist-legend">
                             <li v-for="item in importance" :key="item.name">
                                 <i :style="{ backgroundColor: item.color }" />
                                 <span class="major-tasks__dist-name">{{ item.name }}</span>
-                                <em>{{ item.value }} 项</em>
+                                <em>{{ displayValue(item.value) }} 项</em>
                                 <span class="major-tasks__dist-percent">{{ item.percent }}</span>
                             </li>
                         </ul>
@@ -77,7 +77,13 @@
                 </div>
             </ScreenModule>
             <ScreenModule fill title="重点工作推进周趋势">
-                <MajorTrendChart :config="weekTrend" :active="active" />
+                <div v-if="!trendError && !trendLoading && !weekTrend.weeks.length" class="major-tasks__notice">暂无周趋势数据</div>
+                <MajorTrendChart
+                    v-if="!trendLoading && weekTrend.weeks.length"
+                    :key="trendRequest"
+                    :config="weekTrend"
+                    :active="active"
+                />
             </ScreenModule>
         </div>
 
@@ -87,25 +93,29 @@
                 <template #extra>
                     <el-select v-model="levelFilter" size="mini" popper-class="screen-select-dropdown" class="major-tasks__filter">
                         <el-option label="全部等级" value="all" />
-                        <el-option label="高" value="高" />
+                        <el-option label="高" value="high" />
+                        <el-option label="中" value="medium" />
+                        <el-option label="低" value="low" />
                     </el-select>
                     <el-select v-model="statusFilter" size="mini" popper-class="screen-select-dropdown" class="major-tasks__filter">
                         <el-option label="全部状态" value="all" />
-                        <el-option label="已报" value="已报" />
-                        <el-option label="未报" value="未报" />
-                        <el-option label="退回" value="退回" />
+                        <el-option label="已报" value="reported" />
+                        <el-option label="未报" value="unreported" />
+                        <el-option label="退回" value="returned" />
                     </el-select>
+                    <el-input v-model.trim="keyword" size="mini" clearable placeholder="搜索事项名称或编号" class="major-tasks__filter major-tasks__keyword" />
                 </template>
 
+                <div v-if="!listError && !listLoading && total === 0" class="major-tasks__notice">暂无符合条件的事项</div>
                 <ScreenTable
                     class="major-tasks__table"
                     :columns="columns"
-                    :rows="pagedRows"
+                    :rows="rows"
                     :row-height="32"
                     :header-height="36"
                     :striped="false"
-                    show-pagination
-                    :total="filteredRows.length"
+                    :show-pagination="total !== null"
+                    :total="total === null ? 0 : total"
                     :page="page"
                     :page-size="pageSize"
                     @update:page="page = $event"
@@ -133,27 +143,20 @@
 <script>
 import { ScreenModule, ScreenTable, ScreenDatePicker } from '@/views/screen/components'
 import { getCurrentYear } from '@/views/screen/utils/date'
+import { getMajorTaskOverview, getMajorTaskTrends, getMajorTaskList } from '@/api/majorTasks'
 import MajorTrendChart from './MajorTrendChart'
-import { getMajorTaskData } from './data'
+import { adaptOverview, adaptTrends, adaptTask, displayValue } from './adapter'
 
 export default {
     name: 'MajorTasksPanel',
     components: { ScreenModule, ScreenTable, ScreenDatePicker, MajorTrendChart },
-    props: {
-        // 所在页签是否处于显示状态：page-six 会预挂载其它页签，
-        // 隐藏期间先不画图，切过来时再画，入场动画才看得到
-        active: {
-            type: Boolean,
-            default: true
-        }
-    },
+    props: { active: { type: Boolean, default: true }},
     data() {
         return {
-            year: getCurrentYear(),
-            levelFilter: 'all',
-            statusFilter: 'all',
-            page: 1,
-            pageSize: 10,
+            year: getCurrentYear(), levelFilter: 'all', statusFilter: 'all', keyword: '', page: 1, pageSize: 10,
+            overview: adaptOverview(), weekTrend: adaptTrends(), rows: [], total: null,
+            overviewError: false, trendError: false, listError: false, trendLoading: true, listLoading: true,
+            overviewRequest: 0, trendRequest: 0, listRequest: 0, keywordTimer: null,
             columns: [
                 { key: 'no', label: '编号', flex: 0.9 },
                 { key: 'name', label: '事项名称', flex: 1.9 },
@@ -169,51 +172,80 @@ export default {
         }
     },
     computed: {
-        currentData() {
-            return getMajorTaskData(this.year)
-        },
-        weekTrend() {
-            return this.currentData.weekTrend
-        },
-        structureCards() {
-            return this.currentData.structureCards
-        },
-        timeliness() {
-            return this.currentData.timeliness
-        },
-        importance() {
-            return this.currentData.importance
-        },
-        rows() {
-            return this.currentData.rows
-        },
-        timelinessTotal() {
-            return this.timeliness.reduce((sum, item) => sum + item.value, 0)
-        },
-        importanceTotal() {
-            return this.importance.reduce((sum, item) => sum + item.value, 0)
-        },
-        filteredRows() {
-            return this.rows.filter(row => {
-                const levelMatched = this.levelFilter === 'all' || row.level === this.levelFilter
-                const statusMatched = this.statusFilter === 'all' || row.status === this.statusFilter
-                return levelMatched && statusMatched
-            })
-        },
-        pagedRows() {
-            const start = (this.page - 1) * this.pageSize
-            return this.filteredRows.slice(start, start + this.pageSize)
-        }
+        structureCards() { return this.overview.cards },
+        timeliness() { return this.overview.timeliness },
+        importance() { return this.overview.importance },
+        overviewTotal() { return displayValue(this.overview.total) }
     },
     watch: {
-        year() {
-            this.page = 1
+        year() { this.loadOverview(); this.loadTrends(); this.resetList() },
+        levelFilter() { this.resetList() },
+        statusFilter() { this.resetList() },
+        keyword() {
+            clearTimeout(this.keywordTimer)
+            this.keywordTimer = setTimeout(() => this.resetList(), 250)
         },
-        levelFilter() {
-            this.page = 1
+        page() { this.loadList() }
+    },
+    created() { this.loadOverview(); this.loadTrends(); this.loadList() },
+    beforeDestroy() {
+        clearTimeout(this.keywordTimer)
+        this.overviewRequest++
+        this.trendRequest++
+        this.listRequest++
+    },
+    methods: {
+        displayValue,
+        resetList() {
+            if (this.page !== 1) this.page = 1
+            else this.loadList()
         },
-        statusFilter() {
-            this.page = 1
+        async loadOverview() {
+            const requestId = ++this.overviewRequest
+            this.overviewError = false
+            this.overview = adaptOverview()
+            try {
+                const result = await getMajorTaskOverview({ year: Number(this.year) })
+                if (requestId === this.overviewRequest) this.overview = adaptOverview(result.data || {})
+            } catch (error) {
+                if (requestId === this.overviewRequest) this.overviewError = true
+            }
+        },
+        async loadTrends() {
+            const requestId = ++this.trendRequest
+            this.trendError = false
+            this.trendLoading = true
+            this.weekTrend = adaptTrends()
+            try {
+                const result = await getMajorTaskTrends({ year: Number(this.year), grain: 'week' })
+                if (requestId === this.trendRequest) this.weekTrend = adaptTrends(result.data || {})
+            } catch (error) {
+                if (requestId === this.trendRequest) this.trendError = true
+            } finally {
+                if (requestId === this.trendRequest) this.trendLoading = false
+            }
+        },
+        async loadList() {
+            const requestId = ++this.listRequest
+            this.listError = false
+            this.listLoading = true
+            this.rows = []
+            this.total = null
+            const params = { year: Number(this.year), page: this.page, pageSize: this.pageSize }
+            if (this.levelFilter !== 'all') params.level = this.levelFilter
+            if (this.statusFilter !== 'all') params.reportStatus = this.statusFilter
+            if (this.keyword) params.keyword = this.keyword
+            try {
+                const result = await getMajorTaskList(params)
+                if (requestId !== this.listRequest) return
+                const data = result.data || {}
+                this.rows = (Array.isArray(data.list) ? data.list : []).map(adaptTask)
+                this.total = data.total == null ? null : Number(data.total)
+            } catch (error) {
+                if (requestId === this.listRequest) this.listError = true
+            } finally {
+                if (requestId === this.listRequest) this.listLoading = false
+            }
         }
     }
 }

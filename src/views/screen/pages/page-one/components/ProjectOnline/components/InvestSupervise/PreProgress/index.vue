@@ -1,7 +1,7 @@
 <template>
     <div class="pre-progress">
-        <!-- 顶部四个指标 -->
-        <div class="pre-progress__stats">
+        <!-- 顶部四个指标（接口15；请求失败 / NO_DATA 时显示空状态） -->
+        <div v-if="stats" class="pre-progress__stats">
             <div v-for="stat in stats" :key="stat.key" class="pre-progress__stat">
                 <div class="pre-progress__stat-figure">
                     <span class="pre-progress__stat-value">{{ stat.value }}</span>
@@ -10,16 +10,17 @@
                 <span class="pre-progress__stat-label">{{ stat.label }}</span>
             </div>
         </div>
+        <Empty v-else auto />
 
         <!-- 领域分布 / 投资规模分布 -->
         <div class="pre-progress__boards">
             <section class="pre-progress__board">
                 <div class="pre-progress__board-head">
                     <strong>领域分布</strong>
-                    <span>共 {{ domainTotal }} 个</span>
+                    <span>共 {{ missText(domainTotal) }} 个</span>
                 </div>
                 <div class="pre-progress__domain-body">
-                    <div class="pre-progress__donut">
+                    <div v-if="domains.length" class="pre-progress__donut">
                         <svg viewBox="0 0 100 100" aria-hidden="true">
                             <circle
                                 v-for="seg in donutSegments"
@@ -40,7 +41,7 @@
                             <span>个项目</span>
                         </div>
                     </div>
-                    <el-scrollbar class="pre-progress__legend-scroll">
+                    <el-scrollbar v-if="domains.length" class="pre-progress__legend-scroll">
                         <ul class="pre-progress__legend">
                             <li v-for="item in domains" :key="item.key">
                                 <i :style="{ backgroundColor: item.color }" />
@@ -50,6 +51,7 @@
                             </li>
                         </ul>
                     </el-scrollbar>
+                    <Empty v-else auto />
                 </div>
             </section>
 
@@ -58,13 +60,16 @@
                     <strong>投资规模分布</strong>
                 </div>
                 <div class="pre-progress__scales">
-                    <div v-for="item in scales" :key="item.key" class="pre-progress__scale-row">
-                        <span class="pre-progress__scale-label">{{ item.label }}</span>
-                        <span class="pre-progress__scale-track">
-                            <i :style="{ width: scaleWidth(item.value), backgroundColor: item.color }" />
-                        </span>
-                        <span class="pre-progress__scale-value">{{ item.value }}</span>
-                    </div>
+                    <template v-if="scales.length">
+                        <div v-for="item in scales" :key="item.key" class="pre-progress__scale-row">
+                            <span class="pre-progress__scale-label">{{ item.label }}</span>
+                            <span class="pre-progress__scale-track">
+                                <i :style="{ width: scaleWidth(item.value), backgroundColor: item.color }" />
+                            </span>
+                            <span class="pre-progress__scale-value">{{ item.value }}</span>
+                        </div>
+                    </template>
+                    <Empty v-else auto />
                 </div>
             </section>
         </div>
@@ -76,7 +81,7 @@
                 <span>前期谋划项目</span>
             </div>
             <div class="pre-progress__section-extra">
-                <span>共 {{ projects.length }} 个</span>
+                <span>共 {{ missText(domainTotal) }} 个</span>
                 <span v-if="deleteCount" class="pre-progress__delete-badge">待删除 {{ deleteCount }}</span>
             </div>
         </div>
@@ -92,36 +97,42 @@
                 <img class="pre-progress__row-icon" :src="item.icon" alt="">
                 <div class="pre-progress__row-main">
                     <div class="pre-progress__row-title">
-                        <span class="pre-progress__row-seq">{{ item.seq }}/</span><span class="pre-progress__row-name">{{ item.name }}</span>
+                        <span class="pre-progress__row-seq">{{ item.seq }}/</span><span class="pre-progress__row-name">{{ missText(item.name) }}</span>
                     </div>
                     <div class="pre-progress__row-meta">
                         <span v-for="tag in item.tags" :key="tag" class="pre-progress__tag">{{ tag }}</span>
-                        <span class="pre-progress__row-org">{{ item.org }}</span>
+                        <span class="pre-progress__row-org">{{ missText(item.org) }}</span>
                     </div>
                     <div v-if="item.feedback" class="pre-progress__row-feedback">
                         意见反馈：<b>{{ item.feedback }}</b>
                     </div>
                 </div>
                 <div class="pre-progress__row-side">
-                    <div class="pre-progress__row-amount"><strong>{{ item.amount }}</strong> 亿</div>
+                    <div class="pre-progress__row-amount"><strong>{{ item.amount == null ? '-' : item.amount }}</strong> 亿</div>
                     <span class="pre-progress__row-status" :class="{ 'is-delete': item.isDelete }">
-                        <i />{{ item.statusText }}
+                        <i />{{ missText(item.statusText) }}
                     </span>
                 </div>
             </div>
+            <Empty v-if="!projects.length" auto />
         </div>
     </div>
 </template>
 
 <script>
+import Empty from '@/components/Empty'
+import { missText } from '../../../miss-utils'
+import { getProjectReserves, getProjectReservesOverview } from '@/api/screen/project-online-progress-miss'
 import {
-    preStats,
-    preDomains,
-    preDomainTotal,
-    preScales,
-    preScaleBarRef,
-    buildPreProjects
-} from '../pre'
+    missBaseParams,
+    missPageParams,
+    missPickData,
+    missPickList,
+    mapReserveStats,
+    mapReserveDomains,
+    mapReserveScales,
+    mapReserveProjects
+} from '../../../progress-miss'
 
 // 环形分布图：以 100×100 viewBox 绘制多段圆弧，段间留少量间隙
 const DONUT_RADIUS = 38
@@ -130,13 +141,17 @@ const SEGMENT_GAP = 1.6
 
 export default {
     name: 'PreProgress',
+    components: { Empty },
     data() {
         return {
-            stats: preStats,
-            domains: preDomains,
-            domainTotal: preDomainTotal,
-            scales: preScales,
-            projects: buildPreProjects(),
+            // 接口数据（请求失败 / NO_DATA 时 stats 为 null → 统计空状态；domains / scales / projects 为空数组 → 各区空状态）
+            stats: null,
+            domains: [],
+            domainTotal: null,
+            scales: [],
+            projects: [],
+            // 投资规模横条归一基准（接口数据按最大档位动态取值；空数据时兜底 1 防除零）
+            scaleBarRef: 1,
             donutRadius: DONUT_RADIUS,
             donutStroke: DONUT_STROKE
         }
@@ -162,9 +177,38 @@ export default {
             })
         }
     },
+    created() {
+        this.fetchReserves()
+    },
     methods: {
+        missText,
+        // 前期储备项目：总览（接口15）+ 清单（接口14）
+        fetchReserves() {
+            Promise.all([
+                getProjectReservesOverview(missBaseParams()).catch(err => {
+                    console.warn('[项目进度监管] 前期储备总览接口请求失败', err)
+                    return null
+                }),
+                getProjectReserves({ ...missBaseParams(), ...missPageParams() }).catch(err => {
+                    console.warn('[项目进度监管] 前期储备清单接口请求失败', err)
+                    return null
+                })
+            ]).then(([overviewRes, listRes]) => {
+                const overview = missPickData(overviewRes)
+                const list = missPickList(listRes)
+                const projects = mapReserveProjects(list)
+                this.projects = projects
+                this.domains = mapReserveDomains(list)
+                this.domainTotal = projects.length
+                const scales = mapReserveScales(list)
+                this.scales = scales.rows
+                this.scaleBarRef = scales.barRef
+                // 总览请求失败 / NO_DATA 时置 null，统计区显示空状态
+                this.stats = overview ? mapReserveStats(overview, list) : null
+            })
+        },
         scaleWidth(value) {
-            return `${Math.min(100, value / preScaleBarRef * 100)}%`
+            return `${Math.min(100, value / (this.scaleBarRef || 1) * 100)}%`
         }
     }
 }

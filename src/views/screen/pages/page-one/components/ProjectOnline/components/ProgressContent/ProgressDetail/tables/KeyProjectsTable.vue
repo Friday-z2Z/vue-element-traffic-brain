@@ -21,41 +21,44 @@
                 <div v-for="row in keyProjects" :key="row.id" class="progress-detail__row">
                     <span class="progress-detail__cell progress-detail__cell--index">{{ row.id }}</span>
                     <span class="progress-detail__cell progress-detail__cell--name progress-detail__cell--ellipsis" :title="row.name">
-                        {{ row.name }}
+                        {{ missText(row.name) }}
                     </span>
-                    <span class="progress-detail__cell">{{ row.category }}</span>
-                    <span class="progress-detail__cell progress-detail__cell--progress">{{ row.progress }}%</span>
+                    <span class="progress-detail__cell">{{ missText(row.category) }}</span>
+                    <span class="progress-detail__cell progress-detail__cell--progress">{{ row.progress == null ? '-' : row.progress + '%' }}</span>
                     <span class="progress-detail__cell">
-                        <span class="progress-detail__status" :class="'is-' + row.status">{{ statusOf(row.status) }}</span>
+                        <span v-if="row.status" class="progress-detail__status" :class="'is-' + row.status">{{ statusOf(row.status) }}</span>
+                        <span v-else>-</span>
                     </span>
                 </div>
+                <Empty v-if="!keyProjects.length" auto />
             </div>
         </div>
     </div>
 </template>
 
 <script>
-import { buildKeyProjects, statusText } from '../../progress'
-import { filterBy } from '../../../../filterStore'
+import Empty from '@/components/Empty'
+import { missText } from '../../../../miss-utils'
+
+// 灯色 → 状态文案（接口3 light 字段枚举）
+const STATUS_TEXT = { normal: '正常', watch: '关注', lag: '滞后' }
 
 export default {
     name: 'KeyProjectsTable',
+    components: { Empty },
     props: {
-        category: { type: String, default: 'all' }
-    },
-    data() {
-        return {
-            statusText
-        }
+        // 接口映射结果（接口3）；请求失败 / NO_DATA 时为 null / 空数组，表格区显示空状态
+        projects: { type: Array, default: null }
     },
     computed: {
         keyProjects() {
-            return buildKeyProjects(filterBy(this.category))
+            return this.projects || []
         }
     },
     methods: {
+        missText,
         statusOf(status) {
-            return statusText[status] || status
+            return STATUS_TEXT[status] || status
         }
     }
 }

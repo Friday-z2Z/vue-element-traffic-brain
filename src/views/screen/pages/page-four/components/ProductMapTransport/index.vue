@@ -12,15 +12,7 @@
             <div class="product-map-transport__item">
                 <ScreenModule hide-icon title="企业经济分析" fill>
                     <template #extra>
-                        <DrillMore
-                            v-if="economyDrillTabs.length"
-                            title="企业经济分析"
-                            subtitle="企业数与公路货运"
-                            :tabs="economyDrillTabs"
-                        >
-                            <span class="product-map-transport__extra">规模效益 · 运营效率 · 人力</span>
-                        </DrillMore>
-                        <span v-else class="product-map-transport__extra">规模效益 · 运营效率 · 人力</span>
+                        <span class="product-map-transport__extra">规模效益 · 运营效率 · 人力</span>
                     </template>
                     <component
                         :is="config.left.economy && config.left.economy.component ? config.left.economy.component : TabPlaceholder"
@@ -38,11 +30,8 @@
                     v-bind="module.props || {}"
                 />
                 <ScreenModule v-else hide-icon :title="module.title || ''" fill>
-                    <template v-if="module.extra || module.drillTabs" #extra>
-                        <DrillMore v-if="module.drillTabs" :title="module.title" :tabs="module.drillTabs">
-                            <span v-if="module.extra" class="product-map-transport__extra">{{ module.extra }}</span>
-                        </DrillMore>
-                        <span v-else class="product-map-transport__extra">{{ module.extra }}</span>
+                    <template v-if="module.extra" #extra>
+                        <span class="product-map-transport__extra">{{ module.extra }}</span>
                     </template>
                     <component
                         :is="module.component || TabPlaceholder"
@@ -58,7 +47,6 @@
 import { ScreenModule } from '@/views/screen/components'
 import CoreBusinessMetrics from '../CoreBusinessMetrics'
 import TabPlaceholder from '../TabPlaceholder'
-import DrillMore from '../industryWidgets/DrillMore'
 import { transportConfigs, defaultTransportConfig } from './config'
 
 export default {
@@ -66,8 +54,7 @@ export default {
     components: {
         ScreenModule,
         CoreBusinessMetrics,
-        TabPlaceholder,
-        DrillMore
+        TabPlaceholder
     },
     props: {
         transport: {
@@ -78,10 +65,6 @@ export default {
     computed: {
         config() {
             return transportConfigs[this.transport] || defaultTransportConfig
-        },
-        economyDrillTabs() {
-            const economy = this.config.left && this.config.left.economy
-            return (economy && economy.drillTabs) || []
         }
     }
 }

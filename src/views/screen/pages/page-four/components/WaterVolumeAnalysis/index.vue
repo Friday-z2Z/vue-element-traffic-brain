@@ -1,19 +1,17 @@
 <template>
-    <ScreenModule hide-icon title="运量分析" fill class="water-volume-analysis">
+    <ScreenModule hide-icon title="吞吐量分析" gap="8px" fill class="water-volume-analysis">
         <template #extra>
-            <DrillMore title="运量分析" subtitle="水路运量" :tabs="drillTabs">
-                <ScreenSegmenter
-                    v-model="activeMetric"
-                    variant="flat"
-                    size="small"
-                    track-bg="#f7faff"
-                    track-border="1px solid #bcdaff"
-                    track-radius="4px"
-                    track-padding="2px"
-                    item-radius="3px"
-                    :options="metricOptions"
-                />
-            </DrillMore>
+            <ScreenSegmenter
+                v-model="activeMetric"
+                variant="flat"
+                size="small"
+                track-bg="#f7faff"
+                track-border="1px solid #bcdaff"
+                track-radius="4px"
+                track-padding="2px"
+                item-radius="3px"
+                :options="metricOptions"
+            />
         </template>
         <div class="water-volume-analysis__stats">
             <div v-for="item in stats" :key="item.label" class="water-volume-analysis__stat">
@@ -30,7 +28,6 @@
 
 <script>
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
-import DrillMore from '../industryWidgets/DrillMore'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { months, stats, seriesByMetric } from './data'
@@ -39,13 +36,9 @@ export default {
     name: 'WaterVolumeAnalysis',
     components: {
         ScreenModule,
-        ScreenSegmenter,
-        DrillMore
+        ScreenSegmenter
     },
     mixins: [EChartMixin],
-    props: {
-        drillTabs: { type: Array, default: () => [] }
-    },
     data() {
         return {
             stats,

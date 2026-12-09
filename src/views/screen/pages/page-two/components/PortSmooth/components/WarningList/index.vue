@@ -32,6 +32,9 @@ import { warningRows, statusClass } from './data'
 export default {
     name: 'WarningList',
     components: { ScreenPanel },
+    // TODO 预警明细清单暂无对应接口：接口文档仅提供安全预警统计总览
+    // （/v1/freight/warnings/overview，无"预警对象 / 所属企业 / 预警类型 / 处置状态"
+    // 的列表查询），当前展示演示数据，待后端补充明细接口后替换
     data() {
         return {
             rows: warningRows,

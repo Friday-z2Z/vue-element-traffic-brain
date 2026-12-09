@@ -17,7 +17,7 @@
                     @click="openDeviceList(item.key)"
                 >
                     <div class="road-facility__overview-value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+                        {{ formatCount(item.value) }}<em>{{ item.unit }}</em>
                     </div>
                     <span class="road-facility__overview-label">{{ item.label }}</span>
                 </div>
@@ -46,13 +46,13 @@
                             <span class="road-facility__state-label">
                                 <i class="road-facility__state-dot" :style="{ backgroundColor: item.color }" />{{ item.label }}
                             </span>
-                            <span class="road-facility__state-count">{{ item.count }} 类</span>
+                            <span v-if="item.count" class="road-facility__state-count">{{ item.count }} 类</span>
                         </div>
                         <div class="road-facility__state-main">
                             <span class="road-facility__state-value">
-                                {{ formatNumber(item.value) }}<em>处</em>
+                                {{ formatCount(item.value) }}<em>处</em>
                             </span>
-                            <span class="road-facility__state-percent">{{ item.percent }}%</span>
+                            <span v-if="item.percent" class="road-facility__state-percent">{{ item.percent }}%</span>
                         </div>
                         <span class="road-facility__state-track">
                             <i :style="{ width: `${item.width}%`, backgroundColor: item.color }" />
@@ -62,7 +62,7 @@
             </div>
             <p class="road-facility__tip">
                 <i class="road-facility__tip-dot" />
-                离线设备 <strong>45 处</strong> · 其中公路边坡监测设备占 <strong>17 处</strong>
+                离线设备 <strong>{{ formatCount(offlineCount) }} 处</strong>
             </p>
         </section>
 
@@ -82,13 +82,14 @@
                 >
                     <div class="road-facility__district-head">
                         <span class="road-facility__district-name">
-                            <img class="road-facility__district-icon" :src="districtIcon" alt="" />{{ item.name }}
+                            <img class="road-facility__district-icon" :src="districtIcon" alt="">{{ item.name }}
                         </span>
                         <span
+                            v-if="item.percent"
                             :class="['road-facility__district-percent', Number(item.percent) >= 99 ? 'is-good' : 'is-warn']"
                         >● {{ item.percent }}%</span>
                     </div>
-                    <div class="road-facility__district-value">{{ formatNumber(item.value) }}<em>处</em></div>
+                    <div class="road-facility__district-value">{{ formatCount(item.value) }}<em>处</em></div>
                     <span class="road-facility__district-track">
                         <i :style="{ width: `${item.width}%` }" />
                     </span>
@@ -100,6 +101,7 @@
         <DeviceListDialog
             :visible.sync="deviceListVisible"
             :category="category"
+            :region-code="regionCode"
             :active-key="deviceListKey"
         />
     </div>
@@ -109,16 +111,17 @@
 import DeviceListDialog from './DeviceListDialog'
 import Pie3DChart from '../../Pie3DChart'
 import { formatNumber } from '../../overview'
+import { formatCount, loadRegions } from '../../constants'
 import statBg from '@/assets/page-one/bg-pre-stat.png'
 import districtIcon from '@/assets/page-one/icon-device-layer.png'
+import { getDevicesOverview } from '@/api/facilityManager/facilityOverview'
 import {
-    deviceOverview,
-    onlineRate,
-    onlinePie,
-    onlineStates,
-    deviceDistribution
+    buildDeviceOverview,
+    buildOnlineData,
+    buildDeviceDistribution
 } from './facility'
 
+// 接口 GET /v1/link/devices/overview?domain=road|port（公路/港航共用本视图）
 export default {
     name: 'RoadFacility',
     components: { Pie3DChart, DeviceListDialog },
@@ -126,23 +129,55 @@ export default {
         category: {
             type: String,
             default: 'road'
+        },
+        regionCode: {
+            type: String,
+            default: ''
         }
     },
     data() {
         return {
             statBg,
             districtIcon,
-            deviceOverview,
-            onlineRate,
-            onlinePie,
-            onlineStates,
-            deviceDistribution,
+            // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
+            deviceOverview: buildDeviceOverview({}, ''),
+            onlineRate: '',
+            onlinePie: [],
+            onlineStates: buildOnlineData({}).onlineStates,
+            deviceDistribution: [],
+            offlineCount: '',
             deviceListVisible: false,
             deviceListKey: 'total'
         }
     },
+    watch: {
+        regionCode() {
+            this.fetchOverview()
+        }
+    },
+    created() {
+        this.fetchOverview()
+    },
     methods: {
         formatNumber,
+        formatCount,
+        fetchOverview() {
+            Promise.all([
+                loadRegions(),
+                getDevicesOverview({ domain: this.category, regionCode: this.regionCode || undefined })
+            ]).then(([regions, res]) => {
+                const data = res.data || {}
+                const overview = data.overview || {}
+                const dist = data.distribution || {}
+                this.offlineCount = overview.offlineCount == null ? '' : overview.offlineCount
+                this.deviceOverview = buildDeviceOverview(overview, (dist.type || []).length)
+                const online = buildOnlineData(overview)
+                this.onlineRate = online.onlineRate
+                this.onlineStates = online.onlineStates
+                this.onlinePie = online.onlinePie
+                this.deviceDistribution = buildDeviceDistribution(dist.regionCode, regions.nameMap)
+            }).catch(() => {})
+        },
         openDeviceList(key) {
             this.deviceListKey = key
             this.deviceListVisible = true

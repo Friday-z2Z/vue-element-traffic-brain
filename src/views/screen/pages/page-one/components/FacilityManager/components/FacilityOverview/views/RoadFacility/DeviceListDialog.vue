@@ -42,7 +42,7 @@
                     popper-class="screen-select-dropdown"
                     class="device-list__select is-district"
                 >
-                    <el-option v-for="item in districtOptions" :key="item.value" :label="item.label" :value="item.value" />
+                    <el-option v-for="item in regionOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
 
                 <span class="device-list__label">在线状态</span>
@@ -73,7 +73,7 @@
             <ScreenTable
                 class="device-list__table"
                 :columns="columns"
-                :rows="pagedRows"
+                :rows="rows"
                 :row-height="38"
                 :header-height="38"
                 :body-height="380"
@@ -100,7 +100,7 @@
             </ScreenTable>
 
             <div class="device-list__pager">
-                <span>共 10,165 条 · {{ page }}/{{ totalPages }} 页</span>
+                <span>共 {{ formatNumber(total) }} 条 · {{ page }}/{{ totalPages }} 页</span>
                 <Pagination
                     :total="total"
                     :page="page"
@@ -134,28 +134,28 @@
 <script>
 import { ScreenDialog, ScreenFilterBar, ScreenTable } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
+import { formatNumber } from '../../overview'
+import { loadRegions } from '../../constants'
+import { getDevicesList, getDevicesOverview, getDeviceDetail } from '@/api/facilityManager/facilityOverview'
 import {
-    listStats,
     scopeOptions,
     deviceTypeOptions,
-    districtOptions,
     statusOptions,
     deviceColumns,
-    deviceRows,
     detailItems,
-    tableTotal,
-    tablePageSize,
-    tableTotalPages
+    mapDeviceRow,
+    mapDeviceDetail
 } from './deviceList'
 
-const createFilters = (category, status) => ({
+const createFilters = (category, status, regionCode) => ({
     scope: category === 'port' ? 'port' : 'road',
     type: 'all',
-    district: 'all',
-    status,
+    district: regionCode || 'all',
+    status: status || 'all',
     name: ''
 })
 
+// 接口 GET /v1/link/devices：真实分页（page/pageSize≤100/total）+ 筛选直传
 export default {
     name: 'DeviceListDialog',
     components: { ScreenDialog, ScreenFilterBar, ScreenTable, Pagination },
@@ -168,6 +168,11 @@ export default {
             type: String,
             default: 'road'
         },
+        // 顶部区县下拉选中的编码，作为弹窗区县筛选的默认值
+        regionCode: {
+            type: String,
+            default: ''
+        },
         // 打开的概览卡片：联网设备预置在线，离线设备预置离线
         activeKey: {
             type: String,
@@ -176,20 +181,26 @@ export default {
     },
     data() {
         return {
-            stats: listStats,
+            // 初始骨架：统计卡保留，数值置空
+            stats: [
+                { key: 'type', label: '设备', aside: '', value: '', unit: '类', tone: 'blue' },
+                { key: 'online', label: '在线', value: '', unit: '处', tone: 'cyan' },
+                { key: 'offline', label: '离线', value: '', unit: '处', tone: 'red' },
+                { key: 'rate', label: '平均在线率', value: '', unit: '%', tone: 'blue' }
+            ],
             columns: deviceColumns,
-            rows: deviceRows,
+            rows: [],
             scopeOptions,
             deviceTypeOptions,
-            districtOptions,
             statusOptions,
+            regionOptions: [{ label: '全部区县', value: 'all' }],
             detailItems,
-            filters: createFilters(this.category, 'all'),
-            applied: createFilters(this.category, 'all'),
+            filters: createFilters(this.category, 'all', this.regionCode),
+            applied: createFilters(this.category, 'all', this.regionCode),
             page: 1,
-            pageSize: tablePageSize,
-            total: tableTotal,
-            totalPages: tableTotalPages,
+            pageSize: 10,
+            total: 0,
+            totalPages: 1,
             detailVisible: false,
             detailRow: null
         }
@@ -202,52 +213,98 @@ export default {
             set(val) {
                 this.$emit('update:visible', val)
             }
-        },
-        matchedRows() {
-            return this.rows.filter(row => {
-                const { type, district, status, name } = this.applied
-                if (type !== 'all' && row.type !== type) return false
-                if (district !== 'all' && row.district !== district) return false
-                if (status !== 'all' && (status === 'online') !== row.online) return false
-                if (!name) return true
-                const keyword = name.toLowerCase()
-                return row.name.toLowerCase().includes(keyword) || row.code.toLowerCase().includes(keyword)
-            })
-        },
-        pagedRows() {
-            const base = this.matchedRows.length ? this.matchedRows : this.rows
-            const offset = (this.page - 1) * this.pageSize
-            return Array.from({ length: this.pageSize }, (_, index) => {
-                const number = offset + index + 1
-                return { ...base[index % base.length], key: number, index: number }
-            })
         }
     },
     watch: {
         visible(val) {
             if (!val) return
             const status = this.activeKey === 'network' ? 'online' : this.activeKey === 'offline' ? 'offline' : 'all'
-            this.filters = createFilters(this.category, status)
-            this.applied = createFilters(this.category, status)
-            this.page = 1
-            this.detailVisible = false
+            this.resetFilters(status)
+        },
+        regionCode(val) {
+            if (!this.visible) return
+            this.filters.district = val || 'all'
         }
     },
+    created() {
+        this.fetchRegions()
+    },
     methods: {
+        formatNumber,
+        fetchRegions() {
+            loadRegions().then(({ options }) => {
+                this.regionOptions = [
+                    { label: '全部区县', value: 'all' },
+                    ...options.map(item => ({ label: item.name, value: item.code }))
+                ]
+            })
+        },
+        buildParams() {
+            const { scope, type, district, status, name } = this.applied
+            return {
+                page: this.page,
+                pageSize: this.pageSize,
+                domain: scope,
+                type: type === 'all' ? undefined : type,
+                regionCode: district === 'all' ? undefined : district,
+                status: status === 'all' ? undefined : status,
+                keyword: name || undefined
+            }
+        },
+        fetchStats() {
+            getDevicesOverview({ domain: this.applied.scope }).then((res) => {
+                const overview = (res.data && res.data.overview) || {}
+                const typeCount = ((res.data && res.data.distribution && res.data.distribution.type) || []).length
+                const pick = value => (value == null ? '' : value)
+                this.stats = [
+                    { key: 'type', label: '设备', aside: `共 ${formatNumber(overview.total || 0)} 处`, value: typeCount, unit: '类', tone: 'blue' },
+                    { key: 'online', label: '在线', value: pick(overview.onlineCount), unit: '处', tone: 'cyan' },
+                    { key: 'offline', label: '离线', value: pick(overview.offlineCount), unit: '处', tone: 'red' },
+                    { key: 'rate', label: '平均在线率', value: pick(overview.averageOnlineRate), unit: '%', tone: 'blue' }
+                ]
+            }).catch(() => {})
+        },
+        fetchList() {
+            getDevicesList(this.buildParams()).then((res) => {
+                const data = res.data || {}
+                this.rows = (data.list || []).map((item, index) => ({
+                    ...mapDeviceRow(item),
+                    index: (this.page - 1) * this.pageSize + index + 1
+                }))
+                this.total = data.total || 0
+                this.totalPages = Math.max(1, Math.ceil(this.total / this.pageSize))
+            }).catch(() => {})
+        },
+        resetFilters(status) {
+            this.filters = createFilters(this.category, status, this.regionCode)
+            this.applied = { ...this.filters }
+            this.page = 1
+            this.detailVisible = false
+            this.detailRow = null
+            this.fetchStats()
+            this.fetchList()
+        },
         handleSearch() {
             this.applied = { ...this.filters }
             this.page = 1
+            this.fetchStats()
+            this.fetchList()
         },
         handleReset() {
-            this.filters = createFilters(this.category, 'all')
-            this.applied = { ...this.filters }
-            this.page = 1
+            this.resetFilters('all')
         },
         handlePageChange(page) {
             this.page = page
+            this.fetchList()
         },
         openDetail(row) {
-            this.detailRow = row
+            getDeviceDetail(row.id)
+                .then((res) => {
+                    this.detailRow = mapDeviceDetail(res.data || row)
+                })
+                .catch(() => {
+                    this.detailRow = mapDeviceDetail(row)
+                })
             this.detailVisible = true
         }
     }

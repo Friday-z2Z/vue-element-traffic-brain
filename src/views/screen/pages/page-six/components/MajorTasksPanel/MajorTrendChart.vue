@@ -4,7 +4,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
-import { bar3DSeries } from '@/views/screen/utils/bar3d'
+import { createTrendSeries } from './trendSeries'
 import { axisLabel, categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 
 export default {
@@ -22,6 +22,9 @@ export default {
             default: true
         }
     },
+    data() {
+        return { legendSelected: {}}
+    },
     watch: {
         active(val) {
             if (val) this.renderChart()
@@ -36,6 +39,10 @@ export default {
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
         this.initChartScheduled(this.$refs.chart, () => {
+            this.chart.on('legendselectchanged', event => {
+                this.legendSelected = event.selected
+                this.renderChart()
+            })
             if (this.active) this.renderChart()
         })
     },
@@ -58,7 +65,7 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            const { weeks, totals, inProgress, completed } = this.config
+            const { weeks } = this.config
 
             this.chart.setOption({
                 animationDuration: 700,
@@ -67,7 +74,7 @@ export default {
                     formatter: params => this.buildTooltip(params)
                 }),
                 // 空对象即 ECharts 默认图例（顶部居中、默认可点击）
-                legend: {},
+                legend: { selected: this.legendSelected },
                 // 顶部留出图例 + 顶面尖角 + 柱顶数值
                 grid: grid({ left: 4, right: 12, top: 42, bottom: 0, containLabel: true }),
                 xAxis: categoryAxis(weeks, {
@@ -79,35 +86,7 @@ export default {
                     max: value => Math.ceil((Math.max(value.max, 4) * 1.18) / 10) * 10,
                     axisLabel: axisLabel({ fontSize: 12, color: '#5b7295' })
                 }),
-                series: [
-                    {
-                        // 只占图例与 tooltip 口径：总数 = 进行中 + 已办结，不单独绘制柱体
-                        name: '总数',
-                        type: 'custom',
-                        encode: { x: 0, y: 1 },
-                        data: totals.map((value, index) => [index, value, value, 0, 1]),
-                        renderItem: () => ({ type: 'group', children: [] }),
-                        itemStyle: { color: '#c9d9ee' },
-                        z: 1
-                    },
-                    bar3DSeries({
-                        name: '进行中',
-                        data: inProgress,
-                        color: '#2D87FF',
-                        legendColor: '#2D87FF',
-                        z: 2
-                    }),
-                    bar3DSeries({
-                        name: '已办结',
-                        data: completed,
-                        base: inProgress,
-                        color: '#FFC13F',
-                        legendColor: '#FFC13F',
-                        // 已办结叠在进行中之上，柱顶数值即当周总数
-                        label: { formatter: (raw, top) => top },
-                        z: 3
-                    })
-                ]
+                series: createTrendSeries(this.config, this.legendSelected)
             }, true)
         }
     }

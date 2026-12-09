@@ -1,3 +1,4 @@
+import { formatNumber } from '../../../../utils'
 import roadTotalStations from '@/assets/page-two/road-total-stations.png'
 import roadOperatingCompanies from '@/assets/page-two/road-operating-companies.png'
 import roadArea from '@/assets/page-two/road-area.png'
@@ -12,53 +13,73 @@ import airWaterRatio from '@/assets/page-two/air-water-ratio.png'
 import postalTotal from '@/assets/page-two/postal-total.png'
 import expressVolume from '@/assets/page-two/express-volume.png'
 
-export const freightFacilitySections = [
-    {
-        key: 'road',
+// 各运输方式区块：统计口径与图标（value 由 /v1/freight/facilities/overview 的 types 回填）
+const SECTION_FIELDS = {
+    road: {
         title: '公路货运场地',
         layout: 'road',
         items: [
-            { label: '全市场站数', value: '65', unit: '个', icon: roadTotalStations },
-            { label: '运营企业数', value: '48', unit: '家', icon: roadOperatingCompanies },
-            { label: '占比面积', value: '7957', unit: '万㎡', icon: roadArea },
-            { label: '物流节点数', value: '38', unit: '个', icon: roadLogisticsNodes }
+            { key: 'facilityCount', label: '全市场站数', unit: '个', icon: roadTotalStations },
+            { key: 'enterpriseCount', label: '运营企业数', unit: '家', icon: roadOperatingCompanies },
+            { key: 'area', label: '占比面积', unit: '万㎡', icon: roadArea },
+            { key: 'nodeCount', label: '物流节点数', unit: '个', icon: roadLogisticsNodes }
         ]
     },
-    {
-        key: 'water',
+    water: {
         title: '水路货运场地',
         layout: 'water',
         items: [
-            { label: '港口数', value: '12', unit: '家', icon: waterPort },
-            { label: '码头数', value: '28', unit: '座', icon: waterTerminal },
-            { label: '万吨级企业数', value: '36', unit: '家', icon: waterEnterprise }
+            { key: 'portCount', label: '港口数', unit: '个', icon: waterPort },
+            { key: 'dockCount', label: '码头数', unit: '座', icon: waterTerminal },
+            { key: 'largeEnterpriseCount', label: '万吨级企业数', unit: '家', icon: waterEnterprise }
         ]
     },
-    {
-        key: 'rail',
+    rail: {
         title: '铁路货运场站',
         layout: 'card',
         items: [
-            { label: '铁路场站总数', value: '18', unit: '个', icon: railTotalStations },
-            { label: '铁路货运场站数', value: '12', unit: '个', icon: railFreightStations }
+            { key: 'facilityCount', label: '铁路场站总数', unit: '个', icon: railTotalStations },
+            { key: 'freightStationCount', label: '铁路货运场站数', unit: '个', icon: railFreightStations }
         ]
     },
-    {
-        key: 'air',
+    air: {
         title: '民航货运场站',
         layout: 'card',
         items: [
-            { label: '年货邮吞吐量', value: '14.2', unit: '万吨', icon: airCargoThroughput },
-            { label: '水路占比', value: '1.18', unit: '万吨', icon: airWaterRatio }
+            { key: 'cargoMailVolume', label: '年货邮吞吐量', unit: '万吨', icon: airCargoThroughput },
+            // TODO "水路占比"标签沿用设计稿文案，实际字段为水路货运量（waterFreightVolume），口径待与后端确认
+            { key: 'waterFreightVolume', label: '水路占比', unit: '万吨', icon: airWaterRatio }
         ]
     },
-    {
-        key: 'postal',
+    postal: {
         title: '邮政快递',
         layout: 'card',
         items: [
-            { label: '邮政业务总量', value: '286', unit: '亿元', icon: postalTotal },
-            { label: '快递业务量', value: '18.6', unit: '亿件', icon: expressVolume }
+            { key: 'businessAmount', label: '邮政业务总量', unit: '亿元', icon: postalTotal },
+            { key: 'expressVolume', label: '快递业务量', unit: '万件', icon: expressVolume }
         ]
     }
-]
+}
+
+// 组装面板区块：types 为货运场地总览接口返回的 types 对象
+export function buildSections(types = {}) {
+    return Object.keys(SECTION_FIELDS).map(key => {
+        const config = SECTION_FIELDS[key]
+        const stat = types[key] || {}
+        return {
+            key,
+            title: config.title,
+            layout: config.layout,
+            items: config.items.map(item => ({
+                key: item.key,
+                label: item.label,
+                unit: item.unit,
+                icon: item.icon,
+                // 邮政业务总量接口为字符串，直接展示；其余走数值兜底
+                value: item.key === 'businessAmount'
+                    ? String(stat[item.key] || '0')
+                    : formatNumber(stat[item.key])
+            }))
+        }
+    })
+}
