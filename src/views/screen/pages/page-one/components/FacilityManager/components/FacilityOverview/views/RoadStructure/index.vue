@@ -19,7 +19,7 @@
                     </div>
                     <span class="road-structure__overview-label">{{ item.label }}</span>
                     <span class="road-structure__overview-focus">
-                        <img :src="item.icon" alt="">{{ item.focus }}
+                        <img v-if="item.focus" :src="item.icon" alt="">{{ item.focus }}
                     </span>
                 </div>
             </div>
@@ -72,6 +72,7 @@
         <StructureListDialog
             :visible.sync="structureListVisible"
             :type="structureType"
+            :region-code="regionCode"
         />
     </div>
 </template>
@@ -79,20 +80,49 @@
 <script>
 import StructureListDialog from './StructureListDialog'
 import Pie3DChart from '../../Pie3DChart'
-import { structureOverview, structureSections } from './structure'
+import { getStructuresOverview } from '@/api/facilityManager/facilityOverview'
+import { buildStructureOverview, buildStructureSections } from './structure'
 
+// 接口 GET /v1/link/structures/overview?domain=road
 export default {
     name: 'RoadStructure',
     components: { Pie3DChart, StructureListDialog },
+    props: {
+        category: {
+            type: String,
+            default: 'road'
+        },
+        regionCode: {
+            type: String,
+            default: ''
+        }
+    },
     data() {
         return {
-            structureOverview,
-            structureSections,
+            // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
+            structureOverview: buildStructureOverview({}),
+            structureSections: buildStructureSections({}),
             structureListVisible: false,
             structureType: 'tunnel'
         }
     },
+    watch: {
+        regionCode() {
+            this.fetchOverview()
+        }
+    },
+    created() {
+        this.fetchOverview()
+    },
     methods: {
+        fetchOverview() {
+            getStructuresOverview({ domain: 'road', regionCode: this.regionCode || undefined }).then((res) => {
+                const data = res.data || {}
+                const dist = data.distribution || {}
+                this.structureOverview = buildStructureOverview(dist)
+                this.structureSections = buildStructureSections(dist)
+            }).catch(() => {})
+        },
         handleOverviewClick(key) {
             this.structureType = key
             this.structureListVisible = true

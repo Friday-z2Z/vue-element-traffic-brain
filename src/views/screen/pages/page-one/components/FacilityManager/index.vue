@@ -2,13 +2,13 @@
     <ScreenDualColumn>
         <template #left>
             <ScreenPanel title="设施设备总览" mode="sub" fill>
-                <template #extra><OverviewExtra v-model="facilityCategory" /></template>
-                <FacilityOverview :category="facilityCategory" />
+                <template #extra><OverviewExtra v-model="facilityCategory" @region-change="regionCode = $event" /></template>
+                <FacilityOverview :category="facilityCategory" :region-code="regionCode" />
             </ScreenPanel>
         </template>
         <template #right>
             <ScreenPanel title="巡检养护" mode="sub" fill>
-                <InspectionContent />
+                <InspectionContent :region-code="regionCode" />
             </ScreenPanel>
         </template>
     </ScreenDualColumn>
@@ -25,7 +25,9 @@ export default {
     components: { ScreenPanel, ScreenDualColumn, FacilityOverview, OverviewExtra, InspectionContent },
     data() {
         return {
-            facilityCategory: 'road'
+            facilityCategory: 'road',
+            // 区县编码：getSharedRegions 选中项，透传给总览各业务接口
+            regionCode: ''
         }
     }
 }
