@@ -4,22 +4,25 @@
             <span class="turnover-analysis__subtitle">公路/水路年度周转量对比</span>
         </template>
 
-        <div class="turnover-analysis__stats">
-            <div v-for="(item, index) in stats" :key="item.key" class="turnover-analysis__stat">
-                <span :class="['turnover-analysis__icon', { 'is-alt': index === 1 }]">
-                    <img :src="item.icon" :alt="item.label">
-                </span>
-                <div class="turnover-analysis__info">
-                    <span class="turnover-analysis__label">{{ item.label }}</span>
-                    <div class="turnover-analysis__value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+        <!-- 遮罩只盖内容区，面板标题与副标题保持可见 -->
+        <div v-loading="loading" class="turnover-analysis__loading">
+            <div class="turnover-analysis__stats">
+                <div v-for="(item, index) in stats" :key="item.key" class="turnover-analysis__stat">
+                    <span :class="['turnover-analysis__icon', { 'is-alt': index === 1 }]">
+                        <img :src="item.icon" :alt="item.label">
+                    </span>
+                    <div class="turnover-analysis__info">
+                        <span class="turnover-analysis__label">{{ item.label }}</span>
+                        <div class="turnover-analysis__value">
+                            {{ item.value }}<em>{{ item.unit }}</em>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div v-if="seriesConfig.length" ref="chart" class="turnover-analysis__chart" />
-        <Empty v-else auto />
+            <div v-if="seriesConfig.length" ref="chart" class="turnover-analysis__chart" />
+            <Empty v-else auto />
+        </div>
     </ScreenPanel>
 </template>
 
@@ -40,6 +43,8 @@ export default {
         return {
             // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
             year: getBusinessYear(),
+            // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示图表或空状态
+            loading: true,
             stats: turnoverStats,
             years: [],
             seriesConfig: []
@@ -64,6 +69,7 @@ export default {
             }
         },
         fetchData() {
+            this.loading = true
             getFreightTurnovers({ year: this.year })
                 .then(res => {
                     const data = pickData(res)
@@ -89,6 +95,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 周转量分析接口请求失败', err)
                     this.showEmpty()
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         },
         renderChart() {

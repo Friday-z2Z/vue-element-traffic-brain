@@ -19,7 +19,8 @@
                 />
             </div>
 
-            <div class="invest-supervise__body">
+            <!-- 遮罩只盖页签之下的内容区，页签与返回按钮保持可见 -->
+            <div v-loading="loading" class="invest-supervise__body">
                 <template v-if="activeTab === 'invest'">
                     <!-- 投资情况（接口1 investmentSummary；请求失败 / NO_DATA 时显示空状态） -->
                     <div v-if="summary && summary.length" class="invest-supervise__summary">
@@ -169,6 +170,8 @@ export default {
     data() {
         return {
             backIcon,
+            // 数据加载中：遮罩盖在骨架之上，全部请求结束后按数据情况展示内容或空状态
+            loading: true,
             tabs: SUPERVISE_TABS,
             industryOptions: INDUSTRY_OPTIONS,
             statusTabs: INVEST_STATUS_TABS,
@@ -208,14 +211,16 @@ export default {
         }
     },
     created() {
-        this.fetchSummary()
-        this.fetchProjects()
+        // 汇总表 + 项目列表都结束后统一关闭 loading
+        Promise.all([this.fetchSummary(), this.fetchProjects()]).finally(() => {
+            this.loading = false
+        })
     },
     methods: {
         missText,
         // 投资情况汇总表（接口1 investmentSummary）
         fetchSummary() {
-            getProjectsOverview({ ...missBaseParams(), category: 'all' })
+            return getProjectsOverview({ ...missBaseParams(), category: 'all' })
                 .then(res => {
                     const data = missPickData(res)
                     this.missSummary = data ? mapInvestSummary(data) : null
@@ -227,7 +232,7 @@ export default {
         },
         // 项目卡片列表（接口3，按年度计划投资倒序）
         fetchProjects() {
-            getProjects({ ...missBaseParams(), ...missPageParams(), sortBy: 'annualPlan', sortDirection: 'desc' })
+            return getProjects({ ...missBaseParams(), ...missPageParams(), sortBy: 'annualPlan', sortDirection: 'desc' })
                 .then(res => {
                     this.missProjects = mapInvestProjects(missPickList(res))
                 })

@@ -1,5 +1,5 @@
 <template>
-    <div class="project-advance">
+    <div v-loading="loading" class="project-advance">
         <!-- 类别分段：默认选中续建项目 -->
         <div class="project-advance__categories">
             <button
@@ -175,6 +175,8 @@ export default {
         return {
             categoryDefs: CATEGORY_DEFS,
             regionOptions: ADVANCE_REGION_OPTIONS,
+            // 数据加载中：遮罩盖在骨架之上，全部请求结束后按数据情况展示内容或空状态
+            loading: true,
             // 默认选中「续建项目」
             category: 'continued',
             region: 'all',
@@ -225,9 +227,10 @@ export default {
         }
     },
     created() {
-        this.fetchCounts()
-        this.fetchProjects()
-        this.fetchStages()
+        // 类别计数 / 项目清单 / 批复节点都结束后统一关闭 loading
+        Promise.all([this.fetchCounts(), this.fetchProjects(), this.fetchStages()]).finally(() => {
+            this.loading = false
+        })
     },
     methods: {
         missText,
@@ -244,7 +247,7 @@ export default {
         },
         // 类别分段计数（接口1 总览 categoryCounts）
         fetchCounts() {
-            getProjectsOverview({ ...missBaseParams(), category: 'all' })
+            return getProjectsOverview({ ...missBaseParams(), category: 'all' })
                 .then(res => {
                     const data = missPickData(res)
                     this.missCounts = data ? mapOverviewCounts(data) : null
@@ -256,7 +259,7 @@ export default {
         },
         // 项目列表（接口3，一次拉全量后本地筛选联动）
         fetchProjects() {
-            getProjects({ ...missBaseParams(), ...missPageParams() })
+            return getProjects({ ...missBaseParams(), ...missPageParams() })
                 .then(res => {
                     this.missRows = missPickList(res).map(mapProjectRow)
                 })
@@ -267,7 +270,7 @@ export default {
         },
         // 批复节点（接口10，按项目分组供促开工时间轴使用）
         fetchStages() {
-            getProjectStages({ ...missBaseParams(), ...missPageParams() })
+            return getProjectStages({ ...missBaseParams(), ...missPageParams() })
                 .then(res => {
                     this.stageMap = mapStagesByProject(missPickList(res))
                 })

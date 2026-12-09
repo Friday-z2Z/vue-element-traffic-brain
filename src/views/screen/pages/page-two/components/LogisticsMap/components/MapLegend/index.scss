@@ -11,6 +11,50 @@
     pointer-events: auto;
     transition: left 0.32s ease;
 
+    // 收起态：卡片退化为紧凑触发按钮，不再遮盖地图
+    &.is-collapsed {
+        width: auto;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    &__trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 14px;
+        border: none;
+        border-radius: 17px;
+        background: #fff;
+        box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
+        font-size: 14px;
+        color: #1b2438;
+        cursor: pointer;
+
+        i {
+            font-size: 16px;
+            color: #2f6bff;
+        }
+    }
+
+    &__close {
+        position: absolute;
+        top: 6px;
+        right: 10px;
+        border: none;
+        background: none;
+        font-size: 18px;
+        line-height: 1;
+        color: #8ea2bd;
+        cursor: pointer;
+
+        &:hover {
+            color: #1b2438;
+        }
+    }
+
     &__group + &__group {
         margin-top: 12px;
     }

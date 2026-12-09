@@ -23,8 +23,13 @@
                         </div>
 
                         <CapacityOverview />
-                        <FormatAnalysis v-if="currentData" :data="currentData" />
-                        <DistrictAnalysis v-if="currentData" class="freight-online__district" :data="currentData" />
+
+                        <!-- 遮罩只盖页签之下的分析内容（CapacityOverview 自带独立 loading），页签保持可见 -->
+                        <div v-loading="loading" class="freight-online__content">
+                            <!-- 提前占位：tabData 初始为空骨架，两个分析模块始终渲染（内部空状态自显） -->
+                            <FormatAnalysis :data="currentData" />
+                            <DistrictAnalysis class="freight-online__district" :data="currentData" />
+                        </div>
                     </div>
                 </ScreenPanel>
             </template>
@@ -75,11 +80,14 @@ export default {
     },
     data() {
         return {
+            // 数据加载中：根面板遮罩盖在骨架之上，全部运力请求结束后按数据情况展示内容或空状态
+            loading: true,
             tabs: topTabs,
             activeKey: 'company',
             // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
             year: getBusinessYear(),
-            tabData: {}
+            // 提前占位：初始即构建空骨架（format/districts/categories 为空数组 → 内部显示空状态）
+            tabData: buildTabData({})
         }
     },
     computed: {
@@ -133,6 +141,8 @@ export default {
                     return result
                 }, {})
                 this.tabData = buildTabData(payload)
+            }).finally(() => {
+                this.loading = false
             })
         }
     }

@@ -1,5 +1,5 @@
 <template>
-    <div class="pre-progress">
+    <div v-loading="loading" class="pre-progress">
         <!-- 顶部四个指标（接口15；请求失败 / NO_DATA 时显示空状态） -->
         <div v-if="stats" class="pre-progress__stats">
             <div v-for="stat in stats" :key="stat.key" class="pre-progress__stat">
@@ -144,6 +144,8 @@ export default {
     components: { Empty },
     data() {
         return {
+            // 数据加载中：遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            loading: true,
             // 接口数据（请求失败 / NO_DATA 时 stats 为 null → 统计空状态；domains / scales / projects 为空数组 → 各区空状态）
             stats: null,
             domains: [],
@@ -205,6 +207,8 @@ export default {
                 this.scaleBarRef = scales.barRef
                 // 总览请求失败 / NO_DATA 时置 null，统计区显示空状态
                 this.stats = overview ? mapReserveStats(overview, list) : null
+            }).finally(() => {
+                this.loading = false
             })
         },
         scaleWidth(value) {

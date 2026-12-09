@@ -1,4 +1,12 @@
 .safety-warning {
+    // loading 遮罩层：占满面板内容区，保持子元素纵向布局不变
+    &__loading {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
     &__period {
         width: 84px;
 

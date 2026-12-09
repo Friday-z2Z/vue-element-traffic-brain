@@ -1,7 +1,8 @@
 <template>
     <div class="facility-view">
         <ScreenModule :title="config.title" fill class="facility-view__situation">
-            <div class="facility-situation">
+            <!-- 遮罩只盖模块标题以下的内容 -->
+            <div v-loading="loading" class="facility-situation">
                 <div class="facility-situation__stats">
                     <div
                         v-for="item in config.stats"
@@ -32,9 +33,9 @@
             </div>
         </ScreenModule>
 
-        <ReservationPanel :config="config.reservation" />
+        <ReservationPanel :loading="loading" :config="config.reservation" />
 
-        <DistrictPanel :config="config.district" class="facility-view__district" />
+        <DistrictPanel :loading="loading" :config="config.district" class="facility-view__district" />
     </div>
 </template>
 
@@ -52,6 +53,11 @@ export default {
         config: {
             type: Object,
             required: true
+        },
+        // 数据加载中：遮罩只盖各模块标题以下的内容区
+        loading: {
+            type: Boolean,
+            default: false
         }
     },
     computed: {
