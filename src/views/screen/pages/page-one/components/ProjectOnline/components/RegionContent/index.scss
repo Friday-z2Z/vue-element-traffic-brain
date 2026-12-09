@@ -6,6 +6,16 @@
     flex-direction: column;
     gap: 8px;
 
+    &__error {
+        flex: 1 1 auto;
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6b86ad;
+        font-size: 14px;
+    }
+
     &__body {
         flex: 1 1 auto;
         display: flex;

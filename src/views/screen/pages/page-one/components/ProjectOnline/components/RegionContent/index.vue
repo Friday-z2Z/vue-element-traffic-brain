@@ -1,48 +1,51 @@
 <template>
     <div class="region-content">
-        <OverviewSegmenter v-model="category" :options="segmenterOptions" />
+        <div v-if="loadFailed" class="region-content__error">加载失败</div>
+        <template v-else-if="dataReady">
+            <OverviewSegmenter v-model="category" :options="segmenterOptions" />
 
-        <div class="region-content__body">
-            <div
-                class="region-content__chart-wrap"
-                :class="{ 'is-bar': viewType === 'bar' }"
-                @click="openDetail"
-            >
-                <RegionChart
-                    :type="viewType"
-                    :data="viewType === 'pie' ? chartRegions : regions"
-                    @chart-click="openDetail"
-                />
-                <div v-if="viewType === 'pie'" class="region-content__center">
-                    <strong>{{ total }}</strong>
-                    <span>个项目</span>
+            <div class="region-content__body">
+                <div
+                    class="region-content__chart-wrap"
+                    :class="{ 'is-bar': viewType === 'bar' }"
+                    @click="openDetail"
+                >
+                    <RegionChart
+                        :type="viewType"
+                        :data="viewType === 'pie' ? chartRegions : regions"
+                        @chart-click="openDetail"
+                    />
+                    <div v-if="viewType === 'pie'" class="region-content__center">
+                        <strong>{{ total }}</strong>
+                        <span>个项目</span>
+                    </div>
                 </div>
+
+                <ul v-if="viewType === 'pie'" class="region-content__legend">
+                    <li v-for="item in regions" :key="item.name" class="region-content__legend-item">
+                        <i class="region-content__dot" :style="{ backgroundColor: item.color }" />
+                        <span class="region-content__name">{{ item.name }}</span>
+                        <span class="region-content__value">{{ item.value }}</span>
+                        <span class="region-content__percent">{{ percentOf(item.value, total) }}%</span>
+                    </li>
+                </ul>
             </div>
 
-            <ul v-if="viewType === 'pie'" class="region-content__legend">
-                <li v-for="item in regions" :key="item.name" class="region-content__legend-item">
-                    <i class="region-content__dot" :style="{ backgroundColor: item.color }" />
-                    <span class="region-content__name">{{ item.name }}</span>
-                    <span class="region-content__value">{{ item.value }}</span>
-                    <span class="region-content__percent">{{ percentOf(item.value, total) }}%</span>
-                </li>
-            </ul>
-        </div>
+            <p class="region-content__note">项目数（个） · 占比（%）</p>
 
-        <p class="region-content__note">项目数（个） · 占比（%）</p>
-
-        <ScreenDialog
-            :visible.sync="dialogVisible"
-            :width="900"
-            title="区域占比 · 分区县分类统计"
-            :subtitle="subtitle"
-        >
-            <RegionDetail @metric="handleDetailMetric" />
-            <template #footer>
-                <span>分布条按本表最大值（{{ detailMax }} 个）归一</span>
-                <span>全部 = 续建 + 促开工 + 促开工转在建，逐区县相加</span>
-            </template>
-        </ScreenDialog>
+            <ScreenDialog
+                :visible.sync="dialogVisible"
+                :width="900"
+                title="区域占比 · 分区县分类统计"
+                :subtitle="subtitle"
+            >
+                <RegionDetail @metric="handleDetailMetric" />
+                <template #footer>
+                    <span>分布条按本表最大值（{{ detailMax }} 个）归一</span>
+                    <span>全部 = 续建 + 促开工 + 促开工转在建，逐区县相加</span>
+                </template>
+            </ScreenDialog>
+        </template>
     </div>
 </template>
 
@@ -69,6 +72,12 @@ export default {
         }
     },
     computed: {
+        dataReady() {
+            return filterState.dataStatus === 'api'
+        },
+        loadFailed() {
+            return filterState.dataStatus === 'error'
+        },
         // 图表类型（饼图/柱状图）来自区域占比面板共享状态
         viewType: {
             get() {
