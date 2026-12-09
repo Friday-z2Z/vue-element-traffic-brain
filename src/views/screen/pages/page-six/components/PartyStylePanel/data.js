@@ -1,6 +1,9 @@
 import galleryImage1 from '@/assets/page-six/gallery-1.jpg'
 import galleryImage2 from '@/assets/page-six/gallery-2.jpg'
 import galleryImage3 from '@/assets/page-six/gallery-3.jpg'
+import modelExcellentIcon from '@/assets/page-six/model-excellent.png'
+import modelIndustryIcon from '@/assets/page-six/model-industry.png'
+import modelDemoIcon from '@/assets/page-six/model-demo.png'
 
 export const orgSummary = '基层党组织103个，其中党委8个，党总支4个，党支部91个，党员人数1270人'
 
@@ -34,6 +37,94 @@ export const modelRows = [
         tone: 'blue',
         badge: '示范点',
         text: '【2026】22号 关于全市机关党建品牌示范点推荐结果的通知...'
+    }
+]
+
+export const modelDetailGroups = [
+    {
+        key: 'excellent',
+        title: '两优一先',
+        icon: modelExcellentIcon,
+        items: [
+            {
+                key: 1,
+                tone: 'blue',
+                icon: 'el-icon-document',
+                title: '2025 年机关优秀共产党员、优秀党务工作者和先进基层党组织',
+                desc: '市直机关工委表彰，市港航中心党委获评先进基层党组织',
+                meta: '甬机党〔2025〕· 市直机关党委'
+            },
+            {
+                key: 2,
+                tone: 'blue',
+                icon: 'el-icon-document',
+                title: '2023 年机关优秀共产党员、优秀党务工作者和先进基层党组织',
+                desc: '市直机关工委表彰，市公路中心党委获评先进基层党组织',
+                meta: '甬机党〔2023〕17号 · 市直机关党委'
+            },
+            {
+                key: 3,
+                tone: 'blue',
+                icon: 'el-icon-star-on',
+                title: '2025 年宁波市优秀共产党员、优秀党务工作者、先进基层党组织',
+                desc: '市级层面表彰，交通系统多名党员与基层组织入选',
+                meta: '中共宁波市委 · 交通系统党委'
+            },
+            {
+                key: 4,
+                tone: 'blue',
+                icon: 'el-icon-trophy',
+                title: '2025 年交通系统“两优一先”表彰',
+                desc: '系统内集中表彰优秀共产党员、优秀党务工作者与先进基层党组织',
+                meta: '机关党委 · 表彰现场'
+            }
+        ]
+    },
+    {
+        key: 'industry',
+        title: '行业先进',
+        icon: modelIndustryIcon,
+        items: [
+            {
+                key: 5,
+                tone: 'teal',
+                icon: 'el-icon-star-on',
+                title: '2024 年度全省交通运输行业“三个先进”名单',
+                desc: '公报全省交通运输行业先进基层党组织、优秀共产党员、优秀党务工作者',
+                meta: '省交通运输行业党委 · 2024 年度'
+            },
+            {
+                key: 6,
+                tone: 'teal',
+                icon: 'el-icon-star-on',
+                title: '2023 年度全省交通运输行业“三个先进”',
+                desc: '系统内单位与个人获得行业先进',
+                meta: ''
+            }
+        ]
+    },
+    {
+        key: 'demo',
+        title: '示范点',
+        icon: modelDemoIcon,
+        items: [
+            {
+                key: 7,
+                tone: 'purple',
+                icon: 'el-icon-collection-tag',
+                title: '“开路先锋 · 利创红”志愿服务队组建',
+                desc: '“开路先锋 · 利创红”志愿服务队组建',
+                meta: '市交通运输执法队党委'
+            },
+            {
+                key: 8,
+                tone: 'purple',
+                icon: 'el-icon-collection-tag',
+                title: '机关党建品牌示范点：小蜜蜂先锋队',
+                desc: '市直机关党建品牌示范点名单结果',
+                meta: '〔2026〕22号 · 市公路运输管理中心党委'
+            }
+        ]
     }
 ]
 
