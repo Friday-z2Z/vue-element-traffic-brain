@@ -35,7 +35,7 @@ import ProgressDetail from '../ProgressContent/ProgressDetail'
 import InvestDetail from './InvestDetail'
 import { ScreenDialog } from '@/views/screen/components'
 import { buildProgressGroups } from './progress'
-import { getRegionFiltered, filterBy } from '../../filterStore'
+import { getRegionFiltered, filterBy, filterState } from '../../filterStore'
 import { aggregate, categoryOptions } from '../../selectors'
 
 export default {
@@ -65,7 +65,12 @@ export default {
         },
         // 两列总览卡片：只随【本面板】类别（及全局所在地）聚合
         groups() {
-            return buildProgressGroups(this.agg.overview)
+            return buildProgressGroups(this.agg.overview, filterState.year, this.recordMonth)
+        },
+        recordMonth() {
+            const record = filterBy(this.category).map(item => item.recordDate).filter(Boolean).sort().pop()
+            const matched = record && String(record).match(/^\d{4}-(\d{2})/)
+            return matched ? Number(matched[1]) : null
         },
         // 弹窗副标题用的项目总数
         categoryTotals() {
@@ -80,6 +85,11 @@ export default {
         },
         handleViewAll() {
             this.dialogVisible = false
+            this.$emit('view-all', {
+                year: filterState.year,
+                region: filterState.region,
+                category: this.category
+            })
         }
     }
 }

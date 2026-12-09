@@ -54,6 +54,7 @@ import { ScreenDialog } from '@/views/screen/components'
 import { percentOf, REGION_COLORS } from './region'
 import { filterState, getRegionFiltered, getCategoryFiltered } from '../../filterStore'
 import { aggregate, categoryOptions, REGION_ORDER } from '../../selectors'
+import { optionStore } from '../../optionStore'
 
 export default {
     name: 'RegionContent',
@@ -96,10 +97,12 @@ export default {
         // 避免切到促开工 / 促开工转在建这类区县较少的分类时重建 3D 场景闪屏。
         chartRegions() {
             const map = new Map(this.regions.map(item => [item.name, item]))
-            return REGION_ORDER.map(name => map.get(name) || {
+            const order = [...new Set(optionStore.regionOptions.map(item => item.value).concat(REGION_ORDER))]
+                .filter(name => name !== '其他')
+            return order.map((name, index) => map.get(name) || {
                 name,
                 value: 0,
-                color: REGION_COLORS[name]
+                color: REGION_COLORS[name] || ['#4b8bf5', '#22c7a5', '#f4a24a', '#7159e8'][index % 4]
             })
         },
         total() {
@@ -108,7 +111,7 @@ export default {
         // 弹窗副标题：所在地口径下的分类计数（不受本面板类别选择影响）
         subtitle() {
             const t = this.regionAgg.categoryTotals
-            return `2026年·重点项目${t.all}个(续建${t.continued}/促开工${t.starting}/促开工转在建${t.toBuilding})`
+            return `${filterState.year}年·重点项目${t.all}个(续建${t.continued}/促开工${t.starting}/促开工转在建${t.toBuilding})`
         }
     },
     methods: {

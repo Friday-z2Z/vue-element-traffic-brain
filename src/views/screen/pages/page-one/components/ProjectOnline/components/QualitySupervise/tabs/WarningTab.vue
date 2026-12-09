@@ -87,6 +87,14 @@ export default {
         this.fetchList()
     },
     methods: {
+        // 环形图配色：conic-gradient 按占比与类型配色注入
+        ringStyle(item) {
+            const percent = Math.max(0, Math.min(100, Number(item.percent) || 0))
+            const deg = percent * 3.6
+            return {
+                background: `conic-gradient(${item.color} 0deg, ${item.color} ${deg}deg, #e9f2fd ${deg}deg 360deg)`
+            }
+        },
         fetchSummary() {
             return getWarningsSummary()
                 .then(res => this.applySummary(res?.data || {}))

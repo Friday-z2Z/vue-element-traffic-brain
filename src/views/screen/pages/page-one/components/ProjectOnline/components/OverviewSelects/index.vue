@@ -13,7 +13,7 @@
 
 <script>
 import { filterState } from '../../filterStore'
-import { regionOptions } from '../../selectors'
+import { regionOptionsWithAll } from '../../optionStore'
 
 export default {
     name: 'OverviewSelects',
@@ -28,7 +28,7 @@ export default {
             }
         },
         regionOptions() {
-            return regionOptions
+            return regionOptionsWithAll()
         }
     }
 }

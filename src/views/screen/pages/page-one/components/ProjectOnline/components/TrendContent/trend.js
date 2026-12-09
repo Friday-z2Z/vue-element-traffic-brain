@@ -1,22 +1,15 @@
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
+import { nullableNumber } from '../../project-adapter'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
-// 分段器选项（开工趋势 / 完工趋势），value 对应 chartData 的 key
 export const tabs = [
     { label: '开工趋势', value: 'start' },
     { label: '完工趋势', value: 'done' }
 ]
 
-// 自定义图例：柱为方块、完成率为圆点
-export const legend = [
-    { label: '累计开工计划', shape: 'square', color: '#24B5FD' },
-    { label: '累计已开工', shape: 'square', color: '#2D93FA' },
-    { label: '累计完成率', shape: 'dot', color: '#f5a623' }
-]
-
-// 示意数据：两根柱为累计项目数（左轴），折线为累计完成率百分比（右轴）
+// 接口不可用时保留原型展示。
 export const chartData = {
     start: {
         months,
@@ -32,11 +25,6 @@ export const chartData = {
     }
 }
 
-// 两组并排柱：custom 系列不会自动分槽，用 offset 手动左右错开（负数靠左、正数靠右）
-const BAR_OFFSET = 8
-const BAR_WIDTH = 12
-
-// 弹窗「月度明细」数据：每月计划/实际完成数（开工趋势按设计稿数值）
 export const monthlyData = {
     start: {
         plan: [510, 530, 590, 650, 690, 680, 620, 600, 565, 610, 680, 600],
@@ -48,88 +36,104 @@ export const monthlyData = {
     }
 }
 
-// 逐月明细行：完成率 = 实际 / 计划，保留一位小数
-export function monthlyRows(type) {
-    const data = monthlyData[type] || monthlyData.start
+const eventType = type => type === 'done' ? 'finish' : 'start'
+
+// 将接口月度记录补齐到 12 个月。缺失月份和 null 均保持为空，不按 0 处理。
+export function adaptTrend(response, type = 'start') {
+    const data = response && response.data !== undefined ? response.data : response
+    const records = data && Array.isArray(data.trend) ? data.trend : []
+    const byMonth = new Map()
+    records.forEach(item => {
+        const matched = String(item.month || '').match(/(?:^|-)(\d{1,2})$/)
+        if (matched) byMonth.set(Number(matched[1]), item)
+    })
+    const rows = months.map((month, index) => byMonth.get(index + 1) || null)
+    return {
+        months,
+        eventType: eventType(type),
+        projectCount: nullableNumber(data && data.projectCount),
+        plan: rows.map(item => item ? nullableNumber(item.cumulativePlan) : null),
+        actual: rows.map(item => item ? nullableNumber(item.cumulativeActual) : null),
+        rate: rows.map(item => item ? nullableNumber(item.completionRate) : null),
+        monthly: {
+            plan: rows.map(item => item ? nullableNumber(item.planned) : null),
+            actual: rows.map(item => item ? nullableNumber(item.actual) : null)
+        },
+        source: 'api'
+    }
+}
+
+export function monthlyRows(type, source) {
+    const trend = source || {}
+    const data = trend.monthly || monthlyData[type] || monthlyData.start
     return months.map((month, index) => {
-        const plan = data.plan[index] || 0
-        const actual = data.actual[index] || 0
-        const rate = plan ? Number(((actual / plan) * 100).toFixed(1)) : 0
-        return { month, plan, actual, rate }
+        const plan = data.plan[index]
+        const actual = data.actual[index]
+        const validPlan = nullableNumber(plan)
+        const validActual = nullableNumber(actual)
+        const rate = validPlan && validActual !== null ? Number((validActual / validPlan * 100).toFixed(1)) : null
+        return { month, plan: validPlan, actual: validActual, rate }
     })
 }
 
-// 年度汇总：合计计划 / 合计实际 / 整体完成率
-export function monthlySummary(type) {
-    const rows = monthlyRows(type)
-    const plan = rows.reduce((sum, row) => sum + row.plan, 0)
-    const actual = rows.reduce((sum, row) => sum + row.actual, 0)
-    const rate = plan ? Number(((actual / plan) * 100).toFixed(1)) : 0
+export function monthlySummary(type, source) {
+    const rows = monthlyRows(type, source)
+    const valid = rows.filter(row => row.plan !== null || row.actual !== null)
+    const plan = valid.some(row => row.plan !== null) ? rows.reduce((sum, row) => sum + (row.plan || 0), 0) : null
+    const actual = valid.some(row => row.actual !== null) ? rows.reduce((sum, row) => sum + (row.actual || 0), 0) : null
+    const rate = plan && actual !== null ? Number((actual / plan * 100).toFixed(1)) : null
     return { plan, actual, rate }
 }
 
+const BAR_OFFSET = 8
+const BAR_WIDTH = 12
+const displayValue = value => value === null || value === undefined ? '—' : value
+
 export function buildOption(data) {
+    const word = data.eventType === 'finish' ? '完工' : '开工'
+    const names = [`累计${word}计划`, `累计已${word}`, '累计完成率']
+    const values = [...data.plan, ...data.actual].filter(value => nullableNumber(value) !== null).map(Number)
+    const rawMax = values.length ? Math.max(...values) : 0
+    const axisMax = Math.max(4, Math.ceil(rawMax * 1.15 / 4) * 4)
     return {
         animationDuration: 600,
         grid: grid({ left: 0, right: 0, top: 40, bottom: 0, containLabel: true }),
         tooltip: tooltip({
-            formatter: params => {
-                const visible = params.filter(item =>
-                    ['累计开工计划', '累计已开工', '累计完成率'].includes(item.seriesName)
-                )
-                return visible.map(item => {
-                    const unit = item.seriesName === '累计完成率' ? '%' : '个'
-                    const value = Array.isArray(item.value) ? item.value[2] : item.value
-                    return `${item.marker}${item.seriesName}：${value}${unit}`
-                }).join('<br/>')
-            }
+            formatter: params => params.filter(item => names.includes(item.seriesName)).map(item => {
+                const unit = item.seriesName === '累计完成率' ? '%' : '个'
+                const value = Array.isArray(item.value) ? item.value[2] : item.value
+                return `${item.marker}${item.seriesName}：${displayValue(value)}${value === null ? '' : unit}`
+            }).join('<br/>')
         }),
-        xAxis: categoryAxis(data.months, {
-            axisLabel: axisLabel({ interval: 0 })
-        }),
+        xAxis: categoryAxis(data.months, { axisLabel: axisLabel({ interval: 0 }) }),
         yAxis: [
-            valueAxis({
-                min: 0,
-                max: 8000,
-                interval: 2000,
-                axisLabel: axisLabel(),
-                splitLine: splitLine()
-            }),
-            valueAxis({
-                min: 0,
-                max: 100,
-                interval: 25,
-                axisLabel: axisLabel({ formatter: '{value}%' }),
-                splitLine: { show: false }
-            })
+            valueAxis({ min: 0, max: axisMax, interval: axisMax / 4, axisLabel: axisLabel(), splitLine: splitLine() }),
+            valueAxis({ min: 0, max: 100, interval: 25, axisLabel: axisLabel({ formatter: '{value}%' }), splitLine: { show: false }})
         ],
         series: (() => {
             const groups = [
-                { name: '累计开工计划', data: data.plan, color: '#02CAFF', offset: -BAR_OFFSET },
-                { name: '累计已开工', data: data.actual, color: '#2D93FA', offset: BAR_OFFSET }
+                { name: names[0], data: data.plan, color: '#02CAFF', offset: -BAR_OFFSET },
+                { name: names[1], data: data.actual, color: '#2D93FA', offset: BAR_OFFSET }
             ]
             const arr = []
-            groups.forEach((g, index) => {
-                // 另一组柱的同月数值，用于决定两根柱的 label 谁排上面
+            groups.forEach((group, index) => {
                 const other = groups[1 - index].data
                 arr.push(bar3DSeries({
-                    name: g.name,
-                    data: g.data,
-                    color: g.color,
+                    name: group.name,
+                    data: group.data,
+                    color: group.color,
                     barWidth: BAR_WIDTH,
-                    offset: g.offset,
+                    offset: group.offset,
                     label: {
-                        color: g.color,
+                        color: group.color,
                         fontSize: 10,
-                        // 两行数值都对齐到类目中心，上下排列才整齐
                         anchor: 'category',
-                        // 两行统一以较高柱顶为基准，行距固定为一行字高
                         peer: dataIndex => other[dataIndex],
-                        // 两根并排柱的 label 上下错行：数值大的排上面一行（相等时固定本组在上，避免两个都上移而重叠）
+                        formatter: raw => displayValue(raw),
                         offsetY: (raw, top, dataIndex) => {
-                            const higher = index === 0
-                                ? g.data[dataIndex] >= other[dataIndex]
-                                : g.data[dataIndex] > other[dataIndex]
+                            const current = nullableNumber(group.data[dataIndex])
+                            const peer = nullableNumber(other[dataIndex])
+                            const higher = index === 0 ? current >= peer : current > peer
                             return higher ? -10 : 0
                         }
                     }
@@ -140,10 +144,9 @@ export function buildOption(data) {
                 type: 'line',
                 yAxisIndex: 1,
                 data: data.rate,
-                // ECharts 默认空心圆：中间空白，仅橙色描边
                 symbol: 'emptyCircle',
                 symbolSize: 7,
-                label: valueLabel({ color: '#f5a623', formatter: '{c}%' }),
+                label: valueLabel({ color: '#f5a623', formatter: params => params.value === null ? '' : `${params.value}%` }),
                 lineStyle: { color: '#f5a623', width: 2 },
                 itemStyle: { color: '#f5a623', borderWidth: 2 },
                 z: 5
