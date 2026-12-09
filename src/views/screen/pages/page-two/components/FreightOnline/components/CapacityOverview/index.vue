@@ -6,37 +6,91 @@
             </ScreenFilterBar>
         </template>
 
-        <div ref="chart" class="capacity-overview__chart" />
+        <div v-if="months.length" ref="chart" class="capacity-overview__chart" />
+        <Empty v-else auto />
     </ScreenModule>
 </template>
 
 <script>
 import { ScreenFilterBar, ScreenModule, ScreenDatePicker } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
-
-const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const normal = [5200, 4800, 4600, 4700, 5000, 5200, 5400, 5600, 5800, 5500, 5200, 5000]
-const expired = [300, 320, 280, 350, 400, 300, 360, 420, 450, 400, 380, 340]
-const added = [220, 180, 160, 280, 320, 240, 200, 420, 450, 300, 260, 180]
-const topBand = normal.map(() => 160)
+import { getCapacityOverview } from '@/api/screen/freight'
+import { toNum, formatPeriodLabel, pickData } from '../../../../utils'
 
 export default {
     name: 'CapacityOverview',
-    components: { ScreenFilterBar, ScreenModule, ScreenDatePicker },
+    components: { ScreenFilterBar, ScreenModule, ScreenDatePicker, Empty },
     mixins: [EChartMixin],
     data() {
-        return { year: getCurrentYear() }
+        return {
+            year: getCurrentYear(),
+            // TODO 统计主体预留：待与后端确认默认主体或接入顶部 tab 联动
+            subjectType: 'vehicle',
+            months: [],
+            normal: [],
+            expired: [],
+            added: []
+        }
+    },
+    watch: {
+        year() {
+            this.fetchData()
+        }
     },
     mounted() {
-        // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
-        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.fetchData()
     },
     methods: {
-        renderChart() {
+        fetchData() {
+            getCapacityOverview({ year: Number(this.year), subjectType: this.subjectType })
+                .then(res => {
+                    const data = pickData(res)
+                    const trend = (data && data.trend) || []
+                    if (!trend.length) {
+                        // 失败 / NO_DATA / 空列表：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
+                    this.months = trend.map(item => formatPeriodLabel(item.month))
+                    this.normal = trend.map(item => toNum(item.normalCount))
+                    this.expired = trend.map(item => toNum(item.expiredCount))
+                    this.added = trend.map(item => toNum(item.newCount))
+                    this.ensureChart()
+                })
+                .catch(err => {
+                    console.warn('[物畅其流] 运力规模总览接口请求失败', err)
+                    this.showEmpty()
+                })
+        },
+        showEmpty() {
+            this.months = []
+            this.normal = []
+            this.expired = []
+            this.added = []
+            this.destroyChart()
+        },
+        // 空状态切换会重建图表容器（v-if），容器存在时确保 ECharts 已初始化
+        ensureChart() {
+            if (this.chart) {
+                this.renderChart()
+            } else {
+                this.$nextTick(() => this.initChartScheduled(this.$refs.chart, () => this.renderChart()))
+            }
+        },
+        renderChart(replay = false) {
             if (!this.chart) return
+            const { months, normal, expired, added } = this
+            if (replay) this.chart.clear()
+            // 纵轴上限按数据自适应，避免写死导致截断
+            const stackMax = Math.max(...normal.map((value, index) => value + expired[index]), 1)
+            const lineMax = Math.max(...added, 1)
+            const stackStep = Math.ceil(stackMax / 4)
+            const lineStep = Math.ceil(lineMax / 4)
+
             this.chart.setOption({
                 legend: {
                     left: 0,
@@ -65,14 +119,14 @@ export default {
                 yAxis: [
                     valueAxis({
                         min: 0,
-                        max: 8972,
-                        interval: 2243,
+                        max: stackStep * 4,
+                        interval: stackStep,
                         axisLabel: { color: '#4a5b7d', fontSize: 10 }
                     }),
                     valueAxis({
                         min: 0,
-                        max: 674,
-                        interval: 169,
+                        max: lineStep * 4,
+                        interval: lineStep,
                         axisLabel: { color: '#4a5b7d', fontSize: 10 },
                         splitLine: { show: false }
                     })
@@ -97,7 +151,7 @@ export default {
                     }),
                     bar3DSeries({
                         name: '顶面',
-                        data: topBand,
+                        data: normal.map(() => 160),
                         base: normal.map((value, index) => value + expired[index]),
                         color: '#FFC17A',
                         barWidth: 22,

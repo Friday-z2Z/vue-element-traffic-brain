@@ -1,6 +1,12 @@
 <template>
     <div class="financial-indicators">
-        <div v-for="item in indicators" :key="item.label" class="financial-indicators__item">
+        <div
+            v-for="item in indicators"
+            :key="item.label"
+            class="financial-indicators__item"
+            title="点击查看区县分布"
+            @click="$emit('drill', item)"
+        >
             <div class="financial-indicators__icon">
                 <img :src="item.icon" alt="">
             </div>

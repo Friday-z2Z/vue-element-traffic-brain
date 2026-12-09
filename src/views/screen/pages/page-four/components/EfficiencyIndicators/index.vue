@@ -1,6 +1,12 @@
 <template>
     <div class="efficiency-indicators">
-        <div v-for="item in indicators" :key="item.label" class="efficiency-indicators__item">
+        <div
+            v-for="item in indicators"
+            :key="item.label"
+            class="efficiency-indicators__item"
+            title="点击查看区县分布"
+            @click="$emit('drill', item)"
+        >
             <div class="efficiency-indicators__icon">
                 <img :src="item.icon" alt="">
             </div>

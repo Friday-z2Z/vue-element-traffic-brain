@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="运量分析" fill class="water-volume-analysis">
+    <ScreenModule hide-icon title="吞吐量分析" gap="8px" fill class="water-volume-analysis">
         <template #extra>
             <ScreenSegmenter
                 v-model="activeMetric"

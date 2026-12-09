@@ -23,6 +23,9 @@
 </template>
 
 <script>
+import { getMapFeatures } from '@/api/screen/freight'
+import { pickData } from '../../../../utils'
+
 const INITIAL_ITEMS = [
     { key: 'bus', label: '公交车', color: '#2D87FF', checked: false },
     { key: 'rail', label: '轨道交通', color: '#1E3A5F', checked: true },
@@ -77,6 +80,17 @@ export default {
         },
         handleSearch() {
             this.$emit('search', this.keyword.trim())
+            // TODO 地图点位查询预留：已接入货运地图要素接口（车辆在线视图），返回结果绘制到地图待联调
+            const keyword = this.keyword.trim()
+            getMapFeatures({ mapView: 'vehicles', keyword, page: 1, pageSize: 100 })
+                .then(res => pickData(res))
+                .then(list => {
+                    this.$emit('search-result', list)
+                })
+                .catch(err => {
+                    console.warn('[物畅其流] 货运地图要素接口请求失败', err)
+                    this.$emit('search-result', null)
+                })
         }
     }
 }

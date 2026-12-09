@@ -104,7 +104,7 @@ export default {
                     color: '#1b2438',
                     fontSize: 12,
                     fontWeight: 700,
-                    formatter: params => districts[params.dataIndex].total
+                    formatter: params => districts[params.dataIndex].totalText
                 },
                 tooltip: { show: false },
                 z: 10
@@ -128,7 +128,7 @@ export default {
                     axisPointer: { type: 'none' },
                     formatter: params => {
                         const item = districts[params[0].dataIndex]
-                        return `${item.name}<br/>合计：${item.total}`
+                        return `${item.name}<br/>合计：${item.totalText}`
                     }
                 }),
                 xAxis: {

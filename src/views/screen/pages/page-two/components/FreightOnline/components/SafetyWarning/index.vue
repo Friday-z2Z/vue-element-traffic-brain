@@ -25,10 +25,10 @@
         <section class="safety-warning__split">
             <div class="safety-warning__split-head">
                 <span class="safety-warning__split-title"><i />预警种类占比</span>
-                <span class="safety-warning__split-note">经营资质 <b>4</b> 项 <i /> 违规营运 <b>4</b> 项</span>
+                <span class="safety-warning__split-note">经营资质 <b>{{ qualificationCount }}</b> 项 <i /> 违规营运 <b>{{ operationCount }}</b> 项</span>
             </div>
 
-            <div class="safety-warning__split-body">
+            <div v-if="types.length" class="safety-warning__split-body">
                 <div class="safety-warning__chart">
                     <Pie3DChart :data="types" :distance="125" unit="" />
                     <div class="safety-warning__chart-center">
@@ -41,29 +41,109 @@
                     <li v-for="item in types" :key="item.name">
                         <i class="safety-warning__dot" :style="{ backgroundColor: item.color }" />
                         <span class="safety-warning__legend-name">{{ item.name }}</span>
-                        <em>{{ item.value }}起</em>
+                        <em>{{ item.text }}起</em>
                         <span class="safety-warning__legend-percent">{{ item.percent }}</span>
                     </li>
                 </ul>
             </div>
+            <Empty v-else auto />
         </section>
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel, ScreenFilterBar } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { warningStats, warningTotal, warningTypes } from './data'
+import { getWarningsOverview } from '@/api/screen/freight'
+import { toNum, toRate, formatNumberOrDash, getBusinessYear, hasValue, pickData } from '../../../../utils'
+
+// 页面期间枚举 → 接口 period 枚举（7d / 30d / year）
+const PERIOD_MAP = { week: '7d', month: '30d', year: 'year' }
+
+// 预警种类颜色（按接口 types 返回顺序分配）
+const TYPE_COLORS = ['#7FB2FF', '#2F6BFF', '#4B8BFF', '#A9C6EE', '#2FBF9B', '#FF9A3D', '#9B7BF0', '#F26D6D']
+// TODO 预警类型编码 → 中文名映射需字典确认；接口 types 的 key 未返回名称，缺失时展示原始 key
+const TYPE_NAMES = {
+    qualification: '经营许可证到期',
+    operation: '违规营运'
+}
+
+// 统计卡初始占位：无数据展示 '-'，接口返回后回填
+const EMPTY_STATS = [
+    { key: 'total', label: '预警总数', value: '-', unit: '起', tone: 'total' },
+    { key: 'overdue', label: '已逾期', value: '-', unit: '起', tone: 'red' },
+    { key: 'handled', label: '已处理', value: '-', unit: '起', tone: 'blue' }
+]
 
 export default {
     name: 'SafetyWarning',
-    components: { ScreenPanel, ScreenFilterBar, Pie3DChart },
+    components: { ScreenPanel, ScreenFilterBar, Empty, Pie3DChart },
     data() {
         return {
             period: 'week',
-            stats: warningStats,
-            total: warningTotal,
-            types: warningTypes
+            year: getBusinessYear(),
+            stats: EMPTY_STATS.map(item => ({ ...item })),
+            qualificationCount: '-',
+            operationCount: '-',
+            total: '-',
+            types: []
+        }
+    },
+    watch: {
+        period() {
+            this.fetchData()
+        }
+    },
+    created() {
+        this.fetchData()
+    },
+    methods: {
+        showEmpty() {
+            this.stats = EMPTY_STATS.map(item => ({ ...item }))
+            this.qualificationCount = '-'
+            this.operationCount = '-'
+            this.total = '-'
+            this.types = []
+        },
+        fetchData() {
+            getWarningsOverview({ period: PERIOD_MAP[this.period] || PERIOD_MAP.week, year: this.year })
+                .then(res => {
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
+                    const typeTotalRaw = data.total
+                    const typeTotal = toNum(typeTotalRaw)
+                    // 接口 types 为 { 预警类型编码: 数量 }，按返回顺序渲染
+                    this.types = Object.entries(data.types || {}).map(([key, value], index) => {
+                        const count = toNum(value)
+                        return {
+                            name: TYPE_NAMES[key] || key,
+                            // value 为 3D 饼图绘制数值（缺失按 0）；text 为图例展示（缺失 '-'）
+                            value: count,
+                            text: hasValue(value) ? count : '-',
+                            percent: hasValue(typeTotalRaw) && typeTotal
+                                ? `${toRate((count / typeTotal) * 100).toFixed(1)}%`
+                                : '-',
+                            color: TYPE_COLORS[index % TYPE_COLORS.length]
+                        }
+                    })
+                    this.stats = [
+                        { key: 'total', label: '预警总数', value: formatNumberOrDash(typeTotalRaw), unit: '起', tone: 'total' },
+                        { key: 'overdue', label: '已逾期', value: formatNumberOrDash(data.overdueCount), unit: '起', tone: 'red' },
+                        { key: 'handled', label: '已处理', value: formatNumberOrDash(data.handledCount), unit: '起', tone: 'blue' }
+                    ]
+                    this.total = formatNumberOrDash(typeTotalRaw)
+                    this.qualificationCount = formatNumberOrDash(data.qualificationCount)
+                    this.operationCount = formatNumberOrDash(data.operationCount)
+                })
+                .catch(err => {
+                    console.warn('[物畅其流] 安全预警总览接口请求失败', err)
+                    this.showEmpty()
+                })
         }
     }
 }

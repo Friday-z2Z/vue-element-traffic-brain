@@ -25,8 +25,8 @@
         <div class="product-map-transport__right" :style="{ gridTemplateRows: config.right.rows }">
             <div v-for="(module, index) in config.right.modules" :key="module.title || index" class="product-map-transport__item">
                 <component
-                    v-if="module.selfContained"
                     :is="module.component"
+                    v-if="module.selfContained"
                     v-bind="module.props || {}"
                 />
                 <ScreenModule v-else hide-icon :title="module.title || ''" fill>

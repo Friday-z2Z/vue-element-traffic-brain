@@ -28,6 +28,9 @@
 </template>
 
 <script>
+import { getMapFeatures } from '@/api/screen/freight'
+import { pickData } from '../../../../utils'
+
 const GROUPS = [
     {
         title: '设施节点',
@@ -92,6 +95,17 @@ export default {
         },
         handleSearch() {
             this.$emit('search', this.keyword.trim())
+            // TODO 地图点位查询预留：已接入货运地图要素接口，返回结果绘制到地图待联调
+            const keyword = this.keyword.trim()
+            getMapFeatures({ mapView: 'logistics', keyword, page: 1, pageSize: 100 })
+                .then(res => pickData(res))
+                .then(list => {
+                    this.$emit('search-result', list)
+                })
+                .catch(err => {
+                    console.warn('[物畅其流] 货运地图要素接口请求失败', err)
+                    this.$emit('search-result', null)
+                })
         }
     }
 }

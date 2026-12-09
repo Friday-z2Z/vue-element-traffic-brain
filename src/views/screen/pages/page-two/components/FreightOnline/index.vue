@@ -23,8 +23,8 @@
                         </div>
 
                         <CapacityOverview />
-                        <FormatAnalysis :data="currentData" />
-                        <DistrictAnalysis class="freight-online__district" :data="currentData" />
+                        <FormatAnalysis v-if="currentData" :data="currentData" />
+                        <DistrictAnalysis v-if="currentData" class="freight-online__district" :data="currentData" />
                     </div>
                 </ScreenPanel>
             </template>
@@ -53,7 +53,9 @@ import DistrictAnalysis from './components/DistrictAnalysis'
 import SafetyWarning from './components/SafetyWarning'
 import CreditRanking from './components/CreditRanking'
 import SupplyDemand from './components/SupplyDemand'
-import { topTabs, tabData } from './data'
+import { topTabs, SUBJECT_TYPES, buildTabData } from './data'
+import { getCapacityOverview, getCapacityIndustries, getCapacityDistricts } from '@/api/screen/freight'
+import { getBusinessYear, toNum, formatNumberOrDash, hasValue, pickData } from '../../utils'
 
 export default {
     name: 'FreightOnline',
@@ -74,7 +76,10 @@ export default {
     data() {
         return {
             tabs: topTabs,
-            activeKey: 'company'
+            activeKey: 'company',
+            // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
+            year: getBusinessYear(),
+            tabData: {}
         }
     },
     computed: {
@@ -89,7 +94,46 @@ export default {
             }))
         },
         currentData() {
-            return tabData[this.activeKey]
+            return this.tabData[this.activeKey]
+        }
+    },
+    created() {
+        this.fetchTabData()
+    },
+    methods: {
+        // 三个运力接口 × 4 个统计主体，全部返回后统一组装 tabData
+        fetchTabData() {
+            const { year } = this
+            const fetchBySubject = (fetcher, name) => Promise.all(
+                topTabs.map(tab => fetcher({ year, subjectType: SUBJECT_TYPES[tab.key] })
+                    .then(res => pickData(res))
+                    .catch(err => {
+                        console.warn(`[物畅其流] ${name}接口请求失败`, err)
+                        return null
+                    }))
+            )
+
+            Promise.all([
+                fetchBySubject(getCapacityOverview, '运力规模总览'),
+                fetchBySubject(getCapacityIndustries, '货运业态分析'),
+                fetchBySubject(getCapacityDistricts, '货运区县分布')
+            ]).then(([overviews, industries, districts]) => {
+                this.tabs = topTabs.map((tab, index) => ({
+                    ...tab,
+                    // 统计主体无数据（失败 / NO_DATA）展示 '-'
+                    value: formatNumberOrDash(overviews[index] && overviews[index].total)
+                }))
+                const payload = topTabs.reduce((result, tab, index) => {
+                    const overview = overviews[index] || {}
+                    result[tab.key] = {
+                        total: hasValue(overview.total) ? toNum(overview.total) : null,
+                        industriesItems: (industries[index] && industries[index].items) || [],
+                        districtsItems: (districts[index] && districts[index].items) || []
+                    }
+                    return result
+                }, {})
+                this.tabData = buildTabData(payload)
+            })
         }
     }
 }

@@ -1,15 +1,17 @@
 <template>
     <ScreenModule hide-icon title="市域各车站吞吐趋势" class="railway-station-trend" fill>
         <template #extra>
-            <ScreenSegmenter
-                v-model="activeType"
-                variant="flat"
-                track-bg="#fff"
-                track-border="1px solid #BCDAFF"
-                track-radius="3px"
-                track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
-                :options="typeOptions"
-            />
+            <DrillMore title="市域各车站吞吐趋势" subtitle="车站明细与货类" :tabs="drillTabs">
+                <ScreenSegmenter
+                    v-model="activeType"
+                    variant="flat"
+                    track-bg="#fff"
+                    track-border="1px solid #BCDAFF"
+                    track-radius="3px"
+                    track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
+                    :options="typeOptions"
+                />
+            </DrillMore>
         </template>
         <div class="railway-station-trend__body">
             <div class="railway-station-trend__unit">单位/万人</div>
@@ -30,6 +32,7 @@
 <script>
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
+import DrillMore from '../industryWidgets/DrillMore'
 import { seriesByKey, stations } from './data'
 
 export default {
@@ -37,7 +40,11 @@ export default {
     components: {
         ScreenModule,
         ScreenSegmenter,
-        EnterpriseCylinderBar
+        EnterpriseCylinderBar,
+        DrillMore
+    },
+    props: {
+        drillTabs: { type: Array, default: () => [] }
     },
     data() {
         return {
