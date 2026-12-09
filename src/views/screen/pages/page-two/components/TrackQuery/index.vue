@@ -45,9 +45,9 @@
                     >
                         <el-option
                             v-for="color in colorOptions"
-                            :key="color"
-                            :label="color"
-                            :value="color"
+                            :key="color.value"
+                            :label="color.label"
+                            :value="color.value"
                         />
                     </el-select>
                 </el-form-item>
@@ -113,12 +113,13 @@
                     <el-button type="primary" size="mini" plain @click="reQuery">重新查询</el-button>
                 </div>
 
-                <dl class="track-query__vehicle">
+                <dl v-if="vehicleInfo.length" class="track-query__vehicle">
                     <div v-for="item in vehicleInfo" :key="item.label" class="track-query__vehicle-row">
                         <dt>{{ item.label }}</dt>
                         <dd>{{ item.value }}</dd>
                     </div>
                 </dl>
+                <Empty v-else auto icon-hide />
             </div>
 
             <div class="track-query__record">
@@ -147,14 +148,17 @@
                         <span v-for="column in columns" :key="column.key" class="track-query__cell">{{ column.label }}</span>
                     </div>
                     <div class="track-query__list-body">
-                        <div v-for="(point, index) in points" :key="index" class="track-query__row">
-                            <span class="track-query__cell track-query__cell--index">{{ index + 1 }}</span>
-                            <span class="track-query__cell">{{ point.time }}</span>
-                            <span class="track-query__cell">{{ point.speed }}</span>
-                            <span class="track-query__cell">{{ point.direction }}</span>
-                            <span class="track-query__cell">{{ point.lng }}</span>
-                            <span class="track-query__cell">{{ point.lat }}</span>
-                        </div>
+                        <template v-if="points.length">
+                            <div v-for="(point, index) in points" :key="index" class="track-query__row">
+                                <span class="track-query__cell track-query__cell--index">{{ index + 1 }}</span>
+                                <span class="track-query__cell">{{ point.time }}</span>
+                                <span class="track-query__cell">{{ point.speed }}</span>
+                                <span class="track-query__cell">{{ point.direction }}</span>
+                                <span class="track-query__cell">{{ point.lng }}</span>
+                                <span class="track-query__cell">{{ point.lat }}</span>
+                            </div>
+                        </template>
+                        <Empty v-else auto />
                     </div>
                 </div>
             </div>
@@ -165,8 +169,10 @@
 <script>
 import { Message } from 'element-ui'
 import mapService from '@/utils/map'
+import Empty from '@/components/Empty'
 import { getVehicleTracks } from '@/api/screen/freight'
-import { toNum } from '../../utils'
+import { getDictOptions, getDictLabelMap } from '@/api/screen/freight-dict-miss'
+import { missText, pickData } from '../../utils'
 
 const toSize = value => typeof value === 'number' ? `${value}px` : value
 
@@ -201,7 +207,15 @@ const VEHICLE_FIELDS = [
     { key: 'platformName', label: '接入平台' }
 ]
 
-const COLOR_OPTIONS = ['蓝', '黄', '绿', '白', '黑']
+// 车牌颜色静态枚举：字典（plate_color）未覆盖 / 请求失败时的兜底选项，
+// 字典返回后以字典项为准（label=名称、value=编码，查询参数同步传编码）
+const COLOR_OPTIONS = [
+    { label: '蓝', value: '蓝' },
+    { label: '黄', value: '黄' },
+    { label: '绿', value: '绿' },
+    { label: '白', value: '白' },
+    { label: '黑', value: '黑' }
+]
 const SPEEDS = ['1x', '2x', '4x', '8x']
 const SPEED_MARKS = { 0: '1x', 1: '2x', 2: '4x', 3: '8x' }
 const TRACK_GROUP = 'page-two-track-query'
@@ -223,6 +237,7 @@ const RECORD_TABS = [
 // left 随左侧面板展开/折叠在 sideWidth + 36 与 36 之间切换（容器有 20px 左内边距）。
 export default {
     name: 'TrackQuery',
+    components: { Empty },
     props: {
         leftOffset: { type: [Number, String], default: null },
         topOffset: { type: [Number, String], default: 64 }
@@ -238,8 +253,10 @@ export default {
             plateNo: '',
             speedIndex: 0,
             activeTab: 'history',
-            colorOptions: COLOR_OPTIONS,
+            colorOptions: COLOR_OPTIONS.map(item => ({ ...item })),
             speedMarks: SPEED_MARKS,
+            // 车牌颜色字典映射（编码 → 名称），字典未返回时车辆信息展示原始值
+            plateColorMap: {},
             vehicleInfo: [],
             points: [],
             columns: COLUMNS,
@@ -268,6 +285,7 @@ export default {
         }
     },
     created() {
+        this.loadColorDict()
         if (this.$EventBus) {
             this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
             this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
@@ -281,6 +299,19 @@ export default {
         this.clearTrack()
     },
     methods: {
+        // 车牌颜色字典：下拉选项与车辆信息展示都用字典编码 → 名称转换
+        loadColorDict() {
+            getDictOptions('plate_color').then(options => {
+                if (!options.length) return
+                this.colorOptions = options.map(item => ({ label: item.dictLabel, value: item.dictValue }))
+                // 表单默认值 '黄' 同步为字典对应编码
+                const matched = options.find(item => item.dictValue === '黄' || item.dictLabel === '黄')
+                if (matched && this.form.plateColor === '黄') this.form.plateColor = matched.dictValue
+            })
+            getDictLabelMap('plate_color').then(map => {
+                this.plateColorMap = map
+            })
+        },
         onMapFullscreen(active) {
             this.isMapFullscreen = Boolean(active)
         },
@@ -330,22 +361,33 @@ export default {
                 pageSize: 999
             })
                 .then(res => {
-                    const data = res.data || {}
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.vehicleInfo = []
+                        this.points = []
+                        return
+                    }
                     const vehicle = data.vehicle || {}
                     this.vehicleInfo = VEHICLE_FIELDS.map(field => ({
                         label: field.label,
-                        value: vehicle[field.key] || '-'
+                        // 车牌颜色走字典编码 → 名称，其余字段缺失展示 '-'
+                        value: field.key === 'plateColor'
+                            ? (this.plateColorMap[vehicle[field.key]] || missText(vehicle[field.key]))
+                            : missText(vehicle[field.key])
                     }))
                     this.points = (data.list || []).map(item => ({
-                        time: item.locatedAt || '-',
-                        speed: toNum(item.speed),
-                        direction: item.direction || '-',
-                        lng: toNum(item.longitude),
-                        lat: toNum(item.latitude)
+                        time: missText(item.locatedAt),
+                        speed: missText(item.speed),
+                        direction: missText(item.direction),
+                        lng: missText(item.longitude),
+                        lat: missText(item.latitude)
                     }))
                     this.showTrack()
                 })
-                .catch(() => {
+                .catch(err => {
+                    console.warn('[物畅其流] 车辆轨迹接口请求失败', err)
+                    this.vehicleInfo = []
                     this.points = []
                 })
         },
@@ -359,9 +401,12 @@ export default {
         },
         showTrack() {
             const T = mapService.getT()
-            if (!T || !this.points.length) return
+            if (!T) return
+            // 列表行坐标缺失（'-'）的点位不参与绘制
+            const drawable = this.points.filter(point => point.lng !== '-' && point.lat !== '-')
+            if (!drawable.length) return
             this.clearTrack()
-            const lnglats = this.points.map(point => new T.LngLat(point.lng, point.lat))
+            const lnglats = drawable.map(point => new T.LngLat(Number(point.lng), Number(point.lat)))
             // 低一层深紫描边 + 上层浅紫实线，模拟底图道路线的双层效果
             const outline = new T.Polyline(lnglats, {
                 color: '#8967d1',
@@ -377,25 +422,25 @@ export default {
                 lineStyle: 'solid'
             })
             mapService.addOverlay(line, TRACK_GROUP)
-            const first = this.points[0]
-            const last = this.points[this.points.length - 1]
+            const first = drawable[0]
+            const last = drawable[drawable.length - 1]
             // 起点只画蓝色 POI 不带标签；终点为红色 POI，标签在点位正下方
             mapService.addPoi(
-                { lng: first.lng, lat: first.lat, color: '#2C87FF', iconShape: 'pin' },
+                { lng: Number(first.lng), lat: Number(first.lat), color: '#2C87FF', iconShape: 'pin' },
                 { iconSize: 24 },
                 TRACK_GROUP
             )
             mapService.addPoi(
-                { lng: last.lng, lat: last.lat, name: '终点', color: '#F43F5E', iconShape: 'pin' },
+                { lng: Number(last.lng), lat: Number(last.lat), name: '终点', color: '#F43F5E', iconShape: 'pin' },
                 { iconSize: 24, labelOffsetX: -12, labelOffsetY: 16, labelClass: 'map-poi-label--plain' },
                 TRACK_GROUP
             )
-            this.fitTrackView()
+            this.fitTrackView(drawable)
         },
-        fitTrackView() {
-            if (!this.points.length) return
-            const lngs = this.points.map(point => point.lng)
-            const lats = this.points.map(point => point.lat)
+        fitTrackView(points) {
+            if (!points || !points.length) return
+            const lngs = points.map(point => Number(point.lng))
+            const lats = points.map(point => Number(point.lat))
             const minLng = Math.min(...lngs)
             const maxLng = Math.max(...lngs)
             const minLat = Math.min(...lats)

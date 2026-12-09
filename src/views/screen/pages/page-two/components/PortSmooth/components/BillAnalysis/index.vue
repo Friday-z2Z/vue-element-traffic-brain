@@ -32,21 +32,35 @@
         </div>
 
         <div class="bill-analysis__chart">
-            <BarChart :rows="currentRows" />
+            <BarChart v-if="currentRows.length" :rows="currentRows" />
+            <Empty v-else auto />
         </div>
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import BarChart from './BarChart'
 import { getBillsOverview, getPortFlows } from '@/api/screen/freight'
-import { toNum, toRate, formatNumber, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode } from '../../../../utils'
+import { toNum, formatNumberOrDash, formatRateOrDash, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode, hasValue, pickData } from '../../../../utils'
 import truckIcon from '@/assets/page-two/icon-truck.png'
+
+// 统计卡初始占位：无数据展示 '-'，接口返回后回填
+const BILL_EMPTY_STATS = [
+    { key: 'declared', label: '电子提箱单申报数', value: '-', unit: '单' },
+    { key: 'rate', label: '申报完成率', value: '-', unit: '%' }
+]
+const FLOW_EMPTY_STATS = [
+    { key: 'trips', label: '今日集卡进出港趟次', value: '-', unit: '趟次' },
+    { key: 'turnover', label: '单车进出港周转次数', value: '-', unit: '次/月' }
+]
+
+const buildEmptyView = (stats) => ({ stats: stats.map(item => ({ ...item })), rows: [] })
 
 export default {
     name: 'BillAnalysis',
-    components: { ScreenPanel, ScreenSegmenter, BarChart },
+    components: { ScreenPanel, ScreenSegmenter, Empty, BarChart },
     data() {
         return {
             truckIcon,
@@ -59,10 +73,10 @@ export default {
             year: getBusinessYear(),
             month: getBusinessMonth(),
             regionCode: getRegionCode(),
-            // 两个视图的接口数据缓存：{ stats, rows }
+            // 两个视图的接口数据缓存：{ stats, rows }；初始为空状态占位
             viewData: {
-                bill: { stats: [], rows: [] },
-                flow: { stats: [], rows: [] }
+                bill: buildEmptyView(BILL_EMPTY_STATS),
+                flow: buildEmptyView(FLOW_EMPTY_STATS)
             }
         }
     },
@@ -92,38 +106,59 @@ export default {
         fetchBill() {
             getBillsOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
                 .then(res => {
-                    const data = res.data || {}
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.viewData.bill = buildEmptyView(BILL_EMPTY_STATS)
+                        return
+                    }
                     const overview = data.overview || {}
                     this.viewData.bill = {
                         stats: [
-                            { key: 'declared', label: '电子提箱单申报数', value: formatNumber(overview.declaredCount), unit: '单' },
-                            { key: 'rate', label: '申报完成率', value: String(toRate(overview.declarationCompletionRate)), unit: '%' }
+                            { key: 'declared', label: '电子提箱单申报数', value: formatNumberOrDash(overview.declaredCount), unit: '单' },
+                            { key: 'rate', label: '申报完成率', value: formatRateOrDash(overview.declarationCompletionRate), unit: '%' }
                         ],
-                        rows: (data.trend || []).map(item => ({
-                            name: formatPeriodLabel(item.dimension),
-                            value: toNum(item.completedDeclarations)
-                        }))
+                        // 申报单数缺失的周期不参与柱状图绘制
+                        rows: (data.trend || [])
+                            .filter(item => hasValue(item.completedDeclarations))
+                            .map(item => ({
+                                name: formatPeriodLabel(item.dimension),
+                                value: toNum(item.completedDeclarations)
+                            }))
                     }
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 电子提箱单总览接口请求失败', err)
+                    this.viewData.bill = buildEmptyView(BILL_EMPTY_STATS)
+                })
         },
         fetchFlow() {
             getPortFlows({ year: this.year, month: this.month, regionCode: this.regionCode })
                 .then(res => {
-                    const data = res.data || {}
+                    const data = pickData(res)
+                    if (!data) {
+                        this.viewData.flow = buildEmptyView(FLOW_EMPTY_STATS)
+                        return
+                    }
                     const overview = data.overview || {}
                     this.viewData.flow = {
                         stats: [
-                            { key: 'trips', label: '今日集卡进出港趟次', value: formatNumber(overview.trips), unit: '趟次' },
-                            { key: 'turnover', label: '单车进出港周转次数', value: String(toRate(overview.turnover)), unit: '次/月' }
+                            { key: 'trips', label: '今日集卡进出港趟次', value: formatNumberOrDash(overview.trips), unit: '趟次' },
+                            { key: 'turnover', label: '单车进出港周转次数', value: formatRateOrDash(overview.turnover), unit: '次/月' }
                         ],
-                        rows: (data.trend || []).map(item => ({
-                            name: formatPeriodLabel(item.dimension),
-                            value: toNum(item.trips)
-                        }))
+                        // 趟次缺失的周期不参与柱状图绘制
+                        rows: (data.trend || [])
+                            .filter(item => hasValue(item.trips))
+                            .map(item => ({
+                                name: formatPeriodLabel(item.dimension),
+                                value: toNum(item.trips)
+                            }))
                     }
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 港口流量流向接口请求失败', err)
+                    this.viewData.flow = buildEmptyView(FLOW_EMPTY_STATS)
+                })
         }
     }
 }

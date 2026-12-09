@@ -3,8 +3,8 @@ import turnoverWater from '@/assets/page-two/turnover-water.png'
 import { toNum } from '../../../../utils'
 
 export const turnoverStats = [
-    { key: 'total', label: '年周转总量', value: '0', unit: '亿吨公里', icon: turnoverTotal },
-    { key: 'water', label: '水路占比', value: '0', unit: '%', icon: turnoverWater }
+    { key: 'total', label: '年周转总量', value: '-', unit: '亿吨公里', icon: turnoverTotal },
+    { key: 'water', label: '水路占比', value: '-', unit: '%', icon: turnoverWater }
 ]
 
 // 折线各系列的展示配置（数据由周转量分析接口的 series 回填）

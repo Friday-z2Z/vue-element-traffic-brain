@@ -17,7 +17,7 @@ import { ScreenSegmenter } from '@/views/screen/components'
 import FacilityView from '../FacilityView'
 import { buildParkingConfig, buildYardConfig } from './configs'
 import { getParkingOverview, getYardsOverview, getReservationsOverview } from '@/api/screen/freight'
-import { getBusinessYear, getBusinessMonth, getRegionCode } from '../../../../utils'
+import { getBusinessYear, getBusinessMonth, getRegionCode, pickData } from '../../../../utils'
 
 export default {
     name: 'ParkingYardService',
@@ -50,14 +50,20 @@ export default {
         fetchCommon() {
             const { year, month, regionCode } = this
             return getReservationsOverview({ year, month, regionCode })
-                .then(res => res.data)
-                .catch(() => null)
+                .then(res => pickData(res))
+                .catch(err => {
+                    console.warn('[物畅其流] 停车场堆场预约统计接口请求失败', err)
+                    return null
+                })
         },
         fetchParking() {
             Promise.all([
                 getParkingOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
-                    .then(res => res.data)
-                    .catch(() => null),
+                    .then(res => pickData(res))
+                    .catch(err => {
+                        console.warn('[物畅其流] 停车场使用情况总览接口请求失败', err)
+                        return null
+                    }),
                 this.fetchCommon()
             ]).then(([overview, reservation]) => {
                 this.parkingConfig = buildParkingConfig(overview, reservation)
@@ -66,8 +72,11 @@ export default {
         fetchYard() {
             Promise.all([
                 getYardsOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
-                    .then(res => res.data)
-                    .catch(() => null),
+                    .then(res => pickData(res))
+                    .catch(err => {
+                        console.warn('[物畅其流] 堆场运行总览接口请求失败', err)
+                        return null
+                    }),
                 this.fetchCommon()
             ]).then(([overview, reservation]) => {
                 this.yardConfig = buildYardConfig(overview, reservation)

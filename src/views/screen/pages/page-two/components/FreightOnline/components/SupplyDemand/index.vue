@@ -17,7 +17,8 @@
         </div> -->
 
         <div class="supply-demand__chart">
-            <BarChart :rows="rows" />
+            <BarChart v-if="rows.length" :rows="rows" />
+            <Empty v-else auto />
         </div>
 
         <div class="supply-demand__foot">{{ footText }}</div>
@@ -26,48 +27,70 @@
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
+import Empty from '@/components/Empty'
 import BarChart from './BarChart'
 import { getSupplyDemand } from '@/api/screen/freight'
-import { toNum, toRate, getBusinessYear } from '../../../../utils'
+import { formatRateOrDash, toNum, getBusinessYear, hasValue, pickData } from '../../../../utils'
+
+// 统计卡初始占位：无数据展示 '-'，接口返回后回填
+const EMPTY_STATS = [
+    { key: 'index', label: '运价指数', value: '-', unit: '点' },
+    { key: 'empty', label: '空驶率', value: '-', unit: '%' },
+    { key: 'turnover', label: '单车月均周转', value: '-', unit: '次' }
+]
 
 export default {
     name: 'SupplyDemand',
-    components: { ScreenPanel, BarChart },
+    components: { ScreenPanel, Empty, BarChart },
     data() {
         return {
             year: getBusinessYear(),
-            stats: [
-                { key: 'index', label: '运价指数', value: '0', unit: '点' },
-                { key: 'empty', label: '空驶率', value: '0', unit: '%' },
-                { key: 'turnover', label: '单车月均周转', value: '0', unit: '次' }
-            ],
+            stats: EMPTY_STATS.map(item => ({ ...item })),
             rows: [],
-            footText: ''
+            footText: '-'
         }
     },
     created() {
         this.fetchData()
     },
     methods: {
+        showEmpty() {
+            this.stats = EMPTY_STATS.map(item => ({ ...item }))
+            this.rows = []
+            this.footText = '-'
+        },
         fetchData() {
             getSupplyDemand({ year: this.year })
                 .then(res => {
-                    const data = res.data || {}
+                    const data = pickData(res)
+                    if (!data) {
+                        // 失败 / NO_DATA：与空状态同语义
+                        this.showEmpty()
+                        return
+                    }
                     this.stats = [
-                        { key: 'index', label: '运价指数', value: String(toRate(data.priceIndex)), unit: '点' },
-                        { key: 'empty', label: '空驶率', value: String(toRate(data.emptyRate)), unit: '%' },
-                        { key: 'turnover', label: '单车月均周转', value: String(toRate(data.monthlyTurnovers)), unit: '次' }
+                        { key: 'index', label: '运价指数', value: formatRateOrDash(data.priceIndex), unit: '点' },
+                        { key: 'empty', label: '空驶率', value: formatRateOrDash(data.emptyRate), unit: '%' },
+                        { key: 'turnover', label: '单车月均周转', value: formatRateOrDash(data.monthlyTurnovers), unit: '次' }
                     ]
-                    this.rows = (data.districts || []).map(item => ({
-                        name: item.name,
-                        value: toNum(item.dailyVolume)
-                    }))
+                    // 日均货运量缺失的区县不参与柱状图绘制
+                    this.rows = (data.districts || [])
+                        .filter(item => hasValue(item.dailyVolume))
+                        .map(item => ({
+                            name: hasValue(item.name) ? item.name : '-',
+                            value: toNum(item.dailyVolume)
+                        }))
                     const total = this.rows.reduce((sum, item) => sum + item.value, 0)
                     // TODO 运量单位 volumeUnit 待与后端确认，缺省按万吨展示
                     const volumeUnit = data.volumeUnit || '万吨/日'
-                    this.footText = `${this.rows.length} 个区县合计 ${toRate(total).toFixed(1)} ${volumeUnit} · 运价指数以 ${data.baseYear || '-'} 年 = 100`
+                    this.footText = this.rows.length
+                        ? `${this.rows.length} 个区县合计 ${total.toFixed(1)} ${volumeUnit} · 运价指数以 ${data.baseYear || '-'} 年 = 100`
+                        : '-'
                 })
-                .catch(() => {})
+                .catch(err => {
+                    console.warn('[物畅其流] 供需运行接口请求失败', err)
+                    this.showEmpty()
+                })
         }
     }
 }

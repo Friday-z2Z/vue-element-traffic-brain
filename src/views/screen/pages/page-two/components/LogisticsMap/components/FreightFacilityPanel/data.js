@@ -1,4 +1,4 @@
-import { formatNumber } from '../../../../utils'
+import { formatNumberOrDash, missText } from '../../../../utils'
 import roadTotalStations from '@/assets/page-two/road-total-stations.png'
 import roadOperatingCompanies from '@/assets/page-two/road-operating-companies.png'
 import roadArea from '@/assets/page-two/road-area.png'
@@ -61,7 +61,8 @@ const SECTION_FIELDS = {
     }
 }
 
-// 组装面板区块：types 为货运场地总览接口返回的 types 对象
+// 组装面板区块：types 为货运场地总览接口返回的 types 对象；
+// 统计值缺失时展示 '-'（真实 0 正常展示）
 export function buildSections(types = {}) {
     return Object.keys(SECTION_FIELDS).map(key => {
         const config = SECTION_FIELDS[key]
@@ -77,8 +78,8 @@ export function buildSections(types = {}) {
                 icon: item.icon,
                 // 邮政业务总量接口为字符串，直接展示；其余走数值兜底
                 value: item.key === 'businessAmount'
-                    ? String(stat[item.key] || '0')
-                    : formatNumber(stat[item.key])
+                    ? missText(stat[item.key])
+                    : formatNumberOrDash(stat[item.key])
             }))
         }
     })

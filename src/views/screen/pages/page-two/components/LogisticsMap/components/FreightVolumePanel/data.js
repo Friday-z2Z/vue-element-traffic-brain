@@ -2,9 +2,10 @@ import truckIcon from '@/assets/page-two/freight-truck.png'
 import waterIcon from '@/assets/page-two/freight-water.png'
 import { toNum } from '../../../../utils'
 
+// 统计卡初始占位：无数据展示 '-'，接口返回后回填
 export const volumeStats = [
-    { key: 'total', label: '年货运总量', value: '0', unit: '亿吨', icon: truckIcon },
-    { key: 'water', label: '水路占比', value: '0', unit: '%', icon: waterIcon }
+    { key: 'total', label: '年货运总量', value: '-', unit: '亿吨', icon: truckIcon },
+    { key: 'water', label: '水路占比', value: '-', unit: '%', icon: waterIcon }
 ]
 
 // 折线各系列的展示配置（数据由货运量分析接口的 series 回填）
