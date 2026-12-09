@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="操作量统计分析" gap="6px" fill class="storage-operation-analysis">
+    <ScreenModule hide-icon title="操作量统计分析" fill class="storage-operation-analysis">
         <template #extra>
             <ScreenSegmenter
                 v-model="activePeriod"

@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="联运量分类型统计" gap="6px" fill class="multimodal-type-statistics">
+    <ScreenModule hide-icon title="联运量分类型统计" fill class="multimodal-type-statistics">
         <div ref="chart" class="multimodal-type-statistics__chart" />
     </ScreenModule>
 </template>

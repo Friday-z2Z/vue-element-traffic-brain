@@ -23,13 +23,13 @@
                     <span class="administrative-approval__stat-yoy">同比 {{ stat.yoy }}</span>
                 </div>
             </div>
-            <button type="button" class="administrative-approval__detail">查看明细&gt;</button>
+            <button type="button" class="administrative-approval__detail" @click="detailVisible = true">查看明细&gt;</button>
         </div>
 
         <div v-if="showPenalty" class="administrative-approval__penalty-stats">
             <div class="administrative-approval__penalty-card is-case">
                 <div class="administrative-approval__penalty-label">
-                    累计处罚案件数<span class="administrative-approval__penalty-more">···</span>
+                    累计处罚案件数<span class="administrative-approval__penalty-more" @click.stop="penaltyDetailVisible = true">···</span>
                 </div>
                 <div class="administrative-approval__penalty-value">15,359<em>件</em></div>
             </div>
@@ -131,6 +131,11 @@
             </template>
             <ApprovalTrendChart class="administrative-approval__trend" :config="trend" />
         </ScreenModule>
+
+        <ApprovalDetailDialog :visible.sync="detailVisible" @detail="handleApprovalDetail" />
+        <ApprovalItemDetailDialog :visible.sync="itemVisible" :row="activeRow" />
+        <PenaltyDetailDialog :visible.sync="penaltyDetailVisible" @detail="handlePenaltyDetail" />
+        <PenaltyItemDetailDialog :visible.sync="penaltyItemVisible" :row="activePenaltyRow" />
     </ScreenPanel>
 </template>
 
@@ -140,6 +145,10 @@ import { getCurrentYear } from '@/views/screen/utils/date'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import ApprovalWorkloadChart from './ApprovalWorkloadChart'
 import ApprovalTrendChart from './ApprovalTrendChart'
+import ApprovalDetailDialog from './ApprovalDetailDialog'
+import ApprovalItemDetailDialog from './ApprovalItemDetailDialog'
+import PenaltyDetailDialog from './PenaltyDetailDialog'
+import PenaltyItemDetailDialog from './PenaltyItemDetailDialog'
 import {
     approvalStructure,
     approvalStructureCenter,
@@ -155,7 +164,19 @@ import {
 
 export default {
     name: 'AdministrativeApproval',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, Pie3DChart, ApprovalWorkloadChart, ApprovalTrendChart },
+    components: {
+        ScreenPanel,
+        ScreenModule,
+        ScreenFilterBar,
+        ScreenDatePicker,
+        Pie3DChart,
+        ApprovalWorkloadChart,
+        ApprovalTrendChart,
+        ApprovalDetailDialog,
+        ApprovalItemDetailDialog,
+        PenaltyDetailDialog,
+        PenaltyItemDetailDialog
+    },
     props: {
         title: {
             type: String,
@@ -181,6 +202,12 @@ export default {
     },
     data() {
         return {
+            detailVisible: false,
+            itemVisible: false,
+            penaltyDetailVisible: false,
+            penaltyItemVisible: false,
+            activeRow: null,
+            activePenaltyRow: null,
             region: 'all',
             period: 'year',
             year: getCurrentYear(),
@@ -194,6 +221,16 @@ export default {
             penaltyStructureTotal,
             penaltyWorkload,
             penaltyTrend
+        }
+    },
+    methods: {
+        handleApprovalDetail(row) {
+            this.activeRow = row
+            this.itemVisible = true
+        },
+        handlePenaltyDetail(row) {
+            this.activePenaltyRow = row
+            this.penaltyItemVisible = true
         }
     }
 }

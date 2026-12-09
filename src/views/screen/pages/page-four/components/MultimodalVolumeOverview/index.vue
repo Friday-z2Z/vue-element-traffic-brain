@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="多式联运 · 总量与占比" gap="8px" fill class="multimodal-volume-overview">
+    <ScreenModule hide-icon title="多式联运 · 总量与占比" fill class="multimodal-volume-overview">
         <template #extra>
             <ScreenSegmenter
                 v-model="activeMetric"

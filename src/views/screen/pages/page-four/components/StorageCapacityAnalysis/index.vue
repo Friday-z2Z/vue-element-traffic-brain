@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="仓储量统计分析" gap="6px" fill class="storage-capacity-analysis">
+    <ScreenModule hide-icon title="仓储量统计分析" fill class="storage-capacity-analysis">
         <div class="storage-capacity-analysis__body">
             <PiePanel class="storage-capacity-analysis__pie" />
             <BarPanel class="storage-capacity-analysis__bar" />

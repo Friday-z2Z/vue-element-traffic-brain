@@ -5,16 +5,26 @@
 </template>
 
 <script>
-import { checkinCount } from './quality'
+import { loadQualityOverview } from './overviewStore'
 
 export default {
     name: 'QualityExtra',
     data() {
         return {
-            checkinCount
+            checkinCount: 0
         }
     },
+    mounted() {
+        this.fetchOverview()
+    },
     methods: {
+        fetchOverview() {
+            return loadQualityOverview()
+                .then(data => {
+                    this.checkinCount = Number(data?.attendance?.overview?.total) || 0
+                })
+                .catch(() => {})
+        },
         handleView() {
             this.$emit('view')
         }

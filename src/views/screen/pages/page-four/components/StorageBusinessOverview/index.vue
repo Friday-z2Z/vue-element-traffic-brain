@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="业务总览" gap="6px" fill class="storage-business-overview">
+    <ScreenModule hide-icon title="业务总览" fill class="storage-business-overview">
         <div class="storage-business-overview__stats">
             <div v-for="item in stats" :key="item.label" class="storage-business-overview__stat">
                 <div class="storage-business-overview__stat-icon">

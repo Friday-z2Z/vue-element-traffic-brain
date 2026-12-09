@@ -1,34 +1,9 @@
 <template>
     <div class="project-online">
         <ScreenDualColumn :panel-gap="12">
-        <template #left>
-            <ScreenPanel
-                v-for="panel in leftPanels"
-                :key="panel.key"
-                :title="panel.title"
-                :fill="panel.fill"
-                :grow="panel.grow"
-                :auto-height="panel.autoHeight"
-            >
-                <template #extra>
-                    <component :is="panel.extra" v-if="panel.extra" />
-                </template>
-                <template #default>
-                    <!-- 总览弹窗「查看投资监管」→ 右列切换到投资监管 -->
-                    <component
-                        :is="panel.component"
-                        v-if="panel.component"
-                        @view-supervise="openRightDetail('progress')"
-                    />
-                    <Empty v-else auto />
-                </template>
-            </ScreenPanel>
-        </template>
-
-        <template #right>
-            <template v-if="!rightDetail">
+            <template #left>
                 <ScreenPanel
-                    v-for="panel in rightPanels"
+                    v-for="panel in leftPanels"
                     :key="panel.key"
                     :title="panel.title"
                     :fill="panel.fill"
@@ -36,20 +11,45 @@
                     :auto-height="panel.autoHeight"
                 >
                     <template #extra>
-                        <component :is="panel.extra" v-if="panel.extra" @view="openRightDetail(panel.key)" />
+                        <component :is="panel.extra" v-if="panel.extra" />
                     </template>
                     <template #default>
-                        <component :is="panel.component" v-if="panel.component" />
+                        <!-- 总览弹窗「查看投资监管」→ 右列切换到投资监管 -->
+                        <component
+                            :is="panel.component"
+                            v-if="panel.component"
+                            @view-supervise="openRightDetail('progress')"
+                        />
                         <Empty v-else auto />
                     </template>
                 </ScreenPanel>
             </template>
-            <component
-                :is="rightDetailComponent"
-                v-else
-                @back="rightDetail = null"
-            />
-        </template>
+
+            <template #right>
+                <template v-if="!rightDetail">
+                    <ScreenPanel
+                        v-for="panel in rightPanels"
+                        :key="panel.key"
+                        :title="panel.title"
+                        :fill="panel.fill"
+                        :grow="panel.grow"
+                        :auto-height="panel.autoHeight"
+                    >
+                        <template #extra>
+                            <component :is="panel.extra" v-if="panel.extra" @view="openRightDetail(panel.key)" />
+                        </template>
+                        <template #default>
+                            <component :is="panel.component" v-if="panel.component" />
+                            <Empty v-else auto />
+                        </template>
+                    </ScreenPanel>
+                </template>
+                <component
+                    :is="rightDetailComponent"
+                    v-else
+                    @back="rightDetail = null"
+                />
+            </template>
         </ScreenDualColumn>
         <MapSearch />
     </div>
@@ -62,6 +62,8 @@ import InvestSupervise from './components/InvestSupervise'
 import QualitySupervise from './components/QualitySupervise'
 import CreditSupervise from './components/CreditSupervise'
 import MapSearch from './components/MapSearch'
+import { setMapProjects, PROJECTS_UPDATED_EVENT } from './components/MapSearch/mapProjects'
+import { loadProjects } from './filterStore'
 import { leftPanels, rightPanels } from './panels'
 
 // 右列详情视图映射：与 panels.js 的 key 对应，新增详情只需在此登记
@@ -95,7 +97,16 @@ export default {
             return rightDetailViews[this.rightDetail] || null
         }
     },
+    created() {
+        this.loadProjectData()
+    },
     methods: {
+        async loadProjectData() {
+            const projects = await loadProjects()
+            if (!projects) return
+            setMapProjects(projects)
+            if (this.$EventBus) this.$EventBus.$emit(PROJECTS_UPDATED_EVENT)
+        },
         // 面板标题栏「查看」/总览跨列事件 → 右列切到对应详情视图
         openRightDetail(key) {
             if (rightDetailViews[key]) this.rightDetail = key
