@@ -69,19 +69,27 @@
                     <div class="quality-supervise__card-head">
                         <span class="quality-supervise__name">{{ item.name }}</span>
                         <span class="quality-supervise__badges">
-                            <span class="quality-supervise__badge is-normal">{{ item.status }}</span>
                             <span
+                                v-if="item.status"
+                                class="quality-supervise__badge"
+                                :class="item.status === '预警' ? 'is-outer' : 'is-normal'"
+                            >{{ item.status }}</span>
+                            <span
+                                v-if="item.scope"
                                 class="quality-supervise__badge"
                                 :class="item.scope === '范围外' ? 'is-outer' : 'is-inner'"
                             >{{ item.scope }}</span>
                         </span>
                     </div>
-                    <div class="quality-supervise__project" :title="item.project">{{ item.project }}</div>
-                    <div class="quality-supervise__meta">
-                        打卡时间: {{ item.time }} · 来源: <span class="quality-supervise__source">{{ item.source }}</span>
+                    <div v-if="item.project" class="quality-supervise__project" :title="item.project">{{ item.project }}</div>
+                    <div v-if="item.time || item.source" class="quality-supervise__meta">
+                        <template v-if="item.time">打卡时间: {{ item.time }}</template>
+                        <template v-if="item.time && item.source"> · </template>
+                        <template v-if="item.source">来源: <span class="quality-supervise__source">{{ item.source }}</span></template>
                     </div>
                 </div>
             </div>
+            <div v-if="!filteredList.length" class="quality-supervise__empty">暂无打卡记录</div>
         </div>
     </div>
 </template>
@@ -89,17 +97,32 @@
 <script>
 import { ScreenFilterBar } from '@/views/screen/components'
 import YearPicker from '../../YearPicker'
-import { overview, sectionOptions, checkinList } from '../quality-supervise'
+import { overview, sectionOptions } from '../quality-supervise'
 import { getCurrentYear } from '@/views/screen/utils/date'
+import { getAttendanceSummary, getAttendanceList } from '@/api/link/quality'
+
+// 打卡记录状态映射：normal / warning
+const STATUS_TEXT = {
+    normal: '正常',
+    warning: '预警'
+}
 
 export default {
     name: 'CheckinTab',
     components: { ScreenFilterBar, YearPicker },
     data() {
         return {
-            overview,
+            overview: {
+                ...overview,
+                total: 0,
+                projectCount: 0,
+                personCount: 0,
+                insideCount: 0,
+                outsideCount: 0
+            },
             sectionOptions,
-            list: checkinList,
+            // 打卡记录列表，来自 /v1/link/quality/attendances
+            list: [],
             year: getCurrentYear(),
             section: sectionOptions[0],
             keyword: '',
@@ -110,26 +133,85 @@ export default {
     },
     computed: {
         filteredList() {
-            const kw = this.appliedKeyword.trim()
+            // 关键字已由接口过滤，这里只做标段名称的本地过滤
             return this.list.filter(item => {
                 const matchSection =
                     this.appliedSection === sectionOptions[0] ||
-                    item.project.includes(this.appliedSection)
-                const matchKeyword = !kw || item.project.includes(kw) || item.name.includes(kw)
-                return matchSection && matchKeyword
+                    (item.project || '').includes(this.appliedSection)
+                return matchSection
             })
         }
     },
+    watch: {
+        year() {
+            this.fetchOverview()
+            this.fetchList()
+        }
+    },
+    mounted() {
+        this.fetchOverview()
+        this.fetchList()
+    },
     methods: {
+        fetchOverview() {
+            return getAttendanceSummary({ year: Number(this.year) || undefined })
+                .then(res => this.applyOverview(res?.data || {}))
+                .catch(() => {})
+        },
+        applyOverview(data) {
+            const summary = data?.overview || {}
+            this.overview = {
+                title: overview.title,
+                total: Number(summary.total) || 0,
+                // 以下字段当前接口契约未明确返回，后端若通过扩展字段提供则透出，否则保持 0
+                projectCount: Number(summary.projectCount) || 0,
+                personCount: Number(summary.personCount) || 0,
+                insideCount: Number(summary.insideCount) || 0,
+                outsideCount: Number(summary.outsideCount) || 0
+            }
+        },
+        fetchList() {
+            const params = {
+                page: 1,
+                pageSize: 100,
+                year: Number(this.year) || undefined,
+                keyword: this.appliedKeyword.trim() || undefined
+            }
+            return getAttendanceList(params)
+                .then(res => {
+                    const data = res?.data || {}
+                    this.list = (data.list || []).map(item => this.mapCheckin(item))
+                })
+                .catch(() => {
+                    this.list = []
+                })
+        },
+        mapCheckin(item) {
+            const name = item?.name || ''
+            const recordDate = item?.recordDate || ''
+            return {
+                id: item?.id,
+                avatar: name.slice(0, 1),
+                name,
+                status: STATUS_TEXT[item?.status] || '',
+                // 以下字段接口契约未返回，后端若通过扩展字段提供则透出，否则不显示
+                scope: item?.scope || '',
+                project: item?.projectName || item?.sectionName || '',
+                time: recordDate.slice(5, 10),
+                source: item?.source || ''
+            }
+        },
         handleQuery() {
             this.appliedSection = this.section
             this.appliedKeyword = this.keyword
+            this.fetchList()
         },
         handleReset() {
             this.section = sectionOptions[0]
             this.keyword = ''
             this.appliedSection = sectionOptions[0]
             this.appliedKeyword = ''
+            this.fetchList()
         }
     }
 }

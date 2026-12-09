@@ -8,3 +8,21 @@ export function getQualityOverview(params) {
         params
     })
 }
+
+// 人员履约打卡总览
+export function getAttendanceSummary(params) {
+    return request({
+        url: '/v1/link/quality/attendance/summary',
+        method: 'get',
+        params
+    })
+}
+
+// 人员履约打卡记录列表（分页，page 从 1 开始，pageSize 最大 100）
+export function getAttendanceList(params) {
+    return request({
+        url: '/v1/link/quality/attendances',
+        method: 'get',
+        params
+    })
+}
