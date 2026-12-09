@@ -53,7 +53,7 @@
 
         <ScreenModule title="先锋模范" class="party-style-panel__model">
             <template #extra>
-                <span class="party-style-panel__link">查看全部&gt;</span>
+                <span class="party-style-panel__link" @click="modelVisible = true">查看全部&gt;</span>
             </template>
             <el-scrollbar class="party-style-panel__model-scroll">
                 <ul class="party-style-panel__model-list">
@@ -86,6 +86,7 @@
         </ScreenModule>
 
         <GalleryPreviewDialog :visible.sync="previewVisible" :index="activeSlideIndex" />
+        <ModelDetailDialog :visible.sync="modelVisible" />
     </ScreenPanel>
 </template>
 
@@ -94,14 +95,16 @@ import { ScreenPanel, ScreenModule } from '@/views/screen/components'
 import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
 import 'swiper/css/swiper.css'
 import GalleryPreviewDialog from './GalleryPreviewDialog'
+import ModelDetailDialog from './ModelDetailDialog'
 import { orgSummary, orgUnits, brandMatrix, modelRows, gallerySlides } from './data'
 
 export default {
     name: 'PartyStylePanel',
-    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog },
+    components: { ScreenPanel, ScreenModule, Swiper, SwiperSlide, GalleryPreviewDialog, ModelDetailDialog },
     data() {
         return {
             previewVisible: false,
+            modelVisible: false,
             activeSlideIndex: 0,
             summary: orgSummary,
             units: orgUnits,
@@ -131,7 +134,8 @@ export default {
     },
     methods: {
         handleSlideChange(swiper) {
-            this.activeSlideIndex = swiper.realIndex || 0
+            const instance = swiper || (this.$refs.gallerySwiper && this.$refs.gallerySwiper.swiperInstance)
+            this.activeSlideIndex = instance && typeof instance.realIndex === 'number' ? instance.realIndex : 0
         }
     }
 }
