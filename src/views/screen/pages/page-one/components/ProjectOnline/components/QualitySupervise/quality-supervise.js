@@ -41,78 +41,20 @@ export const testCategories = [
 ]
 
 // ── 质量工单 ─────────────────────────────────────────────────
-// 工单汇总
+// 工单汇总：数值一律来自 /v1/link/quality/orders/summary，失败或无数据时显示 0
 export const orderSummary = [
-    { key: 'total', label: '工单总数', value: 1896 },
-    { key: 'done', label: '已整改', value: 1890 },
-    { key: 'pending', label: '整改中', value: 6 },
-    { key: 'new', label: '2026年新增', value: 15 }
+    { key: 'total', label: '工单总数', value: 0 },
+    { key: 'done', label: '已整改', value: 0 },
+    { key: 'pending', label: '整改中', value: 0 },
+    { key: 'new', label: '2026年新增', value: 0 }
 ]
 
-// 线索类型分布（本年度累计）
+// 线索类型分布（本年度累计，取总览 distribution.type）：数值来自接口，失败或无数据时显示 0
 export const clueTypes = [
-    { key: 'check', label: '电子打卡', value: 1608 },
-    { key: 'iot', label: '物联预警', value: 163 },
-    { key: 'supervise', label: '监督检查', value: 124 },
-    { key: 'sub', label: '分包管理', value: 1 }
-]
-
-// 工单列表（status: 整改中 / 已整改）
-export const qualityOrders = [
-    {
-        id: 1,
-        code: '浙交工-GD-2026-140',
-        status: '整改中',
-        project: 'S309省道鄞州区东钱湖段新建工程',
-        type: '电子打卡',
-        date: '2026-09-17',
-        unit: '宁波市交通工程管理中心'
-    },
-    {
-        id: 2,
-        code: '浙交工-GD-2026-134',
-        status: '整改中',
-        project: '228国道慈溪庵东至余姚梨洲段工程(余慈大道城市北环至周浒公路段)',
-        type: '电子打卡',
-        date: '2026-09-17',
-        unit: '宁波市交通工程管理中心'
-    },
-    {
-        id: 3,
-        code: '浙交工-GD-2026-133',
-        status: '已整改',
-        project: 'G15沈海高速宁波西坞至麻岙岭段改扩建工程',
-        type: '电子打卡',
-        date: '2026-09-17',
-        unit: '宁波市交通工程管理中心'
-    },
-    {
-        id: 4,
-        code: '浙交工-GD-2026-132',
-        status: '已整改',
-        project: '宁波舟山港北仑港区协和码头建设项目三期工程',
-        type: '电子打卡',
-        date: '2026-09-17',
-        unit: '宁波市交通工程管理中心'
-    },
-    {
-        id: 5,
-        code: '浙交工-GD-2026-131',
-        status: '已整改',
-        project: 'G92杭州湾地区环线高速公路宁波戚家山至舟山金塘段',
-        type: '电子打卡',
-        date: '2026-09-17',
-        unit: '宁波市交通工程管理中心'
-    },
-    {
-        id: 6,
-        code: '浙交工-GD-2026-114',
-        status: '已整改',
-        project: 'S314省道岔路至白溪段改建工程',
-        type: '电子打卡',
-        date: '2026-09-17',
-        unit: '宁波市交通工程管理中心'
-    }
+    { key: 'checkin', label: '电子打卡', value: 0 },
+    { key: 'iot', label: '物联预警', value: 0 },
+    { key: 'inspection', label: '监督检查', value: 0 },
+    { key: 'subcontract', label: '分包管理', value: 0 }
 ]
 
 // ── 工程管理预警 ─────────────────────────────────────────────
