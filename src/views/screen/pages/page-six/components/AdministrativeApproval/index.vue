@@ -23,7 +23,7 @@
                     <span class="administrative-approval__stat-yoy">同比 {{ stat.yoy }}</span>
                 </div>
             </div>
-            <button type="button" class="administrative-approval__detail">查看明细&gt;</button>
+            <button type="button" class="administrative-approval__detail" @click="detailVisible = true">查看明细&gt;</button>
         </div>
 
         <div v-if="showPenalty" class="administrative-approval__penalty-stats">
@@ -131,6 +131,9 @@
             </template>
             <ApprovalTrendChart class="administrative-approval__trend" :config="trend" />
         </ScreenModule>
+
+        <ApprovalDetailDialog :visible.sync="detailVisible" @detail="handleApprovalDetail" />
+        <ApprovalItemDetailDialog :visible.sync="itemVisible" :row="activeRow" />
     </ScreenPanel>
 </template>
 
@@ -140,6 +143,8 @@ import { getCurrentYear } from '@/views/screen/utils/date'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import ApprovalWorkloadChart from './ApprovalWorkloadChart'
 import ApprovalTrendChart from './ApprovalTrendChart'
+import ApprovalDetailDialog from './ApprovalDetailDialog'
+import ApprovalItemDetailDialog from './ApprovalItemDetailDialog'
 import {
     approvalStructure,
     approvalStructureCenter,
@@ -155,7 +160,17 @@ import {
 
 export default {
     name: 'AdministrativeApproval',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, Pie3DChart, ApprovalWorkloadChart, ApprovalTrendChart },
+    components: {
+        ScreenPanel,
+        ScreenModule,
+        ScreenFilterBar,
+        ScreenDatePicker,
+        Pie3DChart,
+        ApprovalWorkloadChart,
+        ApprovalTrendChart,
+        ApprovalDetailDialog,
+        ApprovalItemDetailDialog
+    },
     props: {
         title: {
             type: String,
@@ -181,6 +196,9 @@ export default {
     },
     data() {
         return {
+            detailVisible: false,
+            itemVisible: false,
+            activeRow: null,
             region: 'all',
             period: 'year',
             year: getCurrentYear(),
@@ -194,6 +212,12 @@ export default {
             penaltyStructureTotal,
             penaltyWorkload,
             penaltyTrend
+        }
+    },
+    methods: {
+        handleApprovalDetail(row) {
+            this.activeRow = row
+            this.itemVisible = true
         }
     }
 }

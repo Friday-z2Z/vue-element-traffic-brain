@@ -65,3 +65,32 @@ export const penaltyTrend = {
         { name: '交通工程领域', color: '#38C3D6', data: [15000, 13500, 11000, 13500, 19000] }
     ]
 }
+
+// 审批办件明细（设计稿示例数据）
+export const approvalDetailColumns = [
+    { key: 'documentNo', label: '许可决定文书号', flex: 2.4 },
+    { key: 'applicant', label: '行政相对人名称', flex: 2 },
+    { key: 'category', label: '许可类别', flex: 1 },
+    { key: 'permitNo', label: '许可编号', flex: 2.4 },
+    { key: 'decisionDate', label: '许可决定日期', flex: 1.3 },
+    { key: 'validUntil', label: '有效截止', flex: 1.2 },
+    { key: 'action', label: '操作', flex: 0.7 }
+]
+
+export const approvalDetailRows = [
+    { documentNo: '甬交许（2025）30001号', applicant: '宁波交运集团', category: '普通', permitNo: '甬交路许字2025第20001号', decisionDate: '2025-01-01', validUntil: '2025-02-01' },
+    { documentNo: '甬交许（2026）30008号', applicant: '甬安物流有限公司', category: '特许', permitNo: '甬交运许字2026第20012号', decisionDate: '2026-04-02', validUntil: '2026-06-02' },
+    { documentNo: '甬交许（2026）30015号', applicant: '市港航建设公司', category: '认可', permitNo: '甬交港许字2026第20023号', decisionDate: '2026-07-03', validUntil: '2026-10-03' },
+    { documentNo: '甬交许（2026）30022号', applicant: '宁波公交集团', category: '核准', permitNo: '甬交质许字2026第20034号', decisionDate: '2026-10-04', validUntil: '2026-11-04' },
+    { documentNo: '甬交许（2026）30029号', applicant: '三江运输有限公司', category: '登记', permitNo: '甬交路许字2026第20045号', decisionDate: '2026-01-05', validUntil: '2026-03-05' },
+    { documentNo: '甬交许（2026）30036号', applicant: '明州客运公司', category: '普通', permitNo: '甬交运许字2026第20056号', decisionDate: '2026-04-06', validUntil: '2026-07-06' },
+    { documentNo: '甬交许（2026）30043号', applicant: '东钱湖旅游客运', category: '特许', permitNo: '甬交港许字2026第20067号', decisionDate: '2026-07-07', validUntil: '2026-08-07' },
+    { documentNo: '甬交许（2026）30050号', applicant: '宁波港股份', category: '认可', permitNo: '甬交质许字2026第20078号', decisionDate: '2026-10-08', validUntil: '2026-12-08' },
+    { documentNo: '甬交许（2026）30057号', applicant: '华通工程建设', category: '核准', permitNo: '甬交路许字2026第20089号', decisionDate: '2026-01-09', validUntil: '2026-04-09' },
+    { documentNo: '甬交许（2025）30064号', applicant: '四明山客运站', category: '登记', permitNo: '甬交港许字2025第20100号', decisionDate: '2025-04-10', validUntil: '2025-05-10' },
+    { documentNo: '甬交许（2026）30071号', applicant: '宁波交运集团', category: '普通', permitNo: '甬交路许字2026第20111号', decisionDate: '2026-07-11', validUntil: '2026-09-11' },
+    { documentNo: '甬交许（2026）30078号', applicant: '甬安物流有限公司', category: '特许', permitNo: '甬交质许字2026第20122号', decisionDate: '2026-10-12', validUntil: '2027-01-12' }
+]
+
+export const approvalDetailTotal = 10165
+export const approvalDetailPageSize = 10
