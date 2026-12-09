@@ -66,7 +66,7 @@
                                     <i :style="{ width: `${item.width}%` }" />
                                 </span>
                             </div>
-                            <Empty v-if="!detail.preconditions.length" auto />
+                            <Empty v-if="!detail.preconditions.length" auto icon-hide />
                         </div>
                     </section>
 

@@ -110,7 +110,7 @@
                                 </div>
                             </div>
                         </div>
-                        <Empty v-if="!filteredProjects.length" auto />
+                        <Empty v-if="!filteredProjects.length" auto icon-hide />
                     </div>
                 </template>
 
