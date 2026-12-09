@@ -1,5 +1,5 @@
 <template>
-    <div class="progress-detail">
+    <div v-loading="loading" class="progress-detail">
         <!-- 筛选：项目阶段 / 项目区域 / 年度（与页头筛选联动） -->
         <div class="progress-detail__filters">
             <span class="progress-detail__label">项目阶段</span>
@@ -47,6 +47,8 @@ export default {
     components: { ScreenDatePicker, CategoryProgressTable, KeyProjectsTable },
     data() {
         return {
+            // 弹窗类 loading：初始 false，打开/筛选变更拉取数据时置 true
+            loading: false,
             // 本弹窗自身的筛选（与页头全局筛选互不干扰）
             category: 'all',
             region: 'all',
@@ -109,11 +111,12 @@ export default {
     methods: {
         // 弹窗数据：接口1（合计 + 三类各一次请求取各类别 projectSummary）+ 接口3（清单行）
         fetchData() {
+            this.loading = true
             const base = missBaseParams()
             const region = this.region === 'all' ? {} : { regionName: this.region }
             const params = { ...base, year: Number(this.year) || base.year, ...region }
             const categories = ['all', 'continued', 'starting', 'toBuilding']
-            Promise.all(categories.map(cat =>
+            const overviewTask = Promise.all(categories.map(cat =>
                 getProjectsOverview(cat === 'all' ? params : { ...params, category: cat })
                     .then(res => missPickData(res))
                     .catch(err => {
@@ -132,7 +135,7 @@ export default {
                     ? mapCategoryProgressRows(allData, catDataMap)
                     : null
             })
-            getProjects({ ...params, ...missPageParams() })
+            const projectsTask = getProjects({ ...params, ...missPageParams() })
                 .then(res => {
                     this.keyProjects = mapKeyProjects(missPickList(res))
                 })
@@ -140,6 +143,10 @@ export default {
                     console.warn('[项目进度监管] 重点项目清单接口请求失败', err)
                     this.keyProjects = []
                 })
+            // 两路请求都结束后统一关闭 loading
+            Promise.all([overviewTask, projectsTask]).finally(() => {
+                this.loading = false
+            })
         }
     }
 }

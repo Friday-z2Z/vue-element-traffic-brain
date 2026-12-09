@@ -28,7 +28,7 @@
             </div>
 
             <!-- 企业清单 -->
-            <div class="credit-level-dialog__table">
+            <div v-loading="loading" class="credit-level-dialog__table">
                 <div class="credit-level-dialog__thead">
                     <span v-for="col in columns" :key="col.key" :class="`is-${col.key}`">{{ col.label }}</span>
                 </div>
@@ -100,6 +100,8 @@ export default {
     },
     data() {
         return {
+            // 弹窗类 loading：初始 false，打开拉取数据时置 true
+            loading: false,
             active: this.grade,
             columns: [
                 { key: 'index', label: '序号' },
@@ -170,6 +172,7 @@ export default {
         // 企业信用等级认定列表：首次打开时拉取全量（成功后不再重复请求；失败置空数据展示空状态，下次打开重试）
         fetchAssessments() {
             if (this.assessmentsLoaded) return
+            this.loading = true
             const params = {
                 ...buildCreditCommonParams(),
                 ...missPageParams(),
@@ -190,6 +193,8 @@ export default {
                 this.assessmentRows = []
                 this.gradeCounts = null
                 this.assessmentTotal = null
+            }).finally(() => {
+                this.loading = false
             })
         }
     }

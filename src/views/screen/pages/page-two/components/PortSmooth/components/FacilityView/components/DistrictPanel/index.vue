@@ -1,6 +1,6 @@
 <template>
     <ScreenModule title="县市区占比情况" fill>
-        <div class="district-panel">
+        <div v-loading="loading" class="district-panel">
             <div class="district-panel__cards">
                 <div class="district-panel__card">
                     <span class="district-panel__badge">县<br>区</span>
@@ -67,6 +67,11 @@ export default {
         config: {
             type: Object,
             required: true
+        },
+        // 数据加载中：遮罩只盖模块标题以下的内容区
+        loading: {
+            type: Boolean,
+            default: false
         }
     },
     computed: {

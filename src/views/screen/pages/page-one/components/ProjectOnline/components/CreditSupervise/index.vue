@@ -14,7 +14,7 @@
 
             <div class="credit-supervise__body">
                 <div class="credit-supervise__scroll">
-                    <!-- 宁波信用总览 -->
+                    <!-- 宁波信用总览：遮罩只盖卡头以下内容，各卡独立 loading -->
                     <div class="credit-supervise__card">
                         <div class="credit-supervise__card-head">
                             <div class="credit-supervise__card-title">
@@ -23,15 +23,17 @@
                             </div>
                             <span class="credit-supervise__tag">{{ overview.tag }}</span>
                         </div>
-                        <div class="credit-supervise__overview">
-                            <div v-for="item in overview.stats" :key="item.label" class="credit-supervise__stat">
-                                <span class="credit-supervise__stat-label">{{ item.label }}</span>
-                                <span :class="['credit-supervise__stat-value', `is-${item.theme}`]">
-                                    {{ missText(item.value) }}<em>{{ item.unit }}</em>
-                                </span>
+                        <div v-loading="overviewLoading" class="credit-supervise__card-body">
+                            <div class="credit-supervise__overview">
+                                <div v-for="item in overview.stats" :key="item.label" class="credit-supervise__stat">
+                                    <span class="credit-supervise__stat-label">{{ item.label }}</span>
+                                    <span :class="['credit-supervise__stat-value', `is-${item.theme}`]">
+                                        {{ missText(item.value) }}<em>{{ item.unit }}</em>
+                                    </span>
+                                </div>
                             </div>
+                            <div class="credit-supervise__foot">{{ overview.foot }}</div>
                         </div>
-                        <div class="credit-supervise__foot">{{ overview.foot }}</div>
                     </div>
 
                     <!-- 信用等级 -->
@@ -43,23 +45,25 @@
                             </div>
                             <a class="credit-supervise__link" @click="openLevel('all')">企业信用等级认定 · 查看列表</a>
                         </div>
-                        <div class="credit-supervise__levels">
-                            <div
-                                v-for="item in levels"
-                                :key="item.key"
-                                :class="['credit-supervise__level', `is-${item.theme}`]"
-                                role="button"
-                                tabindex="0"
-                                :title="`查看${item.code}档企业清单`"
-                                @click="openLevel(item.key)"
-                                @keyup.enter="openLevel(item.key)"
-                            >
-                                <span class="credit-supervise__level-code">{{ item.code }}</span>
-                                <span class="credit-supervise__level-count">{{ missText(item.value) }}<em>{{ item.unit }}</em></span>
-                                <span class="credit-supervise__level-name">{{ item.name }}</span>
+                        <div v-loading="gradeLoading" class="credit-supervise__card-body">
+                            <div class="credit-supervise__levels">
+                                <div
+                                    v-for="item in levels"
+                                    :key="item.key"
+                                    :class="['credit-supervise__level', `is-${item.theme}`]"
+                                    role="button"
+                                    tabindex="0"
+                                    :title="`查看${item.code}档企业清单`"
+                                    @click="openLevel(item.key)"
+                                    @keyup.enter="openLevel(item.key)"
+                                >
+                                    <span class="credit-supervise__level-code">{{ item.code }}</span>
+                                    <span class="credit-supervise__level-count">{{ missText(item.value) }}<em>{{ item.unit }}</em></span>
+                                    <span class="credit-supervise__level-name">{{ item.name }}</span>
+                                </div>
                             </div>
+                            <div class="credit-supervise__foot">{{ levelFoot }}</div>
                         </div>
-                        <div class="credit-supervise__foot">{{ levelFoot }}</div>
                     </div>
 
                     <!-- 从业单位扣分 -->
@@ -71,7 +75,7 @@
                             </div>
                             <a class="credit-supervise__link">扣分管理 ›</a>
                         </div>
-                        <div class="credit-supervise__rows">
+                        <div v-loading="unitDeductionLoading" class="credit-supervise__rows">
                             <div v-for="item in orgDeductions" :key="item.name" class="credit-supervise__row">
                                 <div class="credit-supervise__row-head">
                                     <span class="credit-supervise__row-name" :title="item.name">{{ missText(item.name) }}</span>
@@ -97,7 +101,7 @@
                             </div>
                             <a class="credit-supervise__link">扣分管理 ›</a>
                         </div>
-                        <div class="credit-supervise__rows">
+                        <div v-loading="personDeductionLoading" class="credit-supervise__rows">
                             <div v-for="item in staffDeductions" :key="item.name" class="credit-supervise__row">
                                 <div class="credit-supervise__row-head">
                                     <span class="credit-supervise__row-name" :title="item.name">{{ missText(item.name) }}</span>
@@ -123,17 +127,19 @@
                             </div>
                             <a class="credit-supervise__link">奖励申请 ›</a>
                         </div>
-                        <template v-if="bonus">
-                            <div class="credit-supervise__row">
-                                <div class="credit-supervise__row-head">
-                                    <span class="credit-supervise__row-name" :title="bonus.title">{{ missText(bonus.title) }}</span>
-                                    <span class="credit-supervise__score is-pos">{{ missText(bonus.score) }}</span>
+                        <div v-loading="extraLoading" class="credit-supervise__card-body">
+                            <template v-if="bonus">
+                                <div class="credit-supervise__row">
+                                    <div class="credit-supervise__row-head">
+                                        <span class="credit-supervise__row-name" :title="bonus.title">{{ missText(bonus.title) }}</span>
+                                        <span class="credit-supervise__score is-pos">{{ missText(bonus.score) }}</span>
+                                    </div>
+                                    <div class="credit-supervise__row-sub">{{ missText(bonus.desc) }}</div>
                                 </div>
-                                <div class="credit-supervise__row-sub">{{ missText(bonus.desc) }}</div>
-                            </div>
-                            <div class="credit-supervise__foot credit-supervise__foot--dashed">{{ missText(bonus.rule) }}</div>
-                        </template>
-                        <Empty v-else auto />
+                                <div class="credit-supervise__foot credit-supervise__foot--dashed">{{ missText(bonus.rule) }}</div>
+                            </template>
+                            <Empty v-else auto />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -173,6 +179,12 @@ export default {
     data() {
         return {
             backIcon,
+            // 各卡独立 loading：遮罩只盖各自卡头以下内容，请求结束后独立关闭
+            overviewLoading: true,
+            gradeLoading: true,
+            unitDeductionLoading: true,
+            personDeductionLoading: true,
+            extraLoading: true,
             // 设计稿固定文案（非接口数据）：title/tag/foot 固定展示，统计值由接口覆盖
             overview: {
                 title: '宁波信用总览',
@@ -188,6 +200,11 @@ export default {
             staffDeductions: [],
             // 企业附加分卡片：null 时展示空状态
             bonus: null,
+            // 总览卡统计值依赖的四路原始数据（applyOverviewStats 汇总重算）
+            overviewData: null,
+            orgPage: null,
+            staffPage: null,
+            bonusPage: null,
             // 企业信用等级认定弹窗
             levelVisible: false,
             levelGrade: 'a'
@@ -203,48 +220,102 @@ export default {
             this.levelGrade = grade
             this.levelVisible = true
         },
+        // 总览卡统计值：依赖总览 / 企业加分 / 单位+人员扣分三路数据，任一路返回后重算
+        // （某路失败时对应入参为 null，统计位显示 '-'，不影响其他路已返回的值）
+        applyOverviewStats() {
+            this.overview = {
+                ...this.overview,
+                stats: buildSuperviseStats(
+                    this.overviewData,
+                    this.bonusPage && this.bonusPage.hasData ? countBonusEnterprises(this.bonusPage.list) : null,
+                    this.orgPage && this.staffPage ? sumDeductionScore(this.orgPage, this.staffPage) : null
+                )
+            }
+        },
         // 信用监管总览 + 加扣分记录（单位/人员扣分、企业加分）+ 企业信用等级认定列表：
-        // 成功后覆盖渲染数据；无数据（NO_DATA）或请求失败时统计位显示 '-'、扣分列表与附加分卡片展示空状态（不弹 Message）
+        // 各请求独立 then/catch/finally（对应卡片独立 loading）；
+        // 无数据（NO_DATA）或请求失败时统计位显示 '-'、扣分列表与附加分卡片展示空状态（不弹 Message）
         fetchCreditData() {
             const params = buildCreditCommonParams()
             const listParams = { ...params, ...missPageParams() }
-            Promise.all([
-                getCreditOverview(params),
-                // 从业单位扣分记录（scoreChange 升序 = 扣分多的在前）
-                getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' }),
-                // 从业人员扣分记录
-                getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.practitioner, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' }),
-                // 企业加分记录（加分审定去重企业数 / 企业附加分合计口径）
-                getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus }),
-                // 企业信用等级认定列表（五档数量聚合）
-                getCreditAssessments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise })
-            ]).then(([overviewRes, orgRes, staffRes, bonusRes, assessmentRes]) => {
-                const overviewData = unwrapCreditData(overviewRes)
-                const orgPage = unwrapCreditPage(orgRes)
-                const staffPage = unwrapCreditPage(staffRes)
-                const bonusPage = unwrapCreditPage(bonusRes)
-                const assessmentPage = unwrapCreditPage(assessmentRes)
-                const gradeCounts = buildGradeCounts(assessmentPage.list)
-                // title/tag/foot 为设计稿固定文案，仅覆盖 stats 统计值
-                this.overview = {
-                    ...this.overview,
-                    stats: buildSuperviseStats(overviewData, bonusPage.hasData ? countBonusEnterprises(bonusPage.list) : null, sumDeductionScore(orgPage, staffPage))
-                }
-                // 五档数量：认定列表无数据时各档 value 置 null，显示 '-'
-                this.levels = buildCreditLevels(assessmentPage.hasData ? gradeCounts : null, SUPERVISE_LEVEL_NAMES)
-                this.orgDeductions = buildAdjustmentRows(orgPage.list)
-                this.staffDeductions = buildAdjustmentRows(staffPage.list)
-                // 企业附加分：无加分记录时卡片置 null，展示空状态
-                this.bonus = bonusPage.hasData && bonusPage.list.length ? buildBonusCard(bonusPage.list) : null
-            }).catch(err => {
-                // 请求失败：整体置空（统计位 '-'、扣分列表与附加分卡片空状态；大屏场景不弹 Message）
-                console.warn('[信用监管] 信用监管总览/加扣分记录/等级认定接口请求失败', err)
-                this.overview = { ...this.overview, stats: buildSuperviseStats(null, null, null) }
-                this.levels = buildCreditLevels(null, SUPERVISE_LEVEL_NAMES)
-                this.orgDeductions = []
-                this.staffDeductions = []
-                this.bonus = null
-            })
+            // 信用监管总览（卡1 统计值主数据）
+            getCreditOverview(params)
+                .then(res => {
+                    this.overviewData = unwrapCreditData(res)
+                    this.applyOverviewStats()
+                })
+                .catch(err => {
+                    console.warn('[信用监管] 信用监管总览接口请求失败', err)
+                    this.overviewData = null
+                    this.applyOverviewStats()
+                })
+                .finally(() => {
+                    this.overviewLoading = false
+                })
+            // 企业信用等级认定列表（卡2 五档数量聚合）
+            getCreditAssessments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise })
+                .then(res => {
+                    const assessmentPage = unwrapCreditPage(res)
+                    const gradeCounts = buildGradeCounts(assessmentPage.list)
+                    // 五档数量：认定列表无数据时各档 value 置 null，显示 '-'
+                    this.levels = buildCreditLevels(assessmentPage.hasData ? gradeCounts : null, SUPERVISE_LEVEL_NAMES)
+                })
+                .catch(err => {
+                    console.warn('[信用监管] 企业信用等级认定接口请求失败', err)
+                    this.levels = buildCreditLevels(null, SUPERVISE_LEVEL_NAMES)
+                })
+                .finally(() => {
+                    this.gradeLoading = false
+                })
+            // 从业单位扣分记录（卡3；scoreChange 升序 = 扣分多的在前）
+            getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' })
+                .then(res => {
+                    this.orgPage = unwrapCreditPage(res)
+                    this.orgDeductions = buildAdjustmentRows(this.orgPage.list)
+                    this.applyOverviewStats()
+                })
+                .catch(err => {
+                    console.warn('[信用监管] 从业单位扣分记录接口请求失败', err)
+                    this.orgPage = null
+                    this.orgDeductions = []
+                    this.applyOverviewStats()
+                })
+                .finally(() => {
+                    this.unitDeductionLoading = false
+                })
+            // 从业人员扣分记录（卡4）
+            getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.practitioner, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' })
+                .then(res => {
+                    this.staffPage = unwrapCreditPage(res)
+                    this.staffDeductions = buildAdjustmentRows(this.staffPage.list)
+                    this.applyOverviewStats()
+                })
+                .catch(err => {
+                    console.warn('[信用监管] 从业人员扣分记录接口请求失败', err)
+                    this.staffPage = null
+                    this.staffDeductions = []
+                    this.applyOverviewStats()
+                })
+                .finally(() => {
+                    this.personDeductionLoading = false
+                })
+            // 企业加分记录（卡5；加分审定去重企业数 / 企业附加分合计口径）
+            getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus })
+                .then(res => {
+                    this.bonusPage = unwrapCreditPage(res)
+                    // 企业附加分：无加分记录时卡片置 null，展示空状态
+                    this.bonus = this.bonusPage.hasData && this.bonusPage.list.length ? buildBonusCard(this.bonusPage.list) : null
+                    this.applyOverviewStats()
+                })
+                .catch(err => {
+                    console.warn('[信用监管] 企业加分记录接口请求失败', err)
+                    this.bonusPage = null
+                    this.bonus = null
+                    this.applyOverviewStats()
+                })
+                .finally(() => {
+                    this.extraLoading = false
+                })
         }
     }
 }

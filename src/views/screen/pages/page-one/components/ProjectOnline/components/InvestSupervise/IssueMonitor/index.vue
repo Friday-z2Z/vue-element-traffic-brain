@@ -1,5 +1,5 @@
 <template>
-    <div class="issue-monitor">
+    <div v-loading="loading" class="issue-monitor">
         <!-- 亮灯总览（接口3 项目行聚合；请求失败 / NO_DATA 时显示空状态） -->
         <section class="issue-monitor__board issue-monitor__board--overview">
             <div class="issue-monitor__head">
@@ -187,6 +187,8 @@ export default {
     components: { Empty },
     data() {
         return {
+            // 数据加载中：遮罩盖在骨架之上，全部请求结束后按数据情况展示内容或空状态
+            loading: true,
             donutRadius: DONUT_RADIUS,
             donutStroke: DONUT_STROKE,
             maxTypeCount: 8, // 问题类型条形归一基准（设计稿最长条约 8 个）
@@ -243,15 +245,16 @@ export default {
         }
     },
     created() {
-        this.fetchProjects()
-        this.fetchIssuesOverview()
-        this.fetchIssueTypes()
+        // 项目清单 / 问题状态分布 / 问题类型清单都结束后统一关闭 loading
+        Promise.all([this.fetchProjects(), this.fetchIssuesOverview(), this.fetchIssueTypes()]).finally(() => {
+            this.loading = false
+        })
     },
     methods: {
         missText,
         // 项目清单（接口3）：亮灯总览 / 分类统计 / 重点问题的数据源
         fetchProjects() {
-            getProjects({ ...missBaseParams(), ...missPageParams() })
+            return getProjects({ ...missBaseParams(), ...missPageParams() })
                 .then(res => {
                     this.missList = missPickList(res).map(mapProjectRow)
                 })
@@ -262,7 +265,7 @@ export default {
         },
         // 问题状态分布（接口4 总览：待处理 / 办理中 / 已处置）
         fetchIssuesOverview() {
-            getIssuesOverview({ ...missBaseParams() })
+            return getIssuesOverview({ ...missBaseParams() })
                 .then(res => {
                     const data = missPickData(res)
                     this.missStatusDist = data ? mapIssueStatusDist(data) : null
@@ -274,7 +277,7 @@ export default {
         },
         // 问题类型分布（接口12 按问题类型编码归类）
         fetchIssueTypes() {
-            getProjectIssues({ ...missBaseParams(), ...missPageParams() })
+            return getProjectIssues({ ...missBaseParams(), ...missPageParams() })
                 .then(res => {
                     const list = missPickList(res)
                     this.missTypes = list.length ? mapIssueTypes(list) : null

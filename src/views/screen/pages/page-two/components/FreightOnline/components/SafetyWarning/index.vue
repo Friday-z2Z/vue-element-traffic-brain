@@ -9,45 +9,48 @@
             </ScreenFilterBar>
         </template>
 
-        <div class="safety-warning__stats">
-            <div
-                v-for="item in stats"
-                :key="item.key"
-                :class="['safety-warning__stat', `is-${item.tone}`]"
-            >
-                <span class="safety-warning__stat-label">{{ item.label }}</span>
-                <div class="safety-warning__stat-value">
-                    {{ item.value }}<em>{{ item.unit }}</em>
-                </div>
-            </div>
-        </div>
-
-        <section class="safety-warning__split">
-            <div class="safety-warning__split-head">
-                <span class="safety-warning__split-title"><i />预警种类占比</span>
-                <span class="safety-warning__split-note">经营资质 <b>{{ qualificationCount }}</b> 项 <i /> 违规营运 <b>{{ operationCount }}</b> 项</span>
-            </div>
-
-            <div v-if="types.length" class="safety-warning__split-body">
-                <div class="safety-warning__chart">
-                    <Pie3DChart :data="types" :distance="125" unit="" />
-                    <div class="safety-warning__chart-center">
-                        <strong>{{ total }}</strong>
-                        <span>预警总数</span>
+        <!-- 遮罩只盖内容区，面板标题与期限筛选保持可见 -->
+        <div v-loading="loading" class="safety-warning__loading">
+            <div class="safety-warning__stats">
+                <div
+                    v-for="item in stats"
+                    :key="item.key"
+                    :class="['safety-warning__stat', `is-${item.tone}`]"
+                >
+                    <span class="safety-warning__stat-label">{{ item.label }}</span>
+                    <div class="safety-warning__stat-value">
+                        {{ item.value }}<em>{{ item.unit }}</em>
                     </div>
                 </div>
-
-                <ul class="safety-warning__legend">
-                    <li v-for="item in types" :key="item.name">
-                        <i class="safety-warning__dot" :style="{ backgroundColor: item.color }" />
-                        <span class="safety-warning__legend-name">{{ item.name }}</span>
-                        <em>{{ item.text }}起</em>
-                        <span class="safety-warning__legend-percent">{{ item.percent }}</span>
-                    </li>
-                </ul>
             </div>
-            <Empty v-else auto />
-        </section>
+
+            <section class="safety-warning__split">
+                <div class="safety-warning__split-head">
+                    <span class="safety-warning__split-title"><i />预警种类占比</span>
+                    <span class="safety-warning__split-note">经营资质 <b>{{ qualificationCount }}</b> 项 <i /> 违规营运 <b>{{ operationCount }}</b> 项</span>
+                </div>
+
+                <div v-if="types.length" class="safety-warning__split-body">
+                    <div class="safety-warning__chart">
+                        <Pie3DChart :data="types" :distance="125" unit="" />
+                        <div class="safety-warning__chart-center">
+                            <strong>{{ total }}</strong>
+                            <span>预警总数</span>
+                        </div>
+                    </div>
+
+                    <ul class="safety-warning__legend">
+                        <li v-for="item in types" :key="item.name">
+                            <i class="safety-warning__dot" :style="{ backgroundColor: item.color }" />
+                            <span class="safety-warning__legend-name">{{ item.name }}</span>
+                            <em>{{ item.text }}起</em>
+                            <span class="safety-warning__legend-percent">{{ item.percent }}</span>
+                        </li>
+                    </ul>
+                </div>
+                <Empty v-else auto />
+            </section>
+        </div>
     </ScreenPanel>
 </template>
 
@@ -81,6 +84,8 @@ export default {
     components: { ScreenPanel, ScreenFilterBar, Empty, Pie3DChart },
     data() {
         return {
+            // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            loading: true,
             period: 'week',
             year: getBusinessYear(),
             stats: EMPTY_STATS.map(item => ({ ...item })),
@@ -107,6 +112,7 @@ export default {
             this.types = []
         },
         fetchData() {
+            this.loading = true
             getWarningsOverview({ period: PERIOD_MAP[this.period] || PERIOD_MAP.week, year: this.year })
                 .then(res => {
                     const data = pickData(res)
@@ -143,6 +149,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 安全预警总览接口请求失败', err)
                     this.showEmpty()
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         }
     }

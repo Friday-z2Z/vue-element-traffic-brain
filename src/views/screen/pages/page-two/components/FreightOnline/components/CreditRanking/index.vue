@@ -7,23 +7,26 @@
             </div>
         </template>
 
-        <el-scrollbar v-if="rankedRows.length" class="credit-ranking__scroll" wrap-class="scrollbar-wrapper">
-            <div class="credit-ranking__list">
-                <div
-                    v-for="(item, index) in rankedRows"
-                    :key="item.name"
-                    :class="['credit-ranking__row', `is-${item.tone}`, { 'is-top3': item.rank <= 3 }]"
-                >
-                    <span class="credit-ranking__rank">{{ item.rank }}</span>
-                    <span class="credit-ranking__name">{{ item.name }}</span>
-                    <span class="credit-ranking__track">
-                        <i :style="barGrowStyle(item.barWidth, index)" />
-                    </span>
-                    <strong class="credit-ranking__score">{{ item.scoreText }}<em>分</em></strong>
+        <!-- 遮罩只盖内容区，面板标题保持可见 -->
+        <div v-loading="loading" class="credit-ranking__loading">
+            <el-scrollbar v-if="rankedRows.length" class="credit-ranking__scroll" wrap-class="scrollbar-wrapper">
+                <div class="credit-ranking__list">
+                    <div
+                        v-for="(item, index) in rankedRows"
+                        :key="item.name"
+                        :class="['credit-ranking__row', `is-${item.tone}`, { 'is-top3': item.rank <= 3 }]"
+                    >
+                        <span class="credit-ranking__rank">{{ item.rank }}</span>
+                        <span class="credit-ranking__name">{{ item.name }}</span>
+                        <span class="credit-ranking__track">
+                            <i :style="barGrowStyle(item.barWidth, index)" />
+                        </span>
+                        <strong class="credit-ranking__score">{{ item.scoreText }}<em>分</em></strong>
+                    </div>
                 </div>
-            </div>
-        </el-scrollbar>
-        <Empty v-else auto />
+            </el-scrollbar>
+            <Empty v-else auto />
+        </div>
     </ScreenPanel>
 </template>
 
@@ -46,6 +49,8 @@ export default {
     mixins: [BarGrowInMixin],
     data() {
         return {
+            // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            loading: true,
             note: CREDIT_NOTE,
             year: getBusinessYear(),
             rows: []
@@ -70,6 +75,7 @@ export default {
     },
     methods: {
         fetchData() {
+            this.loading = true
             getEnterpriseRankings({ year: this.year })
                 .then(res => {
                     const data = pickData(res)
@@ -86,6 +92,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 企业信用与事故接口请求失败', err)
                     this.rows = []
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         }
     }

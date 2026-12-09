@@ -1,5 +1,5 @@
 <template>
-    <div class="progress-content">
+    <div v-loading="loading" class="progress-content">
         <div class="progress-content__stats">
             <div v-for="stat in stats" :key="stat.key" class="progress-content__stat">
                 <span class="progress-content__stat-label">{{ stat.label }}</span>
@@ -45,6 +45,8 @@ export default {
     components: { ProgressBars, Empty },
     data() {
         return {
+            // 数据加载中：遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            loading: true,
             // 接口总览数据（请求失败 / NO_DATA 时为 null：统计卡数值 '-'，柱区 / 推进条区显示空状态）
             overview: null
         }
@@ -78,6 +80,9 @@ export default {
                 .catch(err => {
                     console.warn('[项目进度监管] 重点项目推进总览接口请求失败', err)
                     this.overview = null
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         }
     }

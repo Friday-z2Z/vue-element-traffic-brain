@@ -17,7 +17,7 @@
         </div>
         <div class="vehicle-legend__search">
             <el-input v-model="keyword" size="mini" placeholder="请输入车牌号/企业名称" clearable />
-            <el-button type="primary" size="mini" @click="handleSearch">查询</el-button>
+            <el-button type="primary" size="mini" :loading="searching" @click="handleSearch">查询</el-button>
         </div>
     </div>
 </template>
@@ -43,6 +43,8 @@ export default {
         return {
             items: INITIAL_ITEMS.map(item => ({ ...item })),
             keyword: '',
+            // 查询请求 loading：请求期间查询按钮转圈
+            searching: false,
             leftPanelCollapsed: false,
             sideWidth: 500,
             isMapFullscreen: false
@@ -82,6 +84,7 @@ export default {
             this.$emit('search', this.keyword.trim())
             // TODO 地图点位查询预留：已接入货运地图要素接口（车辆在线视图），返回结果绘制到地图待联调
             const keyword = this.keyword.trim()
+            this.searching = true
             getMapFeatures({ mapView: 'vehicles', keyword, page: 1, pageSize: 100 })
                 .then(res => pickData(res))
                 .then(list => {
@@ -90,6 +93,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 货运地图要素接口请求失败', err)
                     this.$emit('search-result', null)
+                })
+                .finally(() => {
+                    this.searching = false
                 })
         }
     }
