@@ -11,7 +11,7 @@
                 @click="handleCategory(item.value)"
             >
                 <span>{{ item.label }}</span>
-                <strong>{{ item.count }}</strong>
+                <strong>{{ missText(item.count) }}</strong>
             </button>
         </div>
 
@@ -43,7 +43,7 @@
         <!-- 促开工转在建：顶部汇总统计（固定在筛选行下方，不随列表滚动） -->
         <div v-if="category === 'toBuilding'" class="project-advance__stats">
             <div v-for="stat in toBuildingStats" :key="stat.label" class="project-advance__stat">
-                <strong>{{ stat.value }}<em>{{ stat.unit }}</em></strong>
+                <strong>{{ missText(stat.value) }}<em>{{ stat.unit }}</em></strong>
                 <span>{{ stat.label }}</span>
             </div>
         </div>
@@ -67,13 +67,17 @@
                 <div class="project-advance__card-head">
                     <div class="project-advance__title">
                         <span class="project-advance__seq">{{ item.seq }}</span>
-                        <span class="project-advance__name" :title="item.name">{{ item.name }}</span>
+                        <span class="project-advance__name" :title="item.name">{{ missText(item.name) }}</span>
                     </div>
-                    <div class="project-advance__amount"><strong>{{ item.amount }}</strong> 亿</div>
+                    <div class="project-advance__amount"><strong>{{ missText(item.amount) }}</strong> 亿</div>
                 </div>
 
                 <div class="project-advance__tags">
-                    <span class="project-advance__light" :style="{ color: item.light.color, backgroundColor: item.light.background }">
+                    <span
+                        v-if="item.light"
+                        class="project-advance__light"
+                        :style="{ color: item.light.color, backgroundColor: item.light.background }"
+                    >
                         <i :style="{ background: item.light.dotBackground, boxShadow: item.light.dotShadow }" />{{ item.light.text }}
                     </span>
                     <span v-for="tag in item.tags" :key="tag" class="project-advance__tag">{{ tag }}</span>
@@ -84,9 +88,9 @@
                     <i class="project-advance__timeline-track" />
                     <i class="project-advance__timeline-fill" :style="{ width: `${item.stageFill}%` }" />
                     <div v-for="stage in item.stages" :key="stage.key" class="project-advance__stage">
-                        <span class="project-advance__stage-label">{{ stage.shortLabel }}</span>
+                        <span class="project-advance__stage-label">{{ missText(stage.shortLabel) }}</span>
                         <i class="project-advance__stage-dot" :class="{ 'is-pending': !stage.done }" />
-                        <span class="project-advance__stage-date">{{ stage.month }}</span>
+                        <span class="project-advance__stage-date">{{ missText(stage.month) }}</span>
                     </div>
                 </div>
 
@@ -97,18 +101,18 @@
                         <span class="project-advance__bar">
                             <i class="is-target" :style="{ width: `${Math.min(item.targetRate, 100)}%` }" />
                         </span>
-                        <span class="project-advance__rate">{{ item.targetRate }}%</span>
+                        <span class="project-advance__rate">{{ item.targetRate == null ? '-' : item.targetRate + '%' }}</span>
                     </div>
                     <div class="project-advance__progress-row">
                         <span class="project-advance__progress-label">总体形象进度</span>
                         <span class="project-advance__bar">
                             <i class="is-actual" :style="{ width: `${Math.min(item.actualRate, 100)}%` }" />
                         </span>
-                        <span class="project-advance__rate">{{ item.actualRate }}%</span>
+                        <span class="project-advance__rate">{{ item.actualRate == null ? '-' : item.actualRate + '%' }}</span>
                     </div>
                 </div>
             </div>
-            <Empty v-if="!visibleProjects.length" auto image-size="0px" description="暂无符合条件的项目" />
+            <Empty v-if="!visibleProjects.length" auto />
         </div>
 
         <!-- 续建项目详情弹窗 -->
@@ -123,29 +127,54 @@
 </template>
 
 <script>
-import {
-    advanceCategories,
-    advanceRegionOptions,
-    buildIndustryOptions,
-    INDUSTRY_ALL,
-    inferIndustry,
-    buildAdvanceProjects,
-    buildToBuildingStats
-} from '../advance'
-import { filterBy, getRegionFiltered } from '../../../filterStore'
-import { aggregate } from '../../../selectors'
+import { regionOptions } from '../../../selectors'
 import Empty from '@/components/Empty'
+import { missText } from '../../../miss-utils'
 import ProjectDetail from './ProjectDetail'
 import StartingDetail from './StartingDetail'
 import ToBuildingDetail from './ToBuildingDetail'
+import { getProjectsOverview, getProjects, getProjectStages } from '@/api/screen/project-online-progress-miss'
+import {
+    missBaseParams,
+    missPageParams,
+    missPickData,
+    missPickList,
+    inferIndustry,
+    mapProjectRow,
+    mapOverviewCounts,
+    mapAdvanceCards,
+    mapToBuildingStats,
+    mapStagesByProject
+} from '../../../progress-miss'
+
+// 类别分段：计数由接口总览（接口1 categoryCounts）驱动，接口未返回时数值显示 '-'
+const CATEGORY_DEFS = [
+    { label: '续建项目', value: 'continued' },
+    { label: '促开工项目', value: 'starting' },
+    { label: '促开工转在建', value: 'toBuilding' }
+]
+
+// 所在地下拉：面板内首项按设计稿显示「宁波市」（全市）
+const ADVANCE_REGION_OPTIONS = regionOptions.map(item =>
+    item.value === 'all' ? { ...item, label: '宁波市' } : item
+)
+
+// 行业下拉：首项为「不筛选」，促开工类别按设计稿显示「水运合计」
+const INDUSTRY_ALL = 'all'
+const INDUSTRY_ITEMS = [
+    { label: '公路', value: '公路' },
+    { label: '水运', value: '水运' },
+    { label: '市政', value: '市政' },
+    { label: '铁路', value: '铁路' }
+]
 
 export default {
     name: 'ProjectAdvance',
     components: { Empty, ProjectDetail, StartingDetail, ToBuildingDetail },
     data() {
         return {
-            categoryDefs: advanceCategories,
-            regionOptions: advanceRegionOptions,
+            categoryDefs: CATEGORY_DEFS,
+            regionOptions: ADVANCE_REGION_OPTIONS,
             // 默认选中「续建项目」
             category: 'continued',
             region: 'all',
@@ -159,42 +188,93 @@ export default {
             startingProjectId: null,
             // 促开工转在建详情弹窗
             toBuildingVisible: false,
-            toBuildingProjectId: null
+            toBuildingProjectId: null,
+            // 接口数据（请求失败 / NO_DATA 时 missCounts 为 null → 计数 '-'；missRows 为空数组 → 列表空状态）
+            missCounts: null,
+            missRows: [],
+            // 接口10 批复节点按项目分组的时间轴数据
+            stageMap: {}
         }
     },
     computed: {
-        // 类别分段计数：随所在地联动取台账真实分布（与重点项目推进总览同源）
+        // 类别分段计数（接口1 总览 categoryCounts）
         categories() {
-            const totals = aggregate(getRegionFiltered()).categoryTotals
-            return this.categoryDefs.map(item => ({ ...item, count: totals[item.value] }))
+            return this.categoryDefs.map(item => ({
+                ...item,
+                count: this.missCounts ? this.missCounts.categories[item.value] : null
+            }))
         },
         industryOptions() {
-            return buildIndustryOptions(this.category)
+            const first = this.category === 'starting' ? '水运合计' : '全部行业'
+            return [{ label: first, value: INDUSTRY_ALL }].concat(INDUSTRY_ITEMS)
         },
         visibleProjects() {
-            return buildAdvanceProjects(this.filteredRaw(), this.category)
+            return mapAdvanceCards(this.filteredApiRows(), this.category, this.stageMap)
         },
         // 促开工转在建顶部汇总：项目数 / 总投资 / 2026年投资计划 / 1-6月完成投资
+        // 列表为空（请求失败 / NO_DATA / 筛选无结果）时数值位显示 '-'
         toBuildingStats() {
-            const stats = buildToBuildingStats(this.filteredRaw())
+            const rows = this.filteredApiRows()
+            const stats = rows.length ? mapToBuildingStats(rows) : null
             return [
-                { label: '项目数', unit: '个', value: stats.count },
-                { label: '总投资', unit: '亿元', value: stats.totalInvest },
-                { label: '2026年投资计划', unit: '亿元', value: stats.yearPlan },
-                { label: '1-6月完成投资', unit: '亿元', value: stats.halfYear }
+                { label: '项目数', unit: '个', value: stats ? stats.count : null },
+                { label: '总投资', unit: '亿元', value: stats ? stats.totalInvest : null },
+                { label: '2026年投资计划', unit: '亿元', value: stats ? stats.yearPlan : null },
+                { label: '1-6月完成投资', unit: '亿元', value: stats ? stats.halfYear : null }
             ]
         }
     },
+    created() {
+        this.fetchCounts()
+        this.fetchProjects()
+        this.fetchStages()
+    },
     methods: {
-        // 台账原始过滤：所在地 / 行业 / 关键词
-        filteredRaw() {
+        missText,
+        // 接口数据过滤：类别 / 所在地 / 行业 / 关键词（请求一次拉全量后本地联动）
+        filteredApiRows() {
             const kw = this.keyword.trim()
-            return filterBy(this.category).filter(p => {
+            return this.missRows.filter(p => {
+                const matchCategory = this.category === 'all' || p.category === this.category
                 const matchRegion = this.region === 'all' || p.region === this.region
-                const matchIndustry = this.industry === INDUSTRY_ALL || inferIndustry(p.name) === this.industry
-                const matchKeyword = !kw || p.name.includes(kw)
-                return matchRegion && matchIndustry && matchKeyword
+                const matchIndustry = this.industry === INDUSTRY_ALL || (p.industry || inferIndustry(p.name)) === this.industry
+                const matchKeyword = !kw || (p.name || '').includes(kw)
+                return matchCategory && matchRegion && matchIndustry && matchKeyword
             })
+        },
+        // 类别分段计数（接口1 总览 categoryCounts）
+        fetchCounts() {
+            getProjectsOverview({ ...missBaseParams(), category: 'all' })
+                .then(res => {
+                    const data = missPickData(res)
+                    this.missCounts = data ? mapOverviewCounts(data) : null
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 项目总览接口请求失败', err)
+                    this.missCounts = null
+                })
+        },
+        // 项目列表（接口3，一次拉全量后本地筛选联动）
+        fetchProjects() {
+            getProjects({ ...missBaseParams(), ...missPageParams() })
+                .then(res => {
+                    this.missRows = missPickList(res).map(mapProjectRow)
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 项目清单接口请求失败', err)
+                    this.missRows = []
+                })
+        },
+        // 批复节点（接口10，按项目分组供促开工时间轴使用）
+        fetchStages() {
+            getProjectStages({ ...missBaseParams(), ...missPageParams() })
+                .then(res => {
+                    this.stageMap = mapStagesByProject(missPickList(res))
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 批复节点接口请求失败', err)
+                    this.stageMap = {}
+                })
         },
         handleCategory(value) {
             if (value === this.category) return

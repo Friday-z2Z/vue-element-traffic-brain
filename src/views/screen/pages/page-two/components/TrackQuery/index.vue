@@ -163,8 +163,10 @@
 </template>
 
 <script>
+import { Message } from 'element-ui'
 import mapService from '@/utils/map'
-import { VEHICLE_INFO, TRACK_POINTS } from './data'
+import { getVehicleTracks } from '@/api/screen/freight'
+import { toNum } from '../../utils'
 
 const toSize = value => typeof value === 'number' ? `${value}px` : value
 
@@ -184,6 +186,20 @@ function createDefaultForm() {
         endTime: format(now)
     }
 }
+
+// 车辆信息面板的展示字段（value 由轨迹接口的 vehicle 回填）
+const VEHICLE_FIELDS = [
+    { key: 'name', label: '车牌号' },
+    { key: 'plateColor', label: '车牌颜色' },
+    { key: 'operatingScope', label: '经营范围' },
+    { key: 'vehicleType', label: '车辆类型' },
+    { key: 'operatingLicenseNo', label: '营运证号' },
+    { key: 'licenseStart', label: '道路运输证有效期起' },
+    { key: 'licenseEnd', label: '道路运输证有效期止' },
+    { key: 'operatingState', label: '营运状态' },
+    { key: 'regionName', label: '行政区' },
+    { key: 'platformName', label: '接入平台' }
+]
 
 const COLOR_OPTIONS = ['蓝', '黄', '绿', '白', '黑']
 const SPEEDS = ['1x', '2x', '4x', '8x']
@@ -224,8 +240,8 @@ export default {
             activeTab: 'history',
             colorOptions: COLOR_OPTIONS,
             speedMarks: SPEED_MARKS,
-            vehicleInfo: VEHICLE_INFO,
-            points: TRACK_POINTS,
+            vehicleInfo: [],
+            points: [],
             columns: COLUMNS,
             recordTabs: RECORD_TABS
         }
@@ -243,6 +259,12 @@ export default {
         },
         speedLabel() {
             return SPEEDS[this.speedIndex] || SPEEDS[0]
+        }
+    },
+    watch: {
+        // 历史 / 实时切换按对应模式重新查询
+        activeTab() {
+            if (this.resultVisible) this.fetchTracks()
         }
     },
     created() {
@@ -275,14 +297,57 @@ export default {
             this.visible = false
         },
         handleSearch() {
-            this.plateNo = this.form.plateNo.trim() || '浙BW4567'
+            const plateNo = this.form.plateNo.trim()
+            // 车牌号是轨迹查询接口的必填参数
+            if (!plateNo) {
+                Message.warning('请输入车牌号码')
+                return
+            }
+            this.plateNo = plateNo
             this.visible = false
             this.resultVisible = true
-            this.showTrack()
+            this.fetchTracks()
         },
         handleReset() {
             this.form = createDefaultForm()
             this.speedIndex = 0
+        },
+        // 表单时间格式 yyyy/MM/dd HH:mm → 接口时间参数（按 YYYY-MM-DD HH:mm:ss 传，格式待联调确认）
+        toApiTime(value) {
+            if (!value) return undefined
+            const match = String(value).match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/)
+            if (!match) return value
+            return `${match[1]}-${match[2]}-${match[3]} ${match[4]}:${match[5]}:00`
+        },
+        fetchTracks() {
+            getVehicleTracks({
+                plateNo: this.plateNo,
+                plateColor: this.form.plateColor,
+                view: this.activeTab,
+                startTime: this.toApiTime(this.form.startTime),
+                endTime: this.toApiTime(this.form.endTime),
+                page: 1,
+                pageSize: 999
+            })
+                .then(res => {
+                    const data = res.data || {}
+                    const vehicle = data.vehicle || {}
+                    this.vehicleInfo = VEHICLE_FIELDS.map(field => ({
+                        label: field.label,
+                        value: vehicle[field.key] || '-'
+                    }))
+                    this.points = (data.list || []).map(item => ({
+                        time: item.locatedAt || '-',
+                        speed: toNum(item.speed),
+                        direction: item.direction || '-',
+                        lng: toNum(item.longitude),
+                        lat: toNum(item.latitude)
+                    }))
+                    this.showTrack()
+                })
+                .catch(() => {
+                    this.points = []
+                })
         },
         reQuery() {
             this.closeResult()

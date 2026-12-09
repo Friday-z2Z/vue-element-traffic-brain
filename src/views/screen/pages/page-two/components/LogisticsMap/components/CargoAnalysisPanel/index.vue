@@ -25,7 +25,9 @@
 import { ScreenPanel } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip } from '@/views/screen/utils/chartOption'
-import { cargoStats, cargoChartTitle, cargoDirections, cargoSeries } from './data'
+import { cargoStats, cargoChartTitle, buildCargoChart, buildCargoAxisMax } from './data'
+import { getCargoFlowsOverview } from '@/api/screen/freight'
+import { toRate, getBusinessYear } from '../../../../utils'
 
 export default {
     name: 'CargoAnalysisPanel',
@@ -33,19 +35,41 @@ export default {
     mixins: [EChartMixin],
     data() {
         return {
+            // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
+            year: getBusinessYear(),
             stats: cargoStats,
             chartTitle: cargoChartTitle,
-            directions: cargoDirections,
-            seriesConfig: cargoSeries
+            directions: [],
+            seriesConfig: []
         }
     },
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
-        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.initChartScheduled(this.$refs.chart, () => {
+            this.fetchData()
+        })
     },
     methods: {
+        fetchData() {
+            getCargoFlowsOverview({ year: this.year })
+                .then(res => {
+                    const data = res.data || {}
+                    this.stats = [
+                        { key: 'traffic', label: '对外日均交通量', value: String(data.dailyTrips || 0), unit: '辆', icon: cargoStats[0].icon },
+                        { key: 'flow', label: '集卡省内流向占比', value: String(toRate(data.containerInProvinceShare)), unit: '%', icon: cargoStats[1].icon }
+                    ]
+                    const built = buildCargoChart(data.directions || [])
+                    this.directions = built.directions
+                    this.seriesConfig = built.seriesConfig
+                    this.renderChart()
+                })
+                .catch(() => {})
+        },
         renderChart() {
             if (!this.chart) return
+            // 横轴上限按数据自适应，6 等分刻度
+            const axisMax = buildCargoAxisMax(this.seriesConfig)
+            const axisStep = Math.ceil(axisMax / 6000) * 1000
 
             const series = this.seriesConfig.map(item => ({
                 name: item.name,
@@ -80,8 +104,8 @@ export default {
                 xAxis: {
                     type: 'value',
                     min: 0,
-                    max: 15000,
-                    interval: 3000,
+                    max: axisMax,
+                    interval: axisStep,
                     axisLine: { lineStyle: { color: '#a9c6ee' }},
                     axisTick: { show: false },
                     axisLabel: {

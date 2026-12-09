@@ -4,19 +4,20 @@
             :visible.sync="innerVisible"
             :width="1000"
             title="投资进度详情"
-            :subtitle="`项目编号 ${detail.code} · 数据更新 ${detail.updated}`"
+            :subtitle="subtitle"
         >
-            <div class="invest-project-detail__content">
+            <div v-if="detail" class="invest-project-detail__content">
                 <!-- 项目抬头 -->
                 <div class="invest-project-detail__project">
                     <div class="invest-project-detail__project-line">
-                        <span class="invest-project-detail__name">{{ detail.name }}</span>
-                        <span class="invest-project-detail__status" :class="`is-${detail.statusTone}`">{{ detail.status }}</span>
+                        <span class="invest-project-detail__name">{{ missText(detail.name) }}</span>
+                        <span v-if="detail.status" class="invest-project-detail__status" :class="`is-${detail.statusTone}`">{{ detail.status }}</span>
+                        <span v-else>-</span>
                     </div>
                     <div class="invest-project-detail__meta">
-                        <span><label>计划工期：</label>{{ detail.planDuration }}</span>
-                        <span><label>路线总长：</label>{{ detail.routeLength }} 千米</span>
-                        <span><label>责任单位：</label>{{ detail.unit }}</span>
+                        <span><label>计划工期：</label>{{ missText(detail.planDuration) }}</span>
+                        <span><label>路线总长：</label>{{ detail.routeLength == null ? '-' : detail.routeLength + ' 千米' }}</span>
+                        <span><label>责任单位：</label>{{ missText(detail.unit) }}</span>
                     </div>
                 </div>
 
@@ -25,7 +26,7 @@
                     <div v-for="(group, index) in figureGroups" :key="index" class="invest-project-detail__figure-group">
                         <div v-for="item in group" :key="item.key" class="invest-project-detail__figure">
                             <span class="invest-project-detail__figure-label">{{ item.label }}</span>
-                            <span class="invest-project-detail__figure-value">{{ item.value }}</span>
+                            <span class="invest-project-detail__figure-value">{{ missText(item.value) }}</span>
                         </div>
                     </div>
                 </div>
@@ -40,6 +41,7 @@
 
                         <div class="invest-project-detail__ring-area">
                             <RingProgress
+                                v-if="detail.imageProgress != null"
                                 :value="detail.imageProgress"
                                 :size="124"
                                 :stroke="14"
@@ -47,6 +49,7 @@
                                 label="总体形象进度"
                                 color="#3d7cf6"
                             />
+                            <Empty v-else auto />
                         </div>
 
                         <div class="invest-project-detail__divider" />
@@ -57,12 +60,13 @@
                         </div>
                         <div class="invest-project-detail__bars">
                             <div v-for="item in detail.preconditions" :key="item.key" class="invest-project-detail__bar-row">
-                                <span class="invest-project-detail__bar-label">{{ item.label }}</span>
-                                <span class="invest-project-detail__bar-value">{{ item.value.toFixed(1) }}%</span>
+                                <span class="invest-project-detail__bar-label">{{ missText(item.label) }}</span>
+                                <span class="invest-project-detail__bar-value">{{ item.value == null ? '-' : item.value.toFixed(1) + '%' }}</span>
                                 <span class="invest-project-detail__bar-track">
                                     <i :style="{ width: `${item.width}%` }" />
                                 </span>
                             </div>
+                            <Empty v-if="!detail.preconditions.length" auto />
                         </div>
                     </section>
 
@@ -76,17 +80,20 @@
                             class="invest-project-detail__ring-area invest-project-detail__ring-area--row"
                             :style="ringAreaStyle"
                         >
-                            <RingProgress
-                                v-for="item in detail.structures"
-                                :key="item.key"
-                                :value="item.value"
-                                :size="structureSize"
-                                :stroke="structureStroke"
-                                :value-size="structureValueSize"
-                                :label-size="structureLabelSize"
-                                :label="item.label"
-                                :color="item.color"
-                            />
+                            <template v-if="detail.structures.length">
+                                <RingProgress
+                                    v-for="item in detail.structures"
+                                    :key="item.key"
+                                    :value="item.value"
+                                    :size="structureSize"
+                                    :stroke="structureStroke"
+                                    :value-size="structureValueSize"
+                                    :label-size="structureLabelSize"
+                                    :label="item.label"
+                                    :color="item.color"
+                                />
+                            </template>
+                            <Empty v-else auto />
                         </div>
 
                         <div class="invest-project-detail__divider" />
@@ -100,15 +107,16 @@
                                 <path d="M8 6.3v3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
                                 <circle cx="8" cy="11.7" r="0.8" fill="currentColor" />
                             </svg>
-                            <span>{{ detail.problem }}</span>
+                            <span>{{ missText(detail.problem) }}</span>
                         </div>
                     </section>
                 </div>
 
                 <div class="invest-project-detail__source">
-                    总投资 {{ detail.totalInvest }} 亿元 · 数据来源：{{ detail.source }}
+                    总投资 {{ detail.totalInvest == null ? '-' : detail.totalInvest + ' 亿元' }} · 数据来源：{{ missText(detail.source) }}
                 </div>
             </div>
+            <Empty v-else auto />
         </ScreenDialog>
     </div>
 </template>
@@ -116,11 +124,14 @@
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 import RingProgress from './RingProgress'
-import { buildInvestProjectDetail } from '../invest'
+import Empty from '@/components/Empty'
+import { missText } from '../../../miss-utils'
+import { getProjectDetail, getProjectComponents } from '@/api/screen/project-online-progress-miss'
+import { missBaseParams, missPageParams, missPickData, missPickList, mapInvestProjectDetail } from '../../../progress-miss'
 
 export default {
     name: 'InvestProjectDetail',
-    components: { ScreenDialog, RingProgress },
+    components: { ScreenDialog, RingProgress, Empty },
     props: {
         visible: {
             type: Boolean,
@@ -140,6 +151,12 @@ export default {
             default: ''
         }
     },
+    data() {
+        return {
+            // 接口详情数据（请求失败 / NO_DATA 时为 null，弹窗主体显示空状态）
+            fetchedDetail: null
+        }
+    },
     computed: {
         innerVisible: {
             get() {
@@ -150,7 +167,8 @@ export default {
             }
         },
         detail() {
-            const base = buildInvestProjectDetail(this.projectId)
+            const base = this.fetchedDetail
+            if (!base) return null
             return {
                 ...base,
                 // 抬头与点击项目保持一致：地图/搜索入口的名称、编码优先
@@ -158,12 +176,18 @@ export default {
                 code: this.projectCode || base.code
             }
         },
+        subtitle() {
+            const d = this.detail
+            if (!d) return ''
+            return `项目编号 ${missText(d.code)} · 数据更新 ${missText(d.updated)}`
+        },
         figureGroups() {
-            return [this.detail.figures.slice(0, 3), this.detail.figures.slice(3, 6)]
+            const figures = (this.detail && this.detail.figures) || []
+            return [figures.slice(0, 3), figures.slice(3, 6)]
         },
         // 按结构数量分配圆环尺寸：数量少时放大填满面板，数量多时收紧避免拥挤
         structureLayout() {
-            const count = this.detail.structures.length
+            const count = this.detail ? this.detail.structures.length : 0
             if (count >= 4) return { size: 82, stroke: 11, valueSize: 19, labelSize: 11, gap: 20 }
             if (count === 3) return { size: 106, stroke: 13, valueSize: 23, labelSize: 12, gap: 14 }
             return { size: 124, stroke: 14, valueSize: 26, labelSize: 12, gap: 30 }
@@ -182,6 +206,32 @@ export default {
         },
         ringAreaStyle() {
             return { gap: `${this.structureLayout.gap}px` }
+        }
+    },
+    watch: {
+        // 弹窗打开时按项目拉取详情
+        visible(val) {
+            if (val) this.fetchDetail()
+        }
+    },
+    methods: {
+        // 项目详情（接口5）；结构/前置条件为空时用接口8（结构进度、征地迁改）兜底
+        fetchDetail() {
+            if (!this.projectId) return
+            Promise.all([
+                getProjectDetail(this.projectId, missBaseParams()).catch(err => {
+                    console.warn('[项目进度监管] 项目详情接口请求失败', err)
+                    return null
+                }),
+                getProjectComponents({ ...missBaseParams(), projectId: this.projectId, ...missPageParams() }).catch(err => {
+                    console.warn('[项目进度监管] 项目结构进度接口请求失败', err)
+                    return null
+                })
+            ]).then(([detailRes, compRes]) => {
+                // 详情请求失败 / NO_DATA 时置 null，弹窗主体显示空状态
+                const detailData = missPickData(detailRes)
+                this.fetchedDetail = detailData ? mapInvestProjectDetail(detailData, missPickList(compRes)) : null
+            })
         }
     }
 }

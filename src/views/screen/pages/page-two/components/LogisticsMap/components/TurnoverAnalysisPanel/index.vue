@@ -26,7 +26,9 @@
 import { ScreenPanel } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
-import { turnoverStats, turnoverYears, turnoverSeries } from './data'
+import { turnoverStats, buildTurnoverSeries, buildTurnoverAxisMax } from './data'
+import { getFreightTurnovers } from '@/api/screen/freight'
+import { toRate, getBusinessYear } from '../../../../utils'
 
 export default {
     name: 'TurnoverAnalysisPanel',
@@ -34,18 +36,40 @@ export default {
     mixins: [EChartMixin],
     data() {
         return {
+            // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
+            year: getBusinessYear(),
             stats: turnoverStats,
-            years: turnoverYears,
-            seriesConfig: turnoverSeries
+            years: [],
+            seriesConfig: []
         }
     },
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
-        this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.initChartScheduled(this.$refs.chart, () => {
+            this.fetchData()
+        })
     },
     methods: {
+        fetchData() {
+            getFreightTurnovers({ year: this.year })
+                .then(res => {
+                    const data = res.data || {}
+                    this.stats = [
+                        { key: 'total', label: '年周转总量', value: String(data.total || 0), unit: '亿吨公里', icon: turnoverStats[0].icon },
+                        { key: 'water', label: '水路占比', value: String(toRate(data.waterShare)), unit: '%', icon: turnoverStats[1].icon }
+                    ]
+                    const built = buildTurnoverSeries(data.series || {})
+                    this.years = built.years
+                    this.seriesConfig = built.seriesConfig
+                    this.renderChart()
+                })
+                .catch(() => {})
+        },
         renderChart() {
             if (!this.chart) return
+            // 纵轴上限按数据自适应，6 等分刻度
+            const axisMax = buildTurnoverAxisMax(this.seriesConfig)
+            const axisStep = Math.ceil(axisMax / 6000) * 1000
 
             const series = this.seriesConfig.map(item => ({
                 name: item.name,
@@ -98,8 +122,8 @@ export default {
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 12000,
-                    interval: 2000,
+                    max: axisMax,
+                    interval: axisStep,
                     name: '亿吨公里',
                     nameGap: 8,
                     nameTextStyle: { color: '#424f6a', fontSize: 12, align: 'left' },

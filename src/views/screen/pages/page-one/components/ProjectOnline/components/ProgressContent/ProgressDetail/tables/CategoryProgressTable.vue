@@ -31,7 +31,7 @@
                 </span>
             </div>
 
-            <div class="progress-detail__row progress-detail__row--total">
+            <div v-if="summary" class="progress-detail__row progress-detail__row--total">
                 <span class="progress-detail__cell progress-detail__cell--name">合计</span>
                 <span class="progress-detail__cell">{{ summary.total }}</span>
                 <span class="progress-detail__cell">{{ summary.plan }}</span>
@@ -43,37 +43,28 @@
                     </span>
                 </span>
             </div>
+
+            <Empty v-if="!rows.length" auto />
         </div>
     </div>
 </template>
 
 <script>
-import { buildCategoryProgress } from '../../progress'
-import { filterBy } from '../../../../filterStore'
+import Empty from '@/components/Empty'
 
 export default {
     name: 'CategoryProgressTable',
+    components: { Empty },
     props: {
-        // 本弹窗选中的类别（all / continued / starting / toBuilding）
-        category: { type: String, default: 'all' }
+        // 接口映射结果（接口1 分类别聚合）；请求失败 / NO_DATA 时为 null，表格区显示空状态
+        data: { type: Object, default: null }
     },
     computed: {
         rows() {
-            return buildCategoryProgress(filterBy(this.category)).map(item => ({
-                ...item,
-                rate: item.plan ? Math.round((item.started / item.plan) * 100) : 0
-            }))
+            return (this.data && this.data.rows) || []
         },
         summary() {
-            const total = this.rows.reduce((sum, row) => sum + row.total, 0)
-            const plan = this.rows.reduce((sum, row) => sum + row.plan, 0)
-            const started = this.rows.reduce((sum, row) => sum + row.started, 0)
-            return {
-                total,
-                plan,
-                started,
-                rate: plan ? Math.round((started / plan) * 100) : 0
-            }
+            return (this.data && this.data.summary) || null
         }
     }
 }

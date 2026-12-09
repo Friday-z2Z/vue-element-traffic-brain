@@ -40,7 +40,8 @@
 <script>
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import BarChart from './BarChart'
-import { monthlyRows, billRows } from './data'
+import { getBillsOverview, getPortFlows } from '@/api/screen/freight'
+import { toNum, toRate, formatNumber, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode } from '../../../../utils'
 import truckIcon from '@/assets/page-two/icon-truck.png'
 
 export default {
@@ -53,29 +54,76 @@ export default {
             viewOptions: [
                 { label: '电子提箱单', value: 'bill' },
                 { label: '流量流向', value: 'flow' }
-            ]
+            ],
+            // TODO 业务年度 / 月份预留：当前默认当前年月，待接入统一筛选后替换
+            year: getBusinessYear(),
+            month: getBusinessMonth(),
+            regionCode: getRegionCode(),
+            // 两个视图的接口数据缓存：{ stats, rows }
+            viewData: {
+                bill: { stats: [], rows: [] },
+                flow: { stats: [], rows: [] }
+            }
         }
     },
     computed: {
         isBill() {
             return this.activeView === 'bill'
         },
+        currentView() {
+            return this.viewData[this.activeView] || { stats: [], rows: [] }
+        },
         currentRows() {
-            return this.isBill ? billRows : monthlyRows
+            return this.currentView.rows
         },
         chartTitle() {
             return this.isBill ? '电子提箱单申报完成率分析' : '提箱单申报完成率分析'
         },
         stats() {
-            return this.isBill
-                ? [
-                    { key: 'declared', label: '电子提箱单申报数', value: '32,860', unit: '单' },
-                    { key: 'rate', label: '申报完成率', value: '96.8', unit: '%' }
-                ]
-                : [
-                    { key: 'trips', label: '今日集卡进出港趟次', value: '38,520', unit: '趟次' },
-                    { key: 'turnover', label: '单车进出港周转次数', value: '4.2', unit: '次/月' }
-                ]
+            return this.currentView.stats
+        }
+    },
+    created() {
+        this.fetchBill()
+        this.fetchFlow()
+    },
+    methods: {
+        // trend 各项还包含与 overview 同名的指标，这里取已完成申报单数作柱值
+        fetchBill() {
+            getBillsOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
+                .then(res => {
+                    const data = res.data || {}
+                    const overview = data.overview || {}
+                    this.viewData.bill = {
+                        stats: [
+                            { key: 'declared', label: '电子提箱单申报数', value: formatNumber(overview.declaredCount), unit: '单' },
+                            { key: 'rate', label: '申报完成率', value: String(toRate(overview.declarationCompletionRate)), unit: '%' }
+                        ],
+                        rows: (data.trend || []).map(item => ({
+                            name: formatPeriodLabel(item.dimension),
+                            value: toNum(item.completedDeclarations)
+                        }))
+                    }
+                })
+                .catch(() => {})
+        },
+        fetchFlow() {
+            getPortFlows({ year: this.year, month: this.month, regionCode: this.regionCode })
+                .then(res => {
+                    const data = res.data || {}
+                    const overview = data.overview || {}
+                    this.viewData.flow = {
+                        stats: [
+                            { key: 'trips', label: '今日集卡进出港趟次', value: formatNumber(overview.trips), unit: '趟次' },
+                            { key: 'turnover', label: '单车进出港周转次数', value: String(toRate(overview.turnover)), unit: '次/月' }
+                        ],
+                        rows: (data.trend || []).map(item => ({
+                            name: formatPeriodLabel(item.dimension),
+                            value: toNum(item.trips)
+                        }))
+                    }
+                })
+                .catch(() => {})
         }
     }
 }

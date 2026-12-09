@@ -9,7 +9,7 @@
                 <h3 class="freight-facility__title">
                     <i class="freight-facility__diamond" />{{ section.title }}
                 </h3>
-                <button type="button" class="freight-facility__more">查看更多&gt;</button>
+                <button type="button" class="freight-facility__more" @click="handleMore(section.key)">查看更多&gt;</button>
             </header>
 
             <div v-if="section.layout === 'road'" class="freight-facility__road-grid">
@@ -57,14 +57,40 @@
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
-import { freightFacilitySections } from './data'
+import { buildSections } from './data'
+import { getFacilitiesOverview, getFacilities } from '@/api/screen/freight'
+import { getBusinessYear, getRegionCode } from '../../../../utils'
 
 export default {
     name: 'FreightFacilityPanel',
     components: { ScreenPanel },
     data() {
         return {
-            sections: freightFacilitySections
+            // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
+            year: getBusinessYear(),
+            regionCode: getRegionCode(),
+            sections: []
+        }
+    },
+    created() {
+        this.fetchData()
+    },
+    methods: {
+        fetchData() {
+            getFacilitiesOverview({ year: this.year })
+                .then(res => {
+                    this.sections = buildSections((res.data && res.data.types) || {})
+                })
+                .catch(() => {})
+        },
+        // TODO 查看更多弹层预留：已接入"货运场地查看更多"接口，列表展示待后续实现
+        handleMore(type) {
+            getFacilities({ type, year: this.year, regionCode: this.regionCode, page: 1, pageSize: 999 })
+                .then(res => res.data)
+                .then(list => {
+                    this.$emit('more', { type, list })
+                })
+                .catch(() => {})
         }
     }
 }
