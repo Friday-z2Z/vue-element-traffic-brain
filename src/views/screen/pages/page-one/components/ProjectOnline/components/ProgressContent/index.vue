@@ -3,13 +3,14 @@
         <div class="progress-content__stats">
             <div v-for="stat in stats" :key="stat.key" class="progress-content__stat">
                 <span class="progress-content__stat-label">{{ stat.label }}</span>
-                <span class="progress-content__stat-value">{{ stat.value }}<em>{{ stat.unit }}</em></span>
+                <span class="progress-content__stat-value">{{ missText(stat.value) }}<em>{{ stat.unit }}</em></span>
             </div>
         </div>
 
-        <ProgressBars class="progress-content__bars" :items="bars" />
+        <ProgressBars v-if="bars" class="progress-content__bars" :items="bars" />
+        <empty-miss v-else class="progress-content__bars" />
 
-        <div class="progress-content__status">
+        <div v-if="status" class="progress-content__status">
             <div class="progress-content__status-bar">
                 <div
                     v-for="item in status"
@@ -21,41 +22,63 @@
                 </div>
             </div>
         </div>
+        <empty-miss v-else class="progress-content__status" />
     </div>
 </template>
 
 <script>
 import ProgressBars from './ProgressBars'
-import { buildStats, buildBars, buildStatus } from './progress'
-import { filterBy } from '../../filterStore'
-import { aggregate } from '../../selectors'
+import EmptyMiss from '../empty-miss'
+import { missText } from '../../miss-utils'
+import { getProjectsOverview } from '@/api/screen/project-online-progress-miss'
+import {
+    missBaseParams,
+    missPickData,
+    mapOverviewCounts,
+    buildMissStats,
+    buildMissBars,
+    buildMissStatus
+} from '../../progress-miss'
 
 export default {
     name: 'ProgressContent',
-    components: { ProgressBars },
+    components: { ProgressBars, EmptyMiss },
     data() {
         return {
-            // 本面板自己的类别筛选（与其他面板互不影响，默认全部）
-            category: 'all'
+            // 接口总览数据（请求失败 / NO_DATA 时为 null：统计卡数值 '-'，柱区 / 推进条区显示空状态）
+            overview: null
         }
     },
     computed: {
-        // 以下随【本面板】类别（及全局所在地）联动，不受其它面板影响；
-        // 列表与聚合各算一次，下游复用，避免重复 filter/aggregate
-        list() {
-            return filterBy(this.category)
-        },
-        agg() {
-            return aggregate(this.list)
-        },
+        // 统计卡：无数据时数值为 null（模板 missText 显示 '-'）
         stats() {
-            return buildStats(this.list, this.agg.categoryTotals)
+            return buildMissStats(this.overview)
         },
+        // 伪 3D 类别柱：无数据时不渲染，显示空状态
         bars() {
-            return buildBars(this.agg.categoryTotals)
+            return this.overview ? buildMissBars(this.overview) : null
         },
+        // 推进灯条：无数据时不渲染，显示空状态
         status() {
-            return buildStatus(this.list)
+            return this.overview ? buildMissStatus(this.overview) : null
+        }
+    },
+    created() {
+        this.fetchOverview()
+    },
+    methods: {
+        missText,
+        // 重点项目推进总览查询（接口1）：统计卡 / 类别柱 / 推进灯
+        fetchOverview() {
+            getProjectsOverview({ ...missBaseParams(), category: 'all' })
+                .then(res => {
+                    const data = missPickData(res)
+                    this.overview = data ? mapOverviewCounts(data) : null
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 重点项目推进总览接口请求失败', err)
+                    this.overview = null
+                })
         }
     }
 }

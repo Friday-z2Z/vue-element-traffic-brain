@@ -21,8 +21,8 @@
 
             <div class="invest-supervise__body">
                 <template v-if="activeTab === 'invest'">
-                    <!-- 投资情况 -->
-                    <div class="invest-supervise__summary">
+                    <!-- 投资情况（接口1 investmentSummary；请求失败 / NO_DATA 时显示空状态） -->
+                    <div v-if="summary && summary.length" class="invest-supervise__summary">
                         <div class="invest-supervise__summary-row invest-supervise__summary-row--head">
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--name">投资情况</span>
                             <span class="invest-supervise__summary-cell">计划（亿元）</span>
@@ -31,11 +31,12 @@
                         </div>
                         <div v-for="row in summary" :key="row.key" class="invest-supervise__summary-row">
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--name">{{ row.label }}</span>
-                            <span class="invest-supervise__summary-cell">{{ row.plan }}</span>
-                            <span class="invest-supervise__summary-cell">{{ row.done }}</span>
-                            <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ row.rate }}</span>
+                            <span class="invest-supervise__summary-cell">{{ missText(row.plan) }}</span>
+                            <span class="invest-supervise__summary-cell">{{ missText(row.done) }}</span>
+                            <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ missText(row.rate) }}</span>
                         </div>
                     </div>
+                    <empty-miss v-else />
 
                     <!-- 行业 + 搜索 -->
                     <div class="invest-supervise__filters">
@@ -88,7 +89,7 @@
                         >
                             <div class="invest-supervise__card-head">
                                 <span class="invest-supervise__dot" :style="{ backgroundColor: dotColor(project.status) }" />
-                                <span class="invest-supervise__name" :title="project.name">{{ project.name }}</span>
+                                <span class="invest-supervise__name" :title="project.name">{{ missText(project.name) }}</span>
                                 <span class="invest-supervise__tags">
                                     <span v-for="tag in project.tags" :key="tag" class="invest-supervise__tag">{{ tag }}</span>
                                 </span>
@@ -104,11 +105,12 @@
                                         <span class="invest-supervise__metric-bar">
                                             <i :style="{ width: barWidth(m.value), background: m.color }" />
                                         </span>
-                                        <span class="invest-supervise__metric-value">{{ m.value.toFixed(2) }}亿</span>
+                                        <span class="invest-supervise__metric-value">{{ m.value == null ? '-' : m.value.toFixed(2) + '亿' }}</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        <empty-miss v-if="!filteredProjects.length" />
                     </div>
                 </template>
 
@@ -134,51 +136,65 @@
 import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import Empty from '@/components/Empty'
+import EmptyMiss from '../empty-miss'
 import InvestProjectDetail from './InvestProjectDetail'
 import PreProgress from './PreProgress'
 import ProjectAdvance from './ProjectAdvance'
 import IssueMonitor from './IssueMonitor'
-import {
-    superviseTabs,
-    industryOptions,
-    investStatusTabs,
-    buildInvestSummary,
-    buildInvestProjects
-} from './invest'
-import { filterBy } from '../../filterStore'
-import { aggregate } from '../../selectors'
+import { missText } from '../../miss-utils'
+import { getProjectsOverview, getProjects } from '@/api/screen/project-online-progress-miss'
+import { missBaseParams, missPageParams, missPickData, missPickList, mapInvestSummary, mapInvestProjects } from '../../progress-miss'
+
+// 顶部页签（UI 配置）
+const SUPERVISE_TABS = [
+    { value: 'invest', label: '投资监管' },
+    { value: 'pre', label: '前期进度' },
+    { value: 'advance', label: '项目推进' },
+    { value: 'issue', label: '问题监测' }
+]
+// 行业筛选下拉（UI 配置）
+const INDUSTRY_OPTIONS = ['全部行业', '公路', '水运', '市政', '铁路']
+// 投资进度状态筛选（UI 配置）
+const INVEST_STATUS_TABS = [
+    { label: '全部', value: 'all' },
+    { label: '正常', value: 'normal' },
+    { label: '需关注', value: 'watch' }
+]
 
 // 投资指标基准值（进度条按此归一，设计稿最长条约 85%）
 const BAR_REF = 62
 
 export default {
     name: 'InvestSupervise',
-    components: { ScreenPanel, ScreenSegmenter, Empty, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
+    components: { ScreenPanel, ScreenSegmenter, Empty, EmptyMiss, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
     data() {
         return {
             backIcon,
-            tabs: superviseTabs,
-            industryOptions,
-            statusTabs: investStatusTabs,
+            tabs: SUPERVISE_TABS,
+            industryOptions: INDUSTRY_OPTIONS,
+            statusTabs: INVEST_STATUS_TABS,
             // 本面板自己的类别筛选（与其他面板互不影响，默认全部）
             category: 'all',
             activeTab: 'invest',
-            industry: industryOptions[0],
+            industry: INDUSTRY_OPTIONS[0],
             keyword: '',
             status: 'all',
             // 投资进度详情弹窗
             detailVisible: false,
-            activeProjectId: null
+            activeProjectId: null,
+            // 接口数据：汇总表请求失败 / NO_DATA 时为 null（空状态）；项目列表为空数组（空状态）
+            missSummary: null,
+            missProjects: []
         }
     },
     computed: {
-        // 汇总表随【本面板】类别（及全局所在地）联动
+        // 投资情况汇总表（接口1 investmentSummary）
         summary() {
-            return buildInvestSummary(aggregate(filterBy(this.category)))
+            return this.missSummary
         },
-        // 项目卡片列表随本面板类别联动
+        // 项目卡片列表（接口3，按年度计划投资倒序）
         projects() {
-            return buildInvestProjects(filterBy(this.category))
+            return this.missProjects || []
         },
         filteredProjects() {
             const kw = this.keyword.trim()
@@ -187,12 +203,40 @@ export default {
                     this.status === 'all' ||
                     (this.status === 'normal' && project.status === 'normal') ||
                     (this.status === 'watch' && project.status !== 'normal')
-                const matchKeyword = !kw || project.name.includes(kw)
+                const matchKeyword = !kw || (project.name || '').includes(kw)
                 return matchStatus && matchKeyword
             })
         }
     },
+    created() {
+        this.fetchSummary()
+        this.fetchProjects()
+    },
     methods: {
+        missText,
+        // 投资情况汇总表（接口1 investmentSummary）
+        fetchSummary() {
+            getProjectsOverview({ ...missBaseParams(), category: 'all' })
+                .then(res => {
+                    const data = missPickData(res)
+                    this.missSummary = data ? mapInvestSummary(data) : null
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 投资情况汇总接口请求失败', err)
+                    this.missSummary = null
+                })
+        },
+        // 项目卡片列表（接口3，按年度计划投资倒序）
+        fetchProjects() {
+            getProjects({ ...missBaseParams(), ...missPageParams(), sortBy: 'annualPlan', sortDirection: 'desc' })
+                .then(res => {
+                    this.missProjects = mapInvestProjects(missPickList(res))
+                })
+                .catch(err => {
+                    console.warn('[项目进度监管] 投资项目列表接口请求失败', err)
+                    this.missProjects = []
+                })
+        },
         handleTabChange(payload) {
             if (payload && payload.value) this.activeTab = payload.value
         },
@@ -208,7 +252,7 @@ export default {
             return { normal: '#22c7a5', watch: '#f5a623', lag: '#f56c6c' }[status] || '#22c7a5'
         },
         barWidth(value) {
-            return `${Math.min(100, (value / BAR_REF) * 100)}%`
+            return `${Math.min(100, ((value || 0) / BAR_REF) * 100)}%`
         }
     }
 }
