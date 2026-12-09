@@ -1,7 +1,7 @@
 <template>
-    <div v-loading="loading" class="pre-progress">
+    <div class="pre-progress">
         <!-- 顶部四个指标（接口15；请求失败 / NO_DATA 时显示空状态） -->
-        <div v-if="stats" class="pre-progress__stats">
+        <div v-if="stats" v-loading="loading" class="pre-progress__stats">
             <div v-for="stat in stats" :key="stat.key" class="pre-progress__stat">
                 <div class="pre-progress__stat-figure">
                     <span class="pre-progress__stat-value">{{ stat.value }}</span>
@@ -10,7 +10,7 @@
                 <span class="pre-progress__stat-label">{{ stat.label }}</span>
             </div>
         </div>
-        <Empty v-else auto />
+        <Empty v-else v-loading="loading" auto />
 
         <!-- 领域分布 / 投资规模分布 -->
         <div class="pre-progress__boards">
@@ -19,7 +19,7 @@
                     <strong>领域分布</strong>
                     <span>共 {{ missText(domainTotal) }} 个</span>
                 </div>
-                <div class="pre-progress__domain-body">
+                <div v-loading="loading" class="pre-progress__domain-body">
                     <div v-if="domains.length" class="pre-progress__donut">
                         <svg viewBox="0 0 100 100" aria-hidden="true">
                             <circle
@@ -59,7 +59,7 @@
                 <div class="pre-progress__board-head">
                     <strong>投资规模分布</strong>
                 </div>
-                <div class="pre-progress__scales">
+                <div v-loading="loading" class="pre-progress__scales">
                     <template v-if="scales.length">
                         <div v-for="item in scales" :key="item.key" class="pre-progress__scale-row">
                             <span class="pre-progress__scale-label">{{ item.label }}</span>
@@ -87,7 +87,7 @@
         </div>
 
         <!-- 项目清单 -->
-        <div class="pre-progress__list">
+        <div v-loading="loading" class="pre-progress__list">
             <div
                 v-for="item in projects"
                 :key="item.key"
@@ -144,7 +144,7 @@ export default {
     components: { Empty },
     data() {
         return {
-            // 数据加载中：遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            // 数据加载中：遮罩分块盖在各数据区（统计/分布/清单，分区标题露出），请求结束后按数据情况展示内容或空状态
             loading: true,
             // 接口数据（请求失败 / NO_DATA 时 stats 为 null → 统计空状态；domains / scales / projects 为空数组 → 各区空状态）
             stats: null,

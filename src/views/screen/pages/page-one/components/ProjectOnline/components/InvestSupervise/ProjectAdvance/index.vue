@@ -1,5 +1,5 @@
 <template>
-    <div v-loading="loading" class="project-advance">
+    <div class="project-advance">
         <!-- 类别分段：默认选中续建项目 -->
         <div class="project-advance__categories">
             <button
@@ -41,7 +41,7 @@
         </div>
 
         <!-- 促开工转在建：顶部汇总统计（固定在筛选行下方，不随列表滚动） -->
-        <div v-if="category === 'toBuilding'" class="project-advance__stats">
+        <div v-if="category === 'toBuilding'" v-loading="loading" class="project-advance__stats">
             <div v-for="stat in toBuildingStats" :key="stat.label" class="project-advance__stat">
                 <strong>{{ missText(stat.value) }}<em>{{ stat.unit }}</em></strong>
                 <span>{{ stat.label }}</span>
@@ -49,7 +49,7 @@
         </div>
 
         <!-- 项目推进卡片列表 -->
-        <div class="project-advance__list">
+        <div v-loading="loading" class="project-advance__list">
             <div
                 v-for="item in visibleProjects"
                 :key="item.id"
@@ -175,7 +175,7 @@ export default {
         return {
             categoryDefs: CATEGORY_DEFS,
             regionOptions: ADVANCE_REGION_OPTIONS,
-            // 数据加载中：遮罩盖在骨架之上，全部请求结束后按数据情况展示内容或空状态
+            // 数据加载中：遮罩分块盖在数据区（汇总统计/卡片列表），类别与筛选条件保持可见；全部请求结束后按数据情况展示内容或空状态
             loading: true,
             // 默认选中「续建项目」
             category: 'continued',

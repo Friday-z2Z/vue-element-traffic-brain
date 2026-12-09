@@ -19,11 +19,11 @@
                 />
             </div>
 
-            <!-- 遮罩只盖页签之下的内容区，页签与返回按钮保持可见 -->
-            <div v-loading="loading" class="invest-supervise__body">
+            <!-- loading 下沉到各数据区（投资情况表 / 项目卡片列表），页签、筛选、搜索条件保持可见；子页签模块各自管理自己的 loading -->
+            <div class="invest-supervise__body">
                 <template v-if="activeTab === 'invest'">
                     <!-- 投资情况（接口1 investmentSummary；请求失败 / NO_DATA 时显示空状态） -->
-                    <div v-if="summary && summary.length" class="invest-supervise__summary">
+                    <div v-if="summary && summary.length" v-loading="loading" class="invest-supervise__summary">
                         <div class="invest-supervise__summary-row invest-supervise__summary-row--head">
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--name">投资情况</span>
                             <span class="invest-supervise__summary-cell">计划（亿元）</span>
@@ -37,9 +37,9 @@
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ missText(row.rate) }}</span>
                         </div>
                     </div>
-                    <Empty v-else auto />
+                    <Empty v-else v-loading="loading" auto />
 
-                    <!-- 行业 + 搜索 -->
+                    <!-- 行业 + 搜索（筛选/搜索条件不加 loading） -->
                     <div class="invest-supervise__filters">
                         <el-select
                             v-model="industry"
@@ -76,8 +76,8 @@
                         />
                     </div>
 
-                    <!-- 项目卡片列表 -->
-                    <div class="invest-supervise__list">
+                    <!-- 项目卡片列表（loading 只盖列表区） -->
+                    <div v-loading="loading" class="invest-supervise__list">
                         <div
                             v-for="project in filteredProjects"
                             :key="project.id"

@@ -78,6 +78,13 @@
         color: $screen-text-aux-2;
     }
 
+    // loading 包裹层：包住并列数据行供遮罩覆盖，分区标题露在遮罩外（行间距沿用模块 gap）
+    &__loading {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
     // ── 亮灯总览 ────────────────────────────────────────────
     &__board--overview {
         padding: 12px 14px;
