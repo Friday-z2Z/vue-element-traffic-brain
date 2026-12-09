@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="快递企业基本情况" gap="8px" fill class="express-enterprise-overview">
+    <ScreenModule hide-icon title="快递企业基本情况" fill class="express-enterprise-overview">
         <template #title-after>
             <span class="express-enterprise-overview__subtitle">
                 业务收入为快递业务收入（含加盟网点收寄口径），与规上企业营业收入口径不同

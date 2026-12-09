@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="维修 · 驾培 · 检测" gap="8px" fill class="other-service-overview">
+    <ScreenModule hide-icon title="维修 · 驾培 · 检测" fill class="other-service-overview">
         <div class="other-service-overview__stats">
             <div v-for="item in stats" :key="item.label" class="other-service-overview__stat">
                 <div class="other-service-overview__stat-icon">

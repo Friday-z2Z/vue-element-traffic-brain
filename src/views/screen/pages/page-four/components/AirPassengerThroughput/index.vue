@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="航空旅客吞吐量" gap="6px" fill class="air-passenger-throughput">
+    <ScreenModule hide-icon title="航空旅客吞吐量" fill class="air-passenger-throughput">
         <template #extra>
             <div class="air-passenger-throughput__controls">
                 <ScreenSegmenter

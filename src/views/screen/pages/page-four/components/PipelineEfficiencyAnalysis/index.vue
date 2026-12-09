@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="管道运输效率分析" gap="6px" fill class="pipeline-efficiency-analysis">
+    <ScreenModule hide-icon title="管道运输效率分析" fill class="pipeline-efficiency-analysis">
         <div class="pipeline-efficiency-analysis__items">
             <div
                 v-for="item in indicators"

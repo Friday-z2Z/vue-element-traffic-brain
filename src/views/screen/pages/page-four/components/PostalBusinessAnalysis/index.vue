@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="业务量统计分析" gap="6px" fill class="postal-business-analysis">
+    <ScreenModule hide-icon title="业务量统计分析" fill class="postal-business-analysis">
         <template #extra>
             <ScreenSegmenter
                 v-model="activeMetric"

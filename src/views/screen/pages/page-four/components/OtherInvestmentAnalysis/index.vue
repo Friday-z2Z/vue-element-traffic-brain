@@ -1,5 +1,5 @@
 <template>
-    <ScreenModule hide-icon title="投资数据分析" gap="8px" fill class="other-investment-analysis">
+    <ScreenModule hide-icon title="投资数据分析" fill class="other-investment-analysis">
         <div class="other-investment-analysis__stats">
             <div v-for="item in stats" :key="item.label" class="other-investment-analysis__stat">
                 <div class="other-investment-analysis__stat-icon">
