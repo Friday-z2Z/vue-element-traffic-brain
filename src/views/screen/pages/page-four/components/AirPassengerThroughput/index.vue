@@ -1,30 +1,32 @@
 <template>
     <ScreenModule hide-icon title="航空旅客吞吐量" gap="6px" fill class="air-passenger-throughput">
         <template #extra>
-            <div class="air-passenger-throughput__controls">
-                <ScreenSegmenter
-                    v-model="activeGroup"
-                    variant="flat"
-                    size="small"
-                    track-bg="#fff"
-                    track-border="1px solid #bcdaff"
-                    track-radius="4px"
-                    track-padding="2px"
-                    item-radius="3px"
-                    :options="groupOptions"
-                />
-                <ScreenSegmenter
-                    v-model="activePeriod"
-                    variant="flat"
-                    size="small"
-                    track-bg="#fff"
-                    track-border="1px solid #bcdaff"
-                    track-radius="4px"
-                    track-padding="2px"
-                    item-radius="3px"
-                    :options="periodOptions"
-                />
-            </div>
+            <DrillMore title="航空旅客吞吐量" subtitle="机场与航线覆盖" :tabs="drillTabs">
+                <div class="air-passenger-throughput__controls">
+                    <ScreenSegmenter
+                        v-model="activeGroup"
+                        variant="flat"
+                        size="small"
+                        track-bg="#fff"
+                        track-border="1px solid #bcdaff"
+                        track-radius="4px"
+                        track-padding="2px"
+                        item-radius="3px"
+                        :options="groupOptions"
+                    />
+                    <ScreenSegmenter
+                        v-model="activePeriod"
+                        variant="flat"
+                        size="small"
+                        track-bg="#fff"
+                        track-border="1px solid #bcdaff"
+                        track-radius="4px"
+                        track-padding="2px"
+                        item-radius="3px"
+                        :options="periodOptions"
+                    />
+                </div>
+            </DrillMore>
         </template>
         <div ref="chart" class="air-passenger-throughput__chart" />
     </ScreenModule>
@@ -33,6 +35,7 @@
 <script>
 import * as echarts from 'echarts/lib/echarts'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
+import DrillMore from '../industryWidgets/DrillMore'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { groupOptions, periodOptions, chartData } from './data'
@@ -46,9 +49,13 @@ export default {
     name: 'AirPassengerThroughput',
     components: {
         ScreenModule,
-        ScreenSegmenter
+        ScreenSegmenter,
+        DrillMore
     },
     mixins: [EChartMixin],
+    props: {
+        drillTabs: { type: Array, default: () => [] }
+    },
     data() {
         return {
             groupOptions,

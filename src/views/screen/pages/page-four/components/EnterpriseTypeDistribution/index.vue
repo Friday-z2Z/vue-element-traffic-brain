@@ -10,7 +10,12 @@
 
         <div class="enterprise-type-distribution__legend">
             <div class="enterprise-type-distribution__legend-column">
-                <div v-for="item in leftTypes" :key="item.name" class="enterprise-type-distribution__item">
+                <div
+                    v-for="item in leftTypes"
+                    :key="item.name"
+                    class="enterprise-type-distribution__item"
+                    @click="openFirm(item.name)"
+                >
                     <i class="enterprise-type-distribution__dot" :style="{ background: item.color }" />
                     <span class="enterprise-type-distribution__name">{{ item.name }}</span>
                     <strong class="enterprise-type-distribution__value">{{ item.value }}家</strong>
@@ -18,7 +23,12 @@
                 </div>
             </div>
             <div class="enterprise-type-distribution__legend-column">
-                <div v-for="item in rightTypes" :key="item.name" class="enterprise-type-distribution__item">
+                <div
+                    v-for="item in rightTypes"
+                    :key="item.name"
+                    class="enterprise-type-distribution__item"
+                    @click="openFirm(item.name)"
+                >
                     <i class="enterprise-type-distribution__dot" :style="{ background: item.color }" />
                     <span class="enterprise-type-distribution__name">{{ item.name }}</span>
                     <strong class="enterprise-type-distribution__value">{{ item.value }}家</strong>
@@ -26,20 +36,59 @@
                 </div>
             </div>
         </div>
+        <ScreenDialog
+            :visible.sync="firmVisible"
+            title="企业分布"
+            :subtitle="firmSubtitle"
+            :width="860"
+        >
+            <div class="firm-dialog__chips">
+                <button
+                    type="button"
+                    :class="['firm-dialog__chip', { 'is-on': !activeIndustry }]"
+                    @click="activeIndustry = ''"
+                >全部行业</button>
+                <button
+                    v-for="item in types"
+                    :key="item.name"
+                    type="button"
+                    :class="['firm-dialog__chip', { 'is-on': activeIndustry === item.name }]"
+                    @click="activeIndustry = item.name"
+                >{{ item.name }}</button>
+            </div>
+            <table class="firm-dialog__table">
+                <thead>
+                    <tr>
+                        <th v-for="head in firmHeaders" :key="head">{{ head }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(row, index) in firmRows" :key="index">
+                        <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="firm-dialog__note">演示数据。点击行业标签可切换企业清单，企业数与环图一致。</div>
+        </ScreenDialog>
     </div>
 </template>
 
 <script>
+import { ScreenDialog } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { enterpriseTypeTotal, enterpriseTypes } from './data'
+import { firms, industryFinance } from './firms'
 
 export default {
     name: 'EnterpriseTypeDistribution',
+    components: { ScreenDialog },
     mixins: [EChartMixin],
     data() {
         return {
             total: enterpriseTypeTotal,
-            types: enterpriseTypes
+            types: enterpriseTypes,
+            firmVisible: false,
+            activeIndustry: ''
         }
     },
     computed: {
@@ -48,15 +97,43 @@ export default {
         },
         rightTypes() {
             return this.types.slice(5)
+        },
+        firmHeaders() {
+            return this.activeIndustry
+                ? ['企业', '区县', '营收（万元）', '从业人员', '利润率']
+                : ['行业', '企业数', '营收（万元）', '利润率', '企业数占比']
+        },
+        firmRows() {
+            if (this.activeIndustry) return firms[this.activeIndustry] || []
+            return this.types.map(item => {
+                const finance = industryFinance[item.name] || { revenue: '—', margin: '—' }
+                return [item.name, `${item.value} 家`, finance.revenue, finance.margin, `${item.percent.toFixed(1)}%`]
+            })
+        },
+        firmSubtitle() {
+            if (!this.activeIndustry) return `合计 ${this.total} 家`
+            const current = this.types.find(item => item.name === this.activeIndustry)
+            const finance = industryFinance[this.activeIndustry]
+            return current
+                ? `${current.value} 家 · 营收 ${finance ? finance.revenue : '—'} 万元`
+                : ''
         }
     },
     mounted() {
         this.initChartWhenReady(() => this.$refs.chart, () => this.renderChart())
     },
     methods: {
+        openFirm(name) {
+            this.activeIndustry = name || ''
+            this.firmVisible = true
+        },
         renderChart() {
             if (!this.chart) return
             this.chart.setOption(this.getOption(), true)
+            this.chart.off('click')
+            this.chart.on('click', params => {
+                if (params && params.name) this.openFirm(params.name)
+            })
         },
         getOption() {
             return {

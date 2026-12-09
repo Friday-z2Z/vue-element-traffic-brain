@@ -19,6 +19,15 @@ import PipelineSafetyCostAnalysis from '../PipelineSafetyCostAnalysis'
 import MultimodalVolumeOverview from '../MultimodalVolumeOverview'
 import MultimodalVolumeAnalysis from '../MultimodalVolumeAnalysis'
 import MultimodalTypeStatistics from '../MultimodalTypeStatistics'
+import StorageBusinessOverview from '../StorageBusinessOverview'
+import StorageVolumeStats from '../StorageVolumeStats'
+import StorageOperationStats from '../StorageOperationStats'
+import PostalBusinessOverview from '../PostalBusinessOverview'
+import PostalVolumeStats from '../PostalVolumeStats'
+import PostalEnterpriseTable from '../PostalEnterpriseTable'
+import OtherIndustryShare from '../OtherIndustryShare'
+import OtherInvestAnalysis from '../OtherInvestAnalysis'
+import { transportDrillTabs } from '../industryWidgets/transportDrills'
 
 const defaultRightRows = 'repeat(3, minmax(0, 1fr))'
 
@@ -55,7 +64,7 @@ export const transportConfigs = {
             modules: [
                 { title: '铁路客货运量', extra: '年 / 月 / 旬 累计 · 客运与货运对照', component: RailwayVolume },
                 { title: '运输吞吐趋势', selfContained: true, component: RailwayThroughputTrend },
-                { title: '市域各车站吞吐趋势', selfContained: true, component: RailwayStationTrend }
+                { title: '市域各车站吞吐趋势', selfContained: true, component: RailwayStationTrend, props: { drillTabs: transportDrillTabs.railStation }}
             ]
         }
     }),
@@ -63,9 +72,9 @@ export const transportConfigs = {
         right: {
             rows: '250px 250px minmax(0, 1fr)',
             modules: [
-                { title: '集装箱道路运输', extra: '', component: RoadContainerTransport },
-                { title: '危险货物道路运输', extra: '', component: RoadDangerousTransport },
-                { title: '城市公共交通', extra: '', component: RoadPublicTransport }
+                { title: '集装箱道路运输', extra: '', component: RoadContainerTransport, drillTabs: transportDrillTabs.roadContainer },
+                { title: '危险货物道路运输', extra: '', component: RoadDangerousTransport, drillTabs: transportDrillTabs.roadDanger },
+                { title: '城市公共交通', extra: '', component: RoadPublicTransport, drillTabs: transportDrillTabs.roadPublic }
             ]
         }
     }),
@@ -73,9 +82,9 @@ export const transportConfigs = {
         right: {
             rows: '250px 250px minmax(0, 1fr)',
             modules: [
-                { title: '运量分析', selfContained: true, component: WaterVolumeAnalysis },
-                { title: '航运企业各航线货量', extra: '', component: WaterCargoVolume },
-                { title: '宁波港域集装箱吞吐量', extra: '', component: WaterPortThroughput }
+                { title: '运量分析', selfContained: true, component: WaterVolumeAnalysis, props: { drillTabs: transportDrillTabs.waterVolume }},
+                { title: '航运企业各航线货量', extra: '', component: WaterCargoVolume, drillTabs: transportDrillTabs.waterCargo },
+                { title: '宁波港域集装箱吞吐量', extra: '', component: WaterPortThroughput, drillTabs: transportDrillTabs.waterPort }
             ]
         }
     }),
@@ -85,7 +94,7 @@ export const transportConfigs = {
             modules: [
                 { title: '运量分析', selfContained: true, component: AirVolumeAnalysis },
                 { title: '航空货邮吞吐量', selfContained: true, component: AirCargoThroughput },
-                { title: '航空旅客吞吐量', selfContained: true, component: AirPassengerThroughput }
+                { title: '航空旅客吞吐量', selfContained: true, component: AirPassengerThroughput, props: { drillTabs: transportDrillTabs.airPassenger }}
             ]
         }
     }),
@@ -105,13 +114,40 @@ export const transportConfigs = {
             modules: [
                 { title: '多式联运 · 总量与占比', selfContained: true, component: MultimodalVolumeOverview },
                 { title: '联运总量统计分析', selfContained: true, component: MultimodalVolumeAnalysis },
-                { title: '联运量分类型统计', selfContained: true, component: MultimodalTypeStatistics }
+                { title: '联运量分类型统计', selfContained: true, component: MultimodalTypeStatistics, props: { drillTabs: transportDrillTabs.multimodalType }}
             ]
         }
     }),
-    storage: createConfig('storage'),
-    postal: createConfig('postal'),
-    other: createConfig('other')
+    storage: createConfig('storage', {
+        right: {
+            modules: [
+                { selfContained: true, component: StorageBusinessOverview },
+                { selfContained: true, component: StorageVolumeStats },
+                { selfContained: true, component: StorageOperationStats }
+            ]
+        }
+    }),
+    postal: createConfig('postal', {
+        right: {
+            rows: '0.95fr 1.15fr 1fr',
+            modules: [
+                { selfContained: true, component: PostalBusinessOverview },
+                { selfContained: true, component: PostalVolumeStats },
+                { selfContained: true, component: PostalEnterpriseTable }
+            ]
+        }
+    }),
+    other: createConfig('other', {
+        right: {
+            rows: 'minmax(0, 1fr) minmax(0, 1.15fr)',
+            modules: [
+                { selfContained: true, component: OtherIndustryShare },
+                { selfContained: true, component: OtherInvestAnalysis }
+            ]
+        }
+    })
 }
+
+transportConfigs.road.left.economy.drillTabs = transportDrillTabs.roadEconomy
 
 export const defaultTransportConfig = createConfig('rail')

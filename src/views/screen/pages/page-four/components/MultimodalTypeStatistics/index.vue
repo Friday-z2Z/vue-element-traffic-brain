@@ -1,11 +1,15 @@
 <template>
     <ScreenModule hide-icon title="联运量分类型统计" gap="6px" fill class="multimodal-type-statistics">
+        <template #extra>
+            <DrillMore title="联运量分类型统计" subtitle="通道与联运企业" :tabs="drillTabs" />
+        </template>
         <div ref="chart" class="multimodal-type-statistics__chart" />
     </ScreenModule>
 </template>
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import DrillMore from '../industryWidgets/DrillMore'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
@@ -13,8 +17,11 @@ import { months, seriesData } from './data'
 
 export default {
     name: 'MultimodalTypeStatistics',
-    components: { ScreenModule },
+    components: { ScreenModule, DrillMore },
     mixins: [EChartMixin],
+    props: {
+        drillTabs: { type: Array, default: () => [] }
+    },
     data() {
         return { months, seriesData }
     },
