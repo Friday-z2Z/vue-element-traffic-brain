@@ -1,5 +1,5 @@
 <template>
-    <span v-loading="loading" class="progress-extra">
+    <span class="progress-extra">
         滞后项目 <b>{{ missText(lagCount) }}</b>个 · <a class="progress-extra__link" @click="handleView">查看</a>
     </span>
 </template>
@@ -13,8 +13,6 @@ export default {
     name: 'ProgressExtra',
     data() {
         return {
-            // 数据加载中：标题栏 extra 区在请求期间显示 loading
-            loading: true,
             // 接口滞后（红灯）数；请求失败 / NO_DATA 时为 null，模板 missText 显示 '-'
             missLagCount: null
         }
@@ -39,9 +37,6 @@ export default {
                 .catch(err => {
                     console.warn('[项目进度监管] 重点项目推进总览接口请求失败', err)
                     this.missLagCount = null
-                })
-                .finally(() => {
-                    this.loading = false
                 })
         },
         handleView() {
