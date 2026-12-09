@@ -44,17 +44,17 @@
                 </span>
             </div>
 
-            <empty-miss v-if="!rows.length" />
+            <Empty v-if="!rows.length" auto />
         </div>
     </div>
 </template>
 
 <script>
-import EmptyMiss from '../../../empty-miss'
+import Empty from '@/components/Empty'
 
 export default {
     name: 'CategoryProgressTable',
-    components: { EmptyMiss },
+    components: { Empty },
     props: {
         // 接口映射结果（接口1 分类别聚合）；请求失败 / NO_DATA 时为 null，表格区显示空状态
         data: { type: Object, default: null }

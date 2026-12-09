@@ -17,7 +17,7 @@
 | `.../ProjectOnline/miss-utils.js` | 公共兜底工具：toNum（null/缺失→0，计算用）、missText（null/缺失→'-'，展示用）、toRate（负数→0）、formatNumber、getMissYear、getMissMonth、getMissRegionCode、missPageParams |
 | `.../ProjectOnline/progress-miss.js` | 进度模块枚举映射表 + 参数/取数工具 + 全部接口→UI 数据映射构建函数 |
 | `.../ProjectOnline/components/CreditSupervise/credit-miss.js` | 信用模块枚举映射 + 数据构建函数（缺失字段返回 null，展示层显示 '-'） |
-| `.../ProjectOnline/components/empty-miss/index.vue` | 通用空状态组件（列表/图表无数据时展示「暂无数据」，深色大屏风格） |
+| `src/components/Empty/index.vue` | 空状态统一使用项目全局组件 src/components/Empty（`<Empty auto />`） |
 
 ### 组件改造（模板/DOM/样式均未动，仅数据源切换为接口驱动）
 - **信用监管**：`CreditContent/index.vue`（右列面板卡）、`CreditSupervise/index.vue`（查看详情页）、`CreditSupervise/LevelDialog/index.vue`（等级认定弹窗）
@@ -115,7 +115,7 @@
 ## 四、无数据与异常处理约定（供测试理解页面行为）
 
 1. **无演示数据**：所有组件初始值为 null / 空数组，页面不再内置任何演示数据；后端不可用时页面显示 `-` 与空状态，而非假数据。
-2. **`-` 与空状态的区分**：统计卡/单值字段无数据 → 显示 `-`；列表/图表/表格无数据 → 显示通用空状态组件（empty-miss，「暂无数据」）。
+2. **`-` 与空状态的区分**：统计卡/单值字段无数据 → 显示 `-`；列表/图表/表格无数据 → 显示通用空状态组件（全局 Empty 组件，auto 模式）。
 3. **请求失败与 NO_DATA 同语义**：接口报错（catch，console.warn 记录不弹窗）与 `meta.dataState === 'NO_DATA'` 均置空数据 → 显示 `-` / 空状态。
 4. **真实 0 正常展示**：后端返回的真实 0（含聚合和为 0）显示 0，与缺失（null → `-`）严格区分；计算层用 toNum（缺失按 0 参与运算），展示层用 missText。
 5. **弹窗请求时机**：LevelDialog 首次打开拉取（失败下次打开重试）；四个进度详情弹窗在 `visible` 变 true 时请求。

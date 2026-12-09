@@ -8,7 +8,7 @@
         </div>
 
         <ProgressBars v-if="bars" class="progress-content__bars" :items="bars" />
-        <empty-miss v-else class="progress-content__bars" />
+        <Empty v-else auto class="progress-content__bars" />
 
         <div v-if="status" class="progress-content__status">
             <div class="progress-content__status-bar">
@@ -22,13 +22,13 @@
                 </div>
             </div>
         </div>
-        <empty-miss v-else class="progress-content__status" />
+        <Empty v-else auto class="progress-content__status" />
     </div>
 </template>
 
 <script>
 import ProgressBars from './ProgressBars'
-import EmptyMiss from '../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../miss-utils'
 import { getProjectsOverview } from '@/api/screen/project-online-progress-miss'
 import {
@@ -42,7 +42,7 @@ import {
 
 export default {
     name: 'ProgressContent',
-    components: { ProgressBars, EmptyMiss },
+    components: { ProgressBars, Empty },
     data() {
         return {
             // 接口总览数据（请求失败 / NO_DATA 时为 null：统计卡数值 '-'，柱区 / 推进条区显示空状态）

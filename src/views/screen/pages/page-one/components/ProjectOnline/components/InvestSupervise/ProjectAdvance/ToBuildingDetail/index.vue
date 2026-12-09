@@ -75,7 +75,7 @@
                                     </span>
                                     <span class="to-building-detail__row-value">{{ condText(item) }}</span>
                                 </div>
-                                <empty-miss v-if="!detail.preconditions.length" />
+                                <Empty v-if="!detail.preconditions.length" auto />
                             </div>
                         </section>
                     </div>
@@ -100,7 +100,7 @@
                                 <span class="to-building-detail__structure-value">{{ item.value == null ? '-' : item.value + '%' }}</span>
                                 <span class="to-building-detail__structure-target">目标 {{ item.target == null ? '-' : item.target + '%' }}</span>
                             </div>
-                            <empty-miss v-if="!detail.structures.length" />
+                            <Empty v-if="!detail.structures.length" auto />
                         </div>
 
                         <div class="to-building-detail__divider" />
@@ -129,14 +129,14 @@
                     <span>数据来源：{{ missText(detail.source) }}</span>
                 </div>
             </div>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </ScreenDialog>
     </div>
 </template>
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import EmptyMiss from '../../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../../miss-utils'
 import docBlue from '@/assets/page-one/icon-doc-blue.png'
 import docYellow from '@/assets/page-one/icon-doc-yellow.png'
@@ -145,7 +145,7 @@ import { missBaseParams, missPageParams, missPickData, missPickList, mapToBuildi
 
 export default {
     name: 'ToBuildingProjectDetail',
-    components: { ScreenDialog, EmptyMiss },
+    components: { ScreenDialog, Empty },
     props: {
         visible: {
             type: Boolean,

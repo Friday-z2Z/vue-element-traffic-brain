@@ -49,7 +49,7 @@
                                 label="总体形象进度"
                                 color="#3d7cf6"
                             />
-                            <empty-miss v-else />
+                            <Empty v-else auto />
                         </div>
 
                         <div class="invest-project-detail__divider" />
@@ -66,7 +66,7 @@
                                     <i :style="{ width: `${item.width}%` }" />
                                 </span>
                             </div>
-                            <empty-miss v-if="!detail.preconditions.length" />
+                            <Empty v-if="!detail.preconditions.length" auto />
                         </div>
                     </section>
 
@@ -93,7 +93,7 @@
                                     :color="item.color"
                                 />
                             </template>
-                            <empty-miss v-else />
+                            <Empty v-else auto />
                         </div>
 
                         <div class="invest-project-detail__divider" />
@@ -116,7 +116,7 @@
                     总投资 {{ detail.totalInvest == null ? '-' : detail.totalInvest + ' 亿元' }} · 数据来源：{{ missText(detail.source) }}
                 </div>
             </div>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </ScreenDialog>
     </div>
 </template>
@@ -124,14 +124,14 @@
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 import RingProgress from './RingProgress'
-import EmptyMiss from '../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../miss-utils'
 import { getProjectDetail, getProjectComponents } from '@/api/screen/project-online-progress-miss'
 import { missBaseParams, missPageParams, missPickData, missPickList, mapInvestProjectDetail } from '../../../progress-miss'
 
 export default {
     name: 'InvestProjectDetail',
-    components: { ScreenDialog, RingProgress, EmptyMiss },
+    components: { ScreenDialog, RingProgress, Empty },
     props: {
         visible: {
             type: Boolean,

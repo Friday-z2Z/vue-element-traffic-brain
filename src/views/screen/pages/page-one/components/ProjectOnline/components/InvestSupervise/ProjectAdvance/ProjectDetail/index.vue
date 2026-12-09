@@ -84,7 +84,7 @@
                                     </span>
                                     <span class="continued-detail__row-value">{{ condText(item) }}</span>
                                 </div>
-                                <empty-miss v-if="!detail.preconditions.length" />
+                                <Empty v-if="!detail.preconditions.length" auto />
                             </div>
                         </section>
                     </div>
@@ -111,7 +111,7 @@
                                     :color="item.color"
                                 />
                             </template>
-                            <empty-miss v-else />
+                            <Empty v-else auto />
                         </div>
 
                         <div class="continued-detail__divider" />
@@ -131,7 +131,7 @@
 
                 <div class="continued-detail__source">数据来源：{{ missText(detail.source) }}</div>
             </div>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </ScreenDialog>
     </div>
 </template>
@@ -139,7 +139,7 @@
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 import RingProgress from '../../InvestProjectDetail/RingProgress'
-import EmptyMiss from '../../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../../miss-utils'
 import docBlue from '@/assets/page-one/icon-doc-blue.png'
 import docYellow from '@/assets/page-one/icon-doc-yellow.png'
@@ -148,7 +148,7 @@ import { missBaseParams, missPageParams, missPickData, missPickList, mapAdvanceD
 
 export default {
     name: 'ContinuedProjectDetail',
-    components: { ScreenDialog, RingProgress, EmptyMiss },
+    components: { ScreenDialog, RingProgress, Empty },
     props: {
         visible: {
             type: Boolean,

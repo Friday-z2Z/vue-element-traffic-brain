@@ -30,14 +30,14 @@
                         <span v-else>-</span>
                     </span>
                 </div>
-                <empty-miss v-if="!keyProjects.length" />
+                <Empty v-if="!keyProjects.length" auto />
             </div>
         </div>
     </div>
 </template>
 
 <script>
-import EmptyMiss from '../../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../../miss-utils'
 
 // 灯色 → 状态文案（接口3 light 字段枚举）
@@ -45,7 +45,7 @@ const STATUS_TEXT = { normal: '正常', watch: '关注', lag: '滞后' }
 
 export default {
     name: 'KeyProjectsTable',
-    components: { EmptyMiss },
+    components: { Empty },
     props: {
         // 接口映射结果（接口3）；请求失败 / NO_DATA 时为 null / 空数组，表格区显示空状态
         projects: { type: Array, default: null }

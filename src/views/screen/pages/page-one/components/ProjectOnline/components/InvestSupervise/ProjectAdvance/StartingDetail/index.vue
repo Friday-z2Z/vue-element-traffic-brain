@@ -85,21 +85,21 @@
 
                 <div class="starting-detail__source">数据来源：{{ missText(detail.source) }}</div>
             </div>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </ScreenDialog>
     </div>
 </template>
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import EmptyMiss from '../../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../../miss-utils'
 import { getProjectDetail } from '@/api/screen/project-online-progress-miss'
 import { missBaseParams, missPickData, mapStartingDetail } from '../../../../progress-miss'
 
 export default {
     name: 'StartingProjectDetail',
-    components: { ScreenDialog, EmptyMiss },
+    components: { ScreenDialog, Empty },
     props: {
         visible: {
             type: Boolean,

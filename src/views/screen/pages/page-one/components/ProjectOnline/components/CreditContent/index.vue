@@ -24,7 +24,7 @@
                     </div>
                     <div class="credit-content__level-value">{{ item.value }}<em>{{ item.unit }}</em></div>
                 </div>
-                <empty-miss v-if="!levels.length" />
+                <Empty v-if="!levels.length" auto />
             </div>
         </div>
 
@@ -40,7 +40,7 @@
 </template>
 
 <script>
-import EmptyMiss from '@/views/screen/pages/page-one/components/ProjectOnline/components/empty-miss/index.vue'
+import Empty from '@/components/Empty'
 import { getCreditOverview, getCreditAdjustments, getCreditAssessments } from '@/api/screen/project-online-credit-miss'
 import {
     buildCreditCommonParams,
@@ -61,7 +61,7 @@ import { missText, missPageParams } from '@/views/screen/pages/page-one/componen
 
 export default {
     name: 'CreditContent',
-    components: { EmptyMiss },
+    components: { Empty },
     data() {
         return {
             // 设计稿固定文案（非接口数据）

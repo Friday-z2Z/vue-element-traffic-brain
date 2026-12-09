@@ -10,7 +10,7 @@
                 <span class="pre-progress__stat-label">{{ stat.label }}</span>
             </div>
         </div>
-        <empty-miss v-else />
+        <Empty v-else auto />
 
         <!-- 领域分布 / 投资规模分布 -->
         <div class="pre-progress__boards">
@@ -51,7 +51,7 @@
                             </li>
                         </ul>
                     </el-scrollbar>
-                    <empty-miss v-else />
+                    <Empty v-else auto />
                 </div>
             </section>
 
@@ -69,7 +69,7 @@
                             <span class="pre-progress__scale-value">{{ item.value }}</span>
                         </div>
                     </template>
-                    <empty-miss v-else />
+                    <Empty v-else auto />
                 </div>
             </section>
         </div>
@@ -114,13 +114,13 @@
                     </span>
                 </div>
             </div>
-            <empty-miss v-if="!projects.length" />
+            <Empty v-if="!projects.length" auto />
         </div>
     </div>
 </template>
 
 <script>
-import EmptyMiss from '../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../miss-utils'
 import { getProjectReserves, getProjectReservesOverview } from '@/api/screen/project-online-progress-miss'
 import {
@@ -141,7 +141,7 @@ const SEGMENT_GAP = 1.6
 
 export default {
     name: 'PreProgress',
-    components: { EmptyMiss },
+    components: { Empty },
     data() {
         return {
             // 接口数据（请求失败 / NO_DATA 时 stats 为 null → 统计空状态；domains / scales / projects 为空数组 → 各区空状态）

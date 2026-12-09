@@ -112,7 +112,7 @@
                     </div>
                 </div>
             </div>
-            <empty-miss v-if="!visibleProjects.length" />
+            <Empty v-if="!visibleProjects.length" auto />
         </div>
 
         <!-- 续建项目详情弹窗 -->
@@ -128,7 +128,7 @@
 
 <script>
 import { regionOptions } from '../../../selectors'
-import EmptyMiss from '../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../miss-utils'
 import ProjectDetail from './ProjectDetail'
 import StartingDetail from './StartingDetail'
@@ -170,7 +170,7 @@ const INDUSTRY_ITEMS = [
 
 export default {
     name: 'ProjectAdvance',
-    components: { EmptyMiss, ProjectDetail, StartingDetail, ToBuildingDetail },
+    components: { Empty, ProjectDetail, StartingDetail, ToBuildingDetail },
     data() {
         return {
             categoryDefs: CATEGORY_DEFS,

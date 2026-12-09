@@ -36,7 +36,7 @@
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ missText(row.rate) }}</span>
                         </div>
                     </div>
-                    <empty-miss v-else />
+                    <Empty v-else auto />
 
                     <!-- 行业 + 搜索 -->
                     <div class="invest-supervise__filters">
@@ -110,7 +110,7 @@
                                 </div>
                             </div>
                         </div>
-                        <empty-miss v-if="!filteredProjects.length" />
+                        <Empty v-if="!filteredProjects.length" auto />
                     </div>
                 </template>
 
@@ -136,7 +136,6 @@
 import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import Empty from '@/components/Empty'
-import EmptyMiss from '../empty-miss'
 import InvestProjectDetail from './InvestProjectDetail'
 import PreProgress from './PreProgress'
 import ProjectAdvance from './ProjectAdvance'
@@ -166,7 +165,7 @@ const BAR_REF = 62
 
 export default {
     name: 'InvestSupervise',
-    components: { ScreenPanel, ScreenSegmenter, Empty, EmptyMiss, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
+    components: { ScreenPanel, ScreenSegmenter, Empty, InvestProjectDetail, PreProgress, ProjectAdvance, IssueMonitor },
     data() {
         return {
             backIcon,

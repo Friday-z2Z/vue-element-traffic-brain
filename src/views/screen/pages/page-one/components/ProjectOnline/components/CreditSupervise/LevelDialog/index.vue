@@ -47,7 +47,7 @@
                     </span>
                     <span class="is-date">{{ missText(row.date) }}</span>
                 </div>
-                <empty-miss v-if="!rows.length" />
+                <Empty v-if="!rows.length" auto />
             </div>
 
             <template #footer>
@@ -62,7 +62,7 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import EmptyMiss from '@/views/screen/pages/page-one/components/ProjectOnline/components/empty-miss/index.vue'
+import Empty from '@/components/Empty'
 import { getCreditAssessments } from '@/api/screen/project-online-credit-miss'
 import {
     buildCreditCommonParams,
@@ -86,7 +86,7 @@ const GRADE_COLORS = {
 
 export default {
     name: 'CreditLevelDialog',
-    components: { ScreenDialog, EmptyMiss },
+    components: { ScreenDialog, Empty },
     props: {
         visible: {
             type: Boolean,

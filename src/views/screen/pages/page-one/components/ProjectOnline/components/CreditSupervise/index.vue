@@ -84,7 +84,7 @@
                                 </div>
                                 <div class="credit-supervise__row-sub" :title="item.project">{{ missText(item.project) }}</div>
                             </div>
-                            <empty-miss v-if="!orgDeductions.length" />
+                            <Empty v-if="!orgDeductions.length" auto />
                         </div>
                     </div>
 
@@ -110,7 +110,7 @@
                                 </div>
                                 <div class="credit-supervise__row-sub" :title="item.project">{{ missText(item.project) }}</div>
                             </div>
-                            <empty-miss v-if="!staffDeductions.length" />
+                            <Empty v-if="!staffDeductions.length" auto />
                         </div>
                     </div>
 
@@ -133,7 +133,7 @@
                             </div>
                             <div class="credit-supervise__foot credit-supervise__foot--dashed">{{ missText(bonus.rule) }}</div>
                         </template>
-                        <empty-miss v-else />
+                        <Empty v-else auto />
                     </div>
                 </div>
             </div>
@@ -148,7 +148,7 @@
 import backIcon from '@/assets/page-one/back.png'
 import { ScreenPanel } from '@/views/screen/components'
 import LevelDialog from './LevelDialog'
-import EmptyMiss from '@/views/screen/pages/page-one/components/ProjectOnline/components/empty-miss/index.vue'
+import Empty from '@/components/Empty'
 import { getCreditOverview, getCreditAdjustments, getCreditAssessments } from '@/api/screen/project-online-credit-miss'
 import {
     buildCreditCommonParams,
@@ -169,7 +169,7 @@ import { missText, missPageParams } from '@/views/screen/pages/page-one/componen
 
 export default {
     name: 'CreditSupervise',
-    components: { ScreenPanel, LevelDialog, EmptyMiss },
+    components: { ScreenPanel, LevelDialog, Empty },
     data() {
         return {
             backIcon,

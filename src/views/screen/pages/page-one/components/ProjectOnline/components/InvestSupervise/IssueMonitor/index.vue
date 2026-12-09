@@ -37,7 +37,7 @@
                     </span>
                 </div>
             </template>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </section>
 
         <!-- 亮灯分类统计 -->
@@ -64,7 +64,7 @@
                     </div>
                 </div>
             </template>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </section>
 
         <!-- 项目问题分布 -->
@@ -106,7 +106,7 @@
                     </ul>
                 </div>
             </template>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </section>
 
         <!-- 问题类型分布 -->
@@ -124,7 +124,7 @@
                     <span class="issue-monitor__type-value">{{ item.value }}</span>
                 </div>
             </template>
-            <empty-miss v-else />
+            <Empty v-else auto />
         </section>
 
         <!-- 重点关注项目 -->
@@ -155,13 +155,13 @@
                 </div>
                 <div class="issue-monitor__card-text" :title="item.text">{{ item.text }}</div>
             </div>
-            <empty-miss v-if="!focusProjects.length" />
+            <Empty v-if="!focusProjects.length" auto />
         </div>
     </div>
 </template>
 
 <script>
-import EmptyMiss from '../../empty-miss'
+import Empty from '@/components/Empty'
 import { missText } from '../../../miss-utils'
 import { getProjects, getIssuesOverview, getProjectIssues } from '@/api/screen/project-online-progress-miss'
 import {
@@ -184,7 +184,7 @@ const SEGMENT_GAP = 2.2
 
 export default {
     name: 'IssueMonitor',
-    components: { EmptyMiss },
+    components: { Empty },
     data() {
         return {
             donutRadius: DONUT_RADIUS,

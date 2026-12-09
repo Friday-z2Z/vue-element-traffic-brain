@@ -5,7 +5,7 @@ import { toNum, formatNumber, getMissYear, getMissRegionCode } from '@/views/scr
 // 依据接口文档：trans-brain (1).md「内畅外联接口/工程在线」信用监管章节（GET /v1/link/credit/*）
 // 命名带 -miss 标注：多人协同开发防重名
 // 无数据约定：字段缺失 / 接口 NO_DATA → 构建结果置 null 或空数组（不回退演示值），
-// 由组件以 missText 显示 '-'（数值位）或 <empty-miss /> 展示空状态（列表 / 卡片）
+// 由组件以 missText 显示 '-'（数值位）或 <Empty /> 展示空状态（列表 / 卡片）
 // ============================================================
 
 // ============ 枚举映射（来源：trans-brain (1).md 接口文档枚举说明） ============
