@@ -24,6 +24,8 @@ import MapPageMixin from '../../mixins/mapPage'
 import {
     MAP_PROJECT_GROUP,
     PROJECT_DETAIL_EVENT,
+    PROJECTS_UPDATED_EVENT,
+    mapState,
     buildMapPoints,
     matchInvestProjectId
 } from './components/ProjectOnline/components/MapSearch/mapProjects'
@@ -62,11 +64,13 @@ export default {
     mounted() {
         if (this.$EventBus) {
             this.$EventBus.$on(PROJECT_DETAIL_EVENT, this.onOpenProjectDetail)
+            this.$EventBus.$on(PROJECTS_UPDATED_EVENT, this.renderPageMap)
         }
     },
     beforeDestroy() {
         if (this.$EventBus) {
             this.$EventBus.$off(PROJECT_DETAIL_EVENT, this.onOpenProjectDetail)
+            this.$EventBus.$off(PROJECTS_UPDATED_EVENT, this.renderPageMap)
         }
     },
     methods: {
@@ -75,7 +79,7 @@ export default {
             if (this.activeTab !== 'project-online') return null
             return {
                 group: MAP_PROJECT_GROUP,
-                points: buildMapPoints(),
+                points: buildMapPoints(mapState.projects),
                 options: { iconSize: 28, labelOffsetY: 20 }
             }
         },
