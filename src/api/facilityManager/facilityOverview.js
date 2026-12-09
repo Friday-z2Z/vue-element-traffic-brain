@@ -117,38 +117,67 @@ export function getWaitingAreaDetail(id, params) {
     })
 }
 
-// 巡检养护总览查询（含 roadAssessments 路面评定统计、bridgePlans 桥梁检测统计嵌套）
-export function getMaintenanceOverview(params) {
+// 设备在线状态时序清单（24 小时状态传 timeGrain=hour，近 7 天在线率传 timeGrain=day；
+// 需同时传 deviceId、dateFrom、dateTo 和 sortBy=observedAt）
+export function getDeviceObservations(params) {
     return request({
-        url: '/v1/link/maintenance/overview',
+        url: '/v1/link/device-observations',
         method: 'get',
         params
     })
 }
 
-// 道路质量评定总览
-export function getRoadAssessmentsOverview(params) {
+// 设备在线状态时序详情
+export function getDeviceObservationDetail(id, params) {
     return request({
-        url: '/v1/link/road-assessments/overview',
+        url: `/v1/link/device-observations/${id}`,
         method: 'get',
         params
     })
 }
 
-// 桥梁周期检测计划总览
-export function getBridgePlansOverview(params) {
+// 桥区水域分布统计
+export function getBridgeZonesOverview(params) {
     return request({
-        url: '/v1/link/bridge-plans/overview',
+        url: '/v1/link/bridge-zones/overview',
         method: 'get',
         params
     })
 }
 
-// 桥梁周期检测计划明细列表（roadType 过滤，分页 pageSize 最大 100）
-export function getBridgePlansList(params) {
+// 桥区水域清单（分页）
+export function getBridgeZonesList(params) {
     return request({
-        url: '/v1/link/bridge-plans',
+        url: '/v1/link/bridge-zones',
         method: 'get',
         params
     })
 }
+
+// 桥区水域详情
+export function getBridgeZoneDetail(id, params) {
+    return request({
+        url: `/v1/link/bridge-zones/${id}`,
+        method: 'get',
+        params
+    })
+}
+
+// 跨航桥梁清单（分页）
+export function getCrossingBridgesList(params) {
+    return request({
+        url: '/v1/link/crossing-bridges',
+        method: 'get',
+        params
+    })
+}
+
+// 跨航桥梁详情
+export function getCrossingBridgeDetail(id, params) {
+    return request({
+        url: `/v1/link/crossing-bridges/${id}`,
+        method: 'get',
+        params
+    })
+}
+

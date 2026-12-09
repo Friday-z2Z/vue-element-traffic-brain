@@ -115,7 +115,7 @@
 
 <script>
 import OverviewSegmenter from '../../../ProjectOnline/components/OverviewSegmenter'
-import { getMaintenanceOverview, getBridgePlansList } from '@/api/facilityManager/facilityOverview'
+import { getMaintenanceOverview, getBridgePlansList } from '@/api/facilityManager/inspectionContent'
 import {
     roadTypes,
     buildIndicators,
