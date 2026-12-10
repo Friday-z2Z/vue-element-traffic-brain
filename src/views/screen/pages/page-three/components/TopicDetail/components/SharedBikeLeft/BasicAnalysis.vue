@@ -1,10 +1,7 @@
 <template>
     <ScreenModule title="基础分析" gap="8px" class="basic-analysis__module">
         <div class="basic-analysis">
-            <div
-                :class="['basic-analysis__overview', { 'is-active': activeKey === 'all' }]"
-                @click="handleSelect('all')"
-            >
+            <div class="basic-analysis__overview">
                 <div
                     v-for="item in overviewItems"
                     :key="item.label"
@@ -18,10 +15,7 @@
                 </div>
             </div>
 
-            <div
-                :class="['basic-analysis__group', { 'is-active': activeKey === 'bike' }]"
-                @click="handleSelect('bike')"
-            >
+            <div class="basic-analysis__group">
                 <div class="basic-analysis__group-label basic-analysis__group-label--bike">
                     <img :src="singleBikeIcon" alt="">
                     <span>单车</span>
@@ -40,10 +34,7 @@
                 </div>
             </div>
 
-            <div
-                :class="['basic-analysis__group', { 'is-active': activeKey === 'electric' }]"
-                @click="handleSelect('electric')"
-            >
+            <div class="basic-analysis__group">
                 <div class="basic-analysis__group-label basic-analysis__group-label--electric">
                     <img :src="electricBikeIcon" alt="">
                     <span>电单车</span>

@@ -7,14 +7,14 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenModule } from '@/views/screen/components'
+import { ScreenPanel } from '@/views/screen/components'
 import WeeklyOrders from './components/WeeklyOrders'
 import MonthlyTrend from './components/MonthlyTrend'
 import AnnualTrend from './components/AnnualTrend'
 
 export default {
     name: 'PublicBikeRight',
-    components: { ScreenPanel, ScreenModule, WeeklyOrders, MonthlyTrend, AnnualTrend }
+    components: { ScreenPanel, WeeklyOrders, MonthlyTrend, AnnualTrend }
 }
 </script>
 
