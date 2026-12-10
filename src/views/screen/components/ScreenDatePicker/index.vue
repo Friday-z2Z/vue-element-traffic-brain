@@ -3,6 +3,7 @@
         :value="currentValue"
         :type="type"
         :value-format="currentValueFormat"
+        :format="currentDisplayFormat"
         :clearable="clearable"
         :editable="editable"
         :picker-options="mergedPickerOptions"
@@ -30,6 +31,8 @@ export default {
         value: { type: [String, Number, Date], default: undefined },
         type: { type: String, default: 'month', validator: value => ['year', 'month'].includes(value) },
         valueFormat: { type: String, default: '' },
+        // 输入框显示格式（如 yyyy年M月）；不传时按 type 使用默认格式
+        format: { type: String, default: '' },
         placeholder: { type: String, default: '' },
         clearable: { type: Boolean, default: false },
         editable: { type: Boolean, default: true },
@@ -50,6 +53,10 @@ export default {
         },
         currentValueFormat() {
             return this.valueFormat || this.preset.valueFormat
+        },
+        currentDisplayFormat() {
+            if (this.format) return this.format
+            return this.type === 'year' ? 'yyyy' : 'yyyy-MM'
         },
         // 大屏统一口径：今天之后的月份/年份不可选，同时保留调用方自定义的禁用规则
         mergedPickerOptions() {

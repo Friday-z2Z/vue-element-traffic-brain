@@ -5,8 +5,9 @@
     min-height: 0;
     gap: 12px;
 
-    // 两客车 / 客运船舶下钻页各模块背景统一浅蓝（按 UI 稿）
-    ::v-deep .screen-panel {
+    // 两客车 / 客运船舶等下钻页各模块背景统一浅蓝（按 UI 稿）；
+    // 仅作用于下钻 body 内的模块，公交车专题面板使用默认背景
+    &__body ::v-deep .screen-panel {
         background: rgb(209, 225, 248);
     }
 
@@ -59,3 +60,34 @@
         pointer-events: auto;
     }
 }
+
+// 公交车专题·运行指标分析按钮切换（样式参考企业智治码·企业风险预警左侧 tab）
+.bus-metric {
+    &__tabs {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    &__tab {
+        height: 40px;
+        padding: 0;
+        border: 0;
+        // 背景切图由模板内联绑定（inactive / active），这里只保留文字样式
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 100% 100%;
+        color: $screen-text-body;
+        font-size: 14px;
+        cursor: pointer;
+
+        &.is-active {
+            color: #fff;
+            font-weight: 700;
+        }
+    }
+}
+
+
