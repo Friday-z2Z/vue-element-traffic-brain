@@ -1,0 +1,24 @@
+// 分布分析：备案车辆下拉 + 区县分布/企业占比 + 3D 柱状图
+.distribution-analysis {
+    flex: 0 0 280px;
+    height: 280px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    overflow: hidden;
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__select {
+        --screen-date-width: 100px;
+        width: 100px;
+    }
+
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}

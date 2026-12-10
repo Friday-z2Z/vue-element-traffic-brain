@@ -1,6 +1,6 @@
 // 专题详情：两侧内容后续按各专题分别填充，当前仅左侧保留返回按钮
 .topic-detail {
-    @include screen-flex-column-fill;
+    @include screen-flex-column-fill(12px);
     min-height: 0;
 
     // 返回按钮：复用工程在线详情图（back.png），无文字仅图标
