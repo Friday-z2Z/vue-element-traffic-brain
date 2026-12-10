@@ -464,7 +464,8 @@ export default {
     },
     computed: {
         menuOptions() {
-            return tabs.map(({ key, label }) => ({ key, label }))
+            // hidden 的二级页先不展示（如暂无内容的「服务与扩容」）
+            return tabs.filter(tab => !tab.hidden).map(({ key, label }) => ({ key, label }))
         },
         currentTab() {
             return tabs.find(tab => tab.key === this.activeTab) || tabs[0]
