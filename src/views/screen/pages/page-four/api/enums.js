@@ -79,6 +79,56 @@ export const CODE_COLOR_HEX = {
 }
 
 /**
+ * 码体系（原型固定四个）
+ * value 是前端内部键，words 用于兼容中文名或其他命名，alias 是接口枚举的精确映射。
+ */
+export const CODE_TYPE_RULES = [
+    { value: 'port-safety', label: '港口安全码', words: ['港口'], alias: ['portsafety', 'port_safety', 'port-safety'] },
+    {
+        value: 'dangerous',
+        label: '危运码',
+        words: ['危运', '危险', 'danger', 'hazard'],
+        alias: ['dangerous', 'dangeroustransport', 'dangerous_transport', 'dangerous-transport']
+    },
+    {
+        value: 'construction-credit',
+        label: '交建信用码',
+        words: ['交建', '建设', '信用', 'construction', 'credit'],
+        alias: ['constructioncredit', 'construction_credit', 'construction-credit']
+    },
+    { value: 'repair', label: '维修码', words: ['维修'], alias: ['repair'] }
+]
+
+/**
+ * 码体系枚举 → 四类之一
+ *
+ * 先按 alias 精确匹配，再退回关键词模糊匹配。
+ * 必须先精确匹配：接口的 `dangerousTransport`（危运）里含 `transport`，
+ * 而 `transport` 里含 `port`，只做子串匹配会把危运码误判成港口安全码。
+ * 未命中的值（如占位值 `enterprise`）原样返回，由调用方按 isKnownCodeType 过滤。
+ */
+export function resolveCodeType(codeType) {
+    const text = String(codeType || '').trim()
+    if (!text) return null
+    const key = text.toLowerCase()
+    const aliasHit = CODE_TYPE_RULES.find(rule => rule.alias.indexOf(key) > -1)
+    if (aliasHit) return aliasHit
+    const fuzzyHit = CODE_TYPE_RULES.find(rule => rule.words.some(word => key.indexOf(word) > -1))
+    return fuzzyHit || { value: text, label: text }
+}
+
+/** 码体系是否归到了四类真实码体系之一 */
+export function isKnownCodeType(meta) {
+    return !!meta && CODE_TYPE_RULES.some(rule => rule.value === meta.value)
+}
+
+/** 码体系枚举 → 中文名（未命中返回空串，页面显示「—」） */
+export function codeTypeLabel(codeType) {
+    const meta = resolveCodeType(codeType)
+    return isKnownCodeType(meta) ? meta.label : ''
+}
+
+/**
  * 业务分类（businessType 是自由文本）→ 六类重点企业 key
  * 接口没给枚举，这里按关键词匹配，联调时按后端实际取值补充即可。
  */

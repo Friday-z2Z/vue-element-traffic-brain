@@ -32,8 +32,8 @@
             <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
                 <template #extra>
                     <div class="page-four-disposal__actions">
-                        <el-button plain>导出清单</el-button>
-                        <el-button type="primary">批量推送执法单位</el-button>
+                        <el-button plain @click="handleExportWarnings">导出清单</el-button>
+                        <el-button type="primary" @click="handleBatchDispatch">批量推送执法单位</el-button>
                     </div>
                 </template>
                 <DisposalStats :items="disposalStats" />
@@ -293,7 +293,7 @@ import { Segmenter, Pagination } from '@/components'
 import { mapService } from '@/utils/map'
 import { ScreenSecondMenu, ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
 import { tabs, defaultTab } from './tabs'
-import { industryOptions, defaultIndustry } from './industry'
+import { industryOptions, defaultIndustry, industryQueryOf } from './industry'
 import { controlTabs, defaultControl } from './controlBar'
 import { defaultCoding } from './coding'
 import { overviewViewOptions, defaultOverviewView } from './overviewViews'
@@ -330,8 +330,16 @@ import RiskWarningPanel from './components/RiskWarningPanel'
 import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
 import ProductMapTransport from './components/ProductMapTransport'
-import { loadDisposalRows, loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
-import { emptyIndustryOverview, loadIndustryOverview, loadOverviewCodingData } from './api/overview'
+import {
+    loadAnalysisView,
+    loadDisposalRows,
+    loadDisposalView,
+    loadEnterpriseProfile,
+    loadRiskDetailExtra,
+    loadRiskView
+} from './api'
+import { emptyIndustryOverview, loadCodingView, loadIndustryOverview, loadOverviewView } from './api/overview'
+import { batchDispatchEnterpriseWarnings, exportEnterpriseWarnings } from '@/api/enterprise'
 import { shortDistrict } from './components/DistrictWarningStrip/data'
 import { CODE_COLOR_HEX, fullDistrict } from './api/enums'
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
@@ -811,8 +819,8 @@ export default {
             return this.disposalAllRows.filter(row => row.statusCode === code)
         },
         disposalStats() {
-            // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）；无数据时传 null 走空态
-            return this.apiModel ? this.apiModel.disposalStats : null
+            // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）；未装载或无数据时为 null 走空态
+            return (this.apiModel && this.apiModel.disposalStats) || null
         },
         disposalStatusCounts() {
             // 状态筛选条上各状态的条数：与「全部 N」同源（同一份行数据），保证三个状态加起来对得上总数
@@ -827,7 +835,17 @@ export default {
         },
         // 反馈情况分析（按承办单位聚合处置记录；null 时组件用演示数据）
         feedbackModel() {
-            return this.apiModel ? this.apiModel.feedback : null
+            return (this.apiModel && this.apiModel.feedback) || null
+        },
+        /**
+         * 画像 / 预警详情请求用的批次版本号：
+         * 各视图独立装载后 apiModel 可能还没拉过，按已加载的视图依次取
+         */
+        viewDataVersion() {
+            return (this.apiModel && this.apiModel.dataVersion) ||
+                (this.overviewModel && this.overviewModel.dataVersion) ||
+                (this.codingModel && this.codingModel.dataVersion) ||
+                ''
         },
         disposalPageCount() {
             return Math.ceil(this.disposalRows.length / this.disposalPageSize) || 1
@@ -853,6 +871,16 @@ export default {
         activeTab() {
             this.syncMapVisibility()
             this.syncPageBackground()
+            // 切回「企业智治码」时按当前 type 补拉一次（在别的二级页停留期间不发请求）
+            if (this.enterpriseCodeActive) this.loadViewData(this.activeControl)
+        },
+        // 底部 type 切换：切到哪个视图只拉该视图自己的接口
+        activeControl: {
+            immediate: true,
+            handler(control) {
+                if (!this.enterpriseCodeActive) return
+                this.loadViewData(control)
+            }
         },
         disposalStatus() {
             this.disposalPage = 1
@@ -892,8 +920,8 @@ export default {
         }
     },
     created() {
-        this.loadApiData()
-        this.loadOverviewCoding()
+        // 数据装载交给 activeControl 的 watch（immediate）：
+        // 切到哪个 type 只请求该 type 自己的接口，出问题好定位
         if (this.$EventBus) {
             this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
             this.$EventBus.$on('screen-map-ready', this.renderAnalysisDistricts)
@@ -917,38 +945,37 @@ export default {
     },
     methods: {
         /**
-         * 装载企业智服接口数据（风险预警 / 靶向处置 / 统计分析）
-         * 接口不可用或返回空时保持 apiModel = null，页面继续用演示数据渲染。
+         * 按当前 type 装载数据：切到哪个视图只请求该视图自己的接口
+         * @param {string} control overview | coding | risk | disposal | analysis
          */
-        async loadApiData() {
-            const model = await loadPageFourData().catch(() => null)
+        loadViewData(control) {
+            if (control === 'overview') return this.loadOverviewData()
+            if (control === 'coding') return this.loadCodingData()
+            if (control === 'risk') return this.loadRiskData()
+            if (control === 'disposal') return this.loadDisposalData()
+            if (control === 'analysis') return this.loadAnalysisData()
+            return null
+        },
+        /**
+         * 企业数据统揽：overview + profiles（带左上行业筛选）
+         * 接口不可用或返回空时保持 null，子页显示空态（不回填演示数据）。
+         */
+        async loadOverviewData() {
+            // 左上行业是默认选中项，进入统揽页就按它取数
+            // （行业 query 由 industry.js 给出：industryCode 或 businessType，2026-12-10 实测口径）
+            const model = await loadOverviewView(industryQueryOf(this.activeIndustry)).catch(() => null)
             if (!model) return
-            this.apiModel = model
-            // 新批次数据到位后，服务端筛选结果作废
-            this.serverDisposalRows = null
+            this.overviewModel = model
             // 数据到位后重绘地图填色与标注
             this.$nextTick(this.renderAnalysisDistricts)
         },
         /**
-         * 处置状态筛选走服务端（status 参数，数据库执行）：
-         * 带当前批次 dataVersion 重查预警清单，失败保持现有行退回本地过滤。
+         * 企业赋码：codes/overview + profiles（不受左上行业影响）
+         * 接口不可用或返回空时保持 null，子页显示空态。
          */
-        async reloadDisposalRows() {
-            const version = this.apiModel ? this.apiModel.dataVersion : ''
-            const rows = await loadDisposalRows(this.disposalStatus, version ? { dataVersion: version } : {})
-                .catch(() => null)
-            if (!rows) return
-            this.serverDisposalRows = { status: this.disposalStatus, rows: rows.disposalRows }
-        },
-        /**
-         * 装载企业数据统揽 / 企业赋码的数据
-         * 接口不可用或返回空时保持 null，两个子页显示空态（不回填演示数据）。
-         */
-        async loadOverviewCoding() {
-            // 左上行业是默认选中项，首屏就按它取统揽数据（赋码页数据不受影响）
-            const model = await loadOverviewCodingData({ industryCode: this.activeIndustry }).catch(() => null)
+        async loadCodingData() {
+            const model = await loadCodingView().catch(() => null)
             if (!model) return
-            this.overviewModel = model
             this.codingModel = model
             // 码类分类由接口返回，默认选中第一项
             const options = (model.coding && model.coding.options) || []
@@ -961,23 +988,170 @@ export default {
             this.$nextTick(this.renderAnalysisDistricts)
         },
         /**
+         * 企业风险预警：warnings/overview + warnings 清单
+         * 只覆盖本视图字段，不影响已加载的其他视图数据。
+         */
+        async loadRiskData() {
+            const model = await loadRiskView().catch(() => null)
+            if (!model) return
+            this.apiModel = { ...(this.apiModel || {}), ...model }
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 靶向处置：disposals/overview + warnings 清单
+         */
+        async loadDisposalData() {
+            const model = await loadDisposalView().catch(() => null)
+            if (!model) return
+            this.apiModel = { ...(this.apiModel || {}), ...model }
+            // 新批次数据到位后，服务端筛选结果作废
+            this.serverDisposalRows = null
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 统计分析：warnings/overview（含三种预警类型筛选）+ disposals 总览与记录
+         */
+        async loadAnalysisData() {
+            const model = await loadAnalysisView().catch(() => null)
+            if (!model) return
+            this.apiModel = { ...(this.apiModel || {}), ...model }
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 处置状态筛选走服务端（status 参数，数据库执行）：
+         * 带当前批次 dataVersion 重查预警清单，失败保持现有行退回本地过滤。
+         */
+        async reloadDisposalRows() {
+            const version = this.viewDataVersion
+            const rows = await loadDisposalRows(this.disposalStatus, version ? { dataVersion: version } : {})
+                .catch(() => null)
+            if (!rows) return
+            this.serverDisposalRows = { status: this.disposalStatus, rows: rows.disposalRows }
+        },
+        /**
+         * 导出当前筛选的预警清单（后端 2026-12-10 新增 GET warnings/export，UTF-8 CSV）。
+         * 筛选参数与页面处置状态一致：状态 + 当前批次 dataVersion。
+         */
+        async handleExportWarnings() {
+            const version = this.viewDataVersion
+            const params = version ? { dataVersion: version } : {}
+            if (this.disposalStatus && this.disposalStatus !== 'all') {
+                params.status = this.disposalStatus === 'done' ? 'closed' : this.disposalStatus
+            }
+            try {
+                const res = await exportEnterpriseWarnings(params)
+                const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8' })
+                const url = window.URL.createObjectURL(blob)
+                const link = document.createElement('a')
+                const now = new Date()
+                const stamp = [
+                    now.getFullYear(),
+                    String(now.getMonth() + 1).padStart(2, '0'),
+                    String(now.getDate()).padStart(2, '0')
+                ].join('')
+                link.href = url
+                link.download = `企业预警问题清单_${stamp}.csv`
+                document.body.appendChild(link)
+                link.click()
+                document.body.removeChild(link)
+                window.URL.revokeObjectURL(url)
+                this.$message.success('清单已导出')
+            } catch (error) {
+                this.$message.error((error && error.message) || '导出失败，请稍后重试')
+            }
+        },
+        /**
+         * 批量推送执法单位（后端 2026-12-10 新增 POST warnings/batch-dispatch）。
+         * 当前清单按行内责任单位分组逐批推送（接口一次接收一个责任单位，
+         * 一次最多 100 条）；责任人取行内 responsiblePerson，操作人取登录用户姓名。
+         * requestId 每批生成一次，失败重试沿用同一批次的 requestId（幂等约定）。
+         */
+        async handleBatchDispatch() {
+            const rows = this.disposalRows.filter(row => row.id && row.unit)
+            if (!rows.length) {
+                this.$message.warning('当前清单没有可推送的预警（需有责任单位）')
+                return
+            }
+            // 按责任单位分组
+            const groups = []
+            const groupMap = {}
+            rows.forEach(row => {
+                const key = row.unit
+                if (!groupMap[key]) {
+                    groupMap[key] = { unit: row.unit, person: '', ids: [] }
+                    groups.push(groupMap[key])
+                }
+                if (!groupMap[key].person && row.responsiblePerson) {
+                    groupMap[key].person = row.responsiblePerson
+                }
+                groupMap[key].ids.push(row.id)
+            })
+
+            const unitNames = groups.map(group => group.unit).join('、')
+            const confirmed = await this.$confirm(
+                `将把当前清单 ${rows.length} 条预警按责任单位推送（共 ${groups.length} 个单位：${unitNames}），是否继续？`,
+                '批量推送执法单位',
+                { type: 'warning', confirmButtonText: '推送', cancelButtonText: '取消' }
+            ).catch(() => false)
+            if (!confirmed) return
+
+            const userInfo = (this.$store && this.$store.state.user && this.$store.state.user.userInfo) || {}
+            const operatorName = userInfo.realName || userInfo.nickname || userInfo.username || '企业智服操作员'
+            const version = this.viewDataVersion
+            const stamp = Date.now()
+            const failed = []
+            let dispatched = 0
+
+            // eslint-disable-next-line no-restricted-syntax
+            for (let index = 0; index < groups.length; index += 1) {
+                const group = groups[index]
+                const payload = {
+                    // 同一批次重试沿用同一 requestId（后端幂等约定）
+                    requestId: `batch-dispatch-${stamp}-${index}`,
+                    warningIds: group.ids.slice(0, 100),
+                    operatorName,
+                    responsibleUnit: group.unit
+                }
+                if (group.person) payload.responsiblePerson = group.person
+                if (version) payload.dataVersion = version
+                // eslint-disable-next-line no-await-in-loop
+                const res = await batchDispatchEnterpriseWarnings(payload).catch(() => null)
+                if (res && res.data) {
+                    dispatched += group.ids.length
+                } else {
+                    failed.push(group.unit)
+                }
+            }
+
+            if (failed.length) {
+                this.$message.error(`推送完成：成功 ${dispatched} 条；失败单位：${failed.join('、')}，可重试`)
+                // 失败单位保留同一 requestId 以便重试幂等
+                this._lastDispatchFailed = groups.filter(group => failed.indexOf(group.unit) > -1)
+            } else {
+                this.$message.success(`已推送 ${dispatched} 条预警至 ${groups.length} 个执法单位`)
+                // 推送成功后刷新清单（状态已变化）
+                this.reloadDisposalRows()
+            }
+        },
+        /**
          * 切换左上行业（公路 / 运输 / 港航 / 机动车 / 交建）→ 重装统揽面板
          *
-         * 接口口径：overview 不接受 industryCode，改用 codes/overview?industryCode
-         * （与 profiles 同一 dataset：当前档案快照）+ profiles?industryCode 重算。
+         * 接口口径（2026-12-10 实测）：overview 不接受行业参数，改用
+         * codes/overview?query（与 profiles 同一 dataset：当前档案快照）+ profiles?query 重算，
+         * query 由 industry.js 给出（公路/港航=industryCode，运输/机动车/交建=businessType）。
          * 只换统揽数据，赋码页不受影响；快速连点用序号丢弃过期响应。
          */
         async reloadIndustryOverview() {
             const code = this.activeIndustry
             if (!code) return
-            // 首屏还没回来时直接整页重装（会把当前行业带进去）
+            // 首屏还没回来时直接重装统揽（会把当前行业带进去）
             if (!this.overviewModel) {
-                this.loadOverviewCoding()
+                this.loadOverviewData()
                 return
             }
             const seq = (this._industrySeq = (this._industrySeq || 0) + 1)
             const scope = this.overviewModel.scope || {}
-            const data = await loadIndustryOverview(code, scope).catch(() => null)
+            const data = await loadIndustryOverview(industryQueryOf(code), scope).catch(() => null)
             // 期间又切了别的行业：丢弃这次结果
             if (seq !== this._industrySeq) return
             // 接口不可用 → 空态，避免沿用上一个行业的数字
@@ -1043,7 +1217,7 @@ export default {
          */
         async loadProfileDetail(row) {
             if (!row || !row.enterpriseId) return
-            const version = this.apiModel ? this.apiModel.dataVersion : ''
+            const version = this.viewDataVersion
             const detail = await loadEnterpriseProfile(row, version).catch(() => null)
             // 期间用户可能已关闭抽屉或换了企业，避免串数据
             if (!detail || !this.profileVisible || this.profileRow !== row) return
@@ -1061,7 +1235,7 @@ export default {
             const row = this.activeRiskRow
             this.riskDetailExtra = null
             if (!row || !row.enterpriseId) return
-            const version = this.apiModel ? this.apiModel.dataVersion : ''
+            const version = this.viewDataVersion
             const extra = await loadRiskDetailExtra(row, version).catch(() => null)
             // 期间用户可能已切换预警，避免把上一条的数据盖上去
             if (!extra || this.activeRiskRow.id !== row.id) return
