@@ -14,8 +14,9 @@
             <div
                 v-for="(row, index) in rows"
                 :key="getRowKey(row, index)"
-                class="screen-table__row"
+                :class="['screen-table__row', { 'is-clickable': rowClickable }]"
                 :style="rowStyle"
+                @click="handleRowClick(row, index)"
             >
                 <span
                     v-for="column in columns"
@@ -64,7 +65,8 @@ export default {
         page: { type: Number, default: 1 },
         pageSize: { type: Number, default: 10 },
         pagerCount: { type: Number, default: 5 },
-        smallPagination: { type: Boolean, default: true }
+        smallPagination: { type: Boolean, default: true },
+        rowClickable: { type: Boolean, default: false }
     },
     computed: {
         gridTemplateColumns() {
@@ -95,6 +97,10 @@ export default {
         handlePageChange(page) {
             this.$emit('update:page', page)
             this.$emit('page-change', page)
+        },
+        handleRowClick(row, index) {
+            if (!this.rowClickable) return
+            this.$emit('row-click', row, index)
         }
     }
 }

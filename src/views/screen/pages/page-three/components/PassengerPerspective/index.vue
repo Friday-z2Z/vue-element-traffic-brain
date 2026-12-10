@@ -49,12 +49,12 @@
                     </template>
 
                     <div class="passenger-perspective-page__trend">
-                        <PassengerTrend :data="currentTrendData" />
+                        <PassengerTrend :data="trendPayload" />
                     </div>
                 </ScreenPanel>
 
                 <ScreenPanel title="区县分布" fill>
-                    <DistrictDistribution :period="period" :year="year" />
+                    <DistrictDistribution :chart-data="districtData" />
                 </ScreenPanel>
             </template>
 
@@ -139,7 +139,21 @@
             </template>
         </ScreenDualColumn>
 
+        <div class="passenger-perspective-page__stations">
+            <button type="button" class="passenger-perspective-page__station-toggle" @click="stationOpen = !stationOpen">
+                客运站点
+            </button>
+            <div v-show="stationOpen" class="passenger-perspective-page__station-list">
+                <button
+                    v-for="name in stationNames"
+                    :key="name"
+                    type="button"
+                    @click="openStation(name)"
+                >{{ name }}</button>
+            </div>
+        </div>
         <MapDock class="passenger-perspective-page__dock" />
+        <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
     </div>
 </template>
 
@@ -154,11 +168,20 @@ import IntercityOverview from './components/IntercityOverview'
 import IntercityAnalysis from './components/IntercityAnalysis'
 import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
-import { periodOptions, getPassengerOverviewData } from './data'
-import { metricOptions, trendData, getAnnualTrendData } from './trend'
-import { getIntercityData } from './intercity'
-import { modeOptions, analysisMetricOptions, getIntercityAnalysisData } from './intercityAnalysis'
-import { holidayOptions, getHolidayFlowData } from './holidayFlow'
+import StationFlowDialog from '../../dialogs/StationFlowDialog'
+import { stationNames } from '../../dialogs/stationData'
+import { periodOptions } from './data'
+import { metricOptions } from './trend'
+import { modeOptions, analysisMetricOptions } from './intercityAnalysis'
+import {
+    intercityView,
+    loadHolidayFlow,
+    loadHolidayOptions,
+    loadIntercityAnalysis,
+    loadPassengerVolume,
+    passengerDistricts,
+    trendFromBoard
+} from '../../travel/query'
 
 export default {
     name: 'PassengerPerspective',
@@ -175,7 +198,8 @@ export default {
         IntercityOverview,
         IntercityAnalysis,
         HolidayPassengerFlow,
-        MapDock
+        MapDock,
+        StationFlowDialog
     },
     data() {
         return {
@@ -183,7 +207,7 @@ export default {
             metricOptions,
             modeOptions,
             analysisMetricOptions,
-            holidayOptions,
+            holidayOptions: [],
             period: 'month',
             month: getCurrentMonth(),
             year: getCurrentYear(),
@@ -192,7 +216,17 @@ export default {
             analysisMode: 'road',
             analysisYear: getCurrentYear(),
             analysisMetric: 'passenger',
-            holidayKey: 'spring2026'
+            holidayKey: '',
+            overviewData: { summary: { volume: '—', mileage: '—' }, rows: [] },
+            districtData: { districts: [], categories: [], unit: '人次' },
+            trendPayload: { volume: [], yoy: [], categories: [], max: 1, interval: 1, unit: '人次' },
+            intercityData: { totalWan: '—', totalYoyText: '—', rows: [] },
+            analysisData: { mode: 'road', stats: [], rows: [], line: null, chartMax: 1 },
+            holidayData: { days: [], items: [], grand: null, unit: '人次' },
+            stationNames,
+            stationOpen: false,
+            stationVisible: false,
+            currentStation: stationNames[0]
         }
     },
     computed: {
@@ -206,26 +240,97 @@ export default {
             }
         },
         selectedValue() {
-            return this.period === 'year'
-                ? this.year
-                : String(this.month).slice(5, 7)
+            return this.period === 'year' ? this.year : this.month
+        }
+    },
+    watch: {
+        period() { this.loadUrban() },
+        month() { this.loadUrban() },
+        year() { this.loadUrban() },
+        trendMetric() { this.loadTrend() },
+        intercityYear() { this.loadIntercity() },
+        analysisMode() { this.loadAnalysis() },
+        analysisYear() { this.loadAnalysis() },
+        analysisMetric() { this.loadAnalysis() },
+        holidayKey() { this.loadHoliday() }
+    },
+    created() {
+        this.loadUrban()
+        this.loadTrend()
+        this.loadIntercity()
+        this.loadAnalysis()
+        this.loadHolidays()
+    },
+    methods: {
+        transportMode() {
+            return this.trendMetric === 'total' ? '' : this.trendMetric
         },
-        overviewData() {
-            return getPassengerOverviewData(this.period, this.selectedValue)
+        async loadUrban() {
+            const payload = await loadPassengerVolume({
+                scope: 'urban',
+                year: this.period === 'year' ? this.year : this.month,
+                month: this.period === 'year' ? '' : this.month
+            }).catch(() => null)
+            this.overviewData = payload ? { summary: payload.summary, rows: payload.rows } : { summary: { volume: '—', mileage: '—' }, rows: [] }
+            this.districtData = passengerDistricts(payload && payload.board)
+            this.loadTrend()
         },
-        currentTrendData() {
-            return this.period === 'year'
-                ? getAnnualTrendData(this.trendMetric, this.year)
-                : (trendData[this.trendMetric] || trendData.total)
+        async loadTrend() {
+            const payload = await loadPassengerVolume({
+                scope: 'urban',
+                year: this.period === 'year' ? this.year : this.month,
+                month: '',
+                transportMode: this.transportMode()
+            }).catch(() => null)
+            if (this.period === 'year' && payload) {
+                const volume = payload.overview && payload.overview.passengerVolume
+                this.trendPayload = {
+                    volume: [volume || 0],
+                    yoy: [payload.yoy],
+                    categories: [`${String(this.year).slice(0, 4)}年`],
+                    max: Math.ceil((Number(volume) || 1) * 1.15),
+                    interval: Math.ceil((Number(volume) || 1) * 1.15 / 4),
+                    unit: '人次',
+                    yoyMax: 8
+                }
+                return
+            }
+            this.trendPayload = trendFromBoard(payload && payload.board)
         },
-        intercityData() {
-            return getIntercityData(this.intercityYear)
+        async loadIntercity() {
+            const payload = await loadPassengerVolume({
+                scope: 'intercity',
+                year: this.intercityYear
+            }).catch(() => null)
+            this.intercityData = intercityView(payload)
         },
-        analysisData() {
-            return getIntercityAnalysisData(this.analysisMode, this.analysisYear, this.analysisMetric)
+        async loadAnalysis() {
+            this.analysisData = await loadIntercityAnalysis(this.analysisMode, this.analysisYear, this.analysisMetric).catch(() => ({
+                mode: this.analysisMode,
+                stats: [],
+                rows: [],
+                line: null,
+                chartMax: 1
+            }))
         },
-        holidayData() {
-            return getHolidayFlowData(this.holidayKey)
+        async loadHolidays() {
+            const options = await loadHolidayOptions().catch(() => [])
+            this.holidayOptions = options
+            this.holidayKey = options.length ? options[0].value : ''
+            if (!this.holidayKey) this.holidayData = { days: [], items: [], grand: null, unit: '人次' }
+        },
+        async loadHoliday() {
+            if (!this.holidayKey) return
+            this.holidayData = await loadHolidayFlow(this.holidayKey).catch(() => ({
+                days: [],
+                items: [],
+                grand: null,
+                unit: '人次'
+            }))
+        },
+        openStation(name) {
+            this.currentStation = name
+            this.stationVisible = true
         }
     }
 }

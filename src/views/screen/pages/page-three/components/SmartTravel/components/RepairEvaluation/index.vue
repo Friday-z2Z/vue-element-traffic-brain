@@ -40,7 +40,7 @@
         </div>
 
         <div v-else class="repair-evaluation__trend">
-            <RepairTrendChart :values="serviceTrend" :months="serviceYears" height="100%" />
+            <RepairTrendChart :values="serviceTrend" :months="serviceLabels" height="100%" />
         </div>
     </ScreenModule>
 </template>
@@ -49,23 +49,39 @@
 import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
-import { evaluationData, serviceQualityTrend, serviceYears } from './data'
 import { getCurrentMonth } from '@/views/screen/utils/date'
+import { loadRepairEvaluation } from '../../../../travel/query'
 
 export default {
     name: 'RepairEvaluation',
     components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
     data() {
         return {
-            data: evaluationData,
-            serviceTrend: serviceQualityTrend,
-            serviceYears,
+            data: [],
+            serviceTrend: [],
+            serviceLabels: [],
             period: getCurrentMonth(),
             viewType: 'credit',
             viewOptions: [
                 { value: 'credit', label: '信用评价' },
                 { value: 'quality', label: '服务质量评价' }
             ]
+        }
+    },
+    watch: {
+        period() {
+            this.load()
+        }
+    },
+    created() {
+        this.load()
+    },
+    methods: {
+        async load() {
+            const result = await loadRepairEvaluation(this.period).catch(() => null)
+            this.data = result ? result.grades : []
+            this.serviceTrend = result ? result.trend : []
+            this.serviceLabels = result ? result.labels : []
         }
     }
 }

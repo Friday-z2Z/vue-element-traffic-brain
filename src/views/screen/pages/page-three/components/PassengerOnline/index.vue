@@ -22,9 +22,9 @@
                             </ScreenSegmenter>
                         </div>
 
-                        <CapacityOverview />
-                        <FormatAnalysis :data="currentData" :label="currentTab.label" />
-                        <DistrictAnalysis class="passenger-online__district" :data="currentData" />
+                        <CapacityOverview :points="currentTrend" @year-change="onCapacityYear" @drill="openCapacity" />
+                        <FormatAnalysis :data="currentData" :label="currentTab.label" @select="openSubject" />
+                        <DistrictAnalysis class="passenger-online__district" :data="currentData" @pick="openCapacity" />
                     </div>
                 </ScreenPanel>
             </template>
@@ -44,26 +44,34 @@
                             </el-select>
                         </ScreenFilterBar>
                     </template>
-                    <WarningOverview />
+                    <WarningOverview
+                        :warning-total="warningView.total"
+                        :warning-stats="warningView.stats"
+                        :warning-types="warningView.types"
+                        @open="openWarning"
+                    />
                 </ScreenPanel>
 
                 <ScreenPanel title="企业预警数量分析" fill>
                     <template #extra>
                         <span class="passenger-online-page__panel-note">{{ enterpriseWarningNote }}</span>
                     </template>
-                    <EnterpriseWarningRanking />
+                    <EnterpriseWarningRanking :warnings="warningView.rankings" @open="openWarning" />
                 </ScreenPanel>
 
                 <ScreenPanel title="注册地分析" auto-height>
                     <template #extra>
                         <span class="passenger-online-page__panel-note">{{ registrationNote }}</span>
                     </template>
-                    <RegistrationAnalysis />
+                    <RegistrationAnalysis :rows="warningView.registration" @district="openDistrict" />
                 </ScreenPanel>
             </template>
         </ScreenDualColumn>
 
         <MapDock class="passenger-online-page__dock" />
+        <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" />
+        <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :records="[]" />
+        <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" :records="[]" />
     </div>
 </template>
 
@@ -74,11 +82,14 @@ import FormatAnalysis from './components/FormatAnalysis'
 import DistrictAnalysis from './components/DistrictAnalysis'
 import WarningOverview from './components/WarningOverview'
 import EnterpriseWarningRanking from './components/EnterpriseWarningRanking'
-import { enterpriseWarningNote } from './components/EnterpriseWarningRanking/ranking'
 import RegistrationAnalysis from './components/RegistrationAnalysis'
 import { registrationNote } from './components/RegistrationAnalysis/data'
 import MapDock from '../MapDock'
-import { topTabs, tabData } from './data'
+import WarningEventDialog from '../../dialogs/WarningEventDialog'
+import SubjectListDialog from '../../dialogs/SubjectListDialog'
+import CapacityDrillDialog from '../../dialogs/CapacityDrillDialog'
+import { getCurrentYear } from '@/views/screen/utils/date'
+import { emptyCapacityBundle, loadCapacitySubject, loadWarnings } from '../../travel/query'
 
 export default {
     name: 'PassengerOnline',
@@ -93,15 +104,44 @@ export default {
         WarningOverview,
         EnterpriseWarningRanking,
         RegistrationAnalysis,
-        MapDock
+        MapDock,
+        WarningEventDialog,
+        SubjectListDialog,
+        CapacityDrillDialog
     },
     data() {
+        const bundle = emptyCapacityBundle()
         return {
-            tabs: topTabs,
+            tabs: [
+                { key: 'staff', label: '从业人员', value: '—', unit: '人', icon: 'el-icon-user' },
+                { key: 'vehicle', label: '备案车辆', value: '—', unit: '辆', icon: 'el-icon-truck' },
+                { key: 'company', label: '营运公司', value: '—', unit: '个', icon: 'el-icon-office-building' },
+                { key: 'line', label: '线路数', value: '—', unit: '条', icon: 'el-icon-guide' }
+            ],
+            bundles: bundle,
+            capacityYear: getCurrentYear(),
             activeKey: 'staff',
             period: 'week',
-            enterpriseWarningNote,
-            registrationNote
+            warningView: {
+                total: '—',
+                stats: [
+                    { key: 'total', label: '预警总数', value: '—', unit: '起', tone: 'blue', active: true },
+                    { key: 'overdue', label: '已逾期', value: '—', unit: '起', tone: 'red' },
+                    { key: 'handled', label: '已处理', value: '—', unit: '起', tone: 'blue' }
+                ],
+                types: [],
+                rankings: [],
+                registration: [],
+                events: []
+            },
+            enterpriseWarningNote: '近七天',
+            registrationNote,
+            warningVisible: false,
+            warningQuery: {},
+            subjectVisible: false,
+            subjectMode: '',
+            capacityVisible: false,
+            capacityQuery: {}
         }
     },
     computed: {
@@ -116,10 +156,81 @@ export default {
             }))
         },
         currentData() {
-            return tabData[this.activeKey]
+            return this.bundles[this.activeKey] || emptyCapacityBundle().staff
+        },
+        currentTrend() {
+            return (this.currentData && this.currentData.trend) || []
         },
         currentTab() {
             return this.tabs.find(tab => tab.key === this.activeKey) || this.tabs[0]
+        }
+    },
+    watch: {
+        period() {
+            this.loadWarning()
+        },
+        capacityYear() {
+            this.loadCapacity()
+        }
+    },
+    created() {
+        this.loadCapacity()
+        this.loadWarning()
+    },
+    methods: {
+        onCapacityYear(value) {
+            this.capacityYear = value
+        },
+        async loadCapacity() {
+            const keys = ['staff', 'vehicle', 'company', 'line']
+            const year = this.capacityYear
+            const results = await Promise.all(keys.map(key => loadCapacitySubject(key, year).catch(() => null)))
+            if (this.capacityYear !== year) return
+            results.forEach((item, index) => {
+                const key = keys[index]
+                if (!item) return
+                this.$set(this.bundles, key, item)
+                const tab = this.tabs.find(row => row.key === key)
+                if (tab) tab.value = item.total
+            })
+        },
+        async loadWarning() {
+            const period = this.period
+            const data = await loadWarnings(period).catch(() => null)
+            if (this.period !== period || !data) return
+            const companyCount = data.rankings.length
+            const warningSum = data.rankings.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+            const periodLabel = period === 'month' ? '近三十天' : '近七天'
+            this.enterpriseWarningNote = companyCount
+                ? `共${companyCount}家企业 · 合计${warningSum.toLocaleString('zh-CN')}起 · ${periodLabel}`
+                : periodLabel
+            this.warningView = {
+                total: data.total,
+                stats: [
+                    { key: 'total', label: '预警总数', value: data.total, unit: '起', tone: 'blue', active: true },
+                    { key: 'overdue', label: '已逾期', value: '—', unit: '起', tone: 'red' },
+                    { key: 'handled', label: '已处理', value: data.disposed, unit: '起', tone: 'blue' }
+                ],
+                types: data.types,
+                rankings: data.rankings,
+                registration: data.registration,
+                events: data.events
+            }
+        },
+        openWarning(query) {
+            this.warningQuery = query || {}
+            this.warningVisible = true
+        },
+        openDistrict(name) {
+            this.openWarning({ title: name, district: name, scope: '车辆注册地' })
+        },
+        openSubject(name) {
+            this.subjectMode = name
+            this.subjectVisible = true
+        },
+        openCapacity(payload) {
+            this.capacityQuery = Object.assign({ dimension: this.activeKey }, payload || {})
+            this.capacityVisible = true
         }
     }
 }

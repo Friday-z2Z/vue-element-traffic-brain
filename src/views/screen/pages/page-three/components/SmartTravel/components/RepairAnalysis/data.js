@@ -1,5 +1,5 @@
 export const repairTotal = {
-    label: '驾培企业总数',
+    label: '维修企业总数',
     value: '1231',
     unit: '家',
     sampleLabel: '样板店',

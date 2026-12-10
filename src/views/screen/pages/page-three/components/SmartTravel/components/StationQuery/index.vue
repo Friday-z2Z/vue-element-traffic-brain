@@ -40,10 +40,12 @@
                     :header-height="34"
                     :body-height="196"
                     :show-pagination="true"
-                    :total="total"
+                    :total="tableTotal"
                     :page.sync="page"
                     :page-size="pageSize"
                     :pager-count="5"
+                    row-clickable
+                    @row-click="locateRow"
                 >
                     <template #cell="{ row, column }">
                         <span v-if="column.key === 'name'" class="station-query__name" style="font-weight: 500">{{ row.name }}</span>
@@ -61,7 +63,10 @@
 <script>
 import { ScreenFilterBar, ScreenSegmenter, ScreenTable } from '@/views/screen/components'
 import BusArrival from './BusArrival'
-import { queryTabs, typeOptions, stationRows } from './data'
+import { queryTabs, typeOptions } from './data'
+import { loadAllStations, stationRowsFrom } from '../../../../travel/query'
+import { filterState } from '../../filterStore'
+import { locateOnMap, stationPoint } from '../../../../mapLocate'
 
 export default {
     name: 'StationQuery',
@@ -70,14 +75,14 @@ export default {
         return {
             tabs: queryTabs,
             typeOptions,
-            rows: stationRows,
+            rows: [],
             activeTab: 'station',
             type: '',
             keyword: '',
             appliedKeyword: '',
             page: 1,
             pageSize: 10,
-            total: 100,
+            total: 0,
             columns: [
                 { key: 'name', label: '名称', flex: 1.5 },
                 { key: 'type', label: '类型', flex: 0.8 },
@@ -87,28 +92,49 @@ export default {
         }
     },
     computed: {
+        stationDistrict() {
+            return filterState.stationDistrict
+        },
         matchedRows() {
             return this.rows.filter(row =>
                 (!this.type || row.type === this.type) &&
-                (!this.appliedKeyword || row.name.includes(this.appliedKeyword))
+                (!this.appliedKeyword || row.name.includes(this.appliedKeyword)) &&
+                (!this.stationDistrict || row.district.indexOf(this.stationDistrict) >= 0 || this.stationDistrict.indexOf(row.district) >= 0)
             )
         },
         allRows() {
-            const base = this.matchedRows.length ? this.matchedRows : this.rows
-            return Array.from({ length: this.total }, (_, index) => ({
-                ...base[index % base.length],
-                key: index
-            }))
+            return this.matchedRows.map((row, index) => ({ ...row, key: row.id || index }))
+        },
+        tableTotal() {
+            return this.matchedRows.length
         },
         pagedRows() {
             const start = (this.page - 1) * this.pageSize
             return this.allRows.slice(start, start + this.pageSize)
         }
     },
+    watch: {
+        stationDistrict(value) {
+            if (!value) return
+            this.activeTab = 'station'
+            this.page = 1
+        }
+    },
+    created() {
+        this.load()
+    },
     methods: {
+        async load() {
+            this.rows = stationRowsFrom(await loadAllStations().catch(() => []))
+            this.total = this.rows.length
+        },
         handleSearch() {
             this.appliedKeyword = this.keyword.trim()
             this.page = 1
+        },
+        locateRow(row) {
+            const point = stationPoint(row, row.key || 0)
+            if (point) locateOnMap(point)
         }
     }
 }

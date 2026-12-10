@@ -8,7 +8,7 @@
                 <span class="passenger-overview__stat-info">
                     <span class="passenger-overview__stat-label">总客运量</span>
                     <span class="passenger-overview__stat-value">
-                        {{ data.summary.volume }}<em>万/人次</em>
+                        {{ data.summary.volume }}<em>人次</em>
                     </span>
                 </span>
             </div>
@@ -19,7 +19,7 @@
                 <span class="passenger-overview__stat-info">
                     <span class="passenger-overview__stat-label">总运营里程</span>
                     <span class="passenger-overview__stat-value">
-                        {{ data.summary.mileage }}<em>万公里</em>
+                        {{ data.summary.mileage }}<em>公里</em>
                     </span>
                 </span>
             </div>

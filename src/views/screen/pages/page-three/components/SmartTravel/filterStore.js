@@ -3,7 +3,7 @@ import Vue from 'vue'
 // 甬智畅行左侧面板共享筛选状态：extra 下拉与区县市统计图联动
 export const filterState = new Vue({
     data() {
-        return { statType: '' }
+        return { statType: '', stationDistrict: '' }
     }
 })
 

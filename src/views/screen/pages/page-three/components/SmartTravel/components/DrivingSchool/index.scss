@@ -24,6 +24,10 @@
         gap: 6px;
         padding-right: 16px;
         border-right: 1px solid $screen-card-border;
+
+        &.is-clickable {
+            cursor: pointer;
+        }
     }
 
     &__label {

@@ -3,7 +3,7 @@
         <div class="holiday-flow__stats">
             <div class="holiday-flow__stat holiday-flow__stat--total">
                 <div class="holiday-flow__stat-value holiday-flow__stat-value--total">
-                    {{ formatValue(data.grand) }}<em>万/人次</em>
+                    {{ formatValue(data.grand) }}<em>{{ data.unit || '人次' }}</em>
                 </div>
                 <span class="holiday-flow__stat-label">总客运量</span>
             </div>
@@ -39,7 +39,9 @@ export default {
     },
     methods: {
         formatValue(value) {
-            return Number(value).toLocaleString('en-US')
+            if (value === null || value === undefined || value === '') return '—'
+            const num = Number(value)
+            return Number.isNaN(num) ? '—' : num.toLocaleString('en-US')
         }
     }
 }

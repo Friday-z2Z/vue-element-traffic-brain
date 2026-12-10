@@ -1,0 +1,229 @@
+<template>
+    <div>
+        <ScreenDialog :visible.sync="currentVisible" title="运力明细" :subtitle="contextText" :width="1080">
+            <div class="rx-dialog">
+                <div class="rx-dialog__bar">
+                    <label class="rx-dialog__label">
+                        类型
+                        <el-select v-model="dimension" size="mini" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="page = 1">
+                            <el-option v-for="item in dimensions" :key="item.value" :label="item.label" :value="item.value" />
+                        </el-select>
+                    </label>
+                    <label class="rx-dialog__label">
+                        业态
+                        <el-select v-model="mode" size="mini" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="onModeChange">
+                            <el-option label="全部业态" value="all" />
+                            <el-option v-for="item in modes" :key="item.key" :label="item.name" :value="item.key" />
+                        </el-select>
+                    </label>
+                    <label class="rx-dialog__label">
+                        证书
+                        <el-select v-model="cert" size="mini" clearable placeholder="全部证照" class="rx-dialog__select is-wide" popper-class="screen-select-dropdown" @change="page = 1">
+                            <el-option v-for="item in certs" :key="item" :label="item" :value="item" />
+                        </el-select>
+                    </label>
+                    <label class="rx-dialog__label">
+                        企业
+                        <el-input v-model="keyword" size="mini" clearable placeholder="企业名称" class="rx-dialog__input" />
+                    </label>
+                    <label class="rx-dialog__label">
+                        状态
+                        <el-select v-model="status" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="page = 1">
+                            <el-option label="正常" value="正常" />
+                            <el-option label="逾期" value="逾期" />
+                        </el-select>
+                    </label>
+                    <el-button size="mini" type="primary" @click="page = 1">查询</el-button>
+                    <el-button size="mini" @click="resetFilters">重置</el-button>
+                </div>
+                <table class="rx-dialog__table">
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th v-for="item in head" :key="item">{{ item }}</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(row, index) in pageRows" :key="row.name + index" class="rx-dialog__row" @click="openDetail(row)">
+                            <td>{{ (page - 1) * pageSize + index + 1 }}</td>
+                            <td v-for="(cell, cellIndex) in cells(row)" :key="cellIndex" :class="{ 'is-name': cellIndex === 0 }">{{ cell }}</td>
+                            <td><span class="rx-dialog__link">详情</span></td>
+                        </tr>
+                        <tr v-if="!pageRows.length">
+                            <td :colspan="head.length + 2">暂无符合条件的记录</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="rx-dialog__pager">
+                    <span>共 {{ filtered.length }} 条 · {{ page }}/{{ pageCount }} 页</span>
+                    <button type="button" class="rx-dialog__page" :disabled="page <= 1" @click="page -= 1">上一页</button>
+                    <button type="button" class="rx-dialog__page" :disabled="page >= pageCount" @click="page += 1">下一页</button>
+                </div>
+            </div>
+        </ScreenDialog>
+        <ScreenDialog :visible.sync="detailVisible" :title="detailTitle" :width="640">
+            <table v-if="active" class="rx-dialog__table rx-dialog__kv">
+                <tbody>
+                    <tr v-for="item in detailRows" :key="item[0]">
+                        <td>{{ item[0] }}</td>
+                        <td>{{ item[1] }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </ScreenDialog>
+    </div>
+</template>
+
+<script>
+import { ScreenDialog } from '@/views/screen/components'
+import {
+    certChoices,
+    drillCells,
+    drillDetail,
+    drillDimensions,
+    drillHead,
+    drillModes,
+    drillRows,
+    kindLabel,
+    modeKeyByName
+} from './capacityDrill'
+
+export default {
+    name: 'CapacityDrillDialog',
+    components: { ScreenDialog },
+    props: {
+        visible: { type: Boolean, default: false },
+        query: { type: Object, default: () => ({}) },
+        records: { type: Array, default: null }
+    },
+    data() {
+        return {
+            dimensions: drillDimensions,
+            modes: drillModes,
+            dimension: 'staff',
+            mode: 'all',
+            cert: '',
+            keyword: '',
+            status: '',
+            page: 1,
+            pageSize: 8,
+            detailVisible: false,
+            active: null,
+            preset: {}
+        }
+    },
+    computed: {
+        currentVisible: {
+            get() { return this.visible },
+            set(value) { this.$emit('update:visible', value) }
+        },
+        certs() {
+            return certChoices(this.dimension, this.mode)
+        },
+        contextText() {
+            const parts = []
+            if (this.preset.month) parts.push(`${this.preset.month}月`)
+            if (this.preset.district) parts.push(this.preset.district)
+            if (this.preset.kind) parts.push(kindLabel(this.preset.kind))
+            if (this.preset.modeName && !this.preset.kind) parts.push(this.preset.modeName)
+            const scope = parts.length ? parts.join(' · ') : '当前数源'
+            return `统计口径：${scope} · 数据随上方数源与筛选条件联动`
+        },
+        head() {
+            return drillHead(this.dimension)
+        },
+        sourceRows() {
+            if (Array.isArray(this.records)) return this.records
+            return drillRows(this.dimension, this.mode).map(row => (
+                this.preset.district ? Object.assign({}, row, { district: this.preset.district }) : row
+            ))
+        },
+        filtered() {
+            const keyword = this.keyword.trim()
+            return this.sourceRows.filter(row => {
+                if (this.status && row.status !== this.status) return false
+                if (this.cert && row.cert !== this.cert) return false
+                if (keyword && row.company.indexOf(keyword) < 0 && row.name.indexOf(keyword) < 0) return false
+                return true
+            })
+        },
+        pageCount() {
+            return Math.max(1, Math.ceil(this.filtered.length / this.pageSize))
+        },
+        pageRows() {
+            const start = (this.page - 1) * this.pageSize
+            return this.filtered.slice(start, start + this.pageSize)
+        },
+        detailTitle() {
+            return this.active ? `${this.head[0]} · 详情` : '明细详情'
+        },
+        detailRows() {
+            return this.active ? drillDetail(this.dimension, this.active) : []
+        }
+    },
+    watch: {
+        visible(value) {
+            if (value) this.applyQuery()
+        },
+        query: {
+            deep: true,
+            handler() {
+                if (this.visible) this.applyQuery()
+            }
+        },
+        filtered() {
+            if (this.page > this.pageCount) this.page = this.pageCount
+        }
+    },
+    methods: {
+        applyQuery() {
+            const query = this.query || {}
+            this.preset = {
+                month: query.month || 0,
+                kind: query.kind || '',
+                district: query.district || '',
+                modeName: query.modeName || ''
+            }
+            this.dimension = query.dimension || 'staff'
+            this.mode = modeKeyByName(query.modeName) || 'all'
+            this.cert = ''
+            this.keyword = ''
+            this.status = query.kind === 'lq' ? '逾期' : ''
+            this.page = 1
+            this.detailVisible = false
+        },
+        onModeChange() {
+            this.cert = ''
+            this.page = 1
+        },
+        resetFilters() {
+            this.keyword = ''
+            this.cert = ''
+            this.status = ''
+            this.mode = 'all'
+            this.page = 1
+        },
+        cells(row) {
+            return drillCells(this.dimension, row)
+        },
+        openDetail(row) {
+            this.active = row
+            this.detailVisible = true
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+@import './table.scss';
+
+.rx-dialog__select.is-wide {
+    width: 168px;
+}
+
+::v-deep .el-input__inner {
+    height: 28px;
+    line-height: 28px;
+}
+</style>

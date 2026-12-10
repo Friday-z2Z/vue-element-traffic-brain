@@ -1,11 +1,12 @@
 // 注册地分析柱状图：复用公共伪 3D 圆柱柱体（utils/cylinderBar）
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { CYLINDER_TONES, cylinderBarSeries, cylinderHighlight } from '@/views/screen/utils/cylinderBar'
-import { registrationData } from './data'
-
-export function buildOption() {
-    const names = registrationData.map(item => item.name)
-    const values = registrationData.map(item => item.value)
+export function buildOption(rows) {
+    const source = rows || []
+    const names = source.map(item => item.name)
+    const values = source.map(item => item.value)
+    const peak = Math.max(1, ...values, 1)
+    const max = Math.ceil(peak * 1.2)
 
     return {
         tooltip: tooltip({
@@ -18,8 +19,8 @@ export function buildOption() {
         }),
         yAxis: valueAxis({
             min: 0,
-            max: 57,
-            interval: 14.25,
+            max,
+            interval: Math.max(1, Math.ceil(max / 4)),
             axisLabel: axisLabel({
                 fontSize: 12,
                 formatter: value => Math.round(value)

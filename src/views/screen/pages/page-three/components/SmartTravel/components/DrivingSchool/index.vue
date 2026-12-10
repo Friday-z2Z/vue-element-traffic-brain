@@ -5,7 +5,7 @@
         </template>
         <div class="driving-school__body">
             <div class="driving-school__summary">
-                <div class="driving-school__total">
+                <div class="driving-school__total is-clickable" @click="$emit('open-list')">
                     <span class="driving-school__label">{{ total.label }}</span>
                     <div class="driving-school__total-value">
                         {{ total.value }}<em>{{ total.unit }}</em>
@@ -57,16 +57,43 @@
 <script>
 import { ScreenModule } from '@/views/screen/components'
 import DrivingSchoolSelects from './HeaderSelects'
-import { schoolTotal, schoolLevels, indicators } from './data'
+import coachIcon from '@/assets/page-three/icon-coach.png'
+import carIcon from '@/assets/page-three/icon-coach-car.png'
+import siteIcon from '@/assets/page-three/icon-coach-site.png'
+import studentIcon from '@/assets/page-three/icon-student.png'
+import { getCurrentYear } from '@/views/screen/utils/date'
+import { loadDrivingSchool } from '../../../../travel/query'
+
+const indicatorMeta = [
+    { key: 'coach', label: '教练员总数', unit: '人', icon: coachIcon },
+    { key: 'car', label: '备案教练车', unit: '辆', icon: carIcon },
+    { key: 'site', label: '教练场地数', unit: '块', icon: siteIcon },
+    { key: 'student', label: '学员总数', unit: '人', icon: studentIcon }
+]
 
 export default {
     name: 'DrivingSchool',
     components: { ScreenModule, DrivingSchoolSelects },
     data() {
         return {
-            total: schoolTotal,
-            levels: schoolLevels,
-            indicators
+            total: { label: '驾培企业总数', value: '—', unit: '家' },
+            levels: [],
+            indicators: indicatorMeta.map(item => ({ ...item, value: '—' }))
+        }
+    },
+    created() {
+        this.load()
+    },
+    methods: {
+        async load() {
+            const data = await loadDrivingSchool(getCurrentYear()).catch(() => null)
+            if (!data) return
+            this.total = { ...this.total, value: data.total }
+            this.levels = data.levels
+            this.indicators = indicatorMeta.map(item => ({
+                ...item,
+                value: data.indicators[item.key]
+            }))
         }
     }
 }

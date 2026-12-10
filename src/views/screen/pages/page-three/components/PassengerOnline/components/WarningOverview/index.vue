@@ -5,6 +5,7 @@
                 v-for="item in warningStats"
                 :key="item.key"
                 :class="['warning-overview__stat', `is-${item.tone}`, { 'is-active': item.active }]"
+                @click="openStat(item)"
             >
                 <span class="warning-overview__stat-label">{{ item.label }}</span>
                 <div class="warning-overview__stat-value">
@@ -32,7 +33,7 @@
 
                 <el-scrollbar class="warning-overview__legend-scroll" wrap-class="scrollbar-wrapper">
                     <ul class="warning-overview__legend">
-                        <li v-for="item in warningTypes" :key="item.name">
+                        <li v-for="item in warningTypes" :key="item.name" @click="openType(item)">
                             <i :style="{ backgroundColor: item.color }" />
                             <span class="warning-overview__legend-name">{{ item.name }}</span>
                             <em>{{ item.value }}起</em>
@@ -46,16 +47,38 @@
 
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { warningTotal, warningStats, warningTypes } from './warning'
 
 export default {
     name: 'WarningOverview',
     components: { Pie3DChart },
-    data() {
-        return {
-            warningTotal,
-            warningStats,
-            warningTypes
+    props: {
+        warningTotal: { type: String, default: '—' },
+        warningStats: { type: Array, default: () => [] },
+        warningTypes: { type: Array, default: () => [] }
+    },
+    methods: {
+        openStat(item) {
+            const titleMap = {
+                total: '全部预警事件',
+                overdue: '已逾期预警',
+                handled: '已处理预警'
+            }
+            const statusMap = {
+                overdue: '未处置',
+                handled: '已处置'
+            }
+            this.$emit('open', {
+                title: titleMap[item.key] || item.label,
+                status: statusMap[item.key] || '',
+                scope: item.label
+            })
+        },
+        openType(item) {
+            this.$emit('open', {
+                title: item.name,
+                type: item.name,
+                scope: '预警类型'
+            })
         }
     }
 }
