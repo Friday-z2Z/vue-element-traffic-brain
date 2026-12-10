@@ -3,7 +3,7 @@
         <template #extra>
             <span class="party-style-panel__committee">市交通运输局机关党委</span>
         </template>
-        <ScreenModule title="组织架构" fill class="party-style-panel__org-module">
+        <ScreenModule title="组织架构" class="party-style-panel__org-module">
             <div class="party-style-panel__org">
                 <div class="party-style-panel__org-root">{{ orgRoot }}</div>
 

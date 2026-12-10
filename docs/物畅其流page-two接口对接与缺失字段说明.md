@@ -92,12 +92,13 @@
 | 12 | 民航货运场站 | "水路占比"标签实际字段为 waterFreightVolume（水路货运量，单位见 volumeUnit），口径不一致 | 沿用设计稿文案，data.js 已注释待确认 |
 | 13 | 邮政快递 | expressVolume / businessAmount 单位口径未定义（(4).md 仍提供 amountUnit 字段） | 页面按"万件/亿元"展示，接口有 amountUnit 字段可回填 |
 | 14 | 区县场地占比 | type 枚举无"全部"，全部 tab 无对应枚举值（(4).md 枚举不变：road/water/rail/air/postal） | 全部 tab 不传 type |
-| 15 | 轨迹查询 | plateColor 传中文（黄/蓝…），接口可能要编码（(4).md 仍无枚举）；startTime/endTime 格式（当前 YYYY-MM-DD HH:mm:ss） | 已接入字典接口 `plate_color`（见「六、无数据与异常处理约定」第 5 条）：字典返回后下拉传编码、车辆信息按编码转名称；字典未覆盖时回退静态枚举（中文）。时间格式由组件内 `toApiTime` 统一转换 |
+| 15 | 轨迹查询 | plateColor 传中文（黄/蓝…），接口可能要编码（(4).md 仍无枚举）；startTime/endTime 时间格式：联调确认空格分隔的 `YYYY-MM-DD HH:mm:ss` 被后端判 40001 INVALID_TRACK_TIME，改为 ISO 8601 带时区 `YYYY-MM-DDTHH:mm:ss+08:00`，且 startTime/endTime 仅历史模式携带（文档口径为历史轨迹时间） | 已接入字典接口 `plate_color`（见「六、无数据与异常处理约定」第 5 条）：字典返回后下拉传编码、车辆信息按编码转名称；字典未覆盖时回退静态枚举（中文）。时间格式由组件内 `toApiTime` 统一转换（ISO 8601），实时模式不传时间参数 |
 | 16 | 货运地图要素 | 搜索结果点位绘制到地图（map/features mapView/layer 枚举不变，pageSize 上限 100 保持） | 已接 getMapFeatures 并 emit `search-result`，绘制逻辑待联调 |
 | 17 | 甬港畅通-折线图 & 停车场/堆场图表 | (4).md 的 trend/distribution 描述**不再声明**"各项还包含与 overview 同名的指标"，图表柱值/分组值（trend[].volume、trend[].trips、trend[].completedDeclarations、distribution[].total）失去文档保证 | 按"指标缺失的周期不参与绘制"口径消费，取不到时展示空状态；需联调确认实际返回后补充声明或调整数据源 |
 | 18 | 提箱单-流量流向统计卡 | 接口口径与页面文案不一致：overview.turnover 为周转量（吨公里），页面为"单车进出港周转次数 次/月"；overview.trips 为当月累计趟次，页面为"今日集卡进出港趟次" | 数据照常回填，已在 BillAnalysis 注释标注，展示口径待联调确认 |
 | 19 | 注册地分析 | 接口 monthlyTurnovers 口径为"各统计月份的货运周转量"，页面文案为"单车月均周转（次）"；emptyRate 已明确为"空载率"（旧版"空置率"） | 统计卡文案已改为"空载率"（(4).md 口径）；monthlyTurnovers 展示口径待联调确认 |
 | 20 | 全部接口（通用响应结构） | (4).md 通用结构新增 dataset、title、previousPeriod、definitions（指标定义/单位，Metric 列表）、filters、quantityAggregation、goodRateChangePoints 及 waste/bridgePlans/roadAssessments 递归样板字段；vehicle-tracks 与 facilities/map/features 的 list 项新增 units（字段→单位映射）；vehicle-tracks locatedAt 明确按 UTC 返回 | 样板字段与 definitions/units 暂不消费（无展示需求）；locatedAt 已按 UTC→本地时间换算展示（TrackQuery `formatLocatedAt`）；如需单位兜底可后续接入 units/definitions |
+| 21 | 安全预警总览 | 联调确认：滚动周期（7d/30d）不允许携带 year，传 year 报 40001 YEAR_NOT_ALLOWED_FOR_ROLLING_PERIOD；仅 period=year 自然年口径可传 year | SafetyWarning 已改为按 period 组装参数：7d/30d 只传 period，year 口径才附 year |
 
 ### C. 已封装暂未使用的接口
 

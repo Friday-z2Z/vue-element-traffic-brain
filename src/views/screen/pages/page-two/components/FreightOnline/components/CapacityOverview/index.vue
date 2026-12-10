@@ -110,7 +110,7 @@ export default {
                     textStyle: { fontSize: 11 },
                     data: ['在册正常', '资质过期', '新增备案']
                 },
-                grid: grid({ left: 8, right: 8, top: 28, bottom: 0 }),
+                grid: grid({ left: 8, right: 8, top: 118, bottom: 0 }),
                 tooltip: tooltip({
                     formatter: params => {
                         const rows = params

@@ -129,15 +129,6 @@
                     </div>
                 </ScreenModule>
 
-                <ScreenModule title="处置建议" gap="8px">
-                    <div class="risk-detail__suggestions">
-                        <div v-for="(item, index) in suggestions" :key="item" class="risk-detail__suggestion">
-                            <i>{{ index + 1 }}</i>
-                            <span>{{ item }}</span>
-                        </div>
-                    </div>
-                </ScreenModule>
-
             </div>
         </el-scrollbar>
         <div class="risk-detail__rule">
@@ -174,13 +165,7 @@ export default {
     },
     data() {
         return {
-            steps: ['预警触发', '核查派单', '执法反馈', '办结归档'],
-            suggestions: [
-                '到期前 30 天完成证照延续或换发，逾期不得继续从事相应经营活动',
-                '同步核查车辆、船舶等运输工具的营运证件有效性',
-                '由属地执法单位 10 个工作日内完成现场核查并反馈',
-                '证照已过期的暂停相关线路经营并启动换证'
-            ]
+            steps: ['预警触发', '核查派单', '执法反馈', '办结归档']
         }
     },
     computed: {
@@ -188,6 +173,7 @@ export default {
         row() {
             const src = this.source || {}
             const ex = this.extra || {}
+            const profile = ex.profile || {}
             const typeMeta = riskTypeMap[src.type] || {}
             const levelMeta = riskLevels[src.level] || {}
             return {
@@ -199,7 +185,8 @@ export default {
                 warningType: typeMeta.label || '',
                 status: src.status || '',
                 score: src.score || '',
-                code: src.creditCode || src.code || '',
+                // 统一代码优先取档案接口（unifiedCreditCode），预警行本身不带
+                code: profile.creditCode || src.creditCode || '',
                 type: src.bizName || '',
                 district: src.district || '',
                 desc: src.title || '',

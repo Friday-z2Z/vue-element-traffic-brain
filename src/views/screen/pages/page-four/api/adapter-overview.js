@@ -40,10 +40,14 @@ const TONE = {
     green: 'green'
 }
 
-/** 码色停留天数：当前码色起始日至今 */
-function dwellDays(codeSince) {
+/** 码色停留天数：当前码色起始日 → 截止日（有发布批次用 meta.asOfDate，否则至今） */
+function dwellDays(codeSince, asOfDate) {
     const text = formatDate(codeSince)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return 0
+    const end = formatDate(asOfDate)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+        return Math.max(0, Math.round((new Date(`${end}T00:00:00`) - new Date(`${text}T00:00:00`)) / 86400000))
+    }
     return Math.max(0, -daysFromToday(text))
 }
 
@@ -139,18 +143,23 @@ export function toInsight(panel, qualifications) {
 
 /**
  * 区县企业分布
+ * 后端契约 B1：/overview 的 profiles.distribution 固定六维度，区县维度键为 regionCode
+ * （dimension 是区县代码），中文名用地区树 code/name 映射（regionMap）。
  * 区县环比趋势接口没有对应字段，trend 返回空串，组件不渲染该列。
  */
-export function toDistrictDistribution(distribution, overview) {
+export function toDistrictDistribution(distribution, overview, regionMap = {}) {
     const total = num((overview || {}).enterpriseCount)
-    const groups = pickDimension(distribution, ['regionName', 'region', 'district', 'area', 'county'])
+    const groups = pickDimension(distribution, ['regionCode', 'regionName', 'region', 'district', 'area', 'county'])
     return groups
-        .map(item => ({
-            name: fullDistrict(item.dimension),
-            value: itemValue(item, total),
-            trend: '',
-            tone: 'up'
-        }))
+        .map(item => {
+            const dim = String(item.dimension || '')
+            return {
+                name: fullDistrict(regionMap[dim] || dim),
+                value: itemValue(item, total),
+                trend: '',
+                tone: 'up'
+            }
+        })
         .filter(item => item.name)
         .sort((a, b) => b.value - a.value)
         .map((item, index) => ({ ...item, rank: index + 1 }))
@@ -468,7 +477,7 @@ export function toCodingTrend(trend) {
 }
 
 /** 红码企业清单（原因取 codeReason，停留天数由 codeSince 推算；按停留天数倒序，与原型一致） */
-export function toRedEnterprises(profileList) {
+export function toRedEnterprises(profileList, asOfDate) {
     return (profileList || [])
         .filter(dto => dto.codeColor === 'red')
         .map((dto, index) => {
@@ -478,7 +487,7 @@ export function toRedEnterprises(profileList) {
                 enterpriseId: dto.enterpriseId || '',
                 name: dto.enterpriseName || dto.name || '',
                 reason: dto.codeReason || EMPTY,
-                days: dwellDays(dto.codeSince),
+                days: dwellDays(dto.codeSince, asOfDate),
                 code: '红码',
                 // 赋码页按当前码类筛选清单用
                 codeType: codeType ? codeType.value : ''
@@ -489,8 +498,8 @@ export function toRedEnterprises(profileList) {
 }
 
 /** 红码停留时长排行（按停留天数倒序取前 6） */
-export function toStayRows(profileList, limit = 6) {
-    return toRedEnterprises(profileList)
+export function toStayRows(profileList, limit = 6, asOfDate) {
+    return toRedEnterprises(profileList, asOfDate)
         .slice(0, limit)
         .map((item, index) => ({
             key: String(index + 1),
@@ -505,19 +514,22 @@ export function toStayRows(profileList, limit = 6) {
 /**
  * 红黄码区县分布
  *
+ * 后端契约 B1：codes/overview 区县维度键为 regionCode（dimension 是区县代码），
+ * 中文名用地区树映射（regionMap）。
  * 取值顺序（逐级兜底，绝不拿区县企业总数冒充红黄码数）：
  *   1. 分组项自带 redCount + yellowCount
  *   2. 分组项 shares 里带 red / yellow 占比 → 占比 × 区县企业数
- *   3. 档案清单里按区县数红码 + 黄码（清单最多 500 条，是样本口径）
+ *   3. 档案清单里按区县数红码 + 黄码（清单已全量翻页，不再受截断影响）
  * 三级都取不到时为 0，条形不画长度。
  *
  * @param {Object} distribution codes/overview 的 distribution
  * @param {Object} overview     codes/overview 的 overview
  * @param {Array}  profileList  档案清单（用于兜底统计）
+ * @param {Object} regionMap    区县代码 → 中文名
  */
-export function toRedYellowDistricts(distribution, overview, profileList) {
+export function toRedYellowDistricts(distribution, overview, profileList, regionMap = {}) {
     const total = num((overview || {}).enterpriseCount)
-    const groups = pickDimension(distribution, ['regionName', 'region', 'district', 'area', 'county'])
+    const groups = pickDimension(distribution, ['regionCode', 'regionName', 'region', 'district', 'area', 'county'])
 
     // 档案口径：区县短名 → 红码 + 黄码家数
     const archiveCount = {}
@@ -530,7 +542,8 @@ export function toRedYellowDistricts(distribution, overview, profileList) {
 
     return groups
         .map(item => {
-            const name = normalizeDistrict(item.dimension)
+            const dim = String(item.dimension || '')
+            const name = normalizeDistrict(regionMap[dim] || dim)
             const shares = item.shares || {}
             const direct = num(item.redCount) + num(item.yellowCount)
             const byShare = total
@@ -550,22 +563,43 @@ export function toRedYellowDistricts(distribution, overview, profileList) {
 /**
  * 各码类的赋码总览（红/黄/绿码数与占比）
  *
- * 按档案清单的 codeType + codeColor 聚合。
- * 盲接说明：codes/overview 支持 codeType 参数，但文档未给该参数的枚举值，
- * 这里不猜参数，改用清单聚合；联调确认枚举后可改成 4 次 codes/overview 查询。
+ * 后端契约 B13：codes/overview 的 distribution.codeType 分组自带颜色计数，
+ * 分组项含 redCount/yellowCount/blueCount/greenCount 时直接用接口口径（全量统计）；
+ * 否则退回档案清单聚合（清单已全量翻页）。
+ *
+ * @param {Object} distribution codes/overview 的 distribution
+ * @param {Array}  profileList  档案清单（兜底聚合）
  */
-export function toCodingOverviewByCode(profileList) {
+export function toCodingOverviewByCode(distribution, profileList) {
+    const result = {}
+
+    // 接口口径：codeType 分组项的红黄蓝绿计数
+    ;(pickDimension(distribution, ['codeType', 'codeSystem']) || []).forEach(item => {
+        const meta = resolveCodeType(item.dimension)
+        if (!meta) return
+        const direct = {
+            red: num(item.redCount),
+            yellow: num(item.yellowCount),
+            blue: num(item.blueCount),
+            green: num(item.greenCount)
+        }
+        const hasDirect = Object.keys(direct).some(key => item[`${key}Count`] != null)
+        if (hasDirect) {
+            result[meta.value] = toCodingOverview(direct)
+        }
+    })
+
+    // 兜底：按档案清单的 codeType + codeColor 聚合
     const agg = {}
     ;(profileList || []).forEach(dto => {
         const meta = resolveCodeType(dto.codeType)
-        if (!meta) return
+        if (!meta || result[meta.value]) return
         const acc = agg[meta.value] || { red: 0, yellow: 0, blue: 0, green: 0 }
         if (dto.codeColor && acc[dto.codeColor] !== undefined) acc[dto.codeColor] += 1
         agg[meta.value] = acc
     })
-
-    const result = {}
     Object.keys(agg).forEach(key => {
+        if (result[key]) return
         // toCodingOverview 读的是 redCount/yellowCount/blueCount/greenCount，这里做一次字段映射
         result[key] = toCodingOverview({
             redCount: agg[key].red,
@@ -605,7 +639,7 @@ export function toDistrictValueMap(districtRows) {
  * @returns {Array} [{ key, lng, lat, name, district, districtKey, typeLabel,
  *                     staff, code, codeColor, tone, codeType, dwell, enterpriseId }]
  */
-export function toEnterprisePoints(profileList) {
+export function toEnterprisePoints(profileList, asOfDate) {
     return (profileList || [])
         .map((dto, index) => {
             const lng = Number(dto.longitude)
@@ -630,7 +664,7 @@ export function toEnterprisePoints(profileList) {
                 tone: TONE[color] || '',
                 codeType: codeType ? codeType.value : '',
                 // 当前码色已持续天数（由 codeSince 推算，接口无直接字段）
-                dwell: dwellDays(dto.codeSince)
+                dwell: dwellDays(dto.codeSince, asOfDate)
             }
         })
         .filter(Boolean)

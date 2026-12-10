@@ -26,7 +26,7 @@
             >{{ tab }}</button>
         </div>
 
-        <div class="risk-warning__filters">
+        <div v-if="filters.length" class="risk-warning__filters">
             <button
                 v-for="(filter, index) in filters"
                 :key="filter"
@@ -123,7 +123,8 @@ export default {
             return index >= 0 ? index : 0
         },
         filters() {
-            return this.currentType.filters.map(item =>
+            // 处罚次数预警无筛选维度（filters 为 null），不渲染筛选按钮
+            return (this.currentType.filters || []).map(item =>
                 item.key === 'all' ? `全部${this.typeTotal}` : item.label
             )
         },

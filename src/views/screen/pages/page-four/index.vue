@@ -29,13 +29,7 @@
             :transport="activeTransport"
         />
         <div v-if="isDisposalPage" class="page-four-disposal">
-            <ScreenPanel class="page-four-disposal__panel" mode="sub" fill>
-                <template #title>
-                    <span class="page-four-disposal__title">
-                        企业预警问题清单
-                        <em>预警问题 → 执法派单 → 反馈办结 全流程闭环</em>
-                    </span>
-                </template>
+            <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
                 <template #extra>
                     <div class="page-four-disposal__actions">
                         <DisposalStatus v-model="disposalStatus" :total="disposalAllRows.length" />
@@ -329,7 +323,7 @@ import RiskWarningPanel from './components/RiskWarningPanel'
 import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
 import ProductMapTransport from './components/ProductMapTransport'
-import { loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
+import { loadDisposalRows, loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
 import { loadOverviewCodingData } from './api/overview'
 import { districtTipOf, shortDistrict } from './components/DistrictWarningStrip/data'
 import { CODE_COLOR_HEX, fullDistrict } from './api/enums'
@@ -456,6 +450,8 @@ export default {
             codingDistrict: '',
             isMapFullscreen: false,
             disposalStatus: 'all',
+            // 服务端状态筛选结果（null 表示当前状态未拉取，退回本地过滤已加载清单）
+            serverDisposalRows: null,
             disposalPage: 1,
             disposalPageSize: 16,
             disposalSelectedCount: 0,
@@ -739,6 +735,15 @@ export default {
                 return map
             }, {})
         },
+        // 区县名 → 产业企业数（A39：distribution.regionCode[].industryEnterpriseCount）
+        districtIndustryMap() {
+            const rows = (this.apiModel && this.apiModel.districtRows) || []
+            if (!rows.length) return null
+            return rows.reduce((map, item) => {
+                map[item.name] = item.industry
+                return map
+            }, {})
+        },
         // 统计分析地图 pill：全市取十个区县合计，选中区县按该区县口径
         analysisStat() {
             const rows = (this.apiModel && this.apiModel.districtRows) || []
@@ -792,9 +797,13 @@ export default {
             return { flex: `0 0 ${height}px`, height: `${height}px` }
         },
         disposalAllRows() {
+            // 全量行（「全部 N」标签口径，不随状态筛选变化）
             return (this.apiModel && this.apiModel.disposalRows) || []
         },
         disposalRows() {
+            // 状态筛选：优先用服务端（status 参数在数据库执行）结果，匹配当前状态才生效
+            const server = this.serverDisposalRows
+            if (server && server.status === this.disposalStatus) return server.rows
             if (this.disposalStatus === 'all') return this.disposalAllRows
             return this.disposalAllRows.filter(row => row.status === this.disposalStatus)
         },
@@ -834,6 +843,8 @@ export default {
         disposalStatus() {
             this.disposalPage = 1
             this.disposalSelectedCount = 0
+            // 状态筛选传接口 status 参数（数据库执行），失败保持现有行
+            this.reloadDisposalRows()
         },
         // 风险预警地图点选区县后重绘填色与选中标记
         activeRiskDistrict() {
@@ -895,8 +906,21 @@ export default {
             const model = await loadPageFourData().catch(() => null)
             if (!model) return
             this.apiModel = model
+            // 新批次数据到位后，服务端筛选结果作废
+            this.serverDisposalRows = null
             // 数据到位后重绘地图填色与标注
             this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 处置状态筛选走服务端（status 参数，数据库执行）：
+         * 带当前批次 dataVersion 重查预警清单，失败保持现有行退回本地过滤。
+         */
+        async reloadDisposalRows() {
+            const version = this.apiModel ? this.apiModel.dataVersion : ''
+            const rows = await loadDisposalRows(this.disposalStatus, version ? { dataVersion: version } : {})
+                .catch(() => null)
+            if (!rows) return
+            this.serverDisposalRows = { status: this.disposalStatus, rows: rows.disposalRows }
         },
         /**
          * 装载企业数据统揽 / 企业赋码的数据
@@ -959,7 +983,8 @@ export default {
          */
         async loadProfileDetail(row) {
             if (!row || !row.enterpriseId) return
-            const detail = await loadEnterpriseProfile(row).catch(() => null)
+            const version = this.apiModel ? this.apiModel.dataVersion : ''
+            const detail = await loadEnterpriseProfile(row, version).catch(() => null)
             // 期间用户可能已关闭抽屉或换了企业，避免串数据
             if (!detail || !this.profileVisible || this.profileRow !== row) return
             this.profileDetail = detail
@@ -976,7 +1001,8 @@ export default {
             const row = this.activeRiskRow
             this.riskDetailExtra = null
             if (!row || !row.enterpriseId) return
-            const extra = await loadRiskDetailExtra(row).catch(() => null)
+            const version = this.apiModel ? this.apiModel.dataVersion : ''
+            const extra = await loadRiskDetailExtra(row, version).catch(() => null)
             // 期间用户可能已切换预警，避免把上一条的数据盖上去
             if (!extra || this.activeRiskRow.id !== row.id) return
             this.riskDetailExtra = extra
@@ -1023,15 +1049,22 @@ export default {
             if (this.isWarningMapMode) {
                 const tip = { ...districtTipOf(name) }
                 const hasApi = !!this.districtEnterpriseMap
+                const industryMap = this.districtIndustryMap
                 if (current !== undefined) tip.warnings = current
                 if (hasApi) {
                     const enterprises = this.districtEnterpriseMap[key]
                     tip.enterprises = enterprises === undefined ? '—' : enterprises
                 }
+                // 产业企业：接口模式下取 industryEnterpriseCount（后端 A39），无值时该行不展示
+                const industryValue = industryMap ? industryMap[key] : undefined
+                const industryRow = !hasApi
+                    ? `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`
+                    : (industryValue != null
+                        ? `<div class="map-mini-tip__row"><span>产业企业</span><b>${industryValue}</b></div>`
+                        : '')
                 rows = [
                     `<div class="map-mini-tip__row"><span>企业数</span><b>${tip.enterprises}</b></div>`,
-                    // 「产业企业」接口没有对应指标，接口模式下不展示
-                    hasApi ? '' : `<div class="map-mini-tip__row"><span>产业企业</span><b>${tip.industry}</b></div>`,
+                    industryRow,
                     `<div class="map-mini-tip__row"><span>预警数</span><b>${tip.warnings}</b></div>`
                 ].join('')
             } else {

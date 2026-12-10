@@ -366,21 +366,24 @@ export default {
             this.form = createDefaultForm()
             this.speedIndex = 0
         },
-        // 表单时间格式 yyyy/MM/dd HH:mm → 接口时间参数（按 YYYY-MM-DD HH:mm:ss 传，格式待联调确认）
+        // 表单时间格式 yyyy/MM/dd HH:mm → 接口时间参数：ISO 8601 带时区（空格分隔被后端判 INVALID_TRACK_TIME）
         toApiTime(value) {
             if (!value) return undefined
             const match = String(value).match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/)
             if (!match) return value
-            return `${match[1]}-${match[2]}-${match[3]} ${match[4]}:${match[5]}:00`
+            return `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:00+08:00`
         },
         fetchTracks() {
             this.trackLoading = true
+            // startTime/endTime 为历史轨迹时间参数（接口文档口径），实时模式不携带
+            const timeParams = this.activeTab === 'history'
+                ? { startTime: this.toApiTime(this.form.startTime), endTime: this.toApiTime(this.form.endTime) }
+                : {}
             getVehicleTracks({
                 plateNo: this.plateNo,
                 plateColor: this.form.plateColor,
                 view: this.activeTab,
-                startTime: this.toApiTime(this.form.startTime),
-                endTime: this.toApiTime(this.form.endTime),
+                ...timeParams,
                 page: 1,
                 pageSize: 100
             })

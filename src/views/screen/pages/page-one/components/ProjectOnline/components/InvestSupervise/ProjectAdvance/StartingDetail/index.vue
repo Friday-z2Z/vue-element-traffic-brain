@@ -142,6 +142,7 @@ export default {
         }
     },
     methods: {
+        missText,
         // 项目详情（接口5，nodes 字段为关键批复节点）
         fetchDetail() {
             if (!this.projectId) return
