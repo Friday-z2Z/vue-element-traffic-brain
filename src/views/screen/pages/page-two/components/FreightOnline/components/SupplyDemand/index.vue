@@ -17,7 +17,7 @@
         </div> -->
 
         <!-- 遮罩只盖内容区，面板标题保持可见 -->
-        <div v-loading="loading" class="supply-demand__loading">
+        <div v-loading="loading" class="supply-demand__loading" @click="$emit('drill')">
             <div class="supply-demand__chart">
                 <BarChart v-if="rows.length" :rows="rows" />
                 <Empty v-else auto />
