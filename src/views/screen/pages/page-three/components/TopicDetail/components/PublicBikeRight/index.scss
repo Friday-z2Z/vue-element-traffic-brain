@@ -1,0 +1,24 @@
+// 公共自行车专题右侧大面板：三个公共模块等分
+.public-bike-right {
+    min-height: 0;
+
+    ::v-deep .screen-panel-body {
+        gap: 12px;
+    }
+
+    &__module {
+        flex: 1 1 0;
+        min-height: 0;
+        box-sizing: border-box;
+        padding: 10px 12px;
+    }
+
+    &__placeholder {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: $screen-text-muted;
+    }
+}
