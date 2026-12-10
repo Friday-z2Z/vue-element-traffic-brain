@@ -4,9 +4,9 @@
             <ul class="enterprise-warning-ranking__list">
                 <li
                     v-for="(item, index) in rankedWarnings"
-                    :key="item.name"
+                    :key="item.enterpriseId || item.rank"
                     :class="['enterprise-warning-ranking__row', `is-${item.tone}`, { 'is-top3': item.rank <= 3 }]"
-                    @click="$emit('open', { title: item.name, company: item.name, scope: '所属企业' })"
+                    @click="$emit('open', { title: item.name, company: item.name === '—' ? '' : item.name, enterpriseId: item.enterpriseId, scope: '所属企业' })"
                 >
                     <span class="enterprise-warning-ranking__rank">{{ item.rank }}</span>
                     <span class="enterprise-warning-ranking__name">{{ item.name }}</span>

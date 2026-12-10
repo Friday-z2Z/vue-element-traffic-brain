@@ -31,6 +31,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import { metricOptions, statsByMetric } from './data'
 
@@ -40,6 +41,7 @@ export default {
         ScreenModule,
         ScreenSegmenter
     },
+    mixins: [industryRecords],
     data() {
         return {
             metricOptions,
@@ -48,7 +50,7 @@ export default {
     },
     computed: {
         stats() {
-            return statsByMetric[this.activeMetric] || statsByMetric.cargo
+            return this.shell(statsByMetric[this.activeMetric] || statsByMetric.cargo)
         }
     }
 }

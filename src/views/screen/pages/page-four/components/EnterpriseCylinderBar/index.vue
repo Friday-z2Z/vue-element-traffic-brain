@@ -84,13 +84,15 @@ const buildPalette = (value) => {
     }
 }
 
-const createRenderItem = (palette, offset, showLabel) => (params, api) => {
+const createRenderItem = (palette, offset, showLabel, getBase) => (params, api) => {
     const index = api.value(0)
     const value = api.value(1)
     if (value == null || Number.isNaN(Number(value))) return
-    const location = api.coord([index, value])
+    // 堆叠模式：从前序系列累计值处起画（base > 0），否则从 0 起
+    const base = typeof getBase === 'function' ? getBase(params) : 0
+    const location = api.coord([index, base + value])
     if (!location) return
-    const basePoint = api.coord([index, 0])
+    const basePoint = api.coord([index, base])
     const x = location[0] + offset
     const shape = {
         api,
@@ -157,6 +159,11 @@ export default {
         showLabel: {
             type: Boolean,
             default: false
+        },
+        // 多系列堆叠：后续系列从前序系列累计值处向上画（对照设计稿的绿柱+红顶段）
+        stack: {
+            type: Boolean,
+            default: false
         }
     },
     watch: {
@@ -170,6 +177,9 @@ export default {
             this.renderChart(true)
         },
         interval() {
+            this.renderChart(true)
+        },
+        stack() {
             this.renderChart(true)
         }
     },
@@ -205,18 +215,27 @@ export default {
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }, this.max > 0 ? { max: this.max, interval: this.interval } : {})),
-                series: this.series.map((item, index) => ({
-                    name: item.name,
-                    type: 'custom',
-                    data: item.data || [],
-                    renderItem: createRenderItem(
-                        buildPalette(item.topColor || item.color),
-                        this.series.length === 1 ? 0 : (OFFSETS[index] || 0),
-                        this.showLabel
-                    ),
-                    itemStyle: { color: item.topColor || item.color },
-                    z: 2 + index
-                }))
+                series: this.series.map((item, index) => {
+                    // 堆叠或单系列：立方柱居中绘制；非堆叠多系列：按预设偏移并排绘制
+                    const offset = this.stack || this.series.length === 1 ? 0 : (OFFSETS[index] || 0)
+                    const getBase = this.stack && index > 0
+                        ? params => this.series.slice(0, index).reduce(
+                            (sum, prev) => sum + (Number(prev.data[params.dataIndex]) || 0), 0)
+                        : null
+                    return {
+                        name: item.name,
+                        type: 'custom',
+                        data: item.data || [],
+                        renderItem: createRenderItem(
+                            buildPalette(item.topColor || item.color),
+                            offset,
+                            this.showLabel,
+                            getBase
+                        ),
+                        itemStyle: { color: item.topColor || item.color },
+                        z: 2 + index
+                    }
+                })
             }
         }
     }

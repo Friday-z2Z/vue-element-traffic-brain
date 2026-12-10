@@ -1,48 +1,38 @@
 <template>
     <div class="coach-panel-root">
-        <!-- 两客车专题下钻：side=left 渲染左列三区，side=right 渲染右列三区 -->
         <template v-if="side === 'left'">
-            <ScreenPanel title="运力规模总览" auto-height>
+            <ScreenPanel title="运力规模总览" fill :grow="1.15" class="coach-panel">
                 <template #extra>
                     <ScreenFilterBar>
                         <OverviewSegmenter v-model="capacityPeriod" :options="periodOptions" :block="false" variant="flat" />
                         <ScreenDatePicker v-model="capacityMonth" type="month" :clearable="false" :editable="false" class="coach-panel__date" />
                     </ScreenFilterBar>
                 </template>
-                <div class="coach-panel">
-                    <!-- 顶部蓝色大卡：单卡 3 列（图标 + 数字 + 单位行） -->
-                    <div class="coach-panel__big">
-                        <div v-for="item in capacityBigStats" :key="item.key" class="coach-panel__big-col">
-                            <span :class="['coach-panel__big-icon', item.icon]" />
-                            <div class="coach-panel__big-value">{{ item.value }}</div>
-                            <div class="coach-panel__big-label">{{ item.label }}</div>
-                        </div>
+                <div class="coach-panel__overview">
+                    <div v-for="item in capacityBigStats" :key="item.key" class="coach-panel__overview-item">
+                        <span class="coach-panel__overview-icon">
+                            <img :src="item.icon" alt="">
+                        </span>
+                        <span class="coach-panel__overview-value">{{ item.value }}<em>{{ item.unit }}</em></span>
+                        <span class="coach-panel__overview-label">{{ item.label }}</span>
                     </div>
-                    <!-- 班车 / 包车横向小卡：浅底彩色图标块 + 名称 + 4 列数据网格 -->
-                    <div
-                        v-for="card in coachCards"
-                        :key="card.key"
-                        :class="['coach-panel__mini', `is-${card.tone}`]"
-                    >
-                        <div class="coach-panel__mini-side">
-                            <div class="coach-panel__mini-icon">
-                                <i :class="card.icon" />
-                            </div>
-                            <span class="coach-panel__mini-name">{{ card.name }}</span>
-                        </div>
-                        <div class="coach-panel__mini-grid">
-                            <div v-for="item in card.items" :key="item.label" class="coach-panel__mini-item">
-                                <span class="coach-panel__mini-label">{{ item.label }}</span>
-                                <div class="coach-panel__mini-value">
-                                    {{ item.value }}<em>{{ item.unit }}</em>
-                                </div>
-                            </div>
+                </div>
+                <!-- 班车 / 包车组行：彩色标签块 + 居中统计列 -->
+                <div v-for="card in coachCards" :key="card.key" class="coach-panel__group">
+                    <div :class="['coach-panel__group-label', `is-${card.tone}`]">
+                        <i :class="card.icon" />
+                        <span>{{ card.name }}</span>
+                    </div>
+                    <div class="coach-panel__group-stats">
+                        <div v-for="item in card.items" :key="item.label" class="coach-panel__stat">
+                            <span class="coach-panel__stat-label">{{ item.label }}</span>
+                            <span :class="['coach-panel__stat-value', `is-${card.tone}`]">{{ item.value }}<em>{{ item.unit }}</em></span>
                         </div>
                     </div>
                 </div>
             </ScreenPanel>
 
-            <ScreenPanel title="安全码分析" auto-height>
+            <ScreenPanel title="安全码分析" fill class="coach-panel">
                 <template #extra>
                     <OverviewSegmenter
                         v-model="safetyTarget"
@@ -51,34 +41,33 @@
                         variant="flat"
                     />
                 </template>
-                <div class="coach-panel">
-                    <OverviewSegmenter
-                        v-model="safetyType"
-                        :options="typeOptions"
-                        :block="false"
-                        variant="flat"
-                    />
-                    <div class="coach-panel coach-panel--pie">
-                        <div class="coach-panel__chart">
-                            <Pie3DChart :data="safetyTypes" :distance="150" unit="" />
-                            <div class="coach-panel__chart-center">
-                                <strong>{{ safetyRate }}</strong>
-                                <span>蓝码率</span>
-                            </div>
+                <OverviewSegmenter
+                    v-model="safetyType"
+                    :options="typeOptions"
+                    :block="false"
+                    variant="flat"
+                    class="coach-panel__safety-type"
+                />
+                <div class="coach-panel__pie-row">
+                    <div class="coach-panel__chart">
+                        <Pie3DChart :data="safetyTypes" :distance="105" unit="" />
+                        <div class="coach-panel__chart-center">
+                            <strong>{{ safetyRate }}</strong>
+                            <span>蓝码率</span>
                         </div>
-                        <ul class="coach-panel__legend">
-                            <li v-for="item in safetyTypes" :key="item.name">
-                                <i :style="{ backgroundColor: item.color }" />
-                                <span class="coach-panel__legend-name">{{ item.name }}</span>
-                                <em>{{ item.value }}</em>
-                                <span class="coach-panel__legend-percent">{{ item.percent }}</span>
-                            </li>
-                        </ul>
                     </div>
+                    <ul class="coach-panel__legend">
+                        <li v-for="item in safetyTypes" :key="item.name">
+                            <i :style="{ backgroundColor: item.color }" />
+                            <span class="coach-panel__legend-name">{{ item.name }}</span>
+                            <em>{{ item.value }}</em>
+                            <span class="coach-panel__legend-percent">{{ item.percent }}</span>
+                        </li>
+                    </ul>
                 </div>
             </ScreenPanel>
 
-            <ScreenPanel title="区县市运力分析" auto-height>
+            <ScreenPanel title="区县市运力分析" fill :grow="1.1" class="coach-panel">
                 <template #extra>
                     <ScreenFilterBar>
                         <el-select v-model="districtTarget" size="mini" popper-class="screen-select-dropdown" class="coach-panel__select">
@@ -88,29 +77,26 @@
                         <i class="el-icon-info coach-panel__info" />
                     </ScreenFilterBar>
                 </template>
-                <div class="coach-panel">
-                    <div class="coach-panel__legend-inline">
-                        <span><i class="is-bus" />班车</span>
-                        <span><i class="is-charter" />包车</span>
-                    </div>
-                    <!-- 原型为带轨道背景的分段进度条，用 HTML 堆叠条实现而非 ECharts -->
-                    <ul class="coach-panel__district">
-                        <li v-for="row in districtRows" :key="row.name">
-                            <span class="coach-panel__district-name">{{ row.name }}</span>
-                            <div class="coach-panel__district-track">
-                                <i class="is-bus" :style="{ width: row.busWidth }" />
-                                <i class="is-charter" :style="{ width: row.charterWidth }" />
-                            </div>
-                            <em class="coach-panel__district-total">{{ row.total }}</em>
-                        </li>
-                    </ul>
+                <div class="coach-panel__legend-inline">
+                    <span><i class="is-bus" />班车</span>
+                    <span><i class="is-charter" />包车</span>
                 </div>
+                <!-- 原型为带轨道背景的分段进度条，用 HTML 堆叠条实现而非 ECharts -->
+                <ul class="coach-panel__district">
+                    <li v-for="row in districtRows" :key="row.name">
+                        <span class="coach-panel__district-name">{{ row.name }}</span>
+                        <div class="coach-panel__district-track">
+                            <i class="is-bus" :style="{ width: row.busWidth }" />
+                            <i class="is-charter" :style="{ width: row.charterWidth }" />
+                        </div>
+                        <em class="coach-panel__district-total">{{ row.total }}</em>
+                    </li>
+                </ul>
             </ScreenPanel>
         </template>
 
         <template v-else>
-            <!-- 右列三个面板 fill 均分列高，避免内容超高出现滚动条 -->
-            <ScreenPanel title="线路分析" fill>
+            <ScreenPanel title="线路分析" fill class="coach-panel">
                 <template #extra>
                     <ScreenFilterBar>
                         <el-select v-model="linePeriod" size="mini" popper-class="screen-select-dropdown" class="coach-panel__select">
@@ -125,30 +111,38 @@
                         </el-select>
                     </ScreenFilterBar>
                 </template>
-                <div class="coach-panel">
-                    <div class="coach-panel__line-stats">
-                        <div
-                            v-for="item in lineStats"
-                            :key="item.key"
-                            :class="['coach-panel__line-stat', `is-${item.tone}`]"
-                        >
-                            <div class="coach-panel__line-stat-icon">
-                                <i :class="item.icon" />
-                            </div>
-                            <div class="coach-panel__line-stat-body">
-                                <span class="coach-panel__line-stat-label">{{ item.label }}</span>
-                                <div class="coach-panel__line-stat-value">
-                                    {{ item.value }}<em>{{ item.unit }}</em>
-                                </div>
+                <div class="coach-panel__line-stats">
+                    <div
+                        v-for="item in lineStats"
+                        :key="item.key"
+                        :class="['coach-panel__line-stat', `is-${item.tone}`]"
+                    >
+                        <div class="coach-panel__line-stat-icon">
+                            <i :class="item.icon" />
+                        </div>
+                        <div class="coach-panel__line-stat-body">
+                            <span class="coach-panel__line-stat-label">{{ item.label }}</span>
+                            <div class="coach-panel__line-stat-value">
+                                {{ item.value }}<em>{{ item.unit }}</em>
                             </div>
                         </div>
                     </div>
-                    <div class="coach-panel__sub-title"><i />备案趟次按里程分布</div>
-                    <div ref="mileageChart" class="coach-panel__axis-chart" />
                 </div>
+                <!-- 复用 page-four 公共伪 3D 立方柱组件（参考共享单车专题写法），外包 ScreenModule 模块壳 -->
+                <ScreenModule title="备案趟次按里程分布" gap="8px" fill class="coach-panel__mileage-module">
+                    <EnterpriseCylinderBar
+                        class="coach-panel__axis-chart"
+                        :names="mileageBars.labels"
+                        :series="mileageSeries"
+                        :max="400"
+                        :interval="100"
+                        :show-legend="false"
+                        show-label
+                    />
+                </ScreenModule>
             </ScreenPanel>
 
-            <ScreenPanel title="两客车预警分析">
+            <ScreenPanel title="两客车预警分析" fill :grow="0.9" class="coach-panel">
                 <template #extra>
                     <ScreenFilterBar>
                         <OverviewSegmenter
@@ -163,9 +157,9 @@
                         </el-select>
                     </ScreenFilterBar>
                 </template>
-                <div class="coach-panel coach-panel--pie">
+                <div class="coach-panel__pie-row">
                     <div class="coach-panel__chart">
-                        <Pie3DChart :data="coachWarningTypes" :distance="150" unit="" />
+                        <Pie3DChart :data="coachWarningTypes" :distance="120" unit="" />
                         <div class="coach-panel__chart-center">
                             <strong>{{ coachWarningTotal }}</strong>
                             <span>预警事件</span>
@@ -183,28 +177,26 @@
                 </div>
             </ScreenPanel>
 
-            <ScreenPanel title="客运量与应急提醒" fill>
-                <div class="coach-panel">
-                    <div class="coach-panel__stats coach-panel__stats--volume">
-                        <div
-                            v-for="item in volumeStats"
-                            :key="item.key"
-                            :class="['coach-panel__volume', { 'is-red': item.red }]"
-                        >
-                            <span class="coach-panel__volume-label">{{ item.label }}</span>
-                            <div class="coach-panel__volume-value">
-                                {{ item.value }}<em>{{ item.unit }}</em>
-                            </div>
-                            <span :class="['coach-panel__volume-trend', { 'is-down': !item.up }]">{{ item.trend }}</span>
+            <ScreenPanel title="客运量与应急提醒" fill :grow="1.3" class="coach-panel">
+                <div class="coach-panel__stats coach-panel__stats--volume">
+                    <div
+                        v-for="item in volumeStats"
+                        :key="item.key"
+                        :class="['coach-panel__volume', { 'is-red': item.red }]"
+                    >
+                        <span class="coach-panel__volume-label">{{ item.label }}</span>
+                        <div class="coach-panel__volume-value">
+                            {{ item.value }}<em>{{ item.unit }}</em>
                         </div>
+                        <span :class="['coach-panel__volume-trend', { 'is-down': !item.up }]">{{ item.trend }}</span>
                     </div>
-                    <div ref="volumeChart" class="coach-panel__axis-chart" />
-                    <div class="coach-panel__map-run">
-                        <button type="button" class="coach-panel__map-btn">
-                            <i class="el-icon-location-outline" />地图版运行车辆
-                        </button>
-                        <p class="coach-panel__map-hint">根据后台识别到区域内近5分钟内在运营的车辆，可一键生成封控预警与营运合规工单</p>
-                    </div>
+                </div>
+                <div ref="volumeChart" class="coach-panel__axis-chart" />
+                <div class="coach-panel__map-run">
+                    <button type="button" class="coach-panel__map-btn">
+                        <i class="el-icon-location-outline" />地图版运行车辆
+                    </button>
+                    <p class="coach-panel__map-hint">根据后台识别到区域内近5分钟内在运营的车辆，可一键生成封控预警与营运合规工单</p>
                 </div>
             </ScreenPanel>
         </template>
@@ -212,12 +204,12 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
+import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
 import OverviewSegmenter from '@/views/screen/pages/page-one/components/ProjectOnline/components/OverviewSegmenter'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { bar3DSeries } from '@/views/screen/utils/bar3d'
+import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import {
     capacityBigStats,
     coachCards,
@@ -234,7 +226,7 @@ import {
 
 export default {
     name: 'CoachPanel',
-    components: { ScreenPanel, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar },
     mixins: [EChartMixin],
     props: {
         side: { type: String, default: 'left' }
@@ -288,11 +280,14 @@ export default {
                 charterWidth: `${((charter[index] / max) * 100).toFixed(1)}%`,
                 total: totals[index]
             }))
+        },
+        // 备案趟次按里程分布（伪 3D 立方柱，蓝系）
+        mileageSeries() {
+            return [{ name: '备案趟次', color: '#2D87FF', topColor: '#5A9DFF', data: mileageBars.values }]
         }
     },
     mounted() {
         this.$nextTick(() => {
-            this.initOwnChart(this.$refs.mileageChart, 'mileage', () => this.renderMileageChart())
             this.initOwnChart(this.$refs.volumeChart, 'volume', () => this.renderVolumeChart())
         })
     },
@@ -305,7 +300,6 @@ export default {
         })
     },
     beforeDestroy() {
-        this.disposeOwnChart('mileage')
         this.disposeOwnChart('volume')
     },
     methods: {
@@ -342,27 +336,6 @@ export default {
             }
             this[`_${key}`] = null
             this[`_${key}Resize`] = null
-        },
-        // 备案趟次按里程分布：伪 3D 柱（左面+右面+顶面），柱顶带数值标签（参考项目公共 bar3d 工具）
-        renderMileageChart() {
-            if (!this._mileage) return
-            this._mileage.setOption({
-                grid: grid({ left: 8, right: 8, top: 24, bottom: 0, containLabel: true }),
-                tooltip: tooltip({ trigger: 'axis' }),
-                xAxis: categoryAxis(mileageBars.labels, {
-                    axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
-                }),
-                yAxis: valueAxis({ axisLabel: { color: '#4a5b7d', fontSize: 10 }}),
-                series: [
-                    bar3DSeries({
-                        name: '备案趟次',
-                        data: mileageBars.values,
-                        color: '#2D87FF',
-                        barWidth: 28,
-                        label: { formatter: value => value, color: '#2D87FF', fontSize: 11 }
-                    })
-                ]
-            }, true)
         },
         // 客运量走势：班车（蓝，带面积背景）/ 包车（青）双折线，legend 右上
         renderVolumeChart() {

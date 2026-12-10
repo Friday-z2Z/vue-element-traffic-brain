@@ -3,12 +3,12 @@
         <div class="storage-capacity-pie__chart-wrap">
             <div ref="chart" class="storage-capacity-pie__chart" />
             <div class="storage-capacity-pie__center">
-                <strong>{{ totalValue }}<em>{{ totalUnit }}</em></strong>
+                <strong>{{ viewTotal }}<em>{{ totalUnit }}</em></strong>
                 <span>{{ centerLabel }}</span>
             </div>
         </div>
         <div class="storage-capacity-pie__legend">
-            <div v-for="item in types" :key="item.name" class="storage-capacity-pie__legend-item">
+            <div v-for="item in viewTypes" :key="item.name" class="storage-capacity-pie__legend-item">
                 <i :style="{ background: item.color }" />
                 <span class="storage-capacity-pie__legend-name">{{ item.name }}</span>
                 <strong class="storage-capacity-pie__legend-percent">{{ item.percent.toFixed(1) }}%</strong>
@@ -19,17 +19,29 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import industryRecords from '../../industry/records'
 import { totalValue, totalUnit, centerLabel, warehouseTypes } from './data'
 
 export default {
     name: 'StorageCapacityPie',
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, industryRecords],
     data() {
         return {
-            types: warehouseTypes,
-            totalValue,
             totalUnit,
             centerLabel
+        }
+    },
+    computed: {
+        viewTypes() {
+            return this.shell(warehouseTypes)
+        },
+        viewTotal() {
+            return this.industryEmpty ? '0' : totalValue
+        }
+    },
+    watch: {
+        records() {
+            this.renderChart()
         }
     },
     mounted() {
@@ -61,7 +73,7 @@ export default {
                         shadowColor: 'rgba(37,83,158,0.18)',
                         shadowOffsetY: 4
                     },
-                    data: this.types.map(item => ({
+                    data: this.viewTypes.map(item => ({
                         name: item.name,
                         value: item.percent,
                         itemStyle: { color: item.color }

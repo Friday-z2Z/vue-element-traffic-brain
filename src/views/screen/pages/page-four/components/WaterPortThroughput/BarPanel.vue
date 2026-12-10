@@ -8,6 +8,7 @@ import CylinderBarMixin from '@/views/screen/mixins/cylinderBar'
 import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { cylinderBarSeries } from '@/views/screen/utils/cylinderBar'
 import { lighten, darken } from '@/views/screen/utils/pseudo3D'
+import industryRecords from '../../industry/records'
 import { months, barSeries } from './data'
 
 // 颜色与饼图三类一致：内支线 / 外贸线 / 内贸线
@@ -27,16 +28,21 @@ const OFFSETS = TONE_CONFIG.map((_, index) => (index - (TONE_CONFIG.length - 1) 
 
 export default {
     name: 'WaterPortBar',
-    mixins: [EChartMixin, CylinderBarMixin],
+    mixins: [EChartMixin, CylinderBarMixin, industryRecords],
     data() {
         return { months, barSeries }
+    },
+    watch: {
+        records() {
+            if (this.chart) this.chart.setOption(this.getOption(), true)
+        }
     },
     mounted() {
         this.initBarChart(this.$refs.chart, () => this.getOption())
     },
     methods: {
         getOption() {
-            const series = this.barSeries.flatMap((item, index) => cylinderBarSeries({
+            const series = this.shell(this.barSeries).flatMap((item, index) => cylinderBarSeries({
                 name: item.name,
                 data: item.data,
                 tone: TONES[index],

@@ -21,9 +21,10 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
 import BarPanel from './BarPanel'
-import { stats, districts, series } from './data'
+import { stats as demoStats, districts, series as demoSeries } from './data'
 
 export default {
     name: 'OtherServiceOverview',
@@ -31,8 +32,20 @@ export default {
         ScreenModule,
         BarPanel
     },
-    data() {
-        return { stats, districts, series }
+    mixins: [industryRecords],
+    computed: {
+        stats() {
+            return this.shapedStats(demoStats)
+        },
+        chartView() {
+            return this.shapedChart(districts, demoSeries)
+        },
+        districts() {
+            return this.chartView.names
+        },
+        series() {
+            return this.chartView.series
+        }
     }
 }
 </script>

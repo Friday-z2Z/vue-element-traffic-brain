@@ -33,6 +33,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import PiePanel from './PiePanel'
 import BarPanel from './BarPanel'
@@ -46,6 +47,7 @@ export default {
         PiePanel,
         BarPanel
     },
+    mixins: [industryRecords],
     data() {
         return {
             metricOptions,
@@ -54,7 +56,7 @@ export default {
     },
     computed: {
         currentData() {
-            return dataByMetric[this.activeMetric] || dataByMetric.express
+            return this.shell(dataByMetric[this.activeMetric] || dataByMetric.express)
         }
     }
 }

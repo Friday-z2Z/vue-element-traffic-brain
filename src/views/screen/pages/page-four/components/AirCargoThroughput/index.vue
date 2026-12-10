@@ -38,6 +38,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
 import { groupOptions, periodOptions, chartData } from './data'
@@ -49,6 +50,7 @@ export default {
         ScreenSegmenter,
         EnterpriseCylinderBar
     },
+    mixins: [industryRecords],
     data() {
         return {
             groupOptions,
@@ -60,7 +62,7 @@ export default {
     computed: {
         currentData() {
             const key = `${this.activeGroup}_${this.activePeriod}`
-            return chartData[key] || chartData.time_year
+            return this.shell(chartData[key] || chartData.time_year)
         },
         chartSeries() {
             return [{

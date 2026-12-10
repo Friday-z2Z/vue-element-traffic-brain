@@ -5,7 +5,7 @@
                 <div class="rx-dialog__bar">
                     <label class="rx-dialog__label">
                         类型
-                        <el-select v-model="dimension" size="mini" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="page = 1">
+                        <el-select v-model="dimension" size="mini" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="onDimensionChange">
                             <el-option v-for="item in dimensions" :key="item.value" :label="item.label" :value="item.value" />
                         </el-select>
                     </label>
@@ -28,9 +28,10 @@
                     </label>
                     <label class="rx-dialog__label">
                         状态
-                        <el-select v-model="status" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="page = 1">
+                        <el-select v-model="status" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="onStatusChange">
                             <el-option label="正常" value="正常" />
                             <el-option label="逾期" value="逾期" />
+                            <el-option label="新增" value="新增" />
                         </el-select>
                     </label>
                     <el-button size="mini" type="primary" @click="page = 1">查询</el-button>
@@ -84,18 +85,17 @@ import {
     drillDimensions,
     drillHead,
     drillModes,
-    drillRows,
     kindLabel,
     modeKeyByName
 } from './capacityDrill'
+import { loadCapacityDrillRows } from '../travel/query'
 
 export default {
     name: 'CapacityDrillDialog',
     components: { ScreenDialog },
     props: {
         visible: { type: Boolean, default: false },
-        query: { type: Object, default: () => ({}) },
-        records: { type: Array, default: null }
+        query: { type: Object, default: () => ({}) }
     },
     data() {
         return {
@@ -110,7 +110,10 @@ export default {
             pageSize: 8,
             detailVisible: false,
             active: null,
-            preset: {}
+            preset: {},
+            rows: [],
+            loadToken: 0,
+            applyQueued: false
         }
     },
     computed: {
@@ -134,15 +137,11 @@ export default {
             return drillHead(this.dimension)
         },
         sourceRows() {
-            if (Array.isArray(this.records)) return this.records
-            return drillRows(this.dimension, this.mode).map(row => (
-                this.preset.district ? Object.assign({}, row, { district: this.preset.district }) : row
-            ))
+            return this.rows
         },
         filtered() {
             const keyword = this.keyword.trim()
             return this.sourceRows.filter(row => {
-                if (this.status && row.status !== this.status) return false
                 if (this.cert && row.cert !== this.cert) return false
                 if (keyword && row.company.indexOf(keyword) < 0 && row.name.indexOf(keyword) < 0) return false
                 return true
@@ -164,12 +163,12 @@ export default {
     },
     watch: {
         visible(value) {
-            if (value) this.applyQuery()
+            if (value) this.scheduleApply()
         },
         query: {
             deep: true,
             handler() {
-                if (this.visible) this.applyQuery()
+                if (this.visible) this.scheduleApply()
             }
         },
         filtered() {
@@ -177,6 +176,14 @@ export default {
         }
     },
     methods: {
+        scheduleApply() {
+            if (this.applyQueued) return
+            this.applyQueued = true
+            this.$nextTick(() => {
+                this.applyQueued = false
+                if (this.visible) this.applyQuery()
+            })
+        },
         applyQuery() {
             const query = this.query || {}
             this.preset = {
@@ -189,13 +196,37 @@ export default {
             this.mode = modeKeyByName(query.modeName) || 'all'
             this.cert = ''
             this.keyword = ''
-            this.status = query.kind === 'lq' ? '逾期' : ''
+            this.status = query.kind === 'lq' ? '逾期' : (query.kind === 'xz' ? '新增' : (query.kind === 'za' ? '正常' : ''))
             this.page = 1
             this.detailVisible = false
+            this.loadRows()
+        },
+        async loadRows() {
+            const token = ++this.loadToken
+            const rows = await loadCapacityDrillRows({
+                dimension: this.dimension,
+                modeKey: this.mode,
+                modeName: this.preset.modeName,
+                district: this.preset.district,
+                status: this.status,
+                year: this.query && this.query.year,
+                month: this.preset.month
+            })
+            if (token !== this.loadToken) return
+            this.rows = rows
+        },
+        onDimensionChange() {
+            this.page = 1
+            this.loadRows()
         },
         onModeChange() {
             this.cert = ''
             this.page = 1
+            this.loadRows()
+        },
+        onStatusChange() {
+            this.page = 1
+            this.loadRows()
         },
         resetFilters() {
             this.keyword = ''
@@ -203,6 +234,7 @@ export default {
             this.status = ''
             this.mode = 'all'
             this.page = 1
+            this.loadRows()
         },
         cells(row) {
             return drillCells(this.dimension, row)

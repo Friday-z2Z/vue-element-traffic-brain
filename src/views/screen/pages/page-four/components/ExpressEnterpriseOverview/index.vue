@@ -23,7 +23,7 @@
                 <span v-for="header in headers" :key="header">{{ header }}</span>
             </div>
             <div class="express-enterprise-overview__table-body">
-                <div v-for="row in rows" :key="row.enterprise" class="express-enterprise-overview__table-row">
+                <div v-for="(row, rowIndex) in tableRows" :key="rowIndex" class="express-enterprise-overview__table-row">
                     <span class="express-enterprise-overview__enterprise">{{ row.enterprise }}</span>
                     <span>{{ row.outlets }}</span>
                     <span>{{ row.staff }}</span>
@@ -36,14 +36,24 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
-import { stats, headers, rows } from './data'
+import { stats as demoStats, headers, rows } from './data'
 
 export default {
     name: 'ExpressEnterpriseOverview',
     components: { ScreenModule },
+    mixins: [industryRecords],
     data() {
-        return { stats, headers, rows }
+        return { headers }
+    },
+    computed: {
+        stats() {
+            return this.shapedStats(demoStats)
+        },
+        tableRows() {
+            return this.shell(rows)
+        }
     }
 }
 </script>

@@ -9,10 +9,26 @@ import { trendSeries, trendYears } from './data'
 export default {
     name: 'EconomicDevelopmentTrend',
     mixins: [EChartMixin],
-    data() {
-        return {
-            years: trendYears,
-            seriesData: trendSeries
+    props: {
+        years: { type: Array, default: () => trendYears },
+        seriesData: { type: Array, default: () => trendSeries }
+    },
+    computed: {
+        trendMax() {
+            const nums = []
+            ;(this.seriesData || []).forEach(item => (item.data || []).forEach(value => {
+                if (typeof value === 'number') nums.push(value)
+            }))
+            if (!nums.length || Math.max.apply(null, nums) <= 100) return 100
+            return undefined
+        }
+    },
+    watch: {
+        years() {
+            this.renderChart()
+        },
+        seriesData() {
+            this.renderChart()
         }
     },
     mounted() {
@@ -51,15 +67,15 @@ export default {
                     type: 'category',
                     boundaryGap: false,
                     data: this.years,
-                    axisLine: { lineStyle: { color: '#d6e5f7' } },
+                    axisLine: { lineStyle: { color: '#d6e5f7' }},
                     axisTick: { show: false },
                     axisLabel: { color: '#7089b2', fontSize: 12 }
                 },
                 yAxis: {
                     type: 'value',
                     min: 0,
-                    max: 100,
-                    interval: 25,
+                    max: this.trendMax,
+                    interval: this.trendMax ? 25 : undefined,
                     axisLine: { show: false },
                     axisTick: { show: false },
                     axisLabel: {
@@ -67,7 +83,7 @@ export default {
                         fontSize: 12,
                         formatter: value => `${value}万`
                     },
-                    splitLine: { lineStyle: { color: 'rgba(214,229,247,0.7)', type: 'dashed' } }
+                    splitLine: { lineStyle: { color: 'rgba(214,229,247,0.7)', type: 'dashed' }}
                 },
                 series: this.seriesData.map(item => ({
                     name: item.name,
@@ -77,7 +93,7 @@ export default {
                     data: item.data,
                     lineStyle: { width: 2, color: item.color },
                     itemStyle: { color: item.color },
-                    ...(item.area ? { areaStyle: { color: item.area } } : {})
+                    ...(item.area ? { areaStyle: { color: item.area }} : {})
                 }))
             }
         }

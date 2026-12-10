@@ -14,7 +14,9 @@ import {
     getStations,
     getStationsOverview,
     getTravelCapacityOverview,
+    getTravelCapacitySubjects,
     getTravelMapFeatures,
+    getTravelWarnings,
     getTravelWarningsOverview
 } from '@/api/screen/travel'
 
@@ -64,6 +66,38 @@ const SUBJECT = {
 
 const regionNames = {}
 
+const DRILL_INDUSTRY = {
+    metro: 'rail',
+    bus: 'bus',
+    taxi: 'taxi',
+    net: 'onlineTaxi',
+    bike: 'bike',
+    ebike: 'electricBike',
+    pbike: 'publicBike',
+    lkb: 'coach',
+    lkp: 'charter',
+    ship: 'ship'
+}
+const QUALIFICATION = { normal: '正常', expired: '逾期', added: '新增' }
+const QUALIFICATION_CODE = { 正常: 'normal', 逾期: 'expired', 新增: 'added', za: 'normal', lq: 'expired', xz: 'added' }
+const GENDER_LABEL = { male: '男', female: '女' }
+const OPERATING_LABEL = { on_duty: '在岗', resigned: '离职', normal: '正常', suspended: '停运', warning: '预警' }
+const LABEL_INDUSTRY = {
+    轨道交通: 'rail',
+    城市公交: 'bus',
+    公交车: 'bus',
+    巡游出租车: 'taxi',
+    网约出租车: 'onlineTaxi',
+    互联网租赁自行车: 'bike',
+    '互联网租赁自行车(电动车)': 'bike',
+    互联网租赁电动车: 'electricBike',
+    公共自行车: 'publicBike',
+    两客车: 'coach',
+    两客班车: 'coach',
+    两客包车: 'charter',
+    客运船舶: 'ship',
+    客船: 'ship'
+}
 export function yearOf(value) {
     const match = String(value || '').match(/(\d{4})/)
     return match ? Number(match[1]) : undefined
@@ -529,21 +563,109 @@ export async function loadCapacitySubject(key, year) {
     }
 }
 
+function textOrDash(value) {
+    if (value === null || value === undefined || value === '') return '—'
+    return String(value)
+}
+
+function industryCodeOf(modeKey, modeName) {
+    if (modeKey && modeKey !== 'all' && DRILL_INDUSTRY[modeKey]) return DRILL_INDUSTRY[modeKey]
+    if (modeName && LABEL_INDUSTRY[modeName]) return LABEL_INDUSTRY[modeName]
+    return undefined
+}
+
+function tripText(value) {
+    const num = plainNumber(value)
+    return num === null ? '—' : `${num} 班/日`
+}
+
+function capacityRow(row, dimension) {
+    const industry = row.industryCode
+    const company = textOrDash(row.enterpriseName || (dimension === 'company' ? row.name : ''))
+    return {
+        name: textOrDash(dimension === 'vehicle' ? (row.plateNo || row.name) : row.name),
+        company,
+        mode: INDUSTRY_LABEL[industry] || textOrDash(industry),
+        modeKey: industry || '',
+        vehicleType: textOrDash(row.vehicleType),
+        cert: textOrDash(row.certificateName),
+        expire: textOrDash(row.validUntil),
+        status: QUALIFICATION[row.qualificationStatus] || '—',
+        district: textOrDash(row.regionName),
+        scope: textOrDash(row.businessScope),
+        origin: textOrDash(row.originDestination),
+        frequency: tripText(row.dailyTrips),
+        validityRule: row.validityRule || '',
+        overdueRule: row.overdueRule || '',
+        approvedCapacity: row.approvedCapacity,
+        vehicleCount: row.vehicleCount,
+        mileage: row.mileage,
+        archiveNo: row.archiveNo || ''
+    }
+}
+
+export async function loadCapacityDrillRows({ dimension, modeKey, modeName, district, status, year, month } = {}) {
+    const subject = SUBJECT[dimension] || SUBJECT.staff
+    const qualification = QUALIFICATION_CODE[status]
+    const monthText = month ? `${yearOf(year) || new Date().getFullYear()}-${String(month).padStart(2, '0')}` : undefined
+    const rows = await fetchPages(getTravelCapacitySubjects, clean({
+        subjectType: subject.subjectType,
+        industryCode: industryCodeOf(modeKey, modeName),
+        regionName: district,
+        qualificationStatus: qualification,
+        year: yearOf(year),
+        month: monthText
+    })).catch(() => [])
+    return rows.map(row => capacityRow(row, dimension))
+}
+
+export async function loadCapacitySubjectRows({ dimension, modeName, year } = {}) {
+    const subject = SUBJECT[dimension] || SUBJECT.staff
+    const rows = await fetchPages(getTravelCapacitySubjects, clean({
+        subjectType: subject.subjectType,
+        industryCode: industryCodeOf('', modeName),
+        year: yearOf(year)
+    })).catch(() => [])
+    return rows.map(row => {
+        const operating = OPERATING_LABEL[row.operatingStatus] || QUALIFICATION[row.qualificationStatus] || '—'
+        const gender = GENDER_LABEL[row.gender] || '—'
+        if (dimension === 'vehicle') {
+            return [textOrDash(row.plateNo), textOrDash(row.vehicleType), textOrDash(row.enterpriseName), textOrDash(row.licenseNo), operating]
+        }
+        if (dimension === 'company') {
+            return [textOrDash(row.name), textOrDash(row.licenseNo), textOrDash(row.businessScope), textOrDash(row.regionName), operating]
+        }
+        if (dimension === 'line') {
+            return [textOrDash(row.name), textOrDash(row.originDestination), textOrDash(row.warrantType), tripText(row.dailyTrips), textOrDash(row.enterpriseName), operating]
+        }
+        return [textOrDash(row.employeeNo), textOrDash(row.name), gender, textOrDash(row.qualificationCategory), textOrDash(row.enterpriseName), textOrDash(row.regionName), operating]
+    })
+}
+
+function warningTime(value) {
+    if (!value) return '—'
+    return String(value).replace('T', ' ').replace(/\.\d+(Z)?$/, '').replace(/Z$/, '')
+}
+
 export async function loadWarnings(period) {
     await loadAllStations().catch(() => [])
-    const board = pickBoard(await getTravelWarningsOverview(clean({
+    const params = clean({
         period: period === 'month' ? '30d' : '7d',
         year: yearOf(new Date().getFullYear())
-    })).catch(() => null))
+    })
+    const board = pickBoard(await getTravelWarningsOverview(params).catch(() => null))
     const overview = (board && board.overview) || {}
     details(board).forEach(row => rememberRegion(row.regionCode, row.regionName))
+    const events = await fetchPages(getTravelWarnings, params).catch(() => [])
+    events.forEach(row => rememberRegion(row.regionCode, row.regionName))
     const types = dist(board, 'type').map((item, index) => ({
         name: WARNING_TYPE[item.dimension] || item.dimension || '—',
         value: plainNumber(item.total) || 0,
         color: colorAt(index)
     }))
     const rankings = ((board && board.enterpriseRankings) || []).map(item => ({
-        name: `企业${item.dimension}`,
+        name: item.enterpriseName || '—',
+        enterpriseId: item.dimension,
         value: plainNumber(item.total) || 0,
         percent: percentText(item.share),
         rank: item.rank,
@@ -551,25 +673,29 @@ export async function loadWarnings(period) {
     }))
     const registration = dist(board, 'registrationRegionCode').map(item => ({
         name: regionLabel(item.dimension),
+        code: item.dimension,
         value: plainNumber(item.total) || 0
-    }))
-    const events = details(board).map(row => ({
-        plate: row.assetId || '—',
-        company: row.enterpriseId ? `企业${row.enterpriseId}` : '—',
-        district: regionLabel(row.registrationRegionCode),
-        type: WARNING_TYPE[row.type] || row.type || row.name || '—',
-        time: row.triggeredAt || row.recordDate || '—',
-        status: WARNING_STATUS[row.status] || row.status || '—',
-        dueDate: row.dueDate || ''
     }))
     return {
         total: countText(board ? overview.total : null),
         disposed: countText(board ? overview.disposedCount : null),
+        overdue: countText(board ? overview.overdueCount : null),
         pending: countText(board ? overview.pendingCount : null),
         types,
         rankings,
         registration,
-        events
+        events: events.map(row => ({
+            plate: textOrDash(row.plate),
+            company: textOrDash(row.enterpriseName),
+            enterpriseId: row.enterpriseId || '',
+            district: regionLabel(row.registrationRegionCode, row.regionName),
+            regionCode: row.registrationRegionCode || '',
+            type: WARNING_TYPE[row.type] || row.type || row.name || '—',
+            time: warningTime(row.triggeredAt || row.recordDate),
+            status: WARNING_STATUS[row.status] || row.status || '—',
+            dueDate: row.dueDate || '',
+            overdue: row.overdue === true
+        }))
     }
 }
 

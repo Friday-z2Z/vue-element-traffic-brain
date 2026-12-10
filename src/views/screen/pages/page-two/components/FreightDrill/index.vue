@@ -1,7 +1,8 @@
 <template>
     <ScreenDialog :visible="visible" :title="dialogTitle" :width="960" @update:visible="$emit('update:visible', $event)">
         <div v-loading="loading" class="freight-drill">
-            <template v-if="detailRow">
+            <CapacityDrill v-if="visible && isCapacity" :key="topic" :topic="topic" @detail-change="capacityEntityDetail = $event" />
+            <template v-else-if="detailRow">
                 <ParkingDetail v-if="topic === 'parking'" :row="detailRow" @back="detailRow = null" />
                 <BookingDetail v-else-if="topic === 'parkingReservation' || topic === 'yardReservation'" :row="detailRow" :type="topic === 'yardReservation' ? 'yard' : 'parking'" @back="detailRow = null" />
                 <template v-else>
@@ -84,6 +85,7 @@ import BillsOverview from './BillsOverview'
 import WaybillDetail from './WaybillDetail'
 import PortCapacity from './PortCapacity'
 import PortWarning from './PortWarning'
+import CapacityDrill from './CapacityDrill'
 import request from '@/utils/request'
 import { getRegions } from '@/api/projectOnline'
 import { getBusinessYear, getBusinessMonth, seededRandom } from '../../utils'
@@ -140,7 +142,7 @@ const LABELS = { parking: '停车场', yard: '堆场', reserved: '待入场', ar
 
 export default {
     name: 'FreightDrill',
-    components: { ScreenDialog, Empty, BarChart, VacancyChart, ParkingDetail, BookingDetail, ParkingSaturation, SaturationDetail, YardFacility, YardDetail, YardDistrictDetail, YardRegionDetail, BillsOverview, WaybillDetail, PortCapacity, PortWarning },
+    components: { CapacityDrill, ScreenDialog, Empty, BarChart, VacancyChart, ParkingDetail, BookingDetail, ParkingSaturation, SaturationDetail, YardFacility, YardDetail, YardDistrictDetail, YardRegionDetail, BillsOverview, WaybillDetail, PortCapacity, PortWarning },
     props: {
         visible: Boolean,
         topic: { type: String, default: '' },
@@ -148,12 +150,16 @@ export default {
         // 主面板带过来的初始页签（仅 bills 弹窗使用：bill/flow）
         initialTab: { type: String, default: '' }
     },
-    data() { return { rows: [], responseData: {}, regionNames: {}, enterpriseNames: {}, parkingKeyword: '', appliedParkingKeyword: '', total: null, page: 1, pageSize: 10, detailRow: null, saturationRow: null, yardRow: null, yardDistrictRow: null, waybillRow: null, capacityDetail: false, warningDetail: '', loading: false, requestId: 0 } },
+    data() { return { rows: [], responseData: {}, regionNames: {}, enterpriseNames: {}, parkingKeyword: '', appliedParkingKeyword: '', total: null, page: 1, pageSize: 10, detailRow: null, saturationRow: null, yardRow: null, yardDistrictRow: null, waybillRow: null, capacityDetail: false, warningDetail: '', capacityEntityDetail: false, loading: false, requestId: 0 } },
     computed: {
+        isCapacity() { return ['enterprise', 'vehicle', 'ship', 'practitioner', 'enterpriseDistrict'].includes(this.topic) },
         definition() { return DEFINITIONS[this.topic] || {} },
         title() { return this.definition.title || '明细' },
         // 详情态弹窗标题：各主题专用二级页，其余沿用 标题+详情
         dialogTitle() {
+            if (this.topic === 'practitioner' && this.capacityEntityDetail) return '重载普货从业人员详情'
+            if (this.topic === 'enterpriseDistrict') return this.capacityEntityDetail ? '货运企业详情' : '企业按区县分布'
+            if (this.isCapacity) return ({ enterprise: '货运企业', vehicle: '货运车辆', ship: '货运船舶', practitioner: '从业人员' })[this.topic] + (this.capacityEntityDetail ? '详情' : '总数')
             if (this.topic === 'portWarning') return this.warningDetail || '预警清单'
             if (this.topic === 'portCapacity' && this.capacityDetail) return '货代/船代企业详情'
             if (!this.detailRow && !this.saturationRow && !this.yardRow && !this.yardDistrictRow && !this.waybillRow) return this.title
@@ -249,12 +255,12 @@ export default {
             if (key === 'status' || key === 'type' || key === 'businessType') return LABELS[value] || String(value)
             return String(value)
         },
-        reset() { this.page = 1; this.detailRow = null; this.saturationRow = null; this.yardRow = null; this.yardDistrictRow = null; this.waybillRow = null; this.capacityDetail = false; this.warningDetail = ''; this.parkingKeyword = ''; this.appliedParkingKeyword = ''; this.load() },
+        reset() { this.page = 1; this.detailRow = null; this.saturationRow = null; this.yardRow = null; this.yardDistrictRow = null; this.waybillRow = null; this.capacityDetail = false; this.warningDetail = ''; this.capacityEntityDetail = false; this.parkingKeyword = ''; this.appliedParkingKeyword = ''; this.load() },
         searchParking() { this.appliedParkingKeyword = this.parkingKeyword.trim(); this.page = 1; this.load() },
         changePage(page) { this.page = page; this.load() },
         load() {
             const definition = this.definition
-            if (this.topic === 'portCapacity' || this.topic === 'portWarning') { this.requestId++; this.loading = false; return }
+            if (this.isCapacity || this.topic === 'portCapacity' || this.topic === 'portWarning') { this.requestId++; this.loading = false; return }
             if (!definition.url) return
             const id = ++this.requestId
             this.loading = true

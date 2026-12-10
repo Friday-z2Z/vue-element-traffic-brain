@@ -1,13 +1,14 @@
 <template>
     <ScreenModule hide-icon title="仓储量统计分析" fill class="storage-capacity-analysis">
         <div class="storage-capacity-analysis__body">
-            <PiePanel class="storage-capacity-analysis__pie" />
-            <BarPanel class="storage-capacity-analysis__bar" />
+            <PiePanel class="storage-capacity-analysis__pie" :records="records" />
+            <BarPanel class="storage-capacity-analysis__bar" :records="records" />
         </div>
     </ScreenModule>
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
 import PiePanel from './PiePanel'
 import BarPanel from './BarPanel'
@@ -18,7 +19,8 @@ export default {
         ScreenModule,
         PiePanel,
         BarPanel
-    }
+    },
+    mixins: [industryRecords]
 }
 </script>
 

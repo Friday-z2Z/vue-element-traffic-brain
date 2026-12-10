@@ -1,6 +1,6 @@
 import truckIcon from '@/assets/page-two/freight-truck.png'
 import waterIcon from '@/assets/page-two/freight-water.png'
-import { toNum } from '../../../../utils'
+import { toNum, hasValue } from '../../../../utils'
 
 // 统计卡初始占位：无数据展示 '-'，接口返回后回填
 export const volumeStats = [
@@ -11,29 +11,32 @@ export const volumeStats = [
 // 折线各系列的展示配置（数据由货运量分析接口的 series 回填）
 export const volumeSeriesConfig = [
     {
+        key: 'road',
         name: '公路',
         color: '#7c6cf5',
         area: ['rgba(124, 108, 245, 0.2)', 'rgba(124, 108, 245, 0.02)']
     },
     {
+        key: 'water',
         name: '水路',
         color: '#35c2a1',
         area: ['rgba(53, 194, 161, 0.2)', 'rgba(53, 194, 161, 0.02)']
     },
     {
+        key: 'rail',
         name: '铁路',
         color: '#f0555f',
         area: ['rgba(240, 85, 95, 0.2)', 'rgba(240, 85, 95, 0.02)']
     },
     {
+        key: 'air',
         name: '航空',
         color: '#38c3d6',
         area: ['rgba(56, 195, 214, 0.2)', 'rgba(56, 195, 214, 0.02)']
     }
 ]
 
-// 接口 series 结构：{ 年份: { 运输方式名称: 数量 } }
-// TODO 运输方式 key 与系列名称的映射需字典确认；当前按系列名直取，取不到的系列不渲染
+// 接口 series 结构：{ 年份: { road/water/rail/air: 数量 } }，兼容早期中文键。
 export function buildVolumeSeries(series = {}) {
     const years = Object.keys(series).sort()
     return {
@@ -41,9 +44,13 @@ export function buildVolumeSeries(series = {}) {
         seriesConfig: volumeSeriesConfig
             .map(config => ({
                 ...config,
-                data: years.map(year => toNum(series[year] && series[year][config.name]))
+                data: years.map(year => {
+                    const values = series[year] || {}
+                    const value = hasValue(values[config.key]) ? values[config.key] : values[config.name]
+                    return hasValue(value) ? toNum(value, null) : null
+                })
             }))
-            .filter(config => years.some(year => toNum(series[year] && series[year][config.name]) > 0))
+            .filter(config => config.data.some(hasValue))
     }
 }
 
