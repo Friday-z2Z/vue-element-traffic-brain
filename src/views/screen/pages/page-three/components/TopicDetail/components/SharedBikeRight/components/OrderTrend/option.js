@@ -29,7 +29,21 @@ const lineSeries = (name, data, color, lighterColor) => ({
     z: 3
 })
 
-export function buildOrderTrendOption() {
+const SERIES = {
+    bike: { name: '单车', data: bike, color: '#2D7CFF', fill: 'rgba(45,124,255,0.28)' },
+    electric: { name: '电单车', data: electric, color: '#8DB8F5', fill: 'rgba(141,184,245,0.22)' }
+}
+
+const visibleKeys = activeType => activeType === 'total'
+    ? ['bike', 'electric']
+    : [activeType].filter(key => SERIES[key])
+
+export function buildOrderTrendOption(activeType = 'total') {
+    const keys = visibleKeys(activeType)
+    const series = keys.map(key => {
+        const item = SERIES[key]
+        return lineSeries(item.name, item.data, item.color, item.fill)
+    })
     return {
         animationDuration: 600,
         legend: {
@@ -39,7 +53,7 @@ export function buildOrderTrendOption() {
             itemHeight: 8,
             itemGap: 12,
             textStyle: { fontSize: 11 },
-            data: ['单车', '电单车']
+            data: keys.map(key => SERIES[key].name)
         },
         grid: grid({ left: 0, right: 4, top: 32, bottom: 0, containLabel: true }),
         tooltip: tooltip({
@@ -56,9 +70,6 @@ export function buildOrderTrendOption() {
             axisLabel: axisLabel(),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
-        series: [
-            lineSeries('单车', bike, '#2D7CFF', 'rgba(45,124,255,0.28)'),
-            lineSeries('电单车', electric, '#8DB8F5', 'rgba(141,184,245,0.22)')
-        ]
+        series
     }
 }

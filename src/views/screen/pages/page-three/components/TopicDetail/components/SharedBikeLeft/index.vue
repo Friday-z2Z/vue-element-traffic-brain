@@ -1,8 +1,15 @@
 <template>
     <ScreenPanel fill class="shared-bike-left">
         <TopicQueryBar class="shared-bike-left__filters" :show-search="false" />
-        <BasicAnalysis class="shared-bike-left__analysis" />
-        <DistributionAnalysis class="shared-bike-left__distribution" />
+        <BasicAnalysis
+            class="shared-bike-left__analysis"
+            :active-key="activeKey"
+            @select="handleBasicSelect"
+        />
+        <DistributionAnalysis
+            class="shared-bike-left__distribution"
+            :active-key="activeKey"
+        />
         <MonitoringDistribution class="shared-bike-left__monitoring" />
     </ScreenPanel>
 </template>
@@ -16,7 +23,15 @@ import MonitoringDistribution from './MonitoringDistribution'
 
 export default {
     name: 'SharedBikeLeft',
-    components: { ScreenPanel, TopicQueryBar, BasicAnalysis, DistributionAnalysis, MonitoringDistribution }
+    components: { ScreenPanel, TopicQueryBar, BasicAnalysis, DistributionAnalysis, MonitoringDistribution },
+    data() {
+        return { activeKey: 'all' }
+    },
+    methods: {
+        handleBasicSelect(key) {
+            this.activeKey = key
+        }
+    }
 }
 </script>
 

@@ -13,11 +13,11 @@
         <PublicBikeRight v-if="side === 'right' && topicKey === 'public-bike'" />
         <template v-if="side === 'left' && topicKey === 'public-bike'">
             <ScreenPanel fill title="基础分析">
-                <PublicBikeBasic />
+                <PublicBikeBasic @select="handleBasicSelect" />
             </ScreenPanel>
             <DistrictBarPanel
                 title="服务网点数"
-                :values="stationValues"
+                :values="activeStationValues"
                 color="#2D7CFF"
                 top-color="#4a9bff"
                 :max="57"
@@ -44,7 +44,13 @@ import PublicBikeRight from './components/PublicBikeRight'
 import PublicBikeBasic from './components/PublicBikeBasic'
 import DistrictBarPanel from './components/DistrictBarPanel'
 
-const stationValues = [22, 21, 14, 12, 9, 6, 5, 5, 3, 3]
+// 基础分析四组数据：点击对应统计项后第二个模块切换
+const stationValuesByKey = {
+    enterprise: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    staff: [26, 24, 18, 16, 14, 12, 10, 9, 7, 6],
+    station: [22, 21, 14, 12, 9, 6, 5, 5, 3, 3],
+    pile: [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
+}
 const pileValues = [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
 
 export default {
@@ -55,7 +61,17 @@ export default {
         side: { type: String, default: 'left' }
     },
     data() {
-        return { backIcon, stationValues, pileValues }
+        return { backIcon, activeBasicKey: 'station', pileValues }
+    },
+    computed: {
+        activeStationValues() {
+            return stationValuesByKey[this.activeBasicKey] || stationValuesByKey.station
+        }
+    },
+    methods: {
+        handleBasicSelect(key) {
+            this.activeBasicKey = key
+        }
     }
 }
 </script>

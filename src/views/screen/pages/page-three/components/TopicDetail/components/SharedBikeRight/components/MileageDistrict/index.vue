@@ -13,13 +13,21 @@ export default {
     name: 'MileageDistrict',
     components: { ScreenModule },
     mixins: [EChartMixin],
+    props: {
+        activeType: { type: String, default: 'total' }
+    },
+    watch: {
+        activeType() {
+            this.render()
+        }
+    },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.render())
     },
     methods: {
         render() {
             if (this.chart) {
-                this.chart.setOption(buildMileageDistrictOption(), true)
+                this.chart.setOption(buildMileageDistrictOption(this.activeType), true)
             }
         }
     }
