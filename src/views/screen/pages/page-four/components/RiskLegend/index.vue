@@ -13,7 +13,7 @@
                 <span>预警数</span>
                 <span>0</span>
                 <span class="risk-legend__scale-bar" />
-                <span>20 条</span>
+                <span>{{ maxValueText }}</span>
                 <span class="risk-legend__hint">点击区县可联动筛选 · 热点集中在北仑、鄞州、镇海</span>
             </div>
         </div>
@@ -23,13 +23,18 @@
 <script>
 const ITEMS = [
     { label: '紧急', color: '#ef5265' },
-    { label: '高', color: '#f5a623' },
-    { label: '中', color: '#2b7cf3' },
-    { label: '低', color: '#5b8ff9' }
+    { label: '高', color: '#f5a623' }
 ]
 
 export default {
     name: 'RiskLegend',
+    props: {
+        // 区县预警数色阶上限，由接口数据算出；无数据时显示「—」，不回落演示数据
+        maxValue: {
+            type: [String, Number],
+            default: ''
+        }
+    },
     data() {
         return {
             items: ITEMS,
@@ -39,6 +44,10 @@ export default {
         }
     },
     computed: {
+        maxValueText() {
+            if (this.maxValue === '' || this.maxValue === null || this.maxValue === undefined) return '—'
+            return `${Number(this.maxValue)} 条`
+        },
         legendStyle() {
             const left = this.isMapFullscreen
                 ? 16

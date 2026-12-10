@@ -32,13 +32,12 @@
 
 <script>
 import { ScreenTable } from '@/views/screen/components'
-import { feedbackRows, feedbackStats } from './data'
 
 export default {
     name: 'FeedbackAnalysisPanel',
     components: { ScreenTable },
     props: {
-        // 接口数据：{ stats, rows }；null 表示接口不可用，退回演示数据
+        // 接口数据 { stats, rows }，null 表示接口不可用（显示空，不回落演示数据）
         model: {
             type: Object,
             default: null
@@ -56,10 +55,10 @@ export default {
     },
     computed: {
         stats() {
-            return (this.model && this.model.stats) || feedbackStats
+            return (this.model && this.model.stats) || []
         },
         rows() {
-            return (this.model && this.model.rows) || feedbackRows
+            return (this.model && this.model.rows) || []
         }
     }
 }

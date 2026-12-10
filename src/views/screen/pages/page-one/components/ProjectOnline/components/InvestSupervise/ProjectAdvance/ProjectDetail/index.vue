@@ -131,7 +131,7 @@
 
                 <div class="continued-detail__source">数据来源：{{ missText(detail.source) }}</div>
             </div>
-            <Empty v-else auto />
+            <Empty v-else v-loading="loading" auto />
         </ScreenDialog>
     </div>
 </template>
@@ -168,6 +168,8 @@ export default {
         return {
             docBlue,
             docYellow,
+            // 弹窗类 loading：初始 false，打开拉取详情期间遮罩盖在 Empty 骨架之上
+            loading: false,
             // 接口详情数据（请求失败 / NO_DATA 时为 null，弹窗主体显示空状态）
             fetchedDetail: null
         }
@@ -211,9 +213,11 @@ export default {
         }
     },
     methods: {
+        missText,
         // 项目详情（接口5）；结构/前置条件为空时用接口8（结构进度、征地迁改）兜底
         fetchDetail() {
             if (!this.projectId) return
+            this.loading = true
             Promise.all([
                 getProjectDetail(this.projectId, missBaseParams()).catch(err => {
                     console.warn('[项目进度监管] 项目详情接口请求失败', err)
@@ -227,6 +231,8 @@ export default {
                 // 详情请求失败 / NO_DATA 时置 null，弹窗主体显示空状态
                 const detailData = missPickData(detailRes)
                 this.fetchedDetail = detailData ? mapAdvanceDetail(detailData, missPickList(compRes), this.type) : null
+            }).finally(() => {
+                this.loading = false
             })
         },
         // 前置条件「二季度目标 → 6月实际」文案，缺失段用 '-' 占位

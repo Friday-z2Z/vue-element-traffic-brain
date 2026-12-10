@@ -1,6 +1,16 @@
 $repair-analysis-chart-height: 170px;
 
 .repair-analysis {
+    &__data-tabs-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    &__data-tabs {
+        flex: 0 0 auto;
+    }
+
     &__filters {
         display: flex;
         align-items: center;

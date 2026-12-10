@@ -10,19 +10,21 @@
         </template>
 
         <div class="model-detail">
+            <div v-if="loading">加载中...</div>
+            <div v-else-if="loadError">先锋模范加载失败</div>
+            <div v-else-if="!groups.length">暂无数据</div>
             <section v-for="group in groups" :key="group.key" class="model-detail__group">
                 <div class="model-detail__group-head">
                     <span class="model-detail__group-title">{{ group.title }}</span>
                     <span class="model-detail__group-count">{{ pad(group.items.length) }} 条</span>
                 </div>
                 <div class="model-detail__list">
-                    <div v-for="item in group.items" :key="item.key" class="model-detail__item">
-                        <span class="model-detail__icon" :class="`is-${item.tone}`">
+                    <div v-for="item in group.items" :key="item.key" class="model-detail__item" @click="$emit('open-pdf', item)">
+                        <span class="model-detail__icon" :class="`is-${group.tone}`">
                             <img :src="group.icon" alt="">
                         </span>
                         <div class="model-detail__content">
                             <div class="model-detail__title">{{ item.title }}</div>
-                            <div class="model-detail__desc">{{ item.desc }}</div>
                         </div>
                         <span v-if="item.meta" class="model-detail__meta">{{ item.meta }}</span>
                     </div>
@@ -34,21 +36,15 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import { modelDetailGroups } from './data'
 
 export default {
     name: 'ModelDetailDialog',
     components: { ScreenDialog },
     props: {
-        visible: {
-            type: Boolean,
-            default: false
-        }
-    },
-    data() {
-        return {
-            groups: modelDetailGroups
-        }
+        visible: { type: Boolean, default: false },
+        groups: { type: Array, default: () => [] },
+        loading: { type: Boolean, default: false },
+        loadError: { type: Boolean, default: false }
     },
     computed: {
         innerVisible: {
@@ -117,6 +113,11 @@ export default {
         border-radius: 8px;
         background: #fff;
         box-shadow: 0 1px 4px rgba(43, 124, 243, 0.05);
+        cursor: pointer;
+
+        &:hover {
+            filter: brightness(1.03);
+        }
     }
 
     &__icon {

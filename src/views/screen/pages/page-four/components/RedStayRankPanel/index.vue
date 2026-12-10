@@ -1,6 +1,11 @@
 <template>
     <div class="red-stay-rank">
-        <div v-for="(item, index) in stayRows" :key="item.key" class="red-stay-rank__row">
+        <div
+            v-for="(item, index) in stayRows"
+            :key="item.key"
+            class="red-stay-rank__row"
+            @click="handleView(item)"
+        >
             <div class="red-stay-rank__head">
                 <span :class="['red-stay-rank__rank', rankClass(index)]">{{ index + 1 }}</span>
                 <span class="red-stay-rank__name">{{ item.name }}</span>
@@ -18,16 +23,23 @@
 
 <script>
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { stayRows } from './data'
-
-const maxDays = Math.max(...stayRows.map(item => item.days))
 
 export default {
     name: 'RedStayRankPanel',
     mixins: [BarGrowInMixin],
-    data() {
-        return {
-            stayRows
+    props: {
+        // 接口数据：[{ key, name, days }]，空数组表示无数据
+        rows: {
+            type: Array,
+            default: () => []
+        }
+    },
+    computed: {
+        stayRows() {
+            return this.rows || []
+        },
+        maxDays() {
+            return Math.max(...this.stayRows.map(item => Number(item.days) || 0), 1)
         }
     },
     methods: {
@@ -35,7 +47,10 @@ export default {
             return index < 3 ? `is-top${index + 1}` : ''
         },
         barWidth(value) {
-            return Math.round((value / maxDays) * 100)
+            return Math.round(((Number(value) || 0) / this.maxDays) * 100)
+        },
+        handleView(item) {
+            this.$emit('view', item)
         }
     }
 }

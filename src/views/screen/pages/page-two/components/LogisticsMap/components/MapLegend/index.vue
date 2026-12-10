@@ -1,29 +1,47 @@
 <template>
     <div
         class="logistics-legend"
+        :class="{ 'is-collapsed': !expanded }"
         :style="legendStyle"
         @click.stop
         @mousedown.stop
         @touchstart.stop
         @dblclick.stop
     >
-        <section v-for="group in groups" :key="group.title" class="logistics-legend__group">
-            <div class="logistics-legend__group-title">{{ group.title }}</div>
-            <div
-                v-for="item in group.items"
-                :key="item.key"
-                class="logistics-legend__item"
-            >
-                <el-checkbox v-model="item.checked" />
-                <i class="logistics-legend__dot" :style="{ backgroundColor: item.color }" />
-                <span class="logistics-legend__label">{{ item.label }}</span>
-            </div>
-        </section>
+        <!-- 默认收起：只显示图层入口按钮，避免浮层默认展开遮盖地图 -->
+        <button
+            v-if="!expanded"
+            type="button"
+            class="logistics-legend__trigger"
+            @click="expanded = true"
+        >
+            <i class="el-icon-map-location" /><span>图层</span>
+        </button>
+        <template v-else>
+            <button type="button" class="logistics-legend__close" aria-label="收起" @click="expanded = false">×</button>
+            <section v-for="group in groups" :key="group.title" class="logistics-legend__group">
+                <div class="logistics-legend__group-title">{{ group.title }}</div>
+                <div
+                    v-for="item in group.items"
+                    :key="item.key"
+                    class="logistics-legend__item"
+                >
+                    <el-checkbox v-model="item.checked" />
+                    <i class="logistics-legend__dot" :style="{ backgroundColor: item.color }" />
+                    <span class="logistics-legend__label">{{ item.label }}</span>
+                </div>
+            </section>
 
-        <div class="logistics-legend__search">
-            <el-input v-model="keyword" size="mini" placeholder="请输入名称" clearable />
-            <el-button type="primary" size="mini" @click="handleSearch">查询</el-button>
-        </div>
+            <div class="logistics-legend__search">
+                <el-input v-model="keyword" size="mini" placeholder="请输入名称" clearable />
+                <el-button
+                    type="primary"
+                    size="mini"
+                    :loading="searching"
+                    @click="handleSearch"
+                >查询</el-button>
+            </div>
+        </template>
     </div>
 </template>
 
@@ -59,6 +77,10 @@ export default {
                 items: group.items.map(item => ({ ...item }))
             })),
             keyword: '',
+            // 图层面板默认收起，点击"图层"按钮展开，避免默认遮盖地图
+            expanded: false,
+            // 查询请求 loading（查询按钮转圈）
+            searching: false,
             leftPanelCollapsed: false,
             sideWidth: 500,
             isMapFullscreen: false
@@ -97,6 +119,7 @@ export default {
             this.$emit('search', this.keyword.trim())
             // TODO 地图点位查询预留：已接入货运地图要素接口，返回结果绘制到地图待联调
             const keyword = this.keyword.trim()
+            this.searching = true
             getMapFeatures({ mapView: 'logistics', keyword, page: 1, pageSize: 100 })
                 .then(res => pickData(res))
                 .then(list => {
@@ -105,6 +128,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 货运地图要素接口请求失败', err)
                     this.$emit('search-result', null)
+                })
+                .finally(() => {
+                    this.searching = false
                 })
         }
     }

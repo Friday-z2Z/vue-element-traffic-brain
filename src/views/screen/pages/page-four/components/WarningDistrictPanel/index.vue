@@ -31,8 +31,9 @@
             <div
                 v-for="item in districts"
                 :key="item.name"
-                :class="['warning-district__district', { 'is-active': active === item.name }]"
-                @click="$emit('select', active === item.name ? '' : item.name)"
+                class="warning-district__district"
+                :title="`${item.name} · 涉及企业 ${item.count} 家`"
+                @click="select(item.name)"
             >
                 <span>{{ item.name }}</span>
                 <strong>{{ item.count }}<span class="warning-district__district-unit">家</span></strong>
@@ -45,17 +46,17 @@
 
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { warningDistricts, warningPie, warningTotal } from './data'
 
 export default {
     name: 'WarningDistrictPanel',
     components: { Pie3DChart },
     props: {
+        // 当前选中的区县（已去后缀），空串表示全市；点击方块时与地图联动
         active: {
             type: String,
             default: ''
         },
-        // 接口数据 { pie, districts, total }：null 时用演示数据
+        // 接口数据 { total, pie, districts }，null 表示接口不可用（显示空，不回落演示数据）
         source: {
             type: Object,
             default: null
@@ -63,13 +64,19 @@ export default {
     },
     computed: {
         total() {
-            return this.source ? this.source.total : warningTotal
+            return (this.source && this.source.total) || 0
         },
         pie() {
-            return this.source ? this.source.pie : warningPie
+            return (this.source && this.source.pie) || []
         },
         districts() {
-            return this.source ? this.source.districts : warningDistricts
+            return (this.source && this.source.districts) || []
+        }
+    },
+    methods: {
+        // 点击区县方块：选中该区县，再次点击取消（与底部「区县预警数」横条同一口径）
+        select(name) {
+            this.$emit('select', this.active === name ? '' : name)
         }
     }
 }

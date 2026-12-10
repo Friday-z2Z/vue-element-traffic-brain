@@ -6,6 +6,9 @@
     z-index: 1300;
     display: flex;
     justify-content: flex-end;
+    /* map-pass 布局下 ScreenAdapter 整体 pointer-events:none（事件穿透到地图），
+       抽屉不在布局白名单里会收不到任何点击（X/遮罩/按钮全部失效），这里显式恢复 */
+    pointer-events: auto;
 }
 
 .profile-drawer__mask {
@@ -134,6 +137,13 @@
 
     @include screen-el-scrollbar-view;
     @include screen-el-scrollbar-thumb;
+}
+
+.profile-drawer__empty {
+    padding: 80px 0;
+    color: $screen-text-muted;
+    font-size: 13px;
+    text-align: center;
 }
 
 .profile-drawer__body {

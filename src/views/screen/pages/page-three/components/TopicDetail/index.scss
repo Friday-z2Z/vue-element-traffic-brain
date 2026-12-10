@@ -1,0 +1,54 @@
+// 专题详情：两侧内容按各专题分别填充（两客车 / 客运船舶）
+.topic-detail {
+    @include screen-flex-column-fill(12px);
+    min-height: 0;
+    gap: 12px;
+
+    // 两客车 / 客运船舶下钻页各模块背景统一浅蓝（按 UI 稿）
+    ::v-deep .screen-panel {
+        background: rgb(209, 225, 248);
+    }
+
+    &__placeholder {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: $screen-text-muted;
+    }
+
+    // 返回按钮：复用工程在线详情图（back.png），无文字仅图标
+    &__back {
+        flex: 0 0 auto;
+        align-self: flex-start;
+        width: 52px;
+        height: 36px;
+        padding: 0;
+        border: none;
+        background-color: transparent;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: contain;
+        cursor: pointer;
+        // 抵消 .map-pass 下内容层继承的 pointer-events:none（按钮在 ScreenPanel 之外）
+        pointer-events: auto;
+    }
+
+    // 专题内容滚动容器：面板组纵向排列，超出可滚动（与主页面面板视觉一致，由面板自身提供背景）
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        @include screen-el-scrollbar-view;
+
+        @include screen-el-scrollbar-thumb;
+
+        pointer-events: auto;
+    }
+}

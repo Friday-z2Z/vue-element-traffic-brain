@@ -26,14 +26,43 @@
 </template>
 
 <script>
-import { safetyEvents } from './data'
+import { getPortDynamics } from '@/api/screen/emergency'
+import { WARNING_TYPE_LABELS, LEVEL_COLORS, formatTimeHM } from '../../../../constants'
+
+const statusLabelMap = {
+    pending: '预警中',
+    processing: '处理中',
+    disposed: '已处置'
+}
 
 export default {
     name: 'PortSafetyDynamic',
     data() {
-        return { safetyEvents }
+        return { safetyEvents: [] }
+    },
+    created() {
+        this.fetchDynamics()
     },
     methods: {
+        fetchDynamics() {
+            getPortDynamics({
+                page: 1,
+                pageSize: 20,
+                sortBy: 'triggeredAt',
+                sortDirection: 'desc'
+            }).then(res => {
+                const list = (res.data && res.data.list) || []
+                this.safetyEvents = list.map(item => ({
+                    key: item.id,
+                    location: item.location || item.name || '',
+                    type: WARNING_TYPE_LABELS[item.type] || item.type || '',
+                    time: formatTimeHM(item.triggeredAt),
+                    status: item.status === 'pending' ? 'warning' : item.status,
+                    statusLabel: statusLabelMap[item.status] || '',
+                    color: LEVEL_COLORS[item.level] || LEVEL_COLORS.low
+                }))
+            }).catch(() => {})
+        },
         dotStyle(color) {
             return {
                 backgroundColor: color,
@@ -165,6 +194,11 @@ export default {
         &.is-processing {
             background: rgba(255, 143, 31, 0.14);
             color: #ff8f1f;
+        }
+
+        &.is-disposed {
+            background: rgba(47, 126, 245, 0.12);
+            color: #2f7ef5;
         }
     }
 }

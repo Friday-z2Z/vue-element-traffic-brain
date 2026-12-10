@@ -16,6 +16,7 @@ export default {
             required: true
         }
     },
+    watch: { config: { deep: true, handler() { this.renderChart() } }},
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
@@ -27,8 +28,8 @@ export default {
                 names,
                 values,
                 color = '#22C7A5',
-                max = 4000,
-                interval = 1000,
+                max,
+                interval,
                 unit = '件'
             } = this.config
             this.chart.setOption({

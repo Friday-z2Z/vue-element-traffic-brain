@@ -15,23 +15,18 @@
 </template>
 
 <script>
-import { getOverviewFloatingContent } from '../../overviewFloating'
-
 export default {
     name: 'OverviewFloatingPanel',
     props: {
-        view: {
-            type: String,
-            default: 'count'
+        // 接口数据：[{ label, value, unit, tone }]，空数组表示无数据
+        items: {
+            type: Array,
+            default: () => []
         },
-        industry: {
+        // 当前范围：全市 / 选中区县（模板当前展示固定文案，字段留作扩展）
+        scope: {
             type: String,
-            default: 'road'
-        }
-    },
-    computed: {
-        items() {
-            return getOverviewFloatingContent(this.view, this.industry)
+            default: '全市'
         }
     }
 }

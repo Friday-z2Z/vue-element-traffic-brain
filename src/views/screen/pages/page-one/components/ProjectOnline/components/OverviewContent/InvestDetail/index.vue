@@ -232,7 +232,7 @@ export default {
                     id: i + 1,
                     name: p.name,
                     plan: yiText(p.yearPlan),
-                    funds: '—',
+                    funds: yiText(p.fundsReceived),
                     done: yiText(p.cumActual),
                     rate: rateOf(p.cumActual, p.yearPlan)
                 }))
@@ -241,12 +241,13 @@ export default {
     methods: {
         buildRow(key, label, items) {
             const plan = sum(items, 'yearPlan')
+            const funds = sum(items, 'fundsReceived')
             const done = sum(items, 'cumActual')
             return {
                 key,
                 label,
                 plan: yiText(plan),
-                funds: '—',
+                funds: yiText(funds),
                 done: yiText(done),
                 rate: rateOf(done, plan)
             }

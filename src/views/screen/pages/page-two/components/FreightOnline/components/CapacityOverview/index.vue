@@ -6,8 +6,11 @@
             </ScreenFilterBar>
         </template>
 
-        <div v-if="months.length" ref="chart" class="capacity-overview__chart" />
-        <Empty v-else auto />
+        <!-- 遮罩只盖内容区，模块标题与日期筛选保持可见 -->
+        <div v-loading="loading" class="capacity-overview__loading">
+            <div v-if="months.length" ref="chart" class="capacity-overview__chart" />
+            <Empty v-else auto />
+        </div>
     </ScreenModule>
 </template>
 
@@ -27,6 +30,8 @@ export default {
     mixins: [EChartMixin],
     data() {
         return {
+            // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示图表或空状态
+            loading: true,
             year: getCurrentYear(),
             // TODO 统计主体预留：待与后端确认默认主体或接入顶部 tab 联动
             subjectType: 'vehicle',
@@ -46,6 +51,7 @@ export default {
     },
     methods: {
         fetchData() {
+            this.loading = true
             getCapacityOverview({ year: Number(this.year), subjectType: this.subjectType })
                 .then(res => {
                     const data = pickData(res)
@@ -64,6 +70,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 运力规模总览接口请求失败', err)
                     this.showEmpty()
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         },
         showEmpty() {
@@ -101,7 +110,7 @@ export default {
                     textStyle: { fontSize: 11 },
                     data: ['在册正常', '资质过期', '新增备案']
                 },
-                grid: grid({ left: 8, right: 8, top: 28, bottom: 0 }),
+                grid: grid({ left: 8, right: 8, top: 58, bottom: 0 }),
                 tooltip: tooltip({
                     formatter: params => {
                         const rows = params

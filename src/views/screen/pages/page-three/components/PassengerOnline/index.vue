@@ -2,7 +2,13 @@
     <div class="passenger-online-page">
         <ScreenDualColumn :panel-gap="12">
             <template #left>
-                <ScreenPanel fill>
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="left"
+                    :topic-key="activeTopic"
+                    @back="resetTopic"
+                />
+                <ScreenPanel v-if="!activeTopic" fill>
                     <div class="passenger-online">
                         <div class="passenger-online__tabs">
                             <ScreenSegmenter
@@ -30,7 +36,12 @@
             </template>
 
             <template #right>
-                <ScreenPanel title="预警总览" fill>
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="right"
+                    :topic-key="activeTopic"
+                />
+                <ScreenPanel v-if="!activeTopic" title="预警总览" fill>
                     <template #extra>
                         <ScreenFilterBar>
                             <el-select
@@ -52,14 +63,14 @@
                     />
                 </ScreenPanel>
 
-                <ScreenPanel title="企业预警数量分析" fill>
+                <ScreenPanel v-if="!activeTopic" title="企业预警数量分析" fill>
                     <template #extra>
                         <span class="passenger-online-page__panel-note">{{ enterpriseWarningNote }}</span>
                     </template>
                     <EnterpriseWarningRanking :warnings="warningView.rankings" @open="openWarning" />
                 </ScreenPanel>
 
-                <ScreenPanel title="注册地分析" auto-height>
+                <ScreenPanel v-if="!activeTopic" title="注册地分析" auto-height>
                     <template #extra>
                         <span class="passenger-online-page__panel-note">{{ registrationNote }}</span>
                     </template>
@@ -68,7 +79,11 @@
             </template>
         </ScreenDualColumn>
 
-        <MapDock class="passenger-online-page__dock" />
+        <MapDock
+            class="passenger-online-page__dock"
+            :active-key="activeTopic"
+            @select="handleTopicSelect"
+        />
         <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" />
         <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :records="[]" />
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" :records="[]" />
@@ -85,6 +100,7 @@ import EnterpriseWarningRanking from './components/EnterpriseWarningRanking'
 import RegistrationAnalysis from './components/RegistrationAnalysis'
 import { registrationNote } from './components/RegistrationAnalysis/data'
 import MapDock from '../MapDock'
+import TopicDetail from '../TopicDetail'
 import WarningEventDialog from '../../dialogs/WarningEventDialog'
 import SubjectListDialog from '../../dialogs/SubjectListDialog'
 import CapacityDrillDialog from '../../dialogs/CapacityDrillDialog'
@@ -105,6 +121,7 @@ export default {
         EnterpriseWarningRanking,
         RegistrationAnalysis,
         MapDock,
+        TopicDetail,
         WarningEventDialog,
         SubjectListDialog,
         CapacityDrillDialog
@@ -141,7 +158,8 @@ export default {
             subjectVisible: false,
             subjectMode: '',
             capacityVisible: false,
-            capacityQuery: {}
+            capacityQuery: {},
+            activeTopic: ''
         }
     },
     computed: {
@@ -231,6 +249,12 @@ export default {
         openCapacity(payload) {
             this.capacityQuery = Object.assign({ dimension: this.activeKey }, payload || {})
             this.capacityVisible = true
+        },
+        handleTopicSelect(key) {
+            this.activeTopic = key
+        },
+        resetTopic() {
+            this.activeTopic = ''
         }
     }
 }

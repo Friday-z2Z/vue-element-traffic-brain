@@ -13,27 +13,30 @@
             />
         </template>
 
-        <div class="bill-analysis__stats">
-            <div v-for="item in stats" :key="item.key" class="bill-analysis__stat">
-                <span class="bill-analysis__stat-icon">
-                    <img :src="truckIcon" alt="">
-                </span>
-                <div class="bill-analysis__stat-info">
-                    <span class="bill-analysis__stat-label">{{ item.label }}</span>
-                    <div class="bill-analysis__stat-value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+        <!-- 遮罩只盖内容区，面板标题与视图切换保持可见 -->
+        <div v-loading="loading" class="bill-analysis__loading">
+            <div class="bill-analysis__stats">
+                <div v-for="item in stats" :key="item.key" class="bill-analysis__stat">
+                    <span class="bill-analysis__stat-icon">
+                        <img :src="truckIcon" alt="">
+                    </span>
+                    <div class="bill-analysis__stat-info">
+                        <span class="bill-analysis__stat-label">{{ item.label }}</span>
+                        <div class="bill-analysis__stat-value">
+                            {{ item.value }}<em>{{ item.unit }}</em>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="bill-analysis__chart-title">
-            <span>{{ chartTitle }}</span>
-        </div>
+            <div class="bill-analysis__chart-title">
+                <span>{{ chartTitle }}</span>
+            </div>
 
-        <div class="bill-analysis__chart">
-            <BarChart v-if="currentRows.length" :rows="currentRows" />
-            <Empty v-else auto />
+            <div class="bill-analysis__chart">
+                <BarChart v-if="currentRows.length" :rows="currentRows" />
+                <Empty v-else auto />
+            </div>
         </div>
     </ScreenPanel>
 </template>
@@ -73,6 +76,8 @@ export default {
             year: getBusinessYear(),
             month: getBusinessMonth(),
             regionCode: getRegionCode(),
+            // 数据加载中：提箱单/流量流向两个请求都结束后统一关闭
+            loading: true,
             // 两个视图的接口数据缓存：{ stats, rows }；初始为空状态占位
             viewData: {
                 bill: buildEmptyView(BILL_EMPTY_STATS),
@@ -98,13 +103,16 @@ export default {
         }
     },
     created() {
-        this.fetchBill()
-        this.fetchFlow()
+        // 电子提箱单 / 流量流向都结束后统一关闭 loading
+        Promise.all([this.fetchBill(), this.fetchFlow()]).finally(() => {
+            this.loading = false
+        })
     },
     methods: {
-        // trend 各项还包含与 overview 同名的指标，这里取已完成申报单数作柱值
+        // (4).md 不再声明 trend 项包含与 overview 同名的指标，按实际返回取已完成申报单数作柱值，
+        // 缺失周期不绘制；柱值取不到时图表展示空状态
         fetchBill() {
-            getBillsOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
+            return getBillsOverview({ year: this.year, month: this.month, regionCode: this.regionCode })
                 .then(res => {
                     const data = pickData(res)
                     if (!data) {
@@ -133,7 +141,7 @@ export default {
                 })
         },
         fetchFlow() {
-            getPortFlows({ year: this.year, month: this.month, regionCode: this.regionCode })
+            return getPortFlows({ year: this.year, month: this.month, regionCode: this.regionCode })
                 .then(res => {
                     const data = pickData(res)
                     if (!data) {
@@ -144,6 +152,7 @@ export default {
                     this.viewData.flow = {
                         stats: [
                             { key: 'trips', label: '今日集卡进出港趟次', value: formatNumberOrDash(overview.trips), unit: '趟次' },
+                            // 接口 turnover 口径为周转量（吨公里），与页面“单车进出港周转次数 次/月”文案不一致，展示值待联调确认
                             { key: 'turnover', label: '单车进出港周转次数', value: formatRateOrDash(overview.turnover), unit: '次/月' }
                         ],
                         // 趟次缺失的周期不参与柱状图绘制

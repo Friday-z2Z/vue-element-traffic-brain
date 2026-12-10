@@ -48,6 +48,6 @@ export function getMissRegionCode() {
 
 // 分页参数约定：一次拉取全量数据（页码从 1 开始）
 // 注意：部分接口文档声明 pageSize 有上限（如最大 100），仍按本约定传 999，冲突项已在对接说明文档中记录
-export function missPageParams(pageSize = 999) {
+export function missPageParams(pageSize = 100) {
     return { page: 1, pageSize }
 }

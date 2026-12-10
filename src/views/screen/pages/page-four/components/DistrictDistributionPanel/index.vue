@@ -24,24 +24,24 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { getDistrictRows } from './data'
 
 export default {
     name: 'DistrictDistributionPanel',
     components: { ScreenPanel },
     mixins: [BarGrowInMixin],
     props: {
-        industry: {
-            type: String,
-            default: 'road'
+        // 接口数据：[{ rank, name, value }]，空数组表示接口无数据
+        rows: {
+            type: Array,
+            default: () => []
         }
     },
     computed: {
         districts() {
-            return getDistrictRows(this.industry)
+            return this.rows || []
         },
         maxValue() {
-            return Math.max(...this.districts.map(item => item.value))
+            return Math.max(...this.districts.map(item => Number(item.value) || 0), 1)
         }
     },
     methods: {
@@ -50,7 +50,7 @@ export default {
             return ''
         },
         barWidth(value) {
-            return Math.round((value / this.maxValue) * 100)
+            return Math.round(((Number(value) || 0) / this.maxValue) * 100)
         }
     }
 }

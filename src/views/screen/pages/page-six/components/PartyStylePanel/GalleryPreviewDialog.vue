@@ -10,7 +10,7 @@
 
         <div class="gallery-preview">
             <div class="gallery-preview__frame">
-                <img class="gallery-preview__image" :src="current.image" :alt="current.caption">
+                <img v-if="visible && current.image" class="gallery-preview__image" :src="current.image" :alt="current.caption">
             </div>
 
             <div class="gallery-preview__footer">
@@ -28,7 +28,6 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import { gallerySlides } from './data'
 
 export default {
     name: 'GalleryPreviewDialog',
@@ -38,14 +37,11 @@ export default {
             type: Boolean,
             default: false
         },
-        index: {
-            type: Number,
-            default: 0
-        }
+        index: { type: Number, default: 0 },
+        images: { type: Array, default: () => [] }
     },
     data() {
         return {
-            images: gallerySlides,
             currentIndex: this.index
         }
     },
@@ -59,7 +55,7 @@ export default {
             }
         },
         current() {
-            return this.images[this.currentIndex] || this.images[0]
+            return this.images[this.currentIndex] || this.images[0] || {}
         }
     },
     watch: {
@@ -69,10 +65,10 @@ export default {
     },
     methods: {
         prev() {
-            this.currentIndex = (this.currentIndex - 1 + this.images.length) % this.images.length
+            if (this.images.length) this.currentIndex = (this.currentIndex - 1 + this.images.length) % this.images.length
         },
         next() {
-            this.currentIndex = (this.currentIndex + 1) % this.images.length
+            if (this.images.length) this.currentIndex = (this.currentIndex + 1) % this.images.length
         }
     }
 }

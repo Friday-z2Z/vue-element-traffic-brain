@@ -24,6 +24,15 @@ module.exports = {
         hot: true,
         open: true,
         proxy: {
+            '/archive-showcase': {
+                target: 'http://192.168.2.14:48082',
+                changeOrigin: true,
+                pathRewrite: { '^/archive-showcase': '/api/external/agency-showcase' },
+                onProxyReq(proxyReq) {
+                    proxyReq.removeHeader('x-api-key')
+                    proxyReq.setHeader('X-API-Key', process.env.AGENCY_SHOWCASE_API_KEY || "gCaE6XAJNaBavejTMF0yUnrdCfNtqg33fARgC8cbQPg")
+                }
+            },
             [process.env.VUE_APP_BASE_URL]: {
                 target: process.env.VUE_APP_BASE_API,
                 changeOrigin: true,

@@ -29,26 +29,18 @@ const ICONS = {
     done: doneIcon
 }
 
-const DEFAULT_STATS = [
-    { key: 'enterprise', label: '清单企业', value: 137, unit: '家' },
-    { key: 'issue', label: '问题事项', value: 139, unit: '项' },
-    { key: 'pending', label: '待核查', value: 73, unit: '条' },
-    { key: 'dispatched', label: '已派单', value: 38, unit: '条' },
-    { key: 'done', label: '已办结', value: 28, unit: '条' }
-]
-
 export default {
     name: 'DisposalStats',
     props: {
+        // 接口数据：[{ key, label, value, unit }]，null/空数组表示无数据
         items: {
             type: Array,
-            default: null
+            default: () => []
         }
     },
     computed: {
         stats() {
-            const list = this.items && this.items.length ? this.items : DEFAULT_STATS
-            return list.map(item => ({ ...item, icon: ICONS[item.key] }))
+            return this.items.map(item => ({ ...item, icon: ICONS[item.key] || enterpriseIcon }))
         }
     }
 }

@@ -1,0 +1,11 @@
+// 年度趋势：占满模块高度
+.annual-trend {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    overflow: hidden;
+
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}

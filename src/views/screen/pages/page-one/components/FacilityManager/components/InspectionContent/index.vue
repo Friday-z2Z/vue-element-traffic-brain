@@ -159,7 +159,8 @@ export default {
     },
     watch: {
         roadType() {
-            // 路网类型仅桥梁检测列表接口支持 roadType 过滤，指标与优良率共用同一份数据
+            // maintenance/overview 支持 roadType，会透传给 inspections/roadAssessments/bridgePlans
+            this.fetchOverview()
             this.fetchBridgeRows()
         },
         regionCode() {
@@ -173,7 +174,10 @@ export default {
     },
     methods: {
         fetchOverview() {
-            getMaintenanceOverview({ regionCode: this.regionCode || undefined }).then((res) => {
+            getMaintenanceOverview({
+                regionCode: this.regionCode || undefined,
+                roadType: this.roadType
+            }).then((res) => {
                 const data = res.data || {}
                 this.viewData.indicators = buildIndicators(data.overview, data.yearOnYear)
                 this.viewData.excellence = buildExcellence(data.roadAssessments)

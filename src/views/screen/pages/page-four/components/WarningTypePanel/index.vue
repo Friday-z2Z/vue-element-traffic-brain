@@ -23,14 +23,13 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
-import { warningTypeRows } from './data'
 
 export default {
     name: 'WarningTypePanel',
     components: { ScreenPanel },
     mixins: [BarGrowInMixin],
     props: {
-        // 接口数据：[{ name, count, rate }]，null 表示接口不可用
+        // 接口数据：[{ name, count, rate }]，null/空数组表示无数据
         apiRows: {
             type: Array,
             default: null
@@ -38,15 +37,15 @@ export default {
     },
     computed: {
         rows() {
-            return this.apiRows && this.apiRows.length ? this.apiRows : warningTypeRows
+            return this.apiRows || []
         },
         maxCount() {
-            return Math.max(...this.rows.map(item => item.count), 1)
+            return Math.max(...this.rows.map(item => Number(item.count) || 0), 1)
         }
     },
     methods: {
         barWidth(value) {
-            return Math.round((value / this.maxCount) * 100)
+            return Math.round(((Number(value) || 0) / this.maxCount) * 100)
         }
     }
 }

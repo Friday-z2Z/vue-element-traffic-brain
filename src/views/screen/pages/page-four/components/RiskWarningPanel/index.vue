@@ -1,103 +1,82 @@
 <template>
     <ScreenPanel class="risk-warning" title="预警总览" mode="sub" fill>
         <template #extra>
-            <span v-if="overview.period" class="risk-warning__period">{{ overview.period }}</span>
+            <span class="risk-warning__period">近7日</span>
         </template>
 
         <div class="risk-warning__stats">
-            <div class="risk-warning__stat is-blue">
+            <div v-for="item in stats" :key="item.key" :class="['risk-warning__stat', `is-${item.tone}`]">
                 <div class="risk-warning__stat-head">
-                    <span>待核查预警</span>
-                    <em>本期共 {{ overview.total }} 条</em>
+                    <span>{{ item.label }}</span>
+                    <em>{{ item.note }}</em>
                 </div>
                 <div class="risk-warning__stat-value">
-                    {{ overview.pending }}<span>条</span>
-                </div>
-            </div>
-            <div class="risk-warning__stat is-orange">
-                <div class="risk-warning__stat-head">
-                    <span>涉及企业</span>
-                    <em>紧急 {{ overview.urgent }} 条</em>
-                </div>
-                <div class="risk-warning__stat-value">
-                    {{ overview.enterprises }}<span>家</span>
+                    {{ item.value }}<span>{{ item.unit }}</span>
                 </div>
             </div>
         </div>
 
         <div class="risk-warning__tabs">
             <button
-                v-for="item in types"
-                :key="item.key"
-                :class="['risk-warning__tab', { 'is-active': item.key === type }]"
+                v-for="(tab, index) in tabs"
+                :key="tab"
+                :class="['risk-warning__tab', { 'is-active': index === activeTab }]"
                 type="button"
-                @click="$emit('type-change', item.key)"
-            >
-                <i class="risk-warning__tab-dot" :style="{ background: item.color }" />{{ item.label }}
-            </button>
+                @click="selectTab(index)"
+            >{{ tab }}</button>
         </div>
 
-        <div v-if="currentType.filters" class="risk-warning__filters">
-            <div class="risk-warning__filters-head">
-                <span>{{ currentType.filterLabel }}</span>
-                <strong>{{ rows.length }} 条</strong>
-            </div>
-            <div class="risk-warning__filters-body">
-                <button
-                    v-for="item in currentType.filters"
-                    :key="item.key"
-                    :class="['risk-warning__filter', { 'is-active': (biz || 'all') === item.key }]"
-                    type="button"
-                    @click="$emit('biz-change', item.key)"
-                >{{ item.label }}<template v-if="item.key === 'all'"> {{ typeTotal }}</template></button>
-            </div>
+        <div v-if="filters.length" class="risk-warning__filters">
+            <button
+                v-for="(filter, index) in filters"
+                :key="filter"
+                :class="['risk-warning__filter', { 'is-active': index === activeFilter }]"
+                type="button"
+                @click="selectFilter(index)"
+            >{{ filter }}</button>
         </div>
-        <p v-else class="risk-warning__desc">{{ currentType.desc }}</p>
-
-        <div class="risk-warning__divider" />
 
         <el-scrollbar class="risk-warning__scroll" wrap-class="scrollbar-wrapper">
-            <div v-if="rows.length" class="risk-warning__list">
+            <div class="risk-warning__list">
                 <div
-                    v-for="row in rows"
-                    :key="row.id"
-                    :class="['risk-warning__item', { 'is-active': row.id === activeId }]"
-                    @click="$emit('select', row.id)"
+                    v-for="(row, index) in rows"
+                    :key="row.name"
+                    :class="['risk-warning__item', { 'is-active': index === activeIndex }]"
+                    @click="selectRow(index)"
                 >
                     <div class="risk-warning__item-head">
-                        <em
-                            class="risk-warning__tag"
-                            :style="{
-                                background: `${levelColor(row.level)}1f`,
-                                color: levelColor(row.level)
-                            }"
-                        >{{ levelLabel(row.level) }}</em>
                         <span class="risk-warning__name">{{ row.name }}</span>
+                        <em :class="['risk-warning__tag', { 'is-urgent': row.tag === '紧急' }]">{{ row.tag }}</em>
                     </div>
                     <div class="risk-warning__item-bottom">
-                        <span class="risk-warning__desc-text">{{ row.title }}</span>
+                        <span class="risk-warning__desc">
+                            <template v-if="row.highlight">
+                                {{ row.desc.split(row.highlight)[0] }}<strong>{{ row.highlight }}</strong>{{ row.desc.split(row.highlight)[1] }}
+                            </template>
+                            <template v-else>{{ row.desc }}</template>
+                        </span>
                         <span class="risk-warning__time">{{ row.time }}</span>
                     </div>
                 </div>
             </div>
-            <div v-else class="risk-warning__empty">{{ emptyText }}</div>
         </el-scrollbar>
     </ScreenPanel>
 </template>
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
-import { riskLevels, riskOverview, riskRowsOfType, riskTypeMap, riskTypes } from './data'
-import { shortDistrict } from '../DistrictWarningStrip/data'
+import { riskLevels, riskTypeMap, riskTypes } from './data'
 
 export default {
     name: 'RiskWarningPanel',
     components: { ScreenPanel },
     props: {
+        // 当前预警种类（接口 data.js 的 type key：qual / red / punish）
         type: {
             type: String,
             default: 'qual'
         },
+        // 当前企业类型筛选 key，'all' 表示全部
         biz: {
             type: String,
             default: 'all'
@@ -107,60 +86,91 @@ export default {
             type: String,
             default: ''
         },
+        // 当前选中预警行 id
         activeId: {
             type: String,
             default: ''
         },
-        // 接口数据：null 表示接口不可用，退回演示数据；空数组表示接口确实无记录
+        // 接口数据：预警行数组（含 type/biz/district/level/title/time 字段），空数组显示空态
         allRows: {
             type: Array,
-            default: null
+            default: () => []
         },
-        // 接口的预警总览指标
+        // 接口的预警总览指标 { pending, total, enterprises, urgent, period }
         stat: {
             type: Object,
             default: null
         }
     },
-    data() {
-        return {
-            demoOverview: riskOverview,
-            types: riskTypes
-        }
-    },
     computed: {
-        overview() {
-            if (!this.stat) return this.demoOverview
-            // 接口字段整体覆盖演示值；接口没给的字段（如 period）保持演示口径
-            return { ...this.demoOverview, ...this.stat }
-        },
         currentType() {
             return riskTypeMap[this.type] || riskTypes[0]
         },
+        // 总览两张卡（对应模板 stats：label/note/value/unit/tone）
+        stats() {
+            const base = { pending: 0, total: 0, enterprises: 0, urgent: 0, period: '' }
+            const s = this.stat ? { ...base, ...this.stat } : base
+            return [
+                { key: 'pending', label: '待核查预警', value: String(s.pending), unit: '条', note: `本期共 ${s.total} 条`, tone: 'blue' },
+                { key: 'enterprise', label: '涉及企业', value: String(s.enterprises), unit: '家', note: `紧急 ${s.urgent}条`, tone: 'orange' }
+            ]
+        },
+        tabs() {
+            return riskTypes.map(item => item.label)
+        },
+        activeTab() {
+            const index = riskTypes.findIndex(item => item.key === this.type)
+            return index >= 0 ? index : 0
+        },
+        filters() {
+            // 处罚次数预警无筛选维度（filters 为 null），不渲染筛选按钮
+            return (this.currentType.filters || []).map(item =>
+                item.key === 'all' ? `全部${this.typeTotal}` : item.label
+            )
+        },
+        activeFilter() {
+            const biz = this.biz || 'all'
+            // 处罚次数预警无筛选维度（filters 为 null）
+            const list = this.currentType.filters || []
+            return list.findIndex(item => item.key === biz)
+        },
         rows() {
-            const list = this.allRows !== null
-                ? this.allRows.filter(row =>
-                    row.type === this.type && (this.biz === 'all' || row.biz === this.biz)
-                )
-                : riskRowsOfType(this.type, this.biz)
-            if (!this.district) return list
-            return list.filter(row => (row.districtKey || shortDistrict(row.district)) === this.district)
+            const list = (this.allRows || []).filter(row =>
+                row.type === this.type && (this.biz === 'all' || row.biz === this.biz)
+            )
+            const scoped = this.district
+                ? list.filter(row => row.districtKey === this.district)
+                : list
+            // 映射成模板所需字段（name/tag/desc/time）
+            return scoped.map(row => ({
+                ...row,
+                tag: this.levelLabel(row.level),
+                desc: row.title || row.desc || ''
+            }))
+        },
+        activeIndex() {
+            return this.rows.findIndex(row => row.id === this.activeId)
         },
         typeTotal() {
-            if (this.allRows !== null) return this.allRows.filter(row => row.type === this.type).length
-            return riskRowsOfType(this.type).length
-        },
-        emptyText() {
-            if (this.district) return `${this.district}暂无${this.currentType.label}预警记录`
-            return `该企业类型下暂无${this.currentType.label}记录`
+            return (this.allRows || []).filter(row => row.type === this.type).length
         }
     },
     methods: {
         levelLabel(level) {
             return (riskLevels[level] || riskLevels.medium).label
         },
-        levelColor(level) {
-            return (riskLevels[level] || riskLevels.medium).color
+        selectRow(index) {
+            const row = this.rows[index]
+            if (row) this.$emit('select', row.id)
+        },
+        selectTab(index) {
+            const type = riskTypes[index] || riskTypes[0]
+            this.$emit('tab-change', type.key)
+        },
+        // 企业类型筛选：选项 key 交给父级，由父级回传 biz 控制过滤
+        selectFilter(index) {
+            const item = (this.currentType.filters || [])[index]
+            if (item) this.$emit('biz-change', item.key)
         }
     }
 }

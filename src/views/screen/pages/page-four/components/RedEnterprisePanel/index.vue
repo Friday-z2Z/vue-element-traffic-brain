@@ -2,7 +2,12 @@
     <div class="red-enterprise">
         <el-scrollbar class="red-enterprise__scrollbar">
             <div class="red-enterprise__list">
-                <div v-for="item in enterprises" :key="item.key" class="red-enterprise__item">
+                <div
+                    v-for="item in enterprises"
+                    :key="item.key"
+                    class="red-enterprise__item"
+                    @click="handleView(item)"
+                >
                     <div class="red-enterprise__head">
                         <span class="red-enterprise__name">{{ item.name }}</span>
                         <span class="red-enterprise__code">红码</span>
@@ -26,15 +31,30 @@
 <script>
 import peopleIcon from '@/assets/page-four/people-icon.png'
 import timeIcon from '@/assets/page-four/time-icon.png'
-import { redEnterprises } from './data'
 
 export default {
     name: 'RedEnterprisePanel',
+    props: {
+        // 接口数据：[{ key, name, reason, days, enterpriseId }]，空数组表示无数据
+        rows: {
+            type: Array,
+            default: () => []
+        }
+    },
     data() {
         return {
             peopleIcon,
-            timeIcon,
-            enterprises: redEnterprises
+            timeIcon
+        }
+    },
+    computed: {
+        enterprises() {
+            return this.rows || []
+        }
+    },
+    methods: {
+        handleView(item) {
+            this.$emit('view', item)
         }
     }
 }

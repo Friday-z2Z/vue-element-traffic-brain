@@ -16,12 +16,15 @@
             </div>
         </div> -->
 
-        <div class="supply-demand__chart">
-            <BarChart v-if="rows.length" :rows="rows" />
-            <Empty v-else auto />
-        </div>
+        <!-- 遮罩只盖内容区，面板标题保持可见 -->
+        <div v-loading="loading" class="supply-demand__loading">
+            <div class="supply-demand__chart">
+                <BarChart v-if="rows.length" :rows="rows" />
+                <Empty v-else auto />
+            </div>
 
-        <div class="supply-demand__foot">{{ footText }}</div>
+            <div class="supply-demand__foot">{{ footText }}</div>
+        </div>
     </ScreenPanel>
 </template>
 
@@ -35,7 +38,7 @@ import { formatRateOrDash, toNum, getBusinessYear, hasValue, pickData } from '..
 // 统计卡初始占位：无数据展示 '-'，接口返回后回填
 const EMPTY_STATS = [
     { key: 'index', label: '运价指数', value: '-', unit: '点' },
-    { key: 'empty', label: '空驶率', value: '-', unit: '%' },
+    { key: 'empty', label: '空载率', value: '-', unit: '%' },
     { key: 'turnover', label: '单车月均周转', value: '-', unit: '次' }
 ]
 
@@ -44,6 +47,8 @@ export default {
     components: { ScreenPanel, Empty, BarChart },
     data() {
         return {
+            // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
+            loading: true,
             year: getBusinessYear(),
             stats: EMPTY_STATS.map(item => ({ ...item })),
             rows: [],
@@ -60,6 +65,7 @@ export default {
             this.footText = '-'
         },
         fetchData() {
+            this.loading = true
             getSupplyDemand({ year: this.year })
                 .then(res => {
                     const data = pickData(res)
@@ -70,7 +76,7 @@ export default {
                     }
                     this.stats = [
                         { key: 'index', label: '运价指数', value: formatRateOrDash(data.priceIndex), unit: '点' },
-                        { key: 'empty', label: '空驶率', value: formatRateOrDash(data.emptyRate), unit: '%' },
+                        { key: 'empty', label: '空载率', value: formatRateOrDash(data.emptyRate), unit: '%' },
                         { key: 'turnover', label: '单车月均周转', value: formatRateOrDash(data.monthlyTurnovers), unit: '次' }
                     ]
                     // 日均货运量缺失的区县不参与柱状图绘制
@@ -90,6 +96,9 @@ export default {
                 .catch(err => {
                     console.warn('[物畅其流] 供需运行接口请求失败', err)
                     this.showEmpty()
+                })
+                .finally(() => {
+                    this.loading = false
                 })
         }
     }

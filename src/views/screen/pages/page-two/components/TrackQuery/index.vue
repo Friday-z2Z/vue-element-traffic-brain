@@ -99,27 +99,31 @@
         </div>
 
         <!-- 查询结果：车辆信息面板 + 轨迹列表面板（两个独立面板，垂直排列） -->
+        <!-- 查询后展开：展开即渲染占位（车辆信息/轨迹列表空状态），数据返回后刷新；默认收起不遮盖地图 -->
         <div v-if="resultVisible" class="track-query__result-group">
             <div class="track-query__result">
                 <div class="track-query__head">
                     <span class="track-query__title">
-                        <i class="track-query__mark" />轨迹查询 · {{ plateNo }}
+                        <i class="track-query__mark" />轨迹查询 · {{ plateNo || '-' }}
                     </span>
                     <button type="button" class="track-query__close" aria-label="关闭" @click="closeResult">×</button>
                 </div>
 
-                <div class="track-query__vehicle-head">
-                    <span>车辆信息</span>
-                    <el-button type="primary" size="mini" plain @click="reQuery">重新查询</el-button>
-                </div>
-
-                <dl v-if="vehicleInfo.length" class="track-query__vehicle">
-                    <div v-for="item in vehicleInfo" :key="item.label" class="track-query__vehicle-row">
-                        <dt>{{ item.label }}</dt>
-                        <dd>{{ item.value }}</dd>
+                <!-- 遮罩只盖标题条之下的车辆信息内容 -->
+                <div v-loading="trackLoading" class="track-query__result-content">
+                    <div class="track-query__vehicle-head">
+                        <span>车辆信息</span>
+                        <el-button type="primary" size="mini" plain @click="reQuery">重新查询</el-button>
                     </div>
-                </dl>
-                <Empty v-else auto icon-hide />
+
+                    <dl v-if="vehicleInfo.length" class="track-query__vehicle">
+                        <div v-for="item in vehicleInfo" :key="item.label" class="track-query__vehicle-row">
+                            <dt>{{ item.label }}</dt>
+                            <dd>{{ item.value }}</dd>
+                        </div>
+                    </dl>
+                    <Empty v-else auto icon-hide style="height: 60px;" />
+                </div>
             </div>
 
             <div class="track-query__record">
@@ -128,37 +132,41 @@
                         <i class="track-query__mark" />轨迹列表
                     </span>
                 </div>
-                <div class="track-query__record-head">
-                    <div class="track-query__record-tabs">
-                        <button
-                            v-for="tab in recordTabs"
-                            :key="tab.key"
-                            type="button"
-                            :class="['track-query__record-tab', { 'is-active': activeTab === tab.key }]"
-                            @click="activeTab = tab.key"
-                        >{{ tab.label }}</button>
-                    </div>
-                    <span class="track-query__record-count">{{ plateNo }} · 共 {{ points.length }} 个轨迹点</span>
-                    <el-button size="mini" class="track-query__record-export">导出</el-button>
-                </div>
 
-                <!-- 表头在滚动区外，表体独立滚动（参考工程在线-投资进度弹窗表格） -->
-                <div class="track-query__table">
-                    <div class="track-query__row track-query__row--head">
-                        <span v-for="column in columns" :key="column.key" class="track-query__cell">{{ column.label }}</span>
+                <!-- 遮罩只盖标题条之下的列表内容 -->
+                <div v-loading="trackLoading" class="track-query__record-content">
+                    <div class="track-query__record-head">
+                        <div class="track-query__record-tabs">
+                            <button
+                                v-for="tab in recordTabs"
+                                :key="tab.key"
+                                type="button"
+                                :class="['track-query__record-tab', { 'is-active': activeTab === tab.key }]"
+                                @click="activeTab = tab.key"
+                            >{{ tab.label }}</button>
+                        </div>
+                        <span class="track-query__record-count">{{ plateNo || '-' }} · 共 {{ points.length }} 个轨迹点</span>
+                        <el-button size="mini" class="track-query__record-export">导出</el-button>
                     </div>
-                    <div class="track-query__list-body">
-                        <template v-if="points.length">
-                            <div v-for="(point, index) in points" :key="index" class="track-query__row">
-                                <span class="track-query__cell track-query__cell--index">{{ index + 1 }}</span>
-                                <span class="track-query__cell">{{ point.time }}</span>
-                                <span class="track-query__cell">{{ point.speed }}</span>
-                                <span class="track-query__cell">{{ point.direction }}</span>
-                                <span class="track-query__cell">{{ point.lng }}</span>
-                                <span class="track-query__cell">{{ point.lat }}</span>
-                            </div>
-                        </template>
-                        <Empty v-else auto />
+
+                    <!-- 表头在滚动区外，表体独立滚动（参考工程在线-投资进度弹窗表格） -->
+                    <div class="track-query__table">
+                        <div class="track-query__row track-query__row--head">
+                            <span v-for="column in columns" :key="column.key" class="track-query__cell">{{ column.label }}</span>
+                        </div>
+                        <div class="track-query__list-body">
+                            <template v-if="points.length">
+                                <div v-for="(point, index) in points" :key="index" class="track-query__row">
+                                    <span class="track-query__cell track-query__cell--index">{{ index + 1 }}</span>
+                                    <span class="track-query__cell">{{ point.time }}</span>
+                                    <span class="track-query__cell">{{ point.speed }}</span>
+                                    <span class="track-query__cell">{{ point.direction }}</span>
+                                    <span class="track-query__cell">{{ point.lng }}</span>
+                                    <span class="track-query__cell">{{ point.lat }}</span>
+                                </div>
+                            </template>
+                            <Empty v-else auto />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -172,11 +180,24 @@ import mapService from '@/utils/map'
 import Empty from '@/components/Empty'
 import { getVehicleTracks } from '@/api/screen/freight'
 import { getDictOptions, getDictLabelMap } from '@/api/screen/freight-dict-miss'
-import { missText, pickData } from '../../utils'
+import { missText, pickData, hasValue } from '../../utils'
 
 const toSize = value => typeof value === 'number' ? `${value}px` : value
 
 const pad = value => String(value).padStart(2, '0')
+
+// 轨迹点定位时间展示：接口按服务时区 UTC 返回（trans-brain (4).md），统一换算为本地时间；
+// 解析不到时间结构时原样展示，缺失展示 '-'
+function formatLocatedAt(value) {
+    if (!hasValue(value)) return '-'
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/)
+    if (!match) return String(value)
+    const date = new Date(0)
+    date.setUTCFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    date.setUTCHours(Number(match[4]), Number(match[5]), Number(match[6] || 0))
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+        `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
 
 function createDefaultForm() {
     const now = new Date()
@@ -246,6 +267,8 @@ export default {
         return {
             visible: false,
             resultVisible: false,
+            // 轨迹查询 loading：fetchTracks 请求期间结果组显示遮罩（命名避开组件已有 speedIndex 等字段）
+            trackLoading: false,
             leftPanelCollapsed: false,
             sideWidth: 500,
             isMapFullscreen: false,
@@ -279,7 +302,7 @@ export default {
         }
     },
     watch: {
-        // 历史 / 实时切换按对应模式重新查询
+        // 历史 / 实时切换按对应模式重新查询（结果区已展开时才触发）
         activeTab() {
             if (this.resultVisible) this.fetchTracks()
         }
@@ -343,22 +366,26 @@ export default {
             this.form = createDefaultForm()
             this.speedIndex = 0
         },
-        // 表单时间格式 yyyy/MM/dd HH:mm → 接口时间参数（按 YYYY-MM-DD HH:mm:ss 传，格式待联调确认）
+        // 表单时间格式 yyyy/MM/dd HH:mm → 接口时间参数：ISO 8601 带时区（空格分隔被后端判 INVALID_TRACK_TIME）
         toApiTime(value) {
             if (!value) return undefined
             const match = String(value).match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/)
             if (!match) return value
-            return `${match[1]}-${match[2]}-${match[3]} ${match[4]}:${match[5]}:00`
+            return `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:00+08:00`
         },
         fetchTracks() {
+            this.trackLoading = true
+            // startTime/endTime 为历史轨迹时间参数（接口文档口径），实时模式不携带
+            const timeParams = this.activeTab === 'history'
+                ? { startTime: this.toApiTime(this.form.startTime), endTime: this.toApiTime(this.form.endTime) }
+                : {}
             getVehicleTracks({
                 plateNo: this.plateNo,
                 plateColor: this.form.plateColor,
                 view: this.activeTab,
-                startTime: this.toApiTime(this.form.startTime),
-                endTime: this.toApiTime(this.form.endTime),
+                ...timeParams,
                 page: 1,
-                pageSize: 999
+                pageSize: 100
             })
                 .then(res => {
                     const data = pickData(res)
@@ -377,7 +404,7 @@ export default {
                             : missText(vehicle[field.key])
                     }))
                     this.points = (data.list || []).map(item => ({
-                        time: missText(item.locatedAt),
+                        time: formatLocatedAt(item.locatedAt),
                         speed: missText(item.speed),
                         direction: missText(item.direction),
                         lng: missText(item.longitude),
@@ -389,6 +416,9 @@ export default {
                     console.warn('[物畅其流] 车辆轨迹接口请求失败', err)
                     this.vehicleInfo = []
                     this.points = []
+                })
+                .finally(() => {
+                    this.trackLoading = false
                 })
         },
         reQuery() {
@@ -700,6 +730,14 @@ export default {
         border: 1px solid rgba(204, 226, 255, 0.5);
         border-radius: 8px;
         overflow: hidden;
+    }
+
+    // 列表面板标题条之下的内容包裹层：保持内部纵向 flex 布局
+    &__record-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
     }
 
     &__record-head {

@@ -19,10 +19,11 @@
                 />
             </div>
 
+            <!-- loading 下沉到各数据区（投资情况表 / 项目卡片列表），页签、筛选、搜索条件保持可见；子页签模块各自管理自己的 loading -->
             <div class="invest-supervise__body">
                 <template v-if="activeTab === 'invest'">
                     <!-- 投资情况（接口1 investmentSummary；请求失败 / NO_DATA 时显示空状态） -->
-                    <div v-if="summary && summary.length" class="invest-supervise__summary">
+                    <div v-if="summary && summary.length" v-loading="loading" class="invest-supervise__summary">
                         <div class="invest-supervise__summary-row invest-supervise__summary-row--head">
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--name">投资情况</span>
                             <span class="invest-supervise__summary-cell">计划（亿元）</span>
@@ -36,9 +37,9 @@
                             <span class="invest-supervise__summary-cell invest-supervise__summary-cell--rate">{{ missText(row.rate) }}</span>
                         </div>
                     </div>
-                    <Empty v-else auto />
+                    <Empty v-else v-loading="loading" auto style="height: fit-content;" />
 
-                    <!-- 行业 + 搜索 -->
+                    <!-- 行业 + 搜索（筛选/搜索条件不加 loading） -->
                     <div class="invest-supervise__filters">
                         <el-select
                             v-model="industry"
@@ -75,8 +76,8 @@
                         />
                     </div>
 
-                    <!-- 项目卡片列表 -->
-                    <div class="invest-supervise__list">
+                    <!-- 项目卡片列表（loading 只盖列表区） -->
+                    <div v-loading="loading" class="invest-supervise__list">
                         <div
                             v-for="project in filteredProjects"
                             :key="project.id"
@@ -110,7 +111,7 @@
                                 </div>
                             </div>
                         </div>
-                        <Empty v-if="!filteredProjects.length" auto style="height: 200px;" />
+                        <Empty v-if="!filteredProjects.length" auto class="u-flex-fill" />
                     </div>
                 </template>
 
@@ -169,6 +170,8 @@ export default {
     data() {
         return {
             backIcon,
+            // 数据加载中：遮罩盖在骨架之上，全部请求结束后按数据情况展示内容或空状态
+            loading: true,
             tabs: SUPERVISE_TABS,
             industryOptions: INDUSTRY_OPTIONS,
             statusTabs: INVEST_STATUS_TABS,
@@ -208,14 +211,16 @@ export default {
         }
     },
     created() {
-        this.fetchSummary()
-        this.fetchProjects()
+        // 汇总表 + 项目列表都结束后统一关闭 loading
+        Promise.all([this.fetchSummary(), this.fetchProjects()]).finally(() => {
+            this.loading = false
+        })
     },
     methods: {
         missText,
         // 投资情况汇总表（接口1 investmentSummary）
         fetchSummary() {
-            getProjectsOverview({ ...missBaseParams(), category: 'all' })
+            return getProjectsOverview({ ...missBaseParams(), category: 'all' })
                 .then(res => {
                     const data = missPickData(res)
                     this.missSummary = data ? mapInvestSummary(data) : null
@@ -227,7 +232,7 @@ export default {
         },
         // 项目卡片列表（接口3，按年度计划投资倒序）
         fetchProjects() {
-            getProjects({ ...missBaseParams(), ...missPageParams(), sortBy: 'annualPlan', sortDirection: 'desc' })
+            return getProjects({ ...missBaseParams(), ...missPageParams(), sortBy: 'annualPlan', sortDirection: 'desc' })
                 .then(res => {
                     this.missProjects = mapInvestProjects(missPickList(res))
                 })

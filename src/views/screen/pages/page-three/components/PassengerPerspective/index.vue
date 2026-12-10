@@ -2,7 +2,13 @@
     <div class="passenger-perspective-page">
         <ScreenDualColumn :panel-gap="12">
             <template #left>
-                <ScreenPanel title="客运量总览" fill>
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="left"
+                    :topic-key="activeTopic"
+                    @back="resetTopic"
+                />
+                <ScreenPanel v-if="!activeTopic" title="客运量总览" fill>
                     <template #extra>
                         <div class="passenger-perspective-page__filters">
                             <!-- 复用工程在线·区域占比的饼图/柱状图切换组件（OverviewSegmenter，flat 皮肤） -->
@@ -29,7 +35,7 @@
                     <PassengerOverview :data="overviewData" />
                 </ScreenPanel>
 
-                <ScreenPanel title="客运量趋势" fill>
+                <ScreenPanel v-if="!activeTopic" title="客运量趋势" fill>
                     <template #extra>
                         <ScreenFilterBar>
                             <el-select
@@ -53,13 +59,18 @@
                     </div>
                 </ScreenPanel>
 
-                <ScreenPanel title="区县分布" fill>
+                <ScreenPanel v-if="!activeTopic" title="区县分布" fill>
                     <DistrictDistribution :chart-data="districtData" />
                 </ScreenPanel>
             </template>
 
             <template #right>
-                <ScreenPanel title="城际客运总览" fill>
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="right"
+                    :topic-key="activeTopic"
+                />
+                <ScreenPanel v-if="!activeTopic" title="城际客运总览" fill>
                     <template #extra>
                         <ScreenFilterBar>
                             <ScreenDatePicker
@@ -75,7 +86,7 @@
                     <IntercityOverview :data="intercityData" />
                 </ScreenPanel>
 
-                <ScreenPanel title="城际客运分析" fill>
+                <ScreenPanel v-if="!activeTopic" title="城际客运分析" fill>
                     <template #extra>
                         <ScreenFilterBar>
                             <el-select
@@ -115,7 +126,7 @@
                     <IntercityAnalysis :data="analysisData" />
                 </ScreenPanel>
 
-                <ScreenPanel title="重大节假日客流专题" fill>
+                <ScreenPanel v-if="!activeTopic" title="重大节假日客流专题" fill>
                     <template #extra>
                         <ScreenFilterBar>
                             <el-select
@@ -152,7 +163,11 @@
                 >{{ name }}</button>
             </div>
         </div>
-        <MapDock class="passenger-perspective-page__dock" />
+        <MapDock
+            class="passenger-perspective-page__dock"
+            :active-key="activeTopic"
+            @select="handleTopicSelect"
+        />
         <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
     </div>
 </template>
@@ -168,6 +183,7 @@ import IntercityOverview from './components/IntercityOverview'
 import IntercityAnalysis from './components/IntercityAnalysis'
 import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
+import TopicDetail from '../TopicDetail'
 import StationFlowDialog from '../../dialogs/StationFlowDialog'
 import { stationNames } from '../../dialogs/stationData'
 import { periodOptions } from './data'
@@ -199,6 +215,7 @@ export default {
         IntercityAnalysis,
         HolidayPassengerFlow,
         MapDock,
+        TopicDetail,
         StationFlowDialog
     },
     data() {
@@ -226,7 +243,8 @@ export default {
             stationNames,
             stationOpen: false,
             stationVisible: false,
-            currentStation: stationNames[0]
+            currentStation: stationNames[0],
+            activeTopic: ''
         }
     },
     computed: {
@@ -331,6 +349,12 @@ export default {
         openStation(name) {
             this.currentStation = name
             this.stationVisible = true
+        },
+        handleTopicSelect(key) {
+            this.activeTopic = key
+        },
+        resetTopic() {
+            this.activeTopic = ''
         }
     }
 }
