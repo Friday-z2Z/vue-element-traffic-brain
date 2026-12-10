@@ -216,6 +216,8 @@ export function toDisposalRow(row) {
         id: row.id,
         code: row.code || row.id,
         name: row.name,
+        // 表格「预警类型」列读的是中文 type（原只给了 typeKey/typeLabel，列一直空）
+        type: typeMeta.label,
         typeKey: row.type,
         typeLabel: typeMeta.label,
         typeColor: typeMeta.color,
@@ -249,7 +251,7 @@ export function toDisposalRow(row) {
 /**
  * 企业档案 DTO → 预警详情面板的 profile 结构
  * 面板需要 { codeColor(中文), status, risk, legal, capital(万), staff, year, addr }。
- * 接口没有成立年份字段，year 留空，由组件显示「—」。
+ * year 取后端已补的 establishedDate，缺失留空由组件显示「—」。
  */
 export function toRiskProfile(dto) {
     if (!dto) return null
@@ -262,7 +264,7 @@ export function toRiskProfile(dto) {
         legal: dto.legalRepresentative || '—',
         capital: capital > 0 ? Number((capital / 10000).toFixed(1)) : '',
         staff: dto.employeeCount !== null && dto.employeeCount !== undefined ? dto.employeeCount : '',
-        year: '',
+        year: yearText(dto.establishedDate),
         addr: dto.address || ''
     }
 }
@@ -402,6 +404,12 @@ function capitalText(value) {
     return `${wan >= 100 ? Math.round(wan) : Number(wan.toFixed(1))} 万`
 }
 
+/** 成立年份：establishedDate（2018-03-15）→ 2018；缺失显示「—」 */
+function yearText(value) {
+    const hit = /^(\d{4})-\d{2}-\d{2}/.exec(formatDate(value))
+    return hit ? hit[1] : EMPTY
+}
+
 /** 码色停留天数：当前码色起始日至今 */
 function dwellDays(codeSince) {
     const text = formatDate(codeSince)
@@ -495,12 +503,16 @@ export function toProfileDetail({ row, profile, codes, warnings, disposals } = {
         })
         .filter(item => item.date)
 
-    // 处罚次数：penaltyCount 是「累计次数」，多条预警累加会重复计数，
-    // 取最大值近似近 12 个月累计；处罚类预警直接用本条的本月次数。
+    // 处罚次数：后端已补 profiles.penaltyCount12m（按企业滚动 12 个月统计），优先直读；
+    // 处罚类预警的 KPI 是「本月处罚」，仍用本条 monthCount。字段缺失才退回旧的近似算法
+    // （penaltyFrequency 预警的 penaltyCount 取最大值）。
     const penaltyList = (warnings || []).filter(item => item.warningType === 'penaltyFrequency')
+    const penalty12m = info.penaltyCount12m
     const penalties = base.typeKey === 'punish'
         ? (Number(base.monthCount) || 0)
-        : penaltyList.reduce((max, item) => Math.max(max, Number(item.penaltyCount) || 0), 0)
+        : (penalty12m !== null && penalty12m !== undefined && penalty12m !== ''
+            ? Number(penalty12m) || 0
+            : penaltyList.reduce((max, item) => Math.max(max, Number(item.penaltyCount) || 0), 0))
     const dwell = codeKey === 'red' ? dwellDays(info.codeSince) : 0
     const bizFull = bizTypeFull(info.businessType) || base.bizFull || base.bizName || EMPTY
 
@@ -538,7 +550,7 @@ export function toProfileDetail({ row, profile, codes, warnings, disposals } = {
                 color: dwell ? '#f5a623' : '#8697ad'
             },
             { key: 'capital', label: '注册资本', value: capitalText(info.registeredCapital), color: '#243c60' },
-            { key: 'year', label: '成立年份', value: EMPTY, color: '#243c60' }
+            { key: 'year', label: '成立年份', value: yearText(info.establishedDate), color: '#243c60' }
         ],
         basics: [
             { label: '经营许可证号', value: info.licenseNo || EMPTY },
@@ -553,7 +565,8 @@ export function toProfileDetail({ row, profile, codes, warnings, disposals } = {
         // 关联主体接口未提供，按空态展示
         related: [],
         codeHistory,
-        advice: adviceOf(codeColor),
+        // 监管建议：后端已补 profiles.advice，优先直读；缺失才退回按码色的静态口径
+        advice: info.advice || adviceOf(codeColor),
         source: 'api'
     }
 }
