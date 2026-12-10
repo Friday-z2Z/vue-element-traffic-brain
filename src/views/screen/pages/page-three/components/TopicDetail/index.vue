@@ -15,6 +15,28 @@
         </div>
         <SharedBikeLeft v-if="side === 'left' && topicKey === 'shared-bike'" />
         <SharedBikeRight v-if="side === 'right' && topicKey === 'shared-bike'" />
+        <PublicBikeRight v-if="side === 'right' && topicKey === 'public-bike'" />
+        <template v-if="side === 'left' && topicKey === 'public-bike'">
+            <ScreenPanel fill title="基础分析">
+                <PublicBikeBasic />
+            </ScreenPanel>
+            <DistrictBarPanel
+                title="服务网点数"
+                :values="stationValues"
+                color="#2D7CFF"
+                top-color="#4a9bff"
+                :max="57"
+                :interval="14.25"
+            />
+            <DistrictBarPanel
+                title="桩位数"
+                :values="pileValues"
+                color="#22C4A3"
+                top-color="#5fdcc2"
+                :max="285"
+                :interval="71.25"
+            />
+        </template>
     </div>
 </template>
 
@@ -22,17 +44,23 @@
 import backIcon from '@/assets/page-one/back.png'
 import CoachPanel from './components/CoachPanel'
 import ShipPanel from './components/ShipPanel'
+import { ScreenPanel } from '@/views/screen/components'
 import SharedBikeLeft from './components/SharedBikeLeft'
 import SharedBikeRight from './components/SharedBikeRight'
+import PublicBikeRight from './components/PublicBikeRight'
+import PublicBikeBasic from './components/PublicBikeBasic'
+import DistrictBarPanel from './components/DistrictBarPanel'
+const stationValues = [22, 21, 14, 12, 9, 6, 5, 5, 3, 3]
+const pileValues = [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
 export default {
     name: 'TopicDetail',
-    components: { SharedBikeLeft, SharedBikeRight, CoachPanel, ShipPanel },
+    components: { ScreenPanel, SharedBikeLeft, SharedBikeRight, PublicBikeRight, PublicBikeBasic, DistrictBarPanel, CoachPanel, ShipPanel },
     props: {
         topicKey: { type: String, default: '' },
         side: { type: String, default: 'left' }
     },
     data() {
-        return { backIcon }
+        return { backIcon, stationValues, pileValues }
     },
     computed: {
         hasContent() {
