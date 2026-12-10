@@ -621,7 +621,9 @@
     }
 
     &__axis-chart--metric {
-        min-height: 90px;
+        // 组件根为 height:100%，必须以 flex 弹性占位参与面板高度分配，否则整体溢出裁掉底部坐标轴
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
     // 表格（并站并线 / 客流OD / 接驳效率）：行高均分铺满模块，居中对齐

@@ -1,7 +1,7 @@
 <template>
     <div class="enterprise-progress-bars">
         <div v-if="showLegend" class="enterprise-progress-bars__legend">
-            <div v-for="item in series" :key="item.name" class="enterprise-progress-bars__legend-item">
+            <div v-for="item in legendItems" :key="item.name" class="enterprise-progress-bars__legend-item">
                 <i :style="{ background: item.topColor || item.color }" />
                 <span>{{ item.name }}</span>
             </div>
@@ -164,6 +164,25 @@ export default {
         stack: {
             type: Boolean,
             default: false
+        },
+        // 叠加折线系列（如环比增速）：{ name, color, data }，与立方柱共用类目轴与数值轴
+        line: {
+            type: Object,
+            default: null
+        },
+        // 数值轴下限：叠加含负值折线时传入（如 -5），默认从 0 起
+        min: {
+            type: Number,
+            default: 0
+        }
+    },
+    computed: {
+        legendItems() {
+            const items = this.series.map(item => ({ name: item.name, color: item.color, topColor: item.topColor }))
+            if (this.line && this.line.name) {
+                items.push({ name: this.line.name, color: this.line.color, topColor: this.line.color })
+            }
+            return items
         }
     },
     watch: {
@@ -180,6 +199,12 @@ export default {
             this.renderChart(true)
         },
         stack() {
+            this.renderChart(true)
+        },
+        line() {
+            this.renderChart(true)
+        },
+        min() {
             this.renderChart(true)
         }
     },
@@ -211,7 +236,7 @@ export default {
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
                 }),
                 yAxis: valueAxis(Object.assign({
-                    min: 0,
+                    min: this.min,
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }, this.max > 0 ? { max: this.max, interval: this.interval } : {})),
@@ -235,7 +260,17 @@ export default {
                         itemStyle: { color: item.topColor || item.color },
                         z: 2 + index
                     }
-                })
+                }).concat(this.line && Array.isArray(this.line.data) ? [{
+                    // 叠加折线：置于立方柱之上
+                    name: this.line.name,
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'emptyCircle',
+                    data: this.line.data,
+                    lineStyle: { width: 2, color: this.line.color },
+                    itemStyle: { color: this.line.color },
+                    z: 10
+                }] : [])
             }
         }
     }
