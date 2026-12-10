@@ -8,19 +8,20 @@
                     :title="panel.title"
                     :fill="panel.fill"
                 >
-                    <component :is="panel.component" />
+                    <component :is="panel.component" @drill="openDrill" />
                 </ScreenPanel>
             </template>
 
             <template #right>
-                <BillAnalysis />
-                <PortTransport />
-                <WarningList class="port-smooth__warning" />
+                <BillAnalysis @drill="openDrill" />
+                <PortTransport @drill="openDrill('portCapacity')" />
+                <WarningList class="port-smooth__warning" @drill="openDrill('portWarning')" />
             </template>
         </ScreenDualColumn>
 
         <TrackQuery />
         <MapLegend />
+        <FreightDrill :visible.sync="drillVisible" :topic="drillTopic" :initial-tab="drillTab" />
     </div>
 </template>
 
@@ -31,13 +32,18 @@ import MapLegend from './components/MapLegend'
 import BillAnalysis from './components/BillAnalysis'
 import PortTransport from './components/PortTransport'
 import WarningList from './components/WarningList'
+import FreightDrill from '../FreightDrill'
 import { leftPanels } from './panels'
 
 export default {
     name: 'PortSmooth',
-    components: { ScreenPanel, ScreenDualColumn, TrackQuery, MapLegend, BillAnalysis, PortTransport, WarningList },
+    components: { ScreenPanel, ScreenDualColumn, TrackQuery, MapLegend, BillAnalysis, PortTransport, WarningList, FreightDrill },
+    data() { return { drillVisible: false, drillTopic: '', drillTab: '' } },
     computed: {
         leftPanels: () => leftPanels
+    },
+    methods: {
+        openDrill(topic, tab) { this.drillTopic = topic; this.drillTab = tab || ''; this.drillVisible = true }
     }
 }
 </script>

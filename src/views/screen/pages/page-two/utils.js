@@ -73,3 +73,16 @@ export function getBusinessMonth() {
 export function getRegionCode() {
     return ''
 }
+
+// 以字符串为种子的确定性伪随机数（0~1）：同一 key 每次取值一致，用于接口字段未就绪时的假数据兜底
+export function seededRandom(seed) {
+    let hash = 0
+    String(seed || '').split('').forEach(char => { hash = (hash * 31 + char.charCodeAt(0)) >>> 0 })
+    return () => {
+        hash = (hash + 0x6D2B79F5) >>> 0
+        let t = hash
+        t = Math.imul(t ^ (t >>> 15), t | 1)
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+}

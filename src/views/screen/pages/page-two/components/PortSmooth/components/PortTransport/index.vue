@@ -1,7 +1,7 @@
 <template>
     <ScreenPanel title="港口整体运输能力统计" fill class="port-transport">
         <!-- 遮罩只盖内容区，面板标题保持可见 -->
-        <div v-loading="loading" class="port-transport__loading">
+        <div v-loading="loading" class="port-transport__loading" @click="$emit('drill')">
             <div class="port-transport__stats">
                 <div v-for="item in stats" :key="item.key" class="port-transport__stat">
                     <div class="port-transport__stat-value">
