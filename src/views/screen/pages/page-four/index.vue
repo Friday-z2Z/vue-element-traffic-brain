@@ -32,14 +32,16 @@
             <ScreenPanel class="page-four-disposal__panel" title="企业预警问题清单" mode="sub" fill>
                 <template #extra>
                     <div class="page-four-disposal__actions">
-                        <DisposalStatus v-model="disposalStatus" :total="disposalAllRows.length" />
-                        <el-button plain size="mini">导出清单</el-button>
-                        <el-button type="primary" size="mini">
-                            批量推送执法单位{{ disposalSelectedCount ? `（${disposalSelectedCount}）` : '' }}
-                        </el-button>
+                        <el-button plain>导出清单</el-button>
+                        <el-button type="primary">批量推送执法单位</el-button>
                     </div>
                 </template>
                 <DisposalStats :items="disposalStats" />
+                <DisposalStatus
+                    v-model="disposalStatus"
+                    :total="disposalAllRows.length"
+                    :counts="disposalStatusCounts"
+                />
                 <DisposalTable
                     :rows="disposalRows"
                     :page="disposalPage"
@@ -112,18 +114,20 @@
             <template #left>
                 <div class="page-four-left">
                     <template v-if="activeControl === 'overview'">
-                        <!-- 行业切换已移除：overview 接口没有 industryCode 筛选维度，
-                             保留切换条就是假交互；后端支持后可按 industryCode 重新请求 -->
+                        <ScreenSegmenter
+                            v-model="activeIndustry"
+                            class="page-four-industry"
+                            :options="industryOptions"
+                            variant="screen"
+                            size="large"
+                            block
+                        />
                         <CoreInsightPanel :data="overviewInsight" />
                         <DistrictDistributionPanel :rows="overviewDistrictRows" />
                         <EnterpriseTypePanel :data="overviewEnterpriseTypes" />
                     </template>
                     <template v-else-if="activeControl === 'coding'">
-                        <CodingSwitcher
-                            v-if="codingOptions.length"
-                            v-model="activeCoding"
-                            :options="codingOptions"
-                        />
+                        <CodingSwitcher v-model="activeCoding" :options="codingOptions" />
                         <CodingOverviewPanel class="page-four-panel--coding" :data="codingOverviewData" />
                         <CodingTrendPanel class="page-four-panel--trend" :data="codingTrendData" />
                     </template>
@@ -140,7 +144,7 @@
                             :all-rows="riskAllRows"
                             :stat="riskOverviewData"
                             @select="activeRiskId = $event"
-                            @type-change="handleRiskTypeChange"
+                            @tab-change="handleRiskTypeChange"
                             @biz-change="activeRiskBiz = $event"
                         />
                     </template>
@@ -161,7 +165,7 @@
                         :title="activeControl === 'overview' ? '从业人员总数统计' : (activeControl === 'coding' ? '红码企业清单' : (activeControl === 'analysis' ? '反馈情况分析' : (activeControl === 'risk' ? '预警企业详情' : '')))"
                     >
                         <template v-if="activeControl === 'overview'" #extra>
-                            <span class="page-four-panel__subtitle">单位：千人</span>
+                            <span class="page-four-panel__subtitle">各运输方式年度货运量对比</span>
                         </template>
                         <template v-else-if="activeControl === 'coding'" #extra>
                             <span class="page-four-panel__note">实时滚动</span>
@@ -219,7 +223,11 @@
                         <template #extra>
                             <span class="page-four-panel__district-tag">{{ analysisDistrict || '全市' }}近12个月累积</span>
                         </template>
-                        <EnterpriseWarningRankPanel :district="analysisDistrict" :api-rows="enterpriseRankRows" />
+                        <EnterpriseWarningRankPanel
+                            :district="analysisDistrict"
+                            :api-rows="enterpriseRankRows"
+                            @view="handleWarningRankView"
+                        />
                     </ScreenPanel>
                     <ScreenPanel
                         v-if="activeControl === 'coding'"
@@ -245,7 +253,7 @@
                         title="重点企业清单"
                     >
                         <template #extra>
-                            <span class="page-four-panel__note">按码色 · 点击查看画像</span>
+                            <span class="page-four-panel__note">按码红点击查看画像</span>
                         </template>
                         <KeyEnterprisePanel :rows="keyEnterpriseRows" @view="handleKeyEnterpriseView" />
                     </ScreenPanel>
@@ -296,7 +304,6 @@ import CodingFloatingPanel from './components/CodingFloatingPanel'
 import AnalysisFloatingPanel from './components/AnalysisFloatingPanel'
 import RiskFloatingPanel from './components/RiskFloatingPanel'
 import RiskLegend from './components/RiskLegend'
-import DistrictWarningStrip from './components/DistrictWarningStrip'
 import AnalysisLegend from './components/AnalysisLegend'
 import RedEnterprisePanel from './components/RedEnterprisePanel'
 import RedStayRankPanel from './components/RedStayRankPanel'
@@ -324,8 +331,8 @@ import RiskEnterpriseDetailPanel from './components/RiskEnterpriseDetailPanel'
 import ProductMapOverview from './components/ProductMapOverview'
 import ProductMapTransport from './components/ProductMapTransport'
 import { loadDisposalRows, loadEnterpriseProfile, loadPageFourData, loadRiskDetailExtra } from './api'
-import { loadOverviewCodingData } from './api/overview'
-import { districtTipOf, shortDistrict } from './components/DistrictWarningStrip/data'
+import { emptyIndustryOverview, loadIndustryOverview, loadOverviewCodingData } from './api/overview'
+import { shortDistrict } from './components/DistrictWarningStrip/data'
 import { CODE_COLOR_HEX, fullDistrict } from './api/enums'
 const ANALYSIS_DISTRICT_GROUP = 'page-four-analysis-districts'
 // 企业点位单独成组：切换视图 / 码类时只重绘点位，不动区县面
@@ -336,19 +343,6 @@ function warningFillColor(value, min, max) {
     const ratio = (value - min) / (max - min || 1)
     const start = [247, 220, 220]
     const end = [255, 47, 47]
-    const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
-    return `rgb(${rgb.join(',')})`
-}
-
-/**
- * 企业数口径的区县填色（统揽 / 赋码页）
- * 取原型 mapSVG 的企业数色阶：E6F0FF → 2C87FF，按 (v / max) 的 0.72 次幂取色，
- * 低值区保持浅蓝，避免像预警页那样出现红色块。
- */
-function enterpriseFillColor(value, max) {
-    const ratio = Math.pow(Math.min(1, value / (max || 1)), 0.72)
-    const start = [230, 240, 255]
-    const end = [44, 135, 255]
     const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
     return `rgb(${rgb.join(',')})`
 }
@@ -385,7 +379,6 @@ export default {
         AnalysisFloatingPanel,
         RiskFloatingPanel,
         RiskLegend,
-        DistrictWarningStrip,
         AnalysisLegend,
         RedEnterprisePanel,
         RedStayRankPanel,
@@ -593,6 +586,13 @@ export default {
             if (mode === 'coding') return (this.codingData && this.codingData.districtValueMap) || {}
             return {}
         },
+        /** 区县悬浮提示的分区县指标（企业数 / 预警数）；预警页走另一套口径 */
+        districtTipMapOf() {
+            const mode = this.districtRenderMode
+            if (mode === 'overview') return (this.overviewData && this.overviewData.districtTipMap) || null
+            if (mode === 'coding') return (this.codingData && this.codingData.districtTipMap) || null
+            return null
+        },
         // 风险预警图例「预警数」色阶上限
         riskMaxDistrictValue() {
             const values = Object.values(this.districtValueMap || {})
@@ -634,7 +634,7 @@ export default {
                     .map(point => ({
                         ...point,
                         dotColor: view === 'type'
-                            ? (this.overviewTypeColors[point.businessType] || CODE_COLOR_HEX.blue)
+                            ? (this.overviewTypeColors[point.typeLabel] || CODE_COLOR_HEX.blue)
                             : (CODE_COLOR_HEX[point.codeColor] || CODE_COLOR_HEX.blue),
                         dotSize: 7
                     }))
@@ -805,11 +805,24 @@ export default {
             const server = this.serverDisposalRows
             if (server && server.status === this.disposalStatus) return server.rows
             if (this.disposalStatus === 'all') return this.disposalAllRows
-            return this.disposalAllRows.filter(row => row.status === this.disposalStatus)
+            // 兜底按状态码过滤（status 是中文文案，statusCode 才是接口值）
+            const code = this.disposalStatus === 'done' ? 'closed' : this.disposalStatus
+            return this.disposalAllRows.filter(row => row.statusCode === code)
         },
         disposalStats() {
             // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）；无数据时传 null 走空态
             return this.apiModel ? this.apiModel.disposalStats : null
+        },
+        disposalStatusCounts() {
+            // 状态筛选条上各状态的条数：与「全部 N」同源（同一份行数据），保证三个状态加起来对得上总数
+            const counts = { pending: 0, dispatched: 0, done: 0 }
+            this.disposalAllRows.forEach(row => {
+                const code = row.statusCode || ''
+                if (code === 'pending') counts.pending += 1
+                else if (code === 'dispatched') counts.dispatched += 1
+                else if (code === 'closed' || code === 'done') counts.done += 1
+            })
+            return counts
         },
         // 反馈情况分析（按承办单位聚合处置记录；null 时组件用演示数据）
         feedbackModel() {
@@ -856,6 +869,10 @@ export default {
         },
         codingDistrict() {
             this.$nextTick(this.renderAnalysisDistricts)
+        },
+        // 左上行业切换：统揽页按 industryCode 重新取数（点点位/区县面随数据重绘）
+        activeIndustry() {
+            this.reloadIndustryOverview()
         },
         // 统揽视图切换（企业数量 / 企业类型 / 风险分布）只换点位配色，区县面不重绘
         activeOverviewView() {
@@ -927,7 +944,8 @@ export default {
          * 接口不可用或返回空时保持 null，两个子页显示空态（不回填演示数据）。
          */
         async loadOverviewCoding() {
-            const model = await loadOverviewCodingData().catch(() => null)
+            // 左上行业是默认选中项，首屏就按它取统揽数据（赋码页数据不受影响）
+            const model = await loadOverviewCodingData({ industryCode: this.activeIndustry }).catch(() => null)
             if (!model) return
             this.overviewModel = model
             this.codingModel = model
@@ -938,6 +956,34 @@ export default {
                 if (!options.some(item => item.value === this.activeCoding)) {
                     this.activeCoding = options[0].value
                 }
+            }
+            this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 切换左上行业（公路 / 运输 / 港航 / 机动车 / 交建）→ 重装统揽面板
+         *
+         * 接口口径：overview 不接受 industryCode，改用 codes/overview?industryCode
+         * （与 profiles 同一 dataset：当前档案快照）+ profiles?industryCode 重算。
+         * 只换统揽数据，赋码页不受影响；快速连点用序号丢弃过期响应。
+         */
+        async reloadIndustryOverview() {
+            const code = this.activeIndustry
+            if (!code) return
+            // 首屏还没回来时直接整页重装（会把当前行业带进去）
+            if (!this.overviewModel) {
+                this.loadOverviewCoding()
+                return
+            }
+            const seq = (this._industrySeq = (this._industrySeq || 0) + 1)
+            const scope = this.overviewModel.scope || {}
+            const data = await loadIndustryOverview(code, scope).catch(() => null)
+            // 期间又切了别的行业：丢弃这次结果
+            if (seq !== this._industrySeq) return
+            // 接口不可用 → 空态，避免沿用上一个行业的数字
+            this.overviewModel = {
+                ...this.overviewModel,
+                overview: data || emptyIndustryOverview(),
+                industryCode: code
             }
             this.$nextTick(this.renderAnalysisDistricts)
         },
@@ -968,6 +1014,19 @@ export default {
                 typeKey: '',
                 typeLabel: '重点企业',
                 typeColor: ''
+            })
+        },
+        /** 企业预警排名行点击 → 打开企业画像抽屉（原型：行可点开企业档案） */
+        handleWarningRankView(item) {
+            if (!item || !item.enterpriseId) return
+            const red = Number(item.red) || 0
+            this.handleProfileView({
+                enterpriseId: item.enterpriseId,
+                id: item.enterpriseId,
+                name: item.name,
+                district: item.district,
+                code: red > 0 ? '红码' : '黄码',
+                tone: red > 0 ? 'red' : 'yellow'
             })
         },
         /** 处置清单「查看画像」：打开企业画像抽屉（对应原型 openDrawer） */
@@ -1047,7 +1106,8 @@ export default {
             let rows
 
             if (this.isWarningMapMode) {
-                const tip = { ...districtTipOf(name) }
+                // 提示值一律来自接口，缺数据显「—」，不再回落到演示数据
+                const tip = { warnings: '—', enterprises: '—', industry: '—' }
                 const hasApi = !!this.districtEnterpriseMap
                 const industryMap = this.districtIndustryMap
                 if (current !== undefined) tip.warnings = current
@@ -1068,8 +1128,14 @@ export default {
                     `<div class="map-mini-tip__row"><span>预警数</span><b>${tip.warnings}</b></div>`
                 ].join('')
             } else {
-                // 统揽 / 赋码页地图按企业数填色，没有预警数口径
-                rows = `<div class="map-mini-tip__row"><span>企业数</span><b>${current === undefined ? '—' : current}</b></div>`
+                // 统揽 / 赋码页：沿用原型三个字段（产业企业后端无指标，显「—」）
+                const item = (this.districtTipMapOf || {})[key]
+                const enterprises = item ? item.enterprises : current
+                rows = [
+                    `<div class="map-mini-tip__row"><span>企业数</span><b>${enterprises === undefined ? '—' : enterprises}</b></div>`,
+                    `<div class="map-mini-tip__row"><span>产业企业</span><b>—</b></div>`,
+                    `<div class="map-mini-tip__row"><span>预警数</span><b>${item ? item.warnings : '—'}</b></div>`
+                ].join('')
             }
 
             const html = `<div class="map-mini-tip__title">${fullDistrict(name)}</div>${rows}`
@@ -1223,10 +1289,8 @@ export default {
                 const labelWidth = selected ? 84 : 72
                 if (position && T.Label) labelConfigs.push({ name, value, selected, position, labelWidth })
 
-                // 预警模式按预警数取红色阶；统揽 / 赋码按企业数取蓝色阶（原型同款）
-                const fillColor = this.isWarningMapMode
-                    ? warningFillColor(value, fillMin, fillMax)
-                    : enterpriseFillColor(value, fillMax)
+                // 填色沿用原骨架的色阶函数（红阶 247,220,220 → 255,47,47），只把取值换成接口数据
+                const fillColor = warningFillColor(value, fillMin, fillMax)
                 const polygons = (feature.geometry && feature.geometry.coordinates) || []
                 polygons.forEach(polygon => {
                     const rings = polygon.map(ring => ring.map(point => new T.LngLat(point[0], point[1])))
@@ -1236,7 +1300,7 @@ export default {
                         weight: 1,
                         opacity: 0.95,
                         fillColor,
-                        fillOpacity: this.isWarningMapMode ? 0.76 : 0.62
+                        fillOpacity: 0.76
                     })
                     overlay.addEventListener('click', () => this.handleDistrictPick(name))
                     // 悬浮提示：区县名 + 企业数 / 产业企业 / 预警数（与原型 data-tiph 一致）

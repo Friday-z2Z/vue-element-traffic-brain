@@ -18,7 +18,7 @@
  *      按 redCount/yellowCount/red/yellow 候选键取，联调需确认。
  */
 
-import { CODE_COLOR_HEX, CODE_COLOR_LABEL, fullDistrict, normalizeDistrict, resolveBizType } from './enums'
+import { CODE_COLOR_HEX, CODE_COLOR_LABEL, bizTypeLabel, fullDistrict, normalizeDistrict, operatingStatusLabel, resolveBizType } from './enums'
 import { daysFromToday, formatDate, itemValue, pickDimension } from './adapter'
 
 /* ------------------------------------------------------------------ 基础工具 */
@@ -78,7 +78,8 @@ export function toInsight(panel, qualifications) {
 
     // 经营状态维度 → 正常占比
     const statusGroups = pickDimension(distribution, ['operatingStatus', 'operateStatus'])
-    const normalKeys = ['正常', '在营', '营业', '存续']
+    // 后端 operatingStatus 返回英文 code（normal），中文关键词与英文都要命中
+    const normalKeys = ['正常', '在营', '营业', '存续', 'normal']
     let normalRate = ''
     if (statusGroups.length) {
         const sum = statusGroups.reduce((acc, item) => acc + itemValue(item, total), 0)
@@ -99,7 +100,7 @@ export function toInsight(panel, qualifications) {
     ])
         .map(item => ({
             key: String(item.dimension || ''),
-            label: String(item.dimension || '未分类'),
+            label: bizTypeLabel(item.dimension) || '未分类',
             value: itemValue(item, total),
             unit: '家'
         }))
@@ -176,7 +177,7 @@ export function toEnterpriseTypes(distribution, overview) {
 
     const types = groups
         .map((item, index) => ({
-            name: String(item.dimension || '未分类'),
+            name: bizTypeLabel(item.dimension) || '未分类',
             value: itemValue(item, total),
             color: colors[index % colors.length]
         }))
@@ -212,9 +213,9 @@ export function toScale(distribution, overview, profileList) {
     const statusGroups = pickDimension(distribution, ['operatingStatus', 'operateStatus'])
     const statusStats = statusGroups
         .map(item => {
-            const label = String(item.dimension || '')
+            const label = operatingStatusLabel(item.dimension)
             return {
-                key: label,
+                key: String(item.dimension || ''),
                 label,
                 value: format(itemValue(item, total)),
                 unit: '家',
@@ -261,7 +262,7 @@ export function toScale(distribution, overview, profileList) {
 export function toEmployment(profileList) {
     const agg = {}
     ;(profileList || []).forEach(dto => {
-        const name = dto.businessType || '未分类'
+        const name = bizTypeLabel(dto.businessType) || '未分类'
         agg[name] = (agg[name] || 0) + num(dto.employeeCount)
     })
     const categories = Object.keys(agg)
@@ -287,7 +288,7 @@ export function toKeyEnterprises(profileList, limit = 30) {
                 enterpriseId: dto.enterpriseId || '',
                 name: dto.enterpriseName || dto.name || '',
                 district: fullDistrict(dto.regionName),
-                category: dto.businessType || '',
+                category: bizTypeLabel(dto.businessType) || '',
                 people: num(dto.employeeCount),
                 legal: dto.legalRepresentative || '',
                 creditCode: dto.unifiedCreditCode || '',
@@ -307,7 +308,7 @@ export function toOverviewFloating(overview, distribution, view) {
         return pickDimension(distribution, [
             'businessType', 'industryName', 'industry', 'enterpriseType'
         ])
-            .map(item => ({ name: String(item.dimension || ''), value: itemValue(item, total) }))
+            .map(item => ({ name: bizTypeLabel(item.dimension) || String(item.dimension || ''), value: itemValue(item, total) }))
             .filter(item => item.name && item.name !== '未分类')
             .sort((a, b) => b.value - a.value)
             .slice(0, 3)
@@ -361,41 +362,47 @@ export function resolveCodeType(codeType) {
     return hit || { value: text, label: text }
 }
 
+/** 是否归到了四个真实码体系之一（未命中的原值透传不算） */
+function isKnownCodeType(meta) {
+    return !!meta && CODE_TYPE_RULES.some(rule => rule.value === meta.value)
+}
+
 /**
  * 左侧码类切换的四个分类与家数
- * 优先 distribution 的 codeType 维度；接口没给该维度时按档案清单聚合。
+ *
+ * 原型固定四个码体系（港口安全码 / 危运码 / 交建信用码 / 维修码），顺序也固定。
+ * 接口的 distribution.codeType / 档案的 codeType 目前都还没有真实分类
+ * （实测只有一组 "enterprise"），因此这里**恒定输出四个码体系**，
+ * 接口能给到家数就填家数，给不到先「—」，等后端补枚举后自动变成真实值。
+ *
+ * 这样切换条永远和原型一致，不会因为接口只给一组就退化成单个胶囊。
  */
 export function toCodingOptions(distribution, overview, profileList) {
     const total = num((overview || {}).enterpriseCount)
-    const groups = pickDimension(distribution, ['codeType', 'codeSystem'])
+    const countByCode = {}
 
-    if (groups.length) {
-        const rows = groups
-            .map(item => {
-                const meta = resolveCodeType(item.dimension)
-                if (!meta) return null
-                return {
-                    label: meta.label,
-                    value: meta.value,
-                    count: `${itemValue(item, total)}家`
-                }
-            })
-            .filter(Boolean)
-        if (rows.length) return rows
+    // 优先接口 distribution 的 codeType 维度
+    pickDimension(distribution, ['codeType', 'codeSystem']).forEach(item => {
+        const meta = resolveCodeType(item.dimension)
+        if (!isKnownCodeType(meta)) return
+        countByCode[meta.value] = (countByCode[meta.value] || 0) + itemValue(item, total)
+    })
+
+    // 接口没给可用维度时，按档案清单的 codeType 聚合
+    if (!Object.keys(countByCode).length) {
+        const profiles = profileList || []
+        profiles.forEach(dto => {
+            const meta = resolveCodeType(dto.codeType)
+            if (!isKnownCodeType(meta)) return
+            countByCode[meta.value] = (countByCode[meta.value] || 0) + 1
+        })
     }
 
-    // 兜底：按档案清单的 codeType 聚合
-    const agg = {}
-    ;(profileList || []).forEach(dto => {
-        const meta = resolveCodeType(dto.codeType)
-        if (!meta) return
-        agg[meta.value] = agg[meta.value] || { label: meta.label, value: meta.value, count: 0 }
-        agg[meta.value].count += 1
-    })
-    return Object.keys(agg).map(key => ({
-        label: agg[key].label,
-        value: agg[key].value,
-        count: `${agg[key].count}家`
+    return CODE_TYPE_RULES.map(rule => ({
+        label: rule.label,
+        value: rule.value,
+        // 该码体系接口没给到家数时保留「—」，不编造 0 家
+        count: countByCode[rule.value] === undefined ? '—' : `${countByCode[rule.value]}家`
     }))
 }
 
@@ -525,7 +532,7 @@ export function toStayRows(profileList, limit = 6, asOfDate) {
  * @param {Object} distribution codes/overview 的 distribution
  * @param {Object} overview     codes/overview 的 overview
  * @param {Array}  profileList  档案清单（用于兜底统计）
- * @param {Object} regionMap    区县代码 → 中文名
+ * @param {Object} regionMap    区县代码 → 中文名（DEMO-BL / 330206 → 北仑区）
  */
 export function toRedYellowDistricts(distribution, overview, profileList, regionMap = {}) {
     const total = num((overview || {}).enterpriseCount)
@@ -620,6 +627,35 @@ export function toCodingOverviewByCode(distribution, profileList) {
  * 面板里的区县名是完整行政名（北仑区 / 慈溪市），这里统一归一成短名。
  * @param {Array} districtRows  [{ name, value }]
  */
+/**
+ * 地图区县悬浮提示用的分区县指标
+ *   enterprises 企业数（regionCode 分组项 total）
+ *   red/yellow  红码/黄码家数（分组项 redCount / yellowCount）
+ *   warnings    预警企业数 = 红码 + 黄码
+ * 「产业企业」后端明确没有对应指标（待确认清单第 39 条），这里不构造。
+ */
+export function toDistrictTipMap(distribution, overview, regionMap) {
+    const total = num((overview || {}).enterpriseCount)
+    const groups = pickDimension(distribution, ['regionName', 'region', 'district', 'area', 'county'])
+    const nameOf = code => {
+        const mapped = regionMap && regionMap[String(code || '')]
+        return normalizeDistrict(mapped || fullDistrict(code))
+    }
+    return groups.reduce((map, item) => {
+        const key = nameOf(item.dimension)
+        if (!key) return map
+        const red = num(item.redCount)
+        const yellow = num(item.yellowCount)
+        map[key] = {
+            enterprises: itemValue(item, total),
+            red,
+            yellow,
+            warnings: red + yellow
+        }
+        return map
+    }, {})
+}
+
 export function toDistrictValueMap(districtRows) {
     return (districtRows || []).reduce((map, item) => {
         const key = normalizeDistrict((item && (item.key || item.name)) || '')
