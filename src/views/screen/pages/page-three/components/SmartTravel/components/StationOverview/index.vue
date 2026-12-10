@@ -17,11 +17,29 @@
 
 <script>
 import { stationStats } from './data'
+import { loadStationOverview } from '../../../../travel/query'
+import { getCurrentYear } from '@/views/screen/utils/date'
 
 export default {
     name: 'StationOverview',
     data() {
-        return { stats: stationStats }
+        return {
+            stats: stationStats.map(item => ({ ...item, value: '—' }))
+        }
+    },
+    created() {
+        this.load()
+    },
+    methods: {
+        async load() {
+            const values = await loadStationOverview(getCurrentYear()).catch(() => [])
+            const byKey = {}
+            values.forEach(item => { byKey[item.key] = item.value })
+            this.stats = stationStats.map(item => ({
+                ...item,
+                value: byKey[item.key] || '—'
+            }))
+        }
     }
 }
 </script>

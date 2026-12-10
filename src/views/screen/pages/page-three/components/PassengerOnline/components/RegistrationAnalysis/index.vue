@@ -10,15 +10,44 @@ import { buildOption } from './chart'
 export default {
     name: 'RegistrationAnalysis',
     mixins: [EChartMixin, CylinderBarMixin],
+    props: {
+        rows: { type: Array, default: () => [] }
+    },
+    watch: {
+        rows() {
+            this.$nextTick(() => {
+                if (this.chart) this.renderBarChart(buildOption(this.rows))
+            })
+        }
+    },
     mounted() {
-        this.initBarChart(this.$refs.chart, buildOption)
+        this.initBarChart(this.$refs.chart, () => buildOption(this.rows))
+        this.bindDistrictClick()
     },
     activated() {
-        // 大屏菜单切换走 keep-alive：首次的生长动画早播完了，切回来时重播
         this.$nextTick(() => {
             if (!this.chart) return
-            this.renderBarChart(buildOption())
+            this.renderBarChart(buildOption(this.rows))
         })
+    },
+    methods: {
+        bindDistrictClick() {
+            let tries = 0
+            const tick = () => {
+                if (this._destroyed || this._districtBound) return
+                if (this.chart) {
+                    this._districtBound = true
+                    this.chart.on('click', params => {
+                        const index = params && params.dataIndex
+                        const name = (params && params.name) || (this.rows[index] && this.rows[index].name)
+                        if (name) this.$emit('district', name)
+                    })
+                    return
+                }
+                if (++tries <= 60) requestAnimationFrame(tick)
+            }
+            requestAnimationFrame(tick)
+        }
     }
 }
 </script>

@@ -10,11 +10,11 @@
             </div>
 
             <ul class="format-analysis__legend">
-                <li v-for="item in data.format" :key="item.name">
+                <li v-for="item in data.format" :key="item.name" @click="$emit('select', item.name)">
                     <i class="format-analysis__dot" :style="{ backgroundColor: item.color }" />
                     <span class="format-analysis__name">{{ item.name }}</span>
                     <em>{{ item.value }}</em>
-                    <span class="format-analysis__percent">{{ item.percent }}%</span>
+                    <span class="format-analysis__percent">{{ item.percent }}{{ item.percent === '—' ? '' : '%' }}</span>
                 </li>
             </ul>
         </div>

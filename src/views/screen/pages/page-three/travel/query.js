@@ -1,0 +1,788 @@
+import {
+    getBusArrivals,
+    getBusRoutes,
+    getDrivingDeclarations,
+    getDrivingEvaluations,
+    getDrivingSchoolsOverview,
+    getHolidayRecords,
+    getHolidays,
+    getPassengerOverview,
+    getRepairEnterprisesOverview,
+    getRepairEvaluationsOverview,
+    getRepairPractitionersOverview,
+    getRepairWasteOverview,
+    getStations,
+    getStationsOverview,
+    getTravelCapacityOverview,
+    getTravelMapFeatures,
+    getTravelWarningsOverview
+} from '@/api/screen/travel'
+
+const COLORS = ['#1E4F8F', '#2D87FF', '#FF8A3D', '#2FBF9B', '#7C5CFF', '#22C6F0', '#1EB57A', '#7FA9F5', '#EF4F6D', '#F5A623', '#9DB4D6']
+const GRADE_COLOR = { I: '#117BF4', II: '#5AA6FF', III: '#9CCBFF', AA: '#117BF4', A: '#1EB57A', B: '#5AA6FF', C: '#F5A623', D: '#EF4F6D' }
+const GRADE_LABEL = { I: '一级', II: '二级', III: '三级', AA: 'AA级', A: 'A级', B: 'B级', C: 'C级', D: 'D级' }
+const STATION_LABEL = { parking: '停车场', bus: '公交站', rail: '轨道站', bike: '公共自行车' }
+const INDUSTRY_LABEL = {
+    rail: '轨道交通',
+    bus: '城市公交',
+    taxi: '巡游出租车',
+    onlineTaxi: '网约出租车',
+    ship: '客运船舶',
+    coach: '两客车',
+    bike: '互联网租赁自行车(电动车)'
+}
+const PASSENGER_MODE = {
+    rail: { name: '轨道交通', dot: '#1a1a24' },
+    bus: { name: '城市公交', dot: '#2b7bff' },
+    taxi: { name: '巡游出租车', dot: '#3cb878' },
+    road: { name: '公路', dot: '#17b5bf' },
+    water: { name: '客运船舶', dot: '#a9c8f5' },
+    air: { name: '民航', dot: '#9CCBF7' }
+}
+const INTERCITY_MODE = {
+    road: { name: '公路', color: '#2B7BEA' },
+    rail: { name: '铁路', color: '#1E5BB8' },
+    water: { name: '水路', color: '#57B0F5' },
+    air: { name: '民航', color: '#9CCBF7' }
+}
+const WARNING_TYPE = { fatigue: '疲劳驾驶', license: '证照预警', speeding: '超速驾驶' }
+const WARNING_STATUS = { pending: '未处置', processing: '处置中', disposed: '已处置' }
+const STAFF_TYPE = { inspector: '检验员', manager: '负责人', mechanic: '维修员' }
+const HOLIDAY_MODE = {
+    road: { name: '公路', color: '#8B5CF6' },
+    rail: { name: '铁路', color: '#22B573' },
+    water: { name: '水路', color: '#F5892A' },
+    air: { name: '民航', color: '#2D7BFF' }
+}
+
+const SUBJECT = {
+    staff: { subjectType: 'practitioner', unit: '人', label: '从业人员' },
+    vehicle: { subjectType: 'vehicle', unit: '辆', label: '备案车辆' },
+    company: { subjectType: 'enterprise', unit: '个', label: '营运公司' },
+    line: { subjectType: 'route', unit: '条', label: '线路数' }
+}
+
+const regionNames = {}
+
+export function yearOf(value) {
+    const match = String(value || '').match(/(\d{4})/)
+    return match ? Number(match[1]) : undefined
+}
+
+export function monthOf(value) {
+    const match = String(value || '').match(/(\d{4})-(\d{2})/)
+    return match ? `${match[1]}-${match[2]}` : undefined
+}
+
+export function countText(value) {
+    if (value === null || value === undefined || value === '') return '—'
+    const num = Number(value)
+    if (Number.isNaN(num)) return '—'
+    return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+}
+
+export function plainNumber(value) {
+    if (value === null || value === undefined || value === '') return null
+    const num = Number(value)
+    return Number.isNaN(num) ? null : num
+}
+
+function clean(params) {
+    const result = {}
+    Object.keys(params || {}).forEach(key => {
+        const value = params[key]
+        if (value !== undefined && value !== null && value !== '') result[key] = value
+    })
+    return result
+}
+
+export function pickBoard(res) {
+    if (!res || !res.data) return null
+    if (res.meta && res.meta.dataState === 'NO_DATA') return null
+    if (res.data.dataState === 'NO_DATA') return null
+    return res.data
+}
+
+function rememberRegion(code, name) {
+    if (code && name) regionNames[String(code)] = name
+}
+
+export function regionLabel(code, fallback) {
+    if (fallback) return fallback
+    if (!code) return '—'
+    return regionNames[String(code)] || String(code)
+}
+
+function dist(board, key) {
+    const group = board && board.distribution && board.distribution[key]
+    return Array.isArray(group) ? group : []
+}
+
+function details(board) {
+    const list = board && board.details && board.details.list
+    return Array.isArray(list) ? list : []
+}
+
+function sumDefined(values) {
+    let seen = false
+    let total = 0
+    values.forEach(value => {
+        const num = plainNumber(value)
+        if (num === null) return
+        seen = true
+        total += num
+    })
+    return seen ? total : null
+}
+
+function stock(row) {
+    if (!row) return null
+    return sumDefined([row.normalCount, row.expiredCount, row.newCount])
+}
+
+function percentText(value) {
+    const num = plainNumber(value)
+    if (num === null) return '—'
+    return num.toFixed(2)
+}
+
+function colorAt(index) {
+    return COLORS[index % COLORS.length]
+}
+
+async function fetchPages(request, params) {
+    const rows = []
+    let page = 1
+    let total = Infinity
+    while (rows.length < total && page <= 20) {
+        const res = await request(clean({ ...params, page, pageSize: 100 }))
+        const data = (res && res.data) || {}
+        const list = Array.isArray(data.list) ? data.list : []
+        total = Number(data.total || 0)
+        rows.push(...list)
+        if (!list.length) break
+        page += 1
+    }
+    return rows
+}
+
+let stationTask = null
+
+export function loadAllStations() {
+    if (!stationTask) {
+        stationTask = fetchPages(getStations, {}).then(rows => {
+            rows.forEach(row => rememberRegion(row.regionCode, row.regionName))
+            return rows
+        }).catch(error => {
+            stationTask = null
+            throw error
+        })
+    }
+    return stationTask
+}
+
+export async function loadStationOverview(year) {
+    const board = pickBoard(await getStationsOverview(clean({ year: yearOf(year) })).catch(() => null))
+    const byType = {}
+    dist(board, 'type').forEach(item => {
+        byType[item.dimension] = plainNumber(item.total)
+    })
+    return ['parking', 'bus', 'rail', 'bike'].map(key => ({
+        key,
+        value: countText(board ? byType[key] : null)
+    }))
+}
+
+export function stationRowsFrom(list) {
+    return (list || []).map(row => ({
+        id: row.id,
+        name: row.name || '—',
+        type: row.type || '',
+        typeLabel: STATION_LABEL[row.type] || row.type || '—',
+        district: row.regionName || regionLabel(row.regionCode),
+        longitude: row.longitude,
+        latitude: row.latitude,
+        capacity: row.capacity,
+        status: row.status
+    }))
+}
+
+export async function loadBusRoutes() {
+    const rows = await fetchPages(getBusRoutes, {}).catch(() => [])
+    return rows.map(row => ({
+        id: row.id,
+        label: row.name || row.id,
+        startStation: row.startStation,
+        endStation: row.endStation,
+        direction: row.direction
+    }))
+}
+
+export async function loadBusArrivals(routeId) {
+    const rows = await fetchPages(getBusArrivals, { routeId }).catch(() => [])
+    return rows.map((row, index) => ({
+        key: row.id || index,
+        plate: row.name || row.assetId || '—',
+        direction: row.direction === 'inbound' ? '下行' : (row.direction === 'outbound' ? '上行' : (row.direction || '—')),
+        current: row.stopId || '—',
+        speed: '—',
+        next: '—',
+        distance: plainNumber(row.expectedMinutes) === null
+            ? (plainNumber(row.remainingStops) === null ? '—' : `剩余${row.remainingStops}站`)
+            : `${row.expectedMinutes}分钟`
+    }))
+}
+
+function gradeLabel(code) {
+    if (!code) return '—'
+    return GRADE_LABEL[code] || String(code)
+}
+
+export async function loadDrivingSchool(year) {
+    const board = pickBoard(await getDrivingSchoolsOverview(clean({ year: yearOf(year) })).catch(() => null))
+    const overview = (board && board.overview) || {}
+    const levels = dist(board, 'grade').map(item => ({
+        key: item.dimension,
+        label: gradeLabel(item.dimension),
+        value: plainNumber(item.total) || 0,
+        color: GRADE_COLOR[item.dimension] || '#117BF4'
+    }))
+    return {
+        total: countText(board ? overview.total : null),
+        levels,
+        indicators: {
+            coach: countText(board ? overview.coachCount : null),
+            car: countText(board ? overview.vehicleCount : null),
+            site: countText(board ? overview.siteCount : null),
+            student: countText(board ? overview.studentCount : null)
+        },
+        companies: details(board).map(schoolRecord)
+    }
+}
+
+function schoolRecord(row) {
+    return {
+        name: row.name || '—',
+        district: row.regionName || regionLabel(row.regionCode),
+        level: gradeLabel(row.grade),
+        cars: plainNumber(row.vehicleCount),
+        coaches: plainNumber(row.coachCount),
+        students: plainNumber(row.studentCount),
+        status: row.status === 'inactive' ? '停业' : (row.status === 'normal' ? '正常' : (row.status || '—')),
+        creditCode: row.recordCode || '—',
+        address: '—',
+        fields: [],
+        vehicles: [],
+        teachers: [],
+        hours: [],
+        lng: row.longitude,
+        lat: row.latitude,
+        code: row.id || row.recordCode
+    }
+}
+
+export function evaluationCompany(row) {
+    const grade = row.evaluationGrade
+    const tone = grade === 'yellow' ? 'orange' : (grade || 'blue')
+    const code = grade === 'blue' ? '蓝码' : (grade === 'green' ? '绿码' : (grade === 'yellow' ? '黄码' : (grade || '—')))
+    return {
+        name: row.name || '—',
+        district: row.regionName || regionLabel(row.regionCode),
+        level: code,
+        code,
+        tone,
+        rate: plainNumber(row.passRate),
+        creditCode: row.recordCode || '—',
+        address: '—',
+        students: '—',
+        coaches: '—',
+        cars: '—',
+        status: '—',
+        fields: [],
+        vehicles: [],
+        teachers: [],
+        hours: [],
+        lng: row.longitude,
+        lat: row.latitude,
+        codeId: row.id
+    }
+}
+
+export async function loadDrivingEvaluations(params) {
+    const grade = params && params.evaluationGrade
+    const rows = await fetchPages(getDrivingEvaluations, clean({
+        year: yearOf(params && params.year),
+        month: monthOf(params && params.month),
+        evaluationGrade: grade === 'orange' ? 'yellow' : grade,
+        keyword: params && params.keyword
+    })).catch(() => [])
+    rows.forEach(row => rememberRegion(row.regionCode, row.regionName))
+    return rows.map((row, index) => ({
+        ...evaluationCompany(row),
+        key: row.id || index,
+        seq: index + 1
+    }))
+}
+
+export async function loadStudyStage(month) {
+    const board = pickBoard(await getDrivingDeclarations(clean({
+        year: yearOf(month),
+        month: monthOf(month)
+    })).catch(() => null))
+    const names = {}
+    details(board).forEach(row => {
+        if (row.schoolId && !names[String(row.schoolId)]) names[String(row.schoolId)] = row.name
+    })
+    const rows = dist(board, 'schoolId').map(item => ({
+        name: names[String(item.dimension)] || `驾校${item.dimension}`,
+        total: countText(item.total),
+        pending: countText(item.pendingCount),
+        done: countText(item.doneCount),
+        invalid: countText(item.invalidCount)
+    }))
+    return {
+        total: countText(board && board.overview ? board.overview.total : null),
+        rows
+    }
+}
+
+export async function loadRepairEnterprises(year) {
+    const [enterprise, waste] = await Promise.all([
+        getRepairEnterprisesOverview(clean({ year: yearOf(year) })).catch(() => null),
+        getRepairWasteOverview(clean({ year: yearOf(year) })).catch(() => null)
+    ])
+    const board = pickBoard(enterprise)
+    const wasteBoard = pickBoard(waste) || (board && board.waste)
+    const overview = (board && board.overview) || {}
+    const levels = dist(board, 'grade').map(item => ({
+        key: item.dimension,
+        label: gradeLabel(item.dimension),
+        value: plainNumber(item.total) || 0,
+        color: GRADE_COLOR[item.dimension] || '#117BF4'
+    }))
+    const trend = (board && board.trend) || []
+    const wasteTypes = dist(wasteBoard, 'wasteType').map((item, index) => ({
+        name: item.dimension || '—',
+        value: plainNumber(item.quantity),
+        unit: '吨',
+        color: colorAt(index)
+    })).filter(item => item.value !== null)
+    return {
+        total: countText(board ? overview.total : null),
+        sample: countText(board ? overview.modelShopCount : null),
+        levels,
+        trend: trend.map(item => plainNumber(item.total)).filter(item => item !== null),
+        trendLabels: trend.map(item => String(item.dimension || '')),
+        wasteTypes,
+        companies: details(board).map(row => ({
+            name: row.name || '—',
+            district: row.regionName || regionLabel(row.regionCode),
+            level: gradeLabel(row.grade),
+            scope: '—',
+            platform: '—',
+            status: row.status === 'normal' ? '正常' : (row.status === 'inactive' ? '停业' : (row.status || '—')),
+            staff: plainNumber(row.employeeCount),
+            creditCode: row.recordCode || '—',
+            licenseNo: '—',
+            companyType: '—',
+            legalPerson: '—',
+            newEnergy: '—',
+            sample: row.modelShop ? '样板店' : '—',
+            address: '—',
+            owner: '—',
+            phone: '—',
+            yearlyVolume: '—',
+            updatedAt: row.recordDate || '—',
+            score: '—',
+            ratedAt: '—',
+            audit: '—',
+            pass: null,
+            credit: gradeLabel(row.grade),
+            recordDate: row.recordDate || '—',
+            lng: row.longitude,
+            lat: row.latitude,
+            code: row.id
+        }))
+    }
+}
+
+export async function loadRepairEvaluation(month) {
+    const board = pickBoard(await getRepairEvaluationsOverview(clean({
+        year: yearOf(month),
+        month: monthOf(month)
+    })).catch(() => null))
+    const grades = dist(board, 'grade').map(item => ({
+        name: gradeLabel(item.dimension),
+        value: plainNumber(item.total) || 0,
+        percent: `${percentText(item.share)}%`,
+        color: GRADE_COLOR[item.dimension] || colorAt(0)
+    }))
+    const trend = (board && board.trend) || []
+    return {
+        grades,
+        trend: trend.map(item => plainNumber(item.score)).filter(item => item !== null),
+        labels: trend.map(item => String(item.dimension || ''))
+    }
+}
+
+export async function loadRepairStaff(month) {
+    const board = pickBoard(await getRepairPractitionersOverview(clean({
+        year: yearOf(month),
+        month: monthOf(month)
+    })).catch(() => null))
+    const trend = (board && board.trend) || []
+    return {
+        trend: trend.map(item => plainNumber(item.personnelCount != null ? item.personnelCount : item.total)).filter(item => item !== null),
+        labels: trend.map(item => String(item.dimension || '')),
+        types: dist(board, 'type').map((item, index) => ({
+            name: STAFF_TYPE[item.dimension] || item.dimension || '—',
+            value: plainNumber(item.personnelCount != null ? item.personnelCount : item.total) || 0,
+            unit: '人',
+            color: colorAt(index)
+        }))
+    }
+}
+
+function capacityCategories(board) {
+    return dist(board, 'industryCode').map((item, index) => ({
+        key: item.dimension,
+        name: INDUSTRY_LABEL[item.dimension] || item.dimension || '—',
+        color: colorAt(index)
+    }))
+}
+
+function formatSlices(board) {
+    const rows = dist(board, 'industryCode')
+    return rows.map((item, index) => {
+        const value = stock(item)
+        const share = item.shares && plainNumber(item.shares.normalCount) != null
+            ? item.shares.normalCount
+            : item.share
+        return {
+            name: INDUSTRY_LABEL[item.dimension] || item.dimension || '—',
+            value: value || 0,
+            color: colorAt(index),
+            percent: percentText(share)
+        }
+    })
+}
+
+export async function loadCapacitySubject(key, year) {
+    const meta = SUBJECT[key] || SUBJECT.vehicle
+    const params = clean({ year: yearOf(year), subjectType: meta.subjectType })
+    const board = pickBoard(await getTravelCapacityOverview(params).catch(() => null))
+    if (!board) {
+        return {
+            total: '—',
+            unit: meta.unit,
+            label: meta.label,
+            format: [],
+            districts: [],
+            categories: [],
+            trend: []
+        }
+    }
+    const regions = dist(board, 'regionCode')
+    const regionBoards = await Promise.all(regions.map(async item => {
+        const child = pickBoard(await getTravelCapacityOverview(clean({
+            ...params,
+            regionCode: item.dimension
+        })).catch(() => null))
+        details(child).forEach(row => rememberRegion(row.regionCode, row.regionName))
+        return { code: item.dimension, row: item, board: child }
+    }))
+    details(board).forEach(row => rememberRegion(row.regionCode, row.regionName))
+    const categories = capacityCategories(board)
+    const districts = regionBoards.map(item => {
+        const byCode = {}
+        dist(item.board, 'industryCode').forEach(slice => {
+            byCode[slice.dimension] = stock(slice) || 0
+        })
+        const segments = categories.map(category => ({
+            key: category.key,
+            color: category.color,
+            value: byCode[category.key] || 0
+        }))
+        const total = stock(item.row) || 0
+        const segmentSum = segments.reduce((sum, part) => sum + part.value, 0)
+        if (!segmentSum && total && segments.length) segments[0].value = total
+        return {
+            name: regionLabel(item.code),
+            total,
+            segments
+        }
+    })
+    const trend = (board.trend || []).map(item => ({
+        label: String(item.dimension || ''),
+        normal: plainNumber(item.normalCount) || 0,
+        expired: plainNumber(item.expiredCount) || 0,
+        added: plainNumber(item.newCount) || 0
+    }))
+    return {
+        total: countText(stock(board.overview)),
+        unit: meta.unit,
+        label: meta.label,
+        format: formatSlices(board),
+        districts,
+        categories,
+        trend
+    }
+}
+
+export async function loadWarnings(period) {
+    await loadAllStations().catch(() => [])
+    const board = pickBoard(await getTravelWarningsOverview(clean({
+        period: period === 'month' ? '30d' : '7d',
+        year: yearOf(new Date().getFullYear())
+    })).catch(() => null))
+    const overview = (board && board.overview) || {}
+    details(board).forEach(row => rememberRegion(row.regionCode, row.regionName))
+    const types = dist(board, 'type').map((item, index) => ({
+        name: WARNING_TYPE[item.dimension] || item.dimension || '—',
+        value: plainNumber(item.total) || 0,
+        color: colorAt(index)
+    }))
+    const rankings = ((board && board.enterpriseRankings) || []).map(item => ({
+        name: `企业${item.dimension}`,
+        value: plainNumber(item.total) || 0,
+        percent: percentText(item.share),
+        rank: item.rank,
+        tone: 'blue'
+    }))
+    const registration = dist(board, 'registrationRegionCode').map(item => ({
+        name: regionLabel(item.dimension),
+        value: plainNumber(item.total) || 0
+    }))
+    const events = details(board).map(row => ({
+        plate: row.assetId || '—',
+        company: row.enterpriseId ? `企业${row.enterpriseId}` : '—',
+        district: regionLabel(row.registrationRegionCode),
+        type: WARNING_TYPE[row.type] || row.type || row.name || '—',
+        time: row.triggeredAt || row.recordDate || '—',
+        status: WARNING_STATUS[row.status] || row.status || '—',
+        dueDate: row.dueDate || ''
+    }))
+    return {
+        total: countText(board ? overview.total : null),
+        disposed: countText(board ? overview.disposedCount : null),
+        pending: countText(board ? overview.pendingCount : null),
+        types,
+        rankings,
+        registration,
+        events
+    }
+}
+
+export async function loadMapFeatures() {
+    const rows = await fetchPages(getTravelMapFeatures, {}).catch(() => [])
+    return rows.filter(row => plainNumber(row.longitude) !== null && plainNumber(row.latitude) !== null).map(row => ({
+        code: `asset-${row.id}`,
+        name: row.name || row.registrationNo || '车船',
+        lng: Number(row.longitude),
+        lat: Number(row.latitude),
+        color: row.assetType === 'ship' ? '#22C6F0' : (row.assetType === 'bike' ? '#F97316' : '#2C87FF'),
+        iconShape: 'pin',
+        tooltip: `<b>${row.name || ''}</b><br/>${row.regionName || ''} · ${row.registrationNo || ''}`
+    }))
+}
+
+function modeRows(board) {
+    return dist(board, 'transportMode').map(item => {
+        const meta = PASSENGER_MODE[item.dimension] || { name: item.dimension || '—', dot: '#7FA9F5' }
+        return {
+            name: meta.name,
+            dot: meta.dot,
+            volume: countText(item.passengerVolume),
+            trips: countText(item.tripCount),
+            mileage: countText(item.mileage)
+        }
+    })
+}
+
+export async function loadPassengerVolume({ scope, year, month, transportMode }) {
+    const board = pickBoard(await getPassengerOverview(clean({
+        scope,
+        year: yearOf(year || month),
+        month: monthOf(month),
+        transportMode
+    })).catch(() => null))
+    const overview = (board && board.overview) || {}
+    const yoy = (board && board.yearOnYear) || {}
+    details(board).forEach(row => rememberRegion(row.regionCode, row.regionName))
+    return {
+        board,
+        summary: {
+            volume: countText(board ? overview.passengerVolume : null),
+            mileage: countText(board ? overview.mileage : null)
+        },
+        rows: modeRows(board),
+        yoy: plainNumber(yoy.passengerVolume),
+        overview
+    }
+}
+
+export function passengerDistricts(board) {
+    const categories = [{ key: 'volume', name: '客运量', color: '#2D87FF' }]
+    const districts = dist(board, 'regionCode').map(item => {
+        const total = plainNumber(item.passengerVolume) || 0
+        return {
+            name: regionLabel(item.dimension),
+            total,
+            segments: [{ key: 'volume', color: '#2D87FF', value: total }]
+        }
+    })
+    return { categories, districts, unit: '人次' }
+}
+
+export function trendFromBoard(board) {
+    const points = (board && board.trend) || []
+    const volume = points.map(item => plainNumber(item.passengerVolume) || 0)
+    const peak = Math.max(1, ...volume, 1)
+    const max = Math.ceil(peak * 1.15)
+    return {
+        volume,
+        yoy: points.map(() => null),
+        categories: points.map(item => String(item.dimension || '')),
+        max,
+        interval: Math.ceil(max / 4) || 1,
+        unit: '人次'
+    }
+}
+
+export function intercityView(payload) {
+    const board = payload && payload.board
+    const overview = (payload && payload.overview) || {}
+    const rows = dist(board, 'transportMode').map(item => {
+        const meta = INTERCITY_MODE[item.dimension] || { name: item.dimension || '—', color: '#7FA9F5' }
+        return {
+            name: meta.name,
+            color: meta.color,
+            value: plainNumber(item.passengerVolume) || 0,
+            percent: percentText(item.share),
+            yoyText: '—'
+        }
+    })
+    const yoy = payload && payload.yoy
+    return {
+        totalWan: countText(board ? overview.passengerVolume : null),
+        totalYoyText: yoy === null || yoy === undefined ? '—' : `${yoy > 0 ? '+' : ''}${yoy}%`,
+        rows
+    }
+}
+
+export async function loadIntercityAnalysis(mode, year, metric) {
+    const board = pickBoard(await getPassengerOverview(clean({
+        scope: 'intercity',
+        year: yearOf(year),
+        transportMode: mode
+    })).catch(() => null))
+    const overview = (board && board.overview) || {}
+    const field = metric === 'turnover' ? 'turnover' : 'passengerVolume'
+    const unit = field === 'turnover' ? '人公里' : '人次'
+    const rows = dist(board, 'regionCode').map(item => ({
+        name: regionLabel(item.dimension),
+        value: plainNumber(item[field]) || 0
+    }))
+    const peak = Math.max(1, ...rows.map(item => item.value), 1)
+    if (mode === 'air') {
+        const trend = (board && board.trend) || []
+        const values = trend.length
+            ? trend.map(item => plainNumber(item.passengerVolume) || 0)
+            : [plainNumber(overview.passengerVolume) || 0]
+        const categories = trend.length
+            ? trend.map(item => String(item.dimension))
+            : [`${yearOf(year) || ''}年`]
+        return {
+            mode,
+            stats: [{ label: '运输总量', value: countText(overview.passengerVolume), unit: '人次' }],
+            rows: [],
+            line: { categories, values },
+            chartMax: 0
+        }
+    }
+    if (mode === 'water') {
+        const totalField = metric === 'turnover' ? 'turnover' : 'passengerVolume'
+        const inlandField = metric === 'turnover' ? 'inlandTurnover' : 'inlandPassengers'
+        const coastalField = metric === 'turnover' ? 'coastalTurnover' : 'coastalPassengers'
+        return {
+            mode,
+            stats: [
+                { label: '合计', value: countText(overview[totalField]), unit },
+                { label: '内河', value: countText(overview[inlandField]), unit },
+                { label: '沿海', value: countText(overview[coastalField]), unit }
+            ],
+            rows,
+            line: null,
+            chartMax: Math.ceil(peak * 1.15)
+        }
+    }
+    if (mode === 'rail') {
+        return {
+            mode,
+            stats: [
+                { label: '旅客到发量', value: countText(overview.passengerVolume), unit: '人次' },
+                { label: '旅客发送量', value: countText(overview.railDepartures), unit: '人次' },
+                { label: '旅客到达量', value: countText(overview.railArrivals), unit: '人次' }
+            ],
+            rows,
+            line: null,
+            chartMax: Math.ceil(peak * 1.15)
+        }
+    }
+    return {
+        mode: 'road',
+        stats: [
+            { label: '客运量', value: countText(overview.passengerVolume), unit: '人次' },
+            { label: '周转量', value: countText(overview.turnover), unit: '人公里' }
+        ],
+        rows,
+        line: null,
+        chartMax: Math.ceil(peak * 1.15)
+    }
+}
+
+export async function loadHolidayOptions() {
+    const rows = await fetchPages(getHolidays, {}).catch(() => [])
+    return rows.map(row => ({ label: row.name || row.id, value: String(row.id) }))
+}
+
+export async function loadHolidayFlow(holidayId) {
+    const rows = await fetchPages(getHolidayRecords, { holidayId }).catch(() => [])
+    const matched = holidayId ? rows.filter(row => String(row.holidayId) === String(holidayId)) : rows
+    const dayMap = {}
+    const modeTotals = {}
+    matched.forEach(row => {
+        const day = row.recordDate || '—'
+        const mode = row.transportMode || 'road'
+        if (!dayMap[day]) dayMap[day] = {}
+        dayMap[day][mode] = (dayMap[day][mode] || 0) + (plainNumber(row.passengerVolume) || 0)
+        modeTotals[mode] = (modeTotals[mode] || 0) + (plainNumber(row.passengerVolume) || 0)
+    })
+    const days = Object.keys(dayMap).sort()
+    const modes = Object.keys(HOLIDAY_MODE).filter(key => modeTotals[key] != null && days.some(day => dayMap[day][key] != null))
+    const items = (modes.length ? modes : Object.keys(modeTotals)).map(key => {
+        const meta = HOLIDAY_MODE[key] || { name: key, color: '#7FA9F5' }
+        return {
+            name: meta.name,
+            color: meta.color,
+            total: modeTotals[key] || 0,
+            values: days.map(day => dayMap[day][key] || 0)
+        }
+    })
+    const grand = items.reduce((sum, item) => sum + item.total, 0)
+    return {
+        days,
+        items,
+        grand: matched.length ? grand : null,
+        unit: '人次'
+    }
+}
+
+export function emptyCapacityBundle() {
+    return {
+        staff: { total: '—', unit: '人', label: '从业人员', format: [], districts: [], categories: [], trend: [] },
+        vehicle: { total: '—', unit: '辆', label: '备案车辆', format: [], districts: [], categories: [], trend: [] },
+        company: { total: '—', unit: '个', label: '营运公司', format: [], districts: [], categories: [], trend: [] },
+        line: { total: '—', unit: '条', label: '线路数', format: [], districts: [], categories: [], trend: [] }
+    }
+}

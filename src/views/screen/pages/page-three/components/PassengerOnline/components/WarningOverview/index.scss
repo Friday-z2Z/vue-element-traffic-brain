@@ -14,6 +14,7 @@
 
     &__stat {
         position: relative;
+        cursor: pointer;
         height: 59px;
         box-sizing: border-box;
         padding: 4px;
@@ -162,6 +163,7 @@
             font-size: 11px;
             color: #5b7295;
             white-space: nowrap;
+            cursor: pointer;
         }
 
         i {

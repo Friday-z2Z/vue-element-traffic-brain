@@ -23,7 +23,7 @@
         </div>
 
         <div class="repair-analysis__summary">
-            <div class="repair-analysis__total">
+            <div class="repair-analysis__total is-clickable" @click="$emit('open-list')">
                 <span class="repair-analysis__label">{{ total.label }}</span>
                 <div class="repair-analysis__total-value">
                     {{ total.value }}<em>{{ total.unit }}</em>
@@ -71,7 +71,7 @@
         </div>
 
         <div v-if="chartType === 'trend'" class="repair-analysis__trend">
-            <RepairTrendChart :values="trend" height="100%" />
+            <RepairTrendChart :values="trend" :months="trendLabels" height="100%" />
         </div>
         <div v-else class="repair-analysis__waste">
             <div class="repair-analysis__waste-chart">
@@ -94,16 +94,13 @@ import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
 import {
-    repairTotal,
-    repairLevels,
-    repairTrend,
-    wasteTypes,
     repairVehicleTotal,
     repairVehicleLevels,
     repairVehicleTrend,
     repairVehicleTypes
 } from './data'
 import { getCurrentYear } from '@/views/screen/utils/date'
+import { loadRepairEnterprises } from '../../../../travel/query'
 
 export default {
     name: 'RepairAnalysis',
@@ -116,10 +113,11 @@ export default {
                 { value: 'vehicle', label: '维修车辆数' }
             ],
             enterpriseData: {
-                total: repairTotal,
-                levels: repairLevels,
-                trend: repairTrend,
-                pie: wasteTypes,
+                total: { label: '维修企业总数', value: '—', unit: '家', sampleLabel: '样板店', sampleValue: '—', sampleUnit: '家' },
+                levels: [],
+                trend: [],
+                trendLabels: [],
+                pie: [],
                 pieUnit: '吨',
                 chartOptions: [
                     { value: 'waste', label: '危废类型统计' },
@@ -161,6 +159,10 @@ export default {
         trend() {
             return this.currentData.trend
         },
+        trendLabels() {
+            const labels = this.currentData.trendLabels
+            return labels && labels.length ? labels : ['1月', '2月', '3月', '4月', '5月', '6月', '7月']
+        },
         pieData() {
             return this.currentData.pie
         },
@@ -174,13 +176,40 @@ export default {
             const total = this.pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
             return this.pieData.map(item => ({
                 ...item,
-                percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '0%'
+                percent: item.share || (total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '—')
             }))
         }
     },
     watch: {
+        year() {
+            this.load()
+        },
         dataType() {
             this.chartType = 'trend'
+        }
+    },
+    created() {
+        this.load()
+    },
+    methods: {
+        async load() {
+            const data = await loadRepairEnterprises(this.year).catch(() => null)
+            const total = {
+                label: '维修企业总数',
+                value: data ? data.total : '—',
+                unit: '家',
+                sampleLabel: '样板店',
+                sampleValue: data ? data.sample : '—',
+                sampleUnit: '家'
+            }
+            this.enterpriseData = {
+                ...this.enterpriseData,
+                total,
+                levels: data ? data.levels : [],
+                trend: data ? data.trend : [],
+                trendLabels: data ? data.trendLabels : [],
+                pie: data ? data.wasteTypes : []
+            }
         }
     }
 }

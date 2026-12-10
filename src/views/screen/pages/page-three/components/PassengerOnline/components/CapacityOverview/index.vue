@@ -17,26 +17,62 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
 
-const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const normal = [5200, 4800, 4600, 4700, 5000, 5200, 5400, 5600, 5800, 5500, 5200, 5000]
-const expired = [300, 320, 280, 350, 400, 300, 360, 420, 450, 400, 380, 340]
-const added = [220, 180, 160, 280, 320, 240, 200, 420, 450, 300, 260, 180]
-const topBand = normal.map(() => 160)
-
 export default {
     name: 'CapacityOverview',
     components: { ScreenFilterBar, ScreenModule, ScreenDatePicker },
     mixins: [EChartMixin],
+    props: {
+        points: { type: Array, default: () => [] }
+    },
     data() {
         return { year: getCurrentYear() }
+    },
+    watch: {
+        points: {
+            deep: true,
+            handler() { this.renderChart() }
+        },
+        year(value) { this.$emit('year-change', value) }
     },
     mounted() {
         // 图表创建排进分帧队列：首次切换页签时多个图表逐帧出现，不挤在同一帧
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.bindDrill()
     },
     methods: {
+        bindDrill() {
+            let tries = 0
+            const tick = () => {
+                if (this._destroyed || this._drillBound) return
+                if (this.chart) {
+                    this._drillBound = true
+                    this.chart.on('click', params => {
+                        if (!params || params.componentType === 'legend') return
+                        const month = (params.dataIndex || 0) + 1
+                        const name = params.seriesName || ''
+                        let kind = 'za'
+                        if (name === '新增') kind = 'xz'
+                        else if (name === '资质过期' || name === '顶面') kind = 'lq'
+                        this.$emit('drill', { month, kind })
+                    })
+                    return
+                }
+                if (++tries <= 60) requestAnimationFrame(tick)
+            }
+            requestAnimationFrame(tick)
+        },
         renderChart() {
             if (!this.chart) return
+            const points = this.points || []
+            const labels = points.map(item => item.label)
+            const normal = points.map(item => item.normal || 0)
+            const expired = points.map(item => item.expired || 0)
+            const added = points.map(item => item.added || 0)
+            const stackPeak = Math.max(1, ...normal.map((value, index) => value + expired[index]))
+            const addedPeak = Math.max(1, ...added)
+            const stackMax = Math.ceil(stackPeak * 1.2)
+            const addedMax = Math.ceil(addedPeak * 1.2)
+            const topBand = normal.map(() => Math.max(1, Math.round(stackMax * 0.03)))
             this.chart.setOption({
                 // data 仅用于排除辅助系列“顶面”
                 legend: {
@@ -60,20 +96,20 @@ export default {
                         return rows.length ? `${params[0].axisValue}<br />${rows.join('<br />')}` : ''
                     }
                 }),
-                xAxis: categoryAxis(months, {
+                xAxis: categoryAxis(labels, {
                     axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
                 }),
                 yAxis: [
                     valueAxis({
                         min: 0,
-                        max: 9000,
-                        interval: 3000,
+                        max: stackMax,
+                        interval: Math.ceil(stackMax / 3),
                         axisLabel: { color: '#4a5b7d', fontSize: 10 }
                     }),
                     valueAxis({
                         min: 0,
-                        max: 675,
-                        interval: 225,
+                        max: addedMax,
+                        interval: Math.ceil(addedMax / 3),
                         axisLabel: { color: '#4a5b7d', fontSize: 10 },
                         splitLine: { show: false }
                     })

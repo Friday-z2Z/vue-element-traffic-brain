@@ -16,7 +16,7 @@
                 placeholder="输入公交线路（如15路）"
                 clearable
             />
-            <el-button type="primary" size="small" class="bus-arrival__search">查询</el-button>
+            <el-button type="primary" size="small" class="bus-arrival__search" @click="loadArrivals">查询</el-button>
         </ScreenFilterBar>
 
         <div class="bus-arrival__info">
@@ -33,6 +33,7 @@
                 <span>下一站</span>
                 <span>距离</span>
             </div>
+            <div v-if="!rows.length" class="bus-arrival__row">暂无到站记录</div>
             <div v-for="row in rows" :key="row.key" class="bus-arrival__row">
                 <span class="bus-arrival__plate">{{ row.plate }}</span>
                 <span class="bus-arrival__direction" style="font-weight: 500">{{ row.direction }}</span>
@@ -47,18 +48,49 @@
 
 <script>
 import { ScreenFilterBar } from '@/views/screen/components'
-import { routeOptions, arrivalInfo, arrivalRows } from './data'
+import { loadBusArrivals, loadBusRoutes } from '../../../../../travel/query'
 
 export default {
     name: 'BusArrival',
     components: { ScreenFilterBar },
     data() {
         return {
-            options: routeOptions,
-            info: arrivalInfo,
-            rows: arrivalRows,
+            options: [],
+            info: { route: '—', direction: '', count: 0 },
+            rows: [],
             route: '',
             keyword: ''
+        }
+    },
+    watch: {
+        route() {
+            this.loadArrivals()
+        }
+    },
+    created() {
+        this.loadRoutes()
+    },
+    methods: {
+        async loadRoutes() {
+            const routes = await loadBusRoutes().catch(() => [])
+            this.options = [{ label: '全部线路', value: '' }].concat(routes.map(item => ({
+                label: item.label,
+                value: item.id,
+                startStation: item.startStation,
+                endStation: item.endStation
+            })))
+            this.loadArrivals()
+        },
+        async loadArrivals() {
+            const selected = this.options.find(item => item.value === this.route)
+            const keyword = this.keyword.trim()
+            const rows = await loadBusArrivals(this.route).catch(() => [])
+            this.rows = keyword ? rows.filter(row => `${row.plate}${row.direction}${row.current}`.indexOf(keyword) >= 0) : rows
+            this.info = {
+                route: selected && selected.value ? selected.label : '全部线路',
+                direction: selected && selected.startStation ? `${selected.startStation || ''} - ${selected.endStation || ''}` : '',
+                count: this.rows.length
+            }
         }
     }
 }

@@ -30,6 +30,9 @@ export function getHolidayFlowData(key = 'spring2026') {
 }
 
 export function buildHolidayFlowOption(data) {
+    const values = (data.items || []).reduce((list, item) => list.concat(item.values || []), [])
+    const peak = Math.max(1, ...values, 1)
+    const max = Math.ceil(peak * 1.15)
     return {
         animationDuration: 600,
         legend: {
@@ -39,14 +42,15 @@ export function buildHolidayFlowOption(data) {
             itemHeight: 10,
             itemGap: 16,
             textStyle: { color: '#5b7295', fontSize: 12 },
-            data: data.items.map(item => item.name)
+            data: (data.items || []).map(item => item.name)
         },
         grid: grid({ left: 4, right: 12, top: 20, bottom: 4 }),
         tooltip: tooltip({
             axisPointer: { type: 'line' },
             formatter: params => {
                 const head = params[0].axisValue.replace('\n', ' ')
-                const lines = params.map(item => `${item.marker}${item.seriesName}：${item.value}万/人次`)
+                const unit = data.unit || '人次'
+                const lines = params.map(item => `${item.marker}${item.seriesName}：${item.value}${unit}`)
                 return `${head}<br/>${lines.join('<br/>')}`
             }
         }),
@@ -55,12 +59,12 @@ export function buildHolidayFlowOption(data) {
         }),
         yAxis: valueAxis({
             min: 0,
-            max: 990,
-            interval: 247.5,
+            max,
+            interval: Math.max(1, Math.ceil(max / 4)),
             axisLabel: axisLabel({ fontSize: 11, formatter: value => Math.round(value) }),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
-        series: data.items.map(item => ({
+        series: (data.items || []).map(item => ({
             name: item.name,
             type: 'line',
             data: item.values,
