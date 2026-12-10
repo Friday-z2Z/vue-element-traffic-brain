@@ -12,6 +12,7 @@
         <div v-if="hasContent" class="topic-detail__body">
             <CoachPanel v-if="topicKey === 'coach'" :side="side" />
             <ShipPanel v-else-if="topicKey === 'ship'" :side="side" />
+            <RailPanel v-else-if="topicKey === 'rail'" :side="side" />
         </div>
         <!-- 各专题背景骨架：巡游/网约出租车左侧参考货运车船在线左列、右侧参考设施管家巡检养护（标题：运行分析） -->
         <template v-if="topicKey === 'cruise-taxi'">
@@ -54,6 +55,7 @@
 import backIcon from '@/assets/page-one/back.png'
 import CoachPanel from './components/CoachPanel'
 import ShipPanel from './components/ShipPanel'
+import RailPanel from './components/RailPanel'
 import { ScreenPanel } from '@/views/screen/components'
 import SharedBikeLeft from './components/SharedBikeLeft'
 import SharedBikeRight from './components/SharedBikeRight'
@@ -85,6 +87,7 @@ export default {
         DistrictBarPanel,
         CoachPanel,
         ShipPanel,
+        RailPanel,
         CruiseTaxiLeft,
         CruiseTaxiRight,
         OnlineTaxiLeft,
@@ -98,9 +101,9 @@ export default {
         return { backIcon, activeBasicKey: 'station', pileValues }
     },
     computed: {
-        // 两客车 / 客运船舶专题存在下钻内容面板
+        // 两客车 / 客运船舶 / 轨道交通专题存在下钻内容面板
         hasContent() {
-            return this.topicKey === 'coach' || this.topicKey === 'ship'
+            return this.topicKey === 'coach' || this.topicKey === 'ship' || this.topicKey === 'rail'
         },
         activeStationValues() {
             return stationValuesByKey[this.activeBasicKey] || stationValuesByKey.station
