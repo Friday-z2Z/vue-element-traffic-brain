@@ -213,6 +213,7 @@ export default {
         }
     },
     methods: {
+        missText,
         // 项目详情（接口5）；结构/前置条件为空时用接口8（结构进度、征地迁改）兜底
         fetchDetail() {
             if (!this.projectId) return

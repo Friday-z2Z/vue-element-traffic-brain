@@ -92,7 +92,7 @@
 | 12 | 民航货运场站 | "水路占比"标签实际字段为 waterFreightVolume（水路货运量，单位见 volumeUnit），口径不一致 | 沿用设计稿文案，data.js 已注释待确认 |
 | 13 | 邮政快递 | expressVolume / businessAmount 单位口径未定义（(4).md 仍提供 amountUnit 字段） | 页面按"万件/亿元"展示，接口有 amountUnit 字段可回填 |
 | 14 | 区县场地占比 | type 枚举无"全部"，全部 tab 无对应枚举值（(4).md 枚举不变：road/water/rail/air/postal） | 全部 tab 不传 type |
-| 15 | 轨迹查询 | plateColor 传中文（黄/蓝…），接口可能要编码（(4).md 仍无枚举）；startTime/endTime 格式（当前 YYYY-MM-DD HH:mm:ss） | 已接入字典接口 `plate_color`（见「六、无数据与异常处理约定」第 5 条）：字典返回后下拉传编码、车辆信息按编码转名称；字典未覆盖时回退静态枚举（中文）。时间格式由组件内 `toApiTime` 统一转换 |
+| 15 | 轨迹查询 | plateColor 传中文（黄/蓝…），接口可能要编码（(4).md 仍无枚举）；startTime/endTime 时间格式：联调确认空格分隔的 `YYYY-MM-DD HH:mm:ss` 被后端判 40001 INVALID_TRACK_TIME，改为 ISO 8601 带时区 `YYYY-MM-DDTHH:mm:ss+08:00`，且 startTime/endTime 仅历史模式携带（文档口径为历史轨迹时间） | 已接入字典接口 `plate_color`（见「六、无数据与异常处理约定」第 5 条）：字典返回后下拉传编码、车辆信息按编码转名称；字典未覆盖时回退静态枚举（中文）。时间格式由组件内 `toApiTime` 统一转换（ISO 8601），实时模式不传时间参数 |
 | 16 | 货运地图要素 | 搜索结果点位绘制到地图（map/features mapView/layer 枚举不变，pageSize 上限 100 保持） | 已接 getMapFeatures 并 emit `search-result`，绘制逻辑待联调 |
 | 17 | 甬港畅通-折线图 & 停车场/堆场图表 | (4).md 的 trend/distribution 描述**不再声明**"各项还包含与 overview 同名的指标"，图表柱值/分组值（trend[].volume、trend[].trips、trend[].completedDeclarations、distribution[].total）失去文档保证 | 按"指标缺失的周期不参与绘制"口径消费，取不到时展示空状态；需联调确认实际返回后补充声明或调整数据源 |
 | 18 | 提箱单-流量流向统计卡 | 接口口径与页面文案不一致：overview.turnover 为周转量（吨公里），页面为"单车进出港周转次数 次/月"；overview.trips 为当月累计趟次，页面为"今日集卡进出港趟次" | 数据照常回填，已在 BillAnalysis 注释标注，展示口径待联调确认 |
