@@ -13,6 +13,8 @@
             <CoachPanel v-if="topicKey === 'coach'" :side="side" />
             <ShipPanel v-else-if="topicKey === 'ship'" :side="side" />
         </div>
+        <SharedBikeLeft v-if="side === 'left' && topicKey === 'shared-bike'" />
+        <SharedBikeRight v-if="side === 'right' && topicKey === 'shared-bike'" />
     </div>
 </template>
 
@@ -20,10 +22,11 @@
 import backIcon from '@/assets/page-one/back.png'
 import CoachPanel from './components/CoachPanel'
 import ShipPanel from './components/ShipPanel'
-
+import SharedBikeLeft from './components/SharedBikeLeft'
+import SharedBikeRight from './components/SharedBikeRight'
 export default {
     name: 'TopicDetail',
-    components: { CoachPanel, ShipPanel },
+    components: { SharedBikeLeft, SharedBikeRight, CoachPanel, ShipPanel },
     props: {
         topicKey: { type: String, default: '' },
         side: { type: String, default: 'left' }

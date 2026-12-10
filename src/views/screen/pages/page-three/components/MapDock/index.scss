@@ -35,10 +35,10 @@
         }
 
         &.is-active {
-            filter: brightness(1.18) drop-shadow(0 0 8px rgba(45, 135, 255, 0.55));
+            filter: brightness(1.18) drop-shadow(0 0 8px rgba(247, 146, 40, 0.55));
 
             .map-dock__label {
-                color: $screen-blue;
+                color: #f79228;
                 font-weight: 600;
             }
         }

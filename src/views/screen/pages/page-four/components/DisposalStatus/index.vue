@@ -31,6 +31,11 @@ export default {
         total: {
             type: Number,
             default: 0
+        },
+        // 各状态条数（接口）：{ pending, dispatched, done }，为空时不显示数字
+        counts: {
+            type: Object,
+            default: null
         }
     },
     computed: {
@@ -43,11 +48,17 @@ export default {
             }
         },
         statusOptions() {
+            // 有接口条数时与「全部 N」同格式带上数字，没有就保持纯文案
+            const suffix = value => {
+                if (!this.counts) return ''
+                const n = this.counts[value]
+                return n === undefined || n === null ? '' : ` ${n}`
+            }
             return [
                 { label: `全部 ${this.total}`, value: 'all' },
-                { label: '待核查', value: 'pending' },
-                { label: '已派单', value: 'dispatched' },
-                { label: '已办结', value: 'done' }
+                { label: `待核查${suffix('pending')}`, value: 'pending' },
+                { label: `已派单${suffix('dispatched')}`, value: 'dispatched' },
+                { label: `已办结${suffix('done')}`, value: 'done' }
             ]
         }
     }

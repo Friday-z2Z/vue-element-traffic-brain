@@ -1,6 +1,6 @@
 <template>
     <ScreenPanel class="coding-overview" title="企业赋码总览">
-        <div v-if="!hasData" class="coding-overview__empty">暂无赋码数据</div>
+        <Empty v-if="!hasData" auto icon-hide description="暂无赋码数据" />
 
         <template v-else>
             <div class="coding-overview__chart">
@@ -28,10 +28,11 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
+import Empty from '@/components/Empty'
 
 export default {
     name: 'CodingOverviewPanel',
-    components: { ScreenPanel, Pie3DChart },
+    components: { ScreenPanel, Pie3DChart, Empty },
     props: {
         // 接口数据：{ pie: [{ name, value, color }], center, stats }，null 表示接口不可用
         data: {

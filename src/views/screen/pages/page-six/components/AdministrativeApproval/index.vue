@@ -141,6 +141,7 @@ import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/
 import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import { approvalOverview, approvalDetail, penaltyOverview, penaltyDetail } from '@/api/workStyle'
+import { getRegions } from '@/api/projectOnline'
 import ApprovalWorkloadChart from './ApprovalWorkloadChart'
 import ApprovalTrendChart from './ApprovalTrendChart'
 import ApprovalDetailDialog from './ApprovalDetailDialog'
@@ -228,7 +229,10 @@ export default {
             this.workload = { names: [], values: [] }
             this.trend = { years: [], series: [] }
             try {
-                const result = await approvalOverview(this.approvalFilters)
+                const [result, regionResult] = await Promise.all([
+                    approvalOverview(this.approvalFilters),
+                    getRegions().catch(() => null)
+                ])
                 const year = Number(this.approvalFilters.year)
                 const years = Array.from({ length: 5 }, (_, i) => year - 4 + i)
                 const history = await Promise.all(years.map(y => approvalOverview({ year: y, ...(this.approvalFilters.regionCode ? { regionCode: this.approvalFilters.regionCode } : {}), ...(result.meta && result.meta.dataVersion ? { dataVersion: result.meta.dataVersion } : {}) })))
@@ -236,11 +240,20 @@ export default {
                 const data = result.data || {}; const total = (data.overview || {}).total; const yoy = (data.yearOnYear || {}).total
                 this.approvalStat = { label: '审批总件数', value: total == null ? '—' : Number(total).toLocaleString(), unit: '件', yoy: yoy == null ? '—' : `${Number(yoy) > 0 ? '+' : ''}${Number(yoy).toFixed(1)}%` }
                 const names = { road: '公路', transport: '运输', port: '港口', engineering: '工程', '330203': '海曙区', '330212': '鄞州区', '330206': '北仑区' }
+                const regionNames = {}
+                const visitRegion = node => {
+                    if (!node) return
+                    if (node.code && node.name) regionNames[String(node.code)] = node.name
+                    if (Array.isArray(node.children)) node.children.forEach(visitRegion)
+                }
+                const regionTree = regionResult && regionResult.data
+                if (Array.isArray(regionTree)) regionTree.forEach(visitRegion)
+                else visitRegion(regionTree)
                 const colors = ['#2B7CF3', '#5AA6FF', '#8EC5FF', '#8FA8C8']
                 const dist = data.distribution || {}
                 this.structure = (dist.domain || []).map((x, i) => ({ name: names[x.dimension] || x.dimension, value: x.total, text: x.total == null ? '—' : String(x.total), percent: x.share == null ? '—' : `${Number(x.share).toFixed(1)}%`, color: colors[i % colors.length] }))
                 this.structureCenter = { value: this.approvalStat.value, label: '累计件数' }; this.structureTotal = `${this.approvalStat.value} 件`
-                const region = dist.regionCode || []; this.workload = { names: region.map(x => names[x.dimension] || x.dimension), values: region.map(x => x.total) }
+                const region = dist.regionCode || []; this.workload = { names: region.map(x => regionNames[String(x.dimension)] || names[x.dimension] || x.dimension), values: region.map(x => x.total) }
                 const domains = ['road', 'transport', 'port', 'engineering']
                 this.trend = { years: years.map(String), areaGradient: false, series: domains.map((key, i) => ({ name: names[key], color: colors[i], data: history.map(res => { const match = (((res.data || {}).distribution || {}).domain || []).find(x => x.dimension === key); return match && match.total != null ? match.total : null }) })) }
             } catch (e) { if (id === this.requestId) { this.approvalStat = { label: '审批总件数', value: '—', unit: '件', yoy: '—' }; this.structure = []; this.structureCenter = { value: '—', label: '累计件数' }; this.structureTotal = '—'; this.workload = { names: [], values: [] }; this.trend = { years: [], series: [] } } }

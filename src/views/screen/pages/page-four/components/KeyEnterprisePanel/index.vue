@@ -12,7 +12,12 @@
 
         <el-scrollbar class="key-enterprise__scrollbar">
             <div class="key-enterprise__list">
-                <div v-for="item in filteredEnterprises" :key="item.key" class="key-enterprise__item">
+                <div
+                    v-for="item in filteredEnterprises"
+                    :key="item.key"
+                    class="key-enterprise__item"
+                    @click="handleView(item)"
+                >
                     <div class="key-enterprise__head">
                         <span class="key-enterprise__name">{{ item.name }}</span>
                         <span :class="['key-enterprise__code', `is-${item.tone}`]">{{ item.code }}</span>

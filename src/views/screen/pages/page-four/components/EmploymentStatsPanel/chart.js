@@ -4,10 +4,10 @@ import { bar3DSeries } from '@/views/screen/utils/bar3d'
 const BAR_OFFSET = 8
 const BAR_WIDTH = 14
 
-/** 本期 / 同期（接口没有年份字段，按相对期展示，不写死具体年份） */
+/** 图例口径（沿用原骨架的年份文案，与模板图例「2026年 / 2025年」一致） */
 export const SERIES_LABEL = {
-    current: '本期',
-    previous: '同期'
+    current: '2026年',
+    previous: '2025年'
 }
 
 /**

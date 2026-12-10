@@ -32,7 +32,7 @@
                 :key="filter"
                 :class="['risk-warning__filter', { 'is-active': index === activeFilter }]"
                 type="button"
-                @click="activeFilter = index"
+                @click="selectFilter(index)"
             >{{ filter }}</button>
         </div>
 
@@ -130,7 +130,9 @@ export default {
         },
         activeFilter() {
             const biz = this.biz || 'all'
-            return this.currentType.filters.findIndex(item => item.key === biz)
+            // 处罚次数预警无筛选维度（filters 为 null）
+            const list = this.currentType.filters || []
+            return list.findIndex(item => item.key === biz)
         },
         rows() {
             const list = (this.allRows || []).filter(row =>
@@ -164,6 +166,11 @@ export default {
         selectTab(index) {
             const type = riskTypes[index] || riskTypes[0]
             this.$emit('tab-change', type.key)
+        },
+        // 企业类型筛选：选项 key 交给父级，由父级回传 biz 控制过滤
+        selectFilter(index) {
+            const item = (this.currentType.filters || [])[index]
+            if (item) this.$emit('biz-change', item.key)
         }
     }
 }

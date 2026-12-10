@@ -1,6 +1,11 @@
 <template>
     <div class="red-stay-rank">
-        <div v-for="(item, index) in stayRows" :key="item.key" class="red-stay-rank__row">
+        <div
+            v-for="(item, index) in stayRows"
+            :key="item.key"
+            class="red-stay-rank__row"
+            @click="handleView(item)"
+        >
             <div class="red-stay-rank__head">
                 <span :class="['red-stay-rank__rank', rankClass(index)]">{{ index + 1 }}</span>
                 <span class="red-stay-rank__name">{{ item.name }}</span>
@@ -43,6 +48,9 @@ export default {
         },
         barWidth(value) {
             return Math.round(((Number(value) || 0) / this.maxDays) * 100)
+        },
+        handleView(item) {
+            this.$emit('view', item)
         }
     }
 }

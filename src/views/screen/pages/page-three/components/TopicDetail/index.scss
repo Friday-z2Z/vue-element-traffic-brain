@@ -1,6 +1,6 @@
 // 专题详情：两侧内容按各专题分别填充（两客车 / 客运船舶）
 .topic-detail {
-    @include screen-flex-column-fill;
+    @include screen-flex-column-fill(12px);
     min-height: 0;
     gap: 12px;
 

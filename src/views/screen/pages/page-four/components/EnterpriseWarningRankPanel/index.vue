@@ -2,7 +2,12 @@
     <div class="enterprise-warning-rank">
         <el-scrollbar class="enterprise-warning-rank__scroll" wrap-class="scrollbar-wrapper">
             <div class="enterprise-warning-rank__list">
-                <div v-for="(item, index) in rows" :key="index" class="enterprise-warning-rank__row">
+                <div
+                    v-for="(item, index) in rows"
+                    :key="index"
+                    class="enterprise-warning-rank__row"
+                    @click="$emit('view', item)"
+                >
                     <span :class="['enterprise-warning-rank__rank', `is-top${index + 1}`]">
                         <span class="enterprise-warning-rank__rank-text">{{ String(index + 1).padStart(2, '0') }}</span>
                     </span>
