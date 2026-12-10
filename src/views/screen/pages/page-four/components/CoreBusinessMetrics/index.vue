@@ -45,7 +45,7 @@ export default {
         },
         enterprises: {
             type: Array,
-            default: () => []
+            default: null
         },
         statYear: {
             type: Number,
@@ -60,6 +60,7 @@ export default {
     },
     computed: {
         districtRows() {
+            if (!Array.isArray(this.enterprises)) return null
             if (!this.activeMetric || !this.activeMetric.key) return null
             return districtRowsFor(this.activeMetric, this.enterprises)
         }

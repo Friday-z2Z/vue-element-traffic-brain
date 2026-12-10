@@ -1,6 +1,6 @@
 <template>
     <div class="revenue-added-value-ratio">
-        <div v-for="item in groups" :key="item.label" class="revenue-added-value-ratio__group">
+        <div v-for="item in viewGroups" :key="item.label" class="revenue-added-value-ratio__group">
             <div class="revenue-added-value-ratio__group-title">{{ item.label + '占比' }}</div>
             <div class="revenue-added-value-ratio__group-body">
                 <div class="revenue-added-value-ratio__chart-wrap">

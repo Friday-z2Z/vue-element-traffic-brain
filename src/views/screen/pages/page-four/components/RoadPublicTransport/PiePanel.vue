@@ -3,7 +3,7 @@
         <div class="road-public-pie__chart-wrap">
             <div ref="chart" class="road-public-pie__chart" />
             <div class="road-public-pie__center">
-                <strong>4,231</strong>
+                <strong>{{ viewTotal }}</strong>
                 <span>企业数/家</span>
             </div>
         </div>
@@ -19,13 +19,24 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import industryRecords from '../../industry/records'
 import { transportTypes } from './data'
 
 export default {
     name: 'RoadPublicPie',
-    mixins: [EChartMixin],
-    data() {
-        return { types: transportTypes }
+    mixins: [EChartMixin, industryRecords],
+    computed: {
+        viewTypes() {
+            return this.shell(transportTypes)
+        },
+        viewTotal() {
+            return this.industryEmpty ? '0' : '4,231'
+        }
+    },
+    watch: {
+        records() {
+            this.renderChart()
+        }
     },
     mounted() {
         this.initChartWhenReady(() => this.$refs.chart, () => this.renderChart())
@@ -56,7 +67,7 @@ export default {
                         shadowColor: 'rgba(37,83,158,0.18)',
                         shadowOffsetY: 4
                     },
-                    data: this.types.map(item => ({
+                    data: this.viewTypes.map(item => ({
                         name: item.name,
                         value: item.percent,
                         itemStyle: { color: item.color }

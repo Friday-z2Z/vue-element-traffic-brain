@@ -10,7 +10,7 @@
         </template>
 
         <!-- 遮罩只盖内容区，面板标题与期限筛选保持可见 -->
-        <div v-loading="loading" class="safety-warning__loading">
+        <div v-loading="loading" class="safety-warning__loading" @click="$emit('drill')">
             <div class="safety-warning__stats">
                 <div
                     v-for="item in stats"

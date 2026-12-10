@@ -8,6 +8,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
 import DrillMore from '../industryWidgets/DrillMore'
 import EChartMixin from '@/views/screen/mixins/echarts'
@@ -18,12 +19,17 @@ import { months, seriesData } from './data'
 export default {
     name: 'MultimodalTypeStatistics',
     components: { ScreenModule, DrillMore },
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, industryRecords],
     props: {
         drillTabs: { type: Array, default: () => [] }
     },
     data() {
         return { months, seriesData }
+    },
+    watch: {
+        records() {
+            this.renderChart()
+        }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
@@ -64,7 +70,7 @@ export default {
                 series: [
                     bar3DSeries({
                         name: '海铁联运量',
-                        data: this.seriesData.seRail,
+                        data: this.shell(this.seriesData).seRail,
                         color: '#2f6bff',
                         barWidth: 22,
                         solid: true,
@@ -72,8 +78,8 @@ export default {
                     }),
                     bar3DSeries({
                         name: '江海河联运量',
-                        data: this.seriesData.riverSea,
-                        base: this.seriesData.seRail,
+                        data: this.shell(this.seriesData).riverSea,
+                        base: this.shell(this.seriesData).seRail,
                         color: '#ffa53d',
                         barWidth: 22,
                         solid: true,

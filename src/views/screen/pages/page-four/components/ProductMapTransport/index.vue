@@ -4,16 +4,9 @@
             <div class="product-map-transport__item">
                 <ScreenModule hide-icon title="核心经营指标" fill>
                     <template #extra>
-                        <span class="product-map-transport__extra">{{ industryYear }}年</span>
+                        <span class="product-map-transport__extra">{{ coreYear }}年</span>
                     </template>
-                    <CoreBusinessMetrics
-                        v-if="coreMetrics.length"
-                        :metrics="coreMetrics"
-                        :enterprises="industryBundle.enterprises"
-                        :stat-year="industryYear"
-                        @year-change="onDistrictYear"
-                    />
-                    <IndustryPanelBody v-else :ready="industryReady" :rows="[]" />
+                    <CoreBusinessMetrics v-bind="coreBind" />
                 </ScreenModule>
             </div>
             <div class="product-map-transport__item">
@@ -21,11 +14,9 @@
                     <template #extra>
                         <span class="product-map-transport__extra">规模效益 · 运营效率 · 人力</span>
                     </template>
-                    <EnterpriseEconomicAnalysis
-                        :data="economyData"
-                        :enterprises="industryBundle.enterprises"
-                        :stat-year="industryYear"
-                        @year-change="onDistrictYear"
+                    <component
+                        :is="config.left.economy && config.left.economy.component ? config.left.economy.component : TabPlaceholder"
+                        v-bind="economyBind"
                     />
                 </ScreenModule>
             </div>
@@ -33,11 +24,19 @@
 
         <div class="product-map-transport__right" :style="{ gridTemplateRows: config.right.rows }">
             <div v-for="(module, index) in config.right.modules" :key="module.title || index" class="product-map-transport__item">
-                <ScreenModule hide-icon :title="module.title || ''" fill>
+                <component
+                    :is="module.component"
+                    v-if="module.selfContained"
+                    v-bind="moduleBind(module)"
+                />
+                <ScreenModule v-else hide-icon :title="module.title || ''" fill>
                     <template v-if="module.extra" #extra>
                         <span class="product-map-transport__extra">{{ module.extra }}</span>
                     </template>
-                    <IndustryPanelBody :ready="industryReady" :rows="panelRows(module.title)" />
+                    <component
+                        :is="module.component || TabPlaceholder"
+                        v-bind="moduleBind(module)"
+                    />
                 </ScreenModule>
             </div>
         </div>
@@ -47,19 +46,18 @@
 <script>
 import { ScreenModule } from '@/views/screen/components'
 import CoreBusinessMetrics from '../CoreBusinessMetrics'
-import EnterpriseEconomicAnalysis from '../EnterpriseEconomicAnalysis'
-import IndustryPanelBody from '../industryWidgets/IndustryPanelBody'
+import TabPlaceholder from '../TabPlaceholder'
+import { transportConfigs, defaultTransportConfig } from './config'
 import industryPage from '../../industry/mixin'
 import { toPageCode } from '../../industry/load'
-import { transportConfigs, defaultTransportConfig } from './config'
+import { clearValues, presentEconomy } from '../../industry/present'
 
 export default {
     name: 'ProductMapTransport',
     components: {
         ScreenModule,
         CoreBusinessMetrics,
-        EnterpriseEconomicAnalysis,
-        IndustryPanelBody
+        TabPlaceholder
     },
     mixins: [industryPage],
     props: {
@@ -71,11 +69,36 @@ export default {
     computed: {
         config() {
             return transportConfigs[this.transport] || defaultTransportConfig
+        },
+        coreYear() {
+            return this.industryYear
+        },
+        coreBind() {
+            const metrics = this.coreMetrics.length ? this.coreMetrics : clearValues(this.config.left.metrics)
+            return {
+                metrics,
+                enterprises: this.industryBundle.enterprises,
+                statYear: this.industryYear
+            }
+        },
+        economyBind() {
+            const fallback = (this.config.left.economy && this.config.left.economy.props) || { title: '企业经济分析' }
+            return presentEconomy(this.economyData, fallback, {
+                enterprises: this.industryBundle.enterprises,
+                statYear: this.industryYear
+            })
         }
     },
     watch: {
         transport(value) {
             this.loadIndustry(toPageCode(value))
+        }
+    },
+    methods: {
+        moduleBind(module) {
+            const props = Object.assign({}, module.props || (module.title ? { title: module.title } : {}))
+            props.records = this.panelRows(module.title)
+            return props
         }
     }
 }

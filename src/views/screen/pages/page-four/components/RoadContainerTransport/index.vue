@@ -12,6 +12,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import cardBg from '@/assets/page-four/road-container-card-bg.png'
 import volumeIcon from '@/assets/page-four/road-container-volume.png'
 import standardIcon from '@/assets/page-four/road-container-standard.png'
@@ -20,10 +21,11 @@ import enterpriseIcon from '@/assets/page-four/road-container-enterprise.png'
 
 export default {
     name: 'RoadContainerTransport',
+    mixins: [industryRecords],
     data() {
         return {
             cardBg,
-            indicators: [
+            baseIndicators: [
                 { label: '集装箱运量', value: '1,438', unit: '万吨', change: '3.9%', icon: volumeIcon },
                 { label: '折合标箱', value: '95.9', unit: '万标箱', change: '3.9%', icon: standardIcon },
                 { label: '集卡车辆', value: '4,860', unit: '辆', change: '3.9%', icon: truckIcon },

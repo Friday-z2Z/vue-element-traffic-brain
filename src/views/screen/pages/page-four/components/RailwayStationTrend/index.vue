@@ -30,6 +30,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
 import DrillMore from '../industryWidgets/DrillMore'
@@ -43,6 +44,7 @@ export default {
         EnterpriseCylinderBar,
         DrillMore
     },
+    mixins: [industryRecords],
     props: {
         drillTabs: { type: Array, default: () => [] }
     },
@@ -58,7 +60,7 @@ export default {
     },
     computed: {
         activeSeries() {
-            return seriesByKey[this.activeType] || seriesByKey.passenger
+            return this.shell(seriesByKey[this.activeType] || seriesByKey.passenger)
         },
         legendLabel() {
             return this.activeType === 'passenger' ? '旅客发送' : '货物发送'

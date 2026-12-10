@@ -34,7 +34,8 @@
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
-import { subjectHead, subjectRows } from './subjectData'
+import { subjectHead } from './subjectData'
+import { loadCapacitySubjectRows } from '../travel/query'
 
 const DIM_TITLE = { staff: '从业人员', vehicle: '备案车辆', company: '营运公司', line: '线路' }
 
@@ -45,10 +46,11 @@ export default {
         visible: { type: Boolean, default: false },
         dimension: { type: String, default: 'staff' },
         modeName: { type: String, default: '' },
+        year: { type: [String, Number], default: '' },
         records: { type: Array, default: null }
     },
     data() {
-        return { keyword: '', page: 1, pageSize: 8 }
+        return { keyword: '', page: 1, pageSize: 8, rows: [], loadToken: 0 }
     },
     computed: {
         currentVisible: {
@@ -63,8 +65,7 @@ export default {
         },
         filtered() {
             const keyword = this.keyword.trim()
-            const source = Array.isArray(this.records) ? this.records : subjectRows(this.dimension, this.modeName)
-            return source.filter(row => !keyword || row.join('').indexOf(keyword) >= 0)
+            return this.rows.filter(row => !keyword || row.join('').indexOf(keyword) >= 0)
         },
         pageCount() {
             return Math.max(1, Math.ceil(this.filtered.length / this.pageSize))
@@ -79,7 +80,34 @@ export default {
             if (value) {
                 this.keyword = ''
                 this.page = 1
+                this.scheduleLoad()
             }
+        },
+        dimension() {
+            if (this.visible) this.scheduleLoad()
+        },
+        modeName() {
+            if (this.visible) this.scheduleLoad()
+        }
+    },
+    methods: {
+        scheduleLoad() {
+            if (this.loadQueued) return
+            this.loadQueued = true
+            this.$nextTick(() => {
+                this.loadQueued = false
+                if (this.visible) this.loadRows()
+            })
+        },
+        async loadRows() {
+            const token = ++this.loadToken
+            const rows = await loadCapacitySubjectRows({
+                dimension: this.dimension,
+                modeName: this.modeName,
+                year: this.year
+            })
+            if (token !== this.loadToken) return
+            this.rows = rows
         }
     }
 }

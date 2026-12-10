@@ -94,12 +94,16 @@ export default {
         },
         filtered() {
             const plate = this.plate.trim().toUpperCase()
-            const overdue = this.query && this.query.overdue
+            const query = this.query || {}
             return this.rows.filter(item => {
-                if (overdue && !(item.dueDate && String(item.dueDate) < new Date().toISOString().slice(0, 10))) return false
+                if (query.overdue && !item.overdue) return false
+                if (query.enterpriseId && String(item.enterpriseId) !== String(query.enterpriseId)) return false
+                if (!query.enterpriseId && query.company && item.company !== query.company) return false
+                if (query.regionCode && String(item.regionCode) !== String(query.regionCode)) return false
+                if (!query.regionCode && query.district && item.district !== query.district) return false
                 if (this.type && item.type !== this.type) return false
                 if (this.status && item.status !== this.status) return false
-                if (plate && item.plate.toUpperCase().indexOf(plate) < 0) return false
+                if (plate && String(item.plate || '').toUpperCase().indexOf(plate) < 0) return false
                 return true
             })
         },

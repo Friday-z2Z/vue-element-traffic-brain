@@ -1,11 +1,12 @@
 <template>
     <div class="road-public-transport">
-        <PiePanel class="road-public-transport__pie" />
-        <BarPanel class="road-public-transport__bar" />
+        <PiePanel class="road-public-transport__pie" :records="records" />
+        <BarPanel class="road-public-transport__bar" :records="records" />
     </div>
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import PiePanel from './PiePanel'
 import BarPanel from './BarPanel'
 
@@ -14,7 +15,8 @@ export default {
     components: {
         PiePanel,
         BarPanel
-    }
+    },
+    mixins: [industryRecords]
 }
 </script>
 

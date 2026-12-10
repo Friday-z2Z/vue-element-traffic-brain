@@ -33,6 +33,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import * as echarts from 'echarts/lib/echarts'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import DrillMore from '../industryWidgets/DrillMore'
@@ -52,7 +53,7 @@ export default {
         ScreenSegmenter,
         DrillMore
     },
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, industryRecords],
     props: {
         drillTabs: { type: Array, default: () => [] }
     },
@@ -67,7 +68,7 @@ export default {
     computed: {
         currentData() {
             const key = `${this.activeGroup}_${this.activePeriod}`
-            return chartData[key] || chartData.time_year
+            return this.shell(chartData[key] || chartData.time_year)
         }
     },
     watch: {
@@ -75,6 +76,9 @@ export default {
             this.renderChart()
         },
         activePeriod() {
+            this.renderChart()
+        },
+        records() {
             this.renderChart()
         }
     },

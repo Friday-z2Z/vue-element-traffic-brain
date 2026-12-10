@@ -2,7 +2,7 @@
     <ScreenModule hide-icon title="运输类型构成" fill class="pipeline-transport-composition">
         <div class="pipeline-transport-composition__body">
             <div class="pipeline-transport-composition__chart-wrap">
-                <Pie3DChart :data="types" :distance="130" unit="" />
+                <Pie3DChart :data="viewTypes" :distance="130" unit="" />
                 <div class="pipeline-transport-composition__chart-center">
                     <strong>{{ formattedTotal }}<em>万吨</em></strong>
                     <span>合计</span>
@@ -21,6 +21,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import { total, types } from './data'
@@ -28,12 +29,13 @@ import { total, types } from './data'
 export default {
     name: 'PipelineTransportComposition',
     components: { ScreenModule, Pie3DChart },
-    data() {
-        return { types }
-    },
+    mixins: [industryRecords],
     computed: {
+        viewTypes() {
+            return this.shell(types)
+        },
         formattedTotal() {
-            return total.toLocaleString('en-US')
+            return this.industryEmpty ? '0' : total.toLocaleString('en-US')
         }
     }
 }

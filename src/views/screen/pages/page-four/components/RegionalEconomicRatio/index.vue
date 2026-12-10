@@ -35,10 +35,26 @@ const OFFSETS = [-BAR_WIDTH - 3, 0, BAR_WIDTH + 3]
 export default {
     name: 'RegionalEconomicRatio',
     mixins: [EChartMixin, CylinderBarMixin],
-    data() {
-        return {
-            names: regionNames,
-            series: regionSeries
+    props: {
+        names: { type: Array, default: () => regionNames },
+        series: { type: Array, default: () => regionSeries }
+    },
+    computed: {
+        axisScale() {
+            const nums = []
+            ;(this.series || []).forEach(item => (item.data || []).forEach(value => {
+                if (typeof value === 'number') nums.push(value)
+            }))
+            if (!nums.length || Math.max.apply(null, nums) <= 800) return { max: 800, interval: 200 }
+            return {}
+        }
+    },
+    watch: {
+        names() {
+            this.renderBarChart(this.getOption())
+        },
+        series() {
+            this.renderBarChart(this.getOption())
         }
     },
     mounted() {
@@ -65,19 +81,17 @@ export default {
             }))
 
             return {
-                tooltip: tooltip({ axisPointer: { type: 'shadow' } }),
+                tooltip: tooltip({ axisPointer: { type: 'shadow' }}),
                 grid: grid({ left: 0, right: 0, top: 8, bottom: 0, containLabel: true }),
                 xAxis: categoryAxis(this.names, {
                     axisLine: axisLine(),
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
                 }),
-                yAxis: valueAxis({
+                yAxis: valueAxis(Object.assign({
                     min: 0,
-                    max: 800,
-                    interval: 200,
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine()
-                }),
+                }, this.axisScale)),
                 series
             }
         }

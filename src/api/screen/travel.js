@@ -67,6 +67,10 @@ export function getTravelCapacityOverview(params) {
     return get('/v1/travel/capacity/overview', params)
 }
 
+export function getTravelCapacitySubjects(params) {
+    return get('/v1/travel/capacity/subjects', params)
+}
+
 export function getTravelMapFeatures(params) {
     return get('/v1/travel/map/features', params)
 }

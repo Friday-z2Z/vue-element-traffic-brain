@@ -11,22 +11,24 @@
 
 <script>
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
+import industryRecords from '../../industry/records'
 import { years, barData } from './data'
 
 export default {
     name: 'StorageCapacityBar',
     components: { EnterpriseCylinderBar },
+    mixins: [industryRecords],
     data() {
         return { years }
     },
     computed: {
         chartSeries() {
-            return [{
+            return this.shell([{
                 name: '仓储量',
                 color: '#2f6bff',
                 topColor: '#2f6bff',
                 data: barData
-            }]
+            }])
         }
     }
 }
