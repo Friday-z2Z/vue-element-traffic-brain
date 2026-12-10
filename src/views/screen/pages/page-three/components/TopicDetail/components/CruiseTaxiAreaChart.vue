@@ -8,7 +8,7 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { lighten, normalizeHex } from '@/views/screen/utils/pseudo3D'
 
-// 横轴 mock（与订单量一致的一周维度，待接口确认后替换）
+// 横轴 mock（与订单量一致的一周维度，可通过 labels prop 覆盖，待接口确认后替换）
 const chartDays = ['08.01', '08.02', '08.03', '08.04', '08.05', '08.06', '08.07']
 
 // 右侧伪 3D 厚度：横向厚度、顶部斜切高度（像素），与甬路品质折线图一致
@@ -54,12 +54,18 @@ export default {
             required: true
         },
         // 横轴刻度（月度走势/时段分布等自定义类目）；默认沿用订单量的一周 mock
+        // 横轴标签（默认一周维度，可传年份等自定义）
         labels: {
             type: Array,
             default: () => chartDays
         },
         // 数据点数值标签；点位密集的时段图可关闭
         showLabel: {
+            type: Boolean,
+            default: true
+        },
+        // 是否平滑曲线（甬路品质默认平滑，危险运输运行状态为折线）
+        smooth: {
             type: Boolean,
             default: true
         },
@@ -125,7 +131,7 @@ export default {
                     {
                         name: this.name,
                         type: 'line',
-                        smooth: true,
+                        smooth: this.smooth,
                         symbol: buildThumb(this.lineColor),
                         symbolSize: 12,
                         data: values,
