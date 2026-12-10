@@ -35,8 +35,8 @@
                 </template>
             </el-table-column>
             <el-table-column label="操作" width="110" fixed="right">
-                <template>
-                    <el-button type="text" size="mini">查看画像</el-button>
+                <template slot-scope="{ row }">
+                    <el-button type="text" size="mini" @click="handleView(row)">查看画像</el-button>
                 </template>
             </el-table-column>
         </el-table>
