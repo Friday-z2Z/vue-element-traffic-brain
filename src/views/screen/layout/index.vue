@@ -297,7 +297,6 @@ export default {
     .second-menu,
     .transport-switch-bar,
     .map-dock,
-    .passenger-online-page__dock,
     .passenger-perspective-page__dock,
     .enterprise-control-bar {
         display: none !important;

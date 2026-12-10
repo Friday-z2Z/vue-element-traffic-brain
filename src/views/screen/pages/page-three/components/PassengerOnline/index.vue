@@ -62,8 +62,6 @@
                 </ScreenPanel>
             </template>
         </ScreenDualColumn>
-
-        <MapDock class="passenger-online-page__dock" />
     </div>
 </template>
 
@@ -77,7 +75,6 @@ import EnterpriseWarningRanking from './components/EnterpriseWarningRanking'
 import { enterpriseWarningNote } from './components/EnterpriseWarningRanking/ranking'
 import RegistrationAnalysis from './components/RegistrationAnalysis'
 import { registrationNote } from './components/RegistrationAnalysis/data'
-import MapDock from '../MapDock'
 import { topTabs, tabData } from './data'
 
 export default {
@@ -92,8 +89,7 @@ export default {
         DistrictAnalysis,
         WarningOverview,
         EnterpriseWarningRanking,
-        RegistrationAnalysis,
-        MapDock
+        RegistrationAnalysis
     },
     data() {
         return {
