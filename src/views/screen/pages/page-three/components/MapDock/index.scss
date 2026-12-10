@@ -33,6 +33,15 @@
         &:hover {
             filter: brightness(1.18) drop-shadow(0 0 6px rgba(45, 135, 255, 0.35));
         }
+
+        &.is-active {
+            filter: brightness(1.18) drop-shadow(0 0 8px rgba(45, 135, 255, 0.55));
+
+            .map-dock__label {
+                color: $screen-blue;
+                font-weight: 600;
+            }
+        }
     }
 
     &__base {

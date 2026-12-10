@@ -2,7 +2,13 @@
     <div class="passenger-online-page">
         <ScreenDualColumn :panel-gap="12">
             <template #left>
-                <ScreenPanel fill>
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="left"
+                    :topic-key="activeTopic"
+                    @back="resetTopic"
+                />
+                <ScreenPanel v-if="!activeTopic" fill>
                     <div class="passenger-online">
                         <div class="passenger-online__tabs">
                             <ScreenSegmenter
@@ -30,7 +36,12 @@
             </template>
 
             <template #right>
-                <ScreenPanel title="预警总览" fill>
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="right"
+                    :topic-key="activeTopic"
+                />
+                <ScreenPanel v-if="!activeTopic" title="预警总览" fill>
                     <template #extra>
                         <ScreenFilterBar>
                             <el-select
@@ -47,14 +58,14 @@
                     <WarningOverview />
                 </ScreenPanel>
 
-                <ScreenPanel title="企业预警数量分析" fill>
+                <ScreenPanel v-if="!activeTopic" title="企业预警数量分析" fill>
                     <template #extra>
                         <span class="passenger-online-page__panel-note">{{ enterpriseWarningNote }}</span>
                     </template>
                     <EnterpriseWarningRanking />
                 </ScreenPanel>
 
-                <ScreenPanel title="注册地分析" auto-height>
+                <ScreenPanel v-if="!activeTopic" title="注册地分析" auto-height>
                     <template #extra>
                         <span class="passenger-online-page__panel-note">{{ registrationNote }}</span>
                     </template>
@@ -62,6 +73,12 @@
                 </ScreenPanel>
             </template>
         </ScreenDualColumn>
+
+        <MapDock
+            class="passenger-online-page__dock"
+            :active-key="activeTopic"
+            @select="handleTopicSelect"
+        />
     </div>
 </template>
 
@@ -75,6 +92,8 @@ import EnterpriseWarningRanking from './components/EnterpriseWarningRanking'
 import { enterpriseWarningNote } from './components/EnterpriseWarningRanking/ranking'
 import RegistrationAnalysis from './components/RegistrationAnalysis'
 import { registrationNote } from './components/RegistrationAnalysis/data'
+import MapDock from '../MapDock'
+import TopicDetail from '../TopicDetail'
 import { topTabs, tabData } from './data'
 
 export default {
@@ -89,7 +108,9 @@ export default {
         DistrictAnalysis,
         WarningOverview,
         EnterpriseWarningRanking,
-        RegistrationAnalysis
+        RegistrationAnalysis,
+        MapDock,
+        TopicDetail
     },
     data() {
         return {
@@ -97,7 +118,8 @@ export default {
             activeKey: 'staff',
             period: 'week',
             enterpriseWarningNote,
-            registrationNote
+            registrationNote,
+            activeTopic: ''
         }
     },
     computed: {
@@ -116,6 +138,14 @@ export default {
         },
         currentTab() {
             return this.tabs.find(tab => tab.key === this.activeKey) || this.tabs[0]
+        }
+    },
+    methods: {
+        handleTopicSelect(key) {
+            this.activeTopic = key
+        },
+        resetTopic() {
+            this.activeTopic = ''
         }
     }
 }

@@ -26,6 +26,9 @@ export default {
         select(key) {
             if (key !== this.value) {
                 this.$emit('input', key)
+            } else {
+                // 再次点击当前页签：供页面自行退出专题/详情等临时视图
+                this.$emit('reclick', key)
             }
         }
     }
