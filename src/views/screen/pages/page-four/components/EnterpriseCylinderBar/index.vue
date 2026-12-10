@@ -223,11 +223,16 @@ export default {
                 tooltip: tooltip({
                     axisPointer: { type: 'shadow' },
                     formatter: params => {
-                        const visible = params.filter(point => typeof point.value === 'number')
-                        if (!visible.length) return ''
-                        return [visible[0].axisValue, ...visible.map(
-                            point => `${point.marker}${point.seriesName}：${point.value}`
-                        )].join('<br />')
+                        // custom 系列为 [index, value] 数据对，折线为标量：统一取数值维度
+                        const points = params.filter(point => {
+                            const v = point.value
+                            return Array.isArray(v) ? typeof v[1] === 'number' : typeof v === 'number'
+                        })
+                        if (!points.length) return ''
+                        return [points[0].axisValue, ...points.map(point => {
+                            const v = Array.isArray(point.value) ? point.value[1] : point.value
+                            return `${point.marker}${point.seriesName}：${v}`
+                        })].join('<br />')
                     }
                 }),
                 grid: grid({ left: 0, right: 0, top: 24, bottom: 0, containLabel: true }),
@@ -250,7 +255,9 @@ export default {
                     return {
                         name: item.name,
                         type: 'custom',
-                        data: item.data || [],
+                        // 数据对 [类目索引, 数值] + encode：custom 系列参与 axis 触发 tooltip 的前提
+                        data: (item.data || []).map((value, dataIndex) => [dataIndex, value]),
+                        encode: { x: 0, y: 1 },
                         renderItem: createRenderItem(
                             buildPalette(item.topColor || item.color),
                             offset,

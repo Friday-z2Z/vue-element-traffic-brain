@@ -621,8 +621,9 @@
     }
 
     &__axis-chart--metric {
-        // 组件根为 height:100%，必须以 flex 弹性占位参与面板高度分配，否则整体溢出裁掉底部坐标轴
-        flex: 1 1 auto;
+        // 组件根为 height:100%：flex-basis 必须为 0 才按剩余空间分配，
+        // 用 auto 会以 height:100% 作基准导致面板溢出、底部坐标轴被裁
+        flex: 1 1 0;
         min-height: 0;
     }
 
