@@ -372,6 +372,7 @@ export default {
             lineCards,
             metricOptions,
             metricViews,
+            MONTH_LABELS,
             lineOptions,
             periodOptions,
             dayOptions,
