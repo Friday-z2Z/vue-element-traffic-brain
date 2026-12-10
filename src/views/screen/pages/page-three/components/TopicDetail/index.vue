@@ -8,6 +8,32 @@
             aria-label="返回"
             @click="$emit('back')"
         />
+        <!-- 公交车专题：左侧上下两个等分 panel -->
+        <template v-if="side === 'left' && topicKey === 'bus'">
+            <ScreenPanel fill title="基础分析">
+                <template #extra>
+                    <ScreenDatePicker v-model="busMonth" type="month" format="yyyy年M月" />
+                </template>
+                <BusBasic />
+            </ScreenPanel>
+            <ScreenPanel fill title="运行指标分析">
+                <!-- 分析维度按钮切换（样式参考企业智治码·企业风险预警左侧 tab） -->
+                <div class="bus-metric__tabs">
+                    <button
+                        v-for="tab in busMetricTabs"
+                        :key="tab.key"
+                        type="button"
+                        :class="['bus-metric__tab', { 'is-active': tab.key === busMetricTab }]"
+                        :style="{ backgroundImage: `url('${tab.key === busMetricTab ? riskTabActive : riskTabInactive}')` }"
+                        @click="busMetricTab = tab.key"
+                    >{{ tab.label }}</button>
+                </div>
+                <BusCoverage v-if="busMetricTab === 'coverage'" />
+                <BusService v-else-if="busMetricTab === 'service'" />
+                <BusMetric v-else-if="busMetricTab === 'efficiency'" />
+                <div v-else class="topic-detail__placeholder">暂无数据</div>
+            </ScreenPanel>
+        </template>
         <!-- 专题下钻内容：两客车 / 客运船舶（其余专题后续按需接入） -->
         <div v-if="hasContent" class="topic-detail__body">
             <CoachPanel v-if="topicKey === 'coach'" :side="side" />
@@ -27,6 +53,8 @@
         <SharedBikeLeft v-if="side === 'left' && topicKey === 'shared-bike'" />
         <SharedBikeRight v-if="side === 'right' && topicKey === 'shared-bike'" />
         <PublicBikeRight v-if="side === 'right' && topicKey === 'public-bike'" />
+        <!-- 公交车专题：右侧大面板（顶部线路/站点分析切换） -->
+        <BusRight v-if="side === 'right' && topicKey === 'bus'" class="topic-detail__body" />
         <template v-if="side === 'left' && topicKey === 'public-bike'">
             <ScreenPanel fill title="基础分析">
                 <PublicBikeBasic @select="handleBasicSelect" />
@@ -55,8 +83,8 @@
 import backIcon from '@/assets/page-one/back.png'
 import CoachPanel from './components/CoachPanel'
 import ShipPanel from './components/ShipPanel'
+import { ScreenPanel, ScreenDatePicker } from '@/views/screen/components'
 import RailPanel from './components/RailPanel'
-import { ScreenPanel } from '@/views/screen/components'
 import SharedBikeLeft from './components/SharedBikeLeft'
 import SharedBikeRight from './components/SharedBikeRight'
 import PublicBikeRight from './components/PublicBikeRight'
@@ -66,6 +94,13 @@ import CruiseTaxiLeft from './components/CruiseTaxiLeft'
 import CruiseTaxiRight from './components/CruiseTaxiRight'
 import OnlineTaxiLeft from './components/OnlineTaxiLeft'
 import OnlineTaxiRight from './components/OnlineTaxiRight'
+import BusBasic from './components/BusBasic'
+import BusMetric from './components/BusMetric'
+import BusCoverage from './components/BusCoverage'
+import BusService from './components/BusService'
+import BusRight from './components/BusRight'
+import riskTabInactive from '@/assets/page-four/risk-tab-inactive.png'
+import riskTabActive from '@/assets/page-four/risk-tab-active.png'
 
 // 基础分析四组数据：点击对应统计项后第二个模块切换
 const stationValuesByKey = {
@@ -76,10 +111,18 @@ const stationValuesByKey = {
 }
 const pileValues = [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
 
+// 公交车专题·运行指标分析按钮切换（默认选中运行效率分析）
+const busMetricTabs = [
+    { key: 'coverage', label: '覆盖度分析' },
+    { key: 'service', label: '服务水平分析' },
+    { key: 'efficiency', label: '运行效率分析' }
+]
+
 export default {
     name: 'TopicDetail',
     components: {
         ScreenPanel,
+        ScreenDatePicker,
         SharedBikeLeft,
         SharedBikeRight,
         PublicBikeRight,
@@ -91,14 +134,19 @@ export default {
         CruiseTaxiLeft,
         CruiseTaxiRight,
         OnlineTaxiLeft,
-        OnlineTaxiRight
+        OnlineTaxiRight,
+        BusBasic,
+        BusMetric,
+        BusCoverage,
+        BusService,
+        BusRight
     },
     props: {
         topicKey: { type: String, default: '' },
         side: { type: String, default: 'left' }
     },
     data() {
-        return { backIcon, activeBasicKey: 'station', pileValues }
+        return { backIcon, activeBasicKey: 'station', pileValues, busMonth: '2026-05', busMetricTabs, busMetricTab: 'efficiency', riskTabInactive, riskTabActive }
     },
     computed: {
         // 两客车 / 客运船舶 / 轨道交通专题存在下钻内容面板
