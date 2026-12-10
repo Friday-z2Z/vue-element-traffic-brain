@@ -16,14 +16,18 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
-import { stats } from './data'
+import { stats as demoStats } from './data'
 
 export default {
     name: 'PostalBusinessOverview',
     components: { ScreenModule },
-    data() {
-        return { stats }
+    mixins: [industryRecords],
+    computed: {
+        stats() {
+            return this.shapedStats(demoStats)
+        }
     }
 }
 </script>

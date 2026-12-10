@@ -2,7 +2,7 @@
     <ScreenModule hide-icon title="管道运输效率分析" fill class="pipeline-efficiency-analysis">
         <div class="pipeline-efficiency-analysis__items">
             <div
-                v-for="item in indicators"
+                v-for="item in viewIndicators"
                 :key="item.label"
                 class="pipeline-efficiency-analysis__item"
             >
@@ -43,14 +43,18 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
 import { indicators } from './data'
 
 export default {
     name: 'PipelineEfficiencyAnalysis',
     components: { ScreenModule },
-    data() {
-        return { indicators }
+    mixins: [industryRecords],
+    computed: {
+        viewIndicators() {
+            return this.shell(indicators)
+        }
     }
 }
 </script>

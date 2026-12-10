@@ -31,7 +31,6 @@ const MODE_ALIAS = {
     公共自行车: 'pbike',
     单车: 'bike',
     两客车: 'lkb',
-    两客班车: 'lkb',
     班车: 'lkb',
     两客包车: 'lkp',
     包车: 'lkp',
@@ -200,32 +199,38 @@ export function drillCells(dimension, row) {
     return [row.name, row.company, row.mode, row.cert, row.expire, row.status]
 }
 
+function amountText(value, unit) {
+    if (value === null || value === undefined || value === '') return '—'
+    return `${value} ${unit}`
+}
+
 export function drillDetail(dimension, row) {
-    const rule = RULE[row.cert] || ['按行业规定', '按行业规定']
+    const fallback = RULE[row.cert] || ['—', '—']
+    const rule = [row.validityRule || fallback[0], row.overdueRule || fallback[1]]
     if (dimension === 'vehicle') {
         return [
             ['车牌号', row.name], ['业户名称', row.company], ['业态', row.mode], ['车辆类型', row.vehicleType],
             ['持有证照', row.cert], ['证照有效期', row.expire], ['有效期/审验', rule[0]], ['逾期规则', rule[1]],
-            ['状态', row.status], ['核定载客', '35 人']
+            ['状态', row.status], ['核定载客', amountText(row.approvedCapacity, '人')]
         ]
     }
     if (dimension === 'company') {
         return [
             ['企业名称', row.name], ['所在区县', row.district], ['业态', row.mode], ['经营范围', row.scope],
             ['持有证照', row.cert], ['许可有效期至', row.expire], ['有效期/审验', rule[0]], ['逾期规则', rule[1]],
-            ['状态', row.status], ['营运车辆', '128 辆']
+            ['状态', row.status], ['营运车辆', amountText(row.vehicleCount, '辆')]
         ]
     }
     if (dimension === 'line') {
         return [
             ['线路名称', row.name], ['所属企业', row.company], ['业态', row.mode], ['持有证照', row.cert],
             ['起讫点', row.origin], ['日发班次', row.frequency], ['有效期/审验', rule[0]], ['逾期规则', rule[1]],
-            ['状态', row.status], ['线路里程', '32.6 公里']
+            ['状态', row.status], ['线路里程', amountText(row.mileage, '公里')]
         ]
     }
     return [
         ['姓名', row.name], ['所属企业', row.company], ['业态', row.mode], ['持有证照', row.cert],
         ['证照有效期', row.expire], ['有效期/审验', rule[0]], ['逾期规则', rule[1]],
-        ['从业状态', row.status], ['档案编号', `DA${100000 + row.name.length * 37}`]
+        ['从业状态', row.status], ['档案编号', row.archiveNo || '—']
     ]
 }

@@ -14,7 +14,7 @@
                     <i class="personnel-type-distribution__dot" :style="{ background: item.color }" />
                     <span class="personnel-type-distribution__name">{{ item.name }}</span>
                     <strong class="personnel-type-distribution__value">{{ item.value }}万人</strong>
-                    <span class="personnel-type-distribution__percent">{{ item.percent.toFixed(1) }}%</span>
+                    <span class="personnel-type-distribution__percent">{{ percentText(item) }}</span>
                 </div>
             </div>
             <div class="personnel-type-distribution__legend-column">
@@ -22,7 +22,7 @@
                     <i class="personnel-type-distribution__dot" :style="{ background: item.color }" />
                     <span class="personnel-type-distribution__name">{{ item.name }}</span>
                     <strong class="personnel-type-distribution__value">{{ item.value }}万人</strong>
-                    <span class="personnel-type-distribution__percent">{{ item.percent.toFixed(1) }}%</span>
+                    <span class="personnel-type-distribution__percent">{{ percentText(item) }}</span>
                 </div>
             </div>
         </div>
@@ -36,13 +36,17 @@ import { personnelTypeTotal, personnelTypes } from './data'
 export default {
     name: 'PersonnelTypeDistribution',
     mixins: [EChartMixin],
-    data() {
-        return {
-            total: personnelTypeTotal,
-            types: personnelTypes
-        }
+    props: {
+        totalText: { type: String, default: '' },
+        items: { type: Array, default: null }
     },
     computed: {
+        total() {
+            return this.totalText || personnelTypeTotal
+        },
+        types() {
+            return this.items && this.items.length ? this.items : personnelTypes
+        },
         leftTypes() {
             return this.types.slice(0, 5)
         },
@@ -50,10 +54,36 @@ export default {
             return this.types.slice(5)
         }
     },
+    watch: {
+        items() {
+            this.renderChart()
+        }
+    },
     mounted() {
         this.initChartWhenReady(() => this.$refs.chart, () => this.renderChart())
     },
     methods: {
+        percentText(item) {
+            if (item.percent == null || item.percent === '') return '—'
+            const num = Number(item.percent)
+            if (Number.isNaN(num)) return '—'
+            return `${num.toFixed(1)}%`
+        },
+        pieSlices() {
+            const slices = this.types.map(item => ({
+                name: item.name,
+                value: Number(item.value),
+                itemStyle: { color: item.color }
+            })).filter(item => !Number.isNaN(item.value))
+            const sum = slices.reduce((total, item) => total + item.value, 0)
+            if (slices.length && sum) return slices
+            return [{
+                value: 1,
+                name: '',
+                itemStyle: { color: '#e6eef8' },
+                tooltip: { show: false }
+            }]
+        },
         renderChart() {
             if (!this.chart) return
             this.chart.setOption(this.getOption(), true)
@@ -88,11 +118,7 @@ export default {
                         shadowOffsetX: 0,
                         shadowOffsetY: 4
                     },
-                    data: this.types.map(item => ({
-                        name: item.name,
-                        value: Number(item.value),
-                        itemStyle: { color: item.color }
-                    }))
+                    data: this.pieSlices()
                 }]
             }
         }

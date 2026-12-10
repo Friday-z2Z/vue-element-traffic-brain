@@ -1,7 +1,7 @@
 <template>
     <ScreenModule hide-icon title="安全事故与维护成本分析" fill class="pipeline-safety-cost-analysis">
         <div class="pipeline-safety-cost-analysis__stats">
-            <div v-for="item in stats" :key="item.label" class="pipeline-safety-cost-analysis__stat">
+            <div v-for="item in viewStats" :key="item.label" class="pipeline-safety-cost-analysis__stat">
                 <div class="pipeline-safety-cost-analysis__stat-icon">
                     <img :src="item.icon" alt="">
                 </div>
@@ -21,6 +21,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import * as echarts from 'echarts/lib/echarts'
 import { ScreenModule } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
@@ -35,12 +36,22 @@ const AREA_COLOR = new echarts.graphic.LinearGradient(0, 0, 0, 1, [
 export default {
     name: 'PipelineSafetyCostAnalysis',
     components: { ScreenModule },
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, industryRecords],
     data() {
         return {
             stats,
             months,
             accidentRates
+        }
+    },
+    computed: {
+        viewStats() {
+            return this.shell(stats)
+        }
+    },
+    watch: {
+        records() {
+            this.renderChart()
         }
     },
     mounted() {
@@ -83,8 +94,7 @@ export default {
                     name: '事故发生率',
                     type: 'line',
                     smooth: true,
-                    symbol: 'none',
-                    data: this.accidentRates,
+                    data: this.shell(this.accidentRates),
                     lineStyle: { width: 2.5, color: '#ff9c26' },
                     itemStyle: { color: '#ff9c26' },
                     areaStyle: { color: AREA_COLOR }

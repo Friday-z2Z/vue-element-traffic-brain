@@ -1,7 +1,7 @@
 <template>
     <div class="water-cargo-volume">
         <div class="water-cargo-volume__stats">
-            <div v-for="item in stats" :key="item.label" class="water-cargo-volume__stat">
+            <div v-for="item in viewStats" :key="item.label" class="water-cargo-volume__stat">
                 <div class="water-cargo-volume__stat-icon">
                     <img :src="item.icon" alt="">
                 </div>
@@ -53,6 +53,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule } from '@/views/screen/components'
 import coalIcon from '@/assets/page-four/water-coal.png'
 import oilIcon from '@/assets/page-four/water-oil.png'
@@ -62,21 +63,33 @@ import { series, categories, totals, maxValue } from './data'
 export default {
     name: 'WaterCargoVolume',
     components: { ScreenModule },
+    mixins: [industryRecords],
     data() {
         return {
-            stats: [
+            baseStats: [
                 { label: '煤炭运输量', value: '1,286', unit: '万吨', change: '3.9%', icon: coalIcon },
                 { label: '原油运输量', value: '1,048', unit: '万吨', change: '3.9%', icon: oilIcon },
                 { label: '铁矿石运输量', value: '1,952', unit: '万吨', change: '3.9%', icon: ironIcon }
             ],
-            animated: false,
-            series,
-            rows: categories.map((category, rowIndex) => ({
+            animated: false
+        }
+    },
+    computed: {
+        viewStats() {
+            return this.shell(this.baseStats)
+        },
+        viewSeries() {
+            return this.shell(series)
+        },
+        rows() {
+            const viewSeries = this.viewSeries
+            const viewTotals = this.shell(totals)
+            return categories.map((category, rowIndex) => ({
                 category,
-                total: totals[rowIndex],
-                segments: series.map(item => ({
+                total: viewTotals[rowIndex] || 0,
+                segments: viewSeries.map(item => ({
                     color: item.color,
-                    width: (item.data[rowIndex] / maxValue) * 100
+                    width: maxValue ? ((item.data[rowIndex] || 0) / maxValue) * 100 : 0
                 }))
             }))
         }

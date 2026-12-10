@@ -26,6 +26,8 @@ import salaryIcon from '@/assets/page-four/efficiency-salary.png'
 const PAGE_SIZE = 100
 const SCENE = 'industry'
 
+const INDUSTRY_API_PAUSED = false
+
 // 页面上的邮政是 postal，图表目录的 pageCode 是 post。
 export function toPageCode(transport) {
     if (!transport || transport === 'overview') return 'overview'
@@ -93,22 +95,27 @@ function industryParams(pageCode, year) {
 }
 
 export function loadEnterprises(pageCode, year) {
+    if (INDUSTRY_API_PAUSED) return Promise.resolve([])
     return fetchPaged(getIndustryEnterprises, industryParams(pageCode, year)).catch(() => [])
 }
 
 export function loadEnterpriseDetail(id, params) {
+    if (INDUSTRY_API_PAUSED) return Promise.resolve(null)
     return getIndustryEnterpriseDetail(id, cleanParams(params))
 }
 
 export function loadSubjects(pageCode, year) {
+    if (INDUSTRY_API_PAUSED) return Promise.resolve([])
     return fetchPaged(getIndustrySubjects, industryParams(pageCode, year)).catch(() => [])
 }
 
 export function loadSubjectDetail(id, params) {
+    if (INDUSTRY_API_PAUSED) return Promise.resolve(null)
     return getIndustrySubjectDetail(id, cleanParams(params))
 }
 
 export async function loadIndustryPage(pageCode, year) {
+    if (INDUSTRY_API_PAUSED) return emptyBundle()
     const base = industryParams(pageCode, year)
     const [overviewRes, panelRes, enterprises, subjects] = await Promise.all([
         getIndustryOverview(base).catch(() => null),

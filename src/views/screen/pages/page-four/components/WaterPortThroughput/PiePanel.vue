@@ -3,7 +3,7 @@
         <div class="water-port-pie__chart-wrap">
             <div ref="chart" class="water-port-pie__chart" />
             <div class="water-port-pie__center">
-                <strong>3,724万</strong>
+                <strong>{{ viewTotal }}</strong>
                 <span>全年箱量</span>
             </div>
         </div>
@@ -19,13 +19,24 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import industryRecords from '../../industry/records'
 import { portTypes } from './data'
 
 export default {
     name: 'WaterPortPie',
-    mixins: [EChartMixin],
-    data() {
-        return { types: portTypes }
+    mixins: [EChartMixin, industryRecords],
+    computed: {
+        viewTypes() {
+            return this.shell(portTypes)
+        },
+        viewTotal() {
+            return this.industryEmpty ? '0' : '3,724万'
+        }
+    },
+    watch: {
+        records() {
+            this.renderChart()
+        }
     },
     mounted() {
         this.initChartWhenReady(() => this.$refs.chart, () => this.renderChart())
@@ -51,7 +62,7 @@ export default {
                     label: { show: false },
                     labelLine: { show: false },
                     itemStyle: { borderWidth: 0, shadowBlur: 12, shadowColor: 'rgba(37,83,158,0.18)', shadowOffsetY: 4 },
-                    data: this.types.map(item => ({
+                    data: this.viewTypes.map(item => ({
                         name: item.name,
                         value: item.percent,
                         itemStyle: { color: item.color }

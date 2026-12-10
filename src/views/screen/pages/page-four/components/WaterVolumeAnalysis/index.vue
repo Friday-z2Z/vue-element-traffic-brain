@@ -14,7 +14,7 @@
             />
         </template>
         <div class="water-volume-analysis__stats">
-            <div v-for="item in stats" :key="item.label" class="water-volume-analysis__stat">
+            <div v-for="item in viewStats" :key="item.label" class="water-volume-analysis__stat">
                 <div class="water-volume-analysis__stat-label">{{ item.label }}</div>
                 <div class="water-volume-analysis__stat-value">
                     {{ item.value }}<span>{{ item.unit }}</span>
@@ -27,6 +27,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
@@ -38,10 +39,9 @@ export default {
         ScreenModule,
         ScreenSegmenter
     },
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, industryRecords],
     data() {
         return {
-            stats,
             activeMetric: 'volume',
             metricOptions: [
                 { label: '货运量', value: 'volume' },
@@ -49,8 +49,16 @@ export default {
             ]
         }
     },
+    computed: {
+        viewStats() {
+            return this.shell(stats)
+        }
+    },
     watch: {
         activeMetric() {
+            this.renderChart()
+        },
+        records() {
             this.renderChart()
         }
     },
@@ -63,7 +71,7 @@ export default {
             this.chart.setOption(this.getOption(), true)
         },
         getOption() {
-            const series = seriesByMetric[this.activeMetric] || seriesByMetric.volume
+            const series = this.shell(seriesByMetric[this.activeMetric] || seriesByMetric.volume)
             return {
                 animationDuration: 600,
                 tooltip: tooltip({

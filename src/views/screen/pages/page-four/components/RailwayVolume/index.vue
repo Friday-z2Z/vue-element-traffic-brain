@@ -8,8 +8,8 @@
                 </div>
                 <div class="railway-volume__hero">
                     <div class="railway-volume__hero-label">年累计客运量</div>
-                    <div class="railway-volume__hero-value">34,322<span>万人</span></div>
-                    <span class="railway-volume__hero-trend">+30.1%</span>
+                    <div class="railway-volume__hero-value">{{ passengerHero.value }}<span>万人</span></div>
+                    <span class="railway-volume__hero-trend">{{ passengerHero.trend }}</span>
                 </div>
                 <div class="railway-volume__cards">
                     <div v-for="item in passengerCards" :key="item.label" class="railway-volume__card">
@@ -29,8 +29,8 @@
                 </div>
                 <div class="railway-volume__hero">
                     <div class="railway-volume__hero-label">年累计货运量</div>
-                    <div class="railway-volume__hero-value">139,948<span>万吨</span></div>
-                    <span class="railway-volume__hero-trend">+30.1%</span>
+                    <div class="railway-volume__hero-value">{{ freightHero.value }}<span>万吨</span></div>
+                    <span class="railway-volume__hero-trend">{{ freightHero.trend }}</span>
                 </div>
                 <div class="railway-volume__cards">
                     <div v-for="item in freightCards" :key="item.label" class="railway-volume__card">
@@ -47,19 +47,36 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
+
 export default {
     name: 'RailwayVolume',
+    mixins: [industryRecords],
     data() {
         return {
-            passengerCards: [
+            basePassengerCards: [
                 { label: '月累计客运量', value: '476', unit: '万人', trend: '+30.1%' },
                 { label: '旬累计客运量', value: '7,666', unit: '万人', trend: '+30.1%' },
                 { label: '发送量', value: '1,997', unit: '万人', trend: '' },
                 { label: '到达量', value: '2,536', unit: '万人', trend: '' }
             ],
-            freightCards: [
+            baseFreightCards: [
                 { label: '月累计货运量', value: '9,998', unit: '万吨', trend: '+30.1%' }
             ]
+        }
+    },
+    computed: {
+        passengerCards() {
+            return this.shapedStats(this.basePassengerCards)
+        },
+        freightCards() {
+            return this.shapedStats(this.baseFreightCards)
+        },
+        passengerHero() {
+            return this.shapedStats([{ label: '年累计客运量', value: '34,322', unit: '万人', trend: '+30.1%' }])[0]
+        },
+        freightHero() {
+            return this.shapedStats([{ label: '年累计货运量', value: '139,948', unit: '万吨', trend: '+30.1%' }])[0]
         }
     }
 }
