@@ -2,6 +2,7 @@
     <ScreenPanel fill class="freight-volume" title="货运量分析" :body-padding="14">
         <template #extra>
             <span class="freight-volume__subtitle">各运输方式年度货运量对比</span>
+            <button type="button" class="logistics-drill-entry" @click="$emit('drill', { kind: 'volume' })">查看分析&gt;</button>
         </template>
 
         <!-- 遮罩只盖内容区，面板标题与副标题保持可见 -->

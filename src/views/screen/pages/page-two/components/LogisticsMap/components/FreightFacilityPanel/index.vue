@@ -1,7 +1,6 @@
 <template>
     <ScreenPanel auto-height class="freight-facility" title="公路货运场地" :body-padding="16">
-        <!-- 遮罩只盖内容区；"查看更多"请求期间同样显示 -->
-        <div v-loading="loading || moreLoading" class="freight-facility__loading">
+        <div v-loading="loading" class="freight-facility__loading">
             <template v-if="sections.length">
                 <section
                     v-for="section in sections"
@@ -65,8 +64,8 @@
 import { ScreenPanel } from '@/views/screen/components'
 import Empty from '@/components/Empty'
 import { buildSections } from './data'
-import { getFacilitiesOverview, getFacilities } from '@/api/screen/freight'
-import { getBusinessYear, getRegionCode, pickData } from '../../../../utils'
+import { getFacilitiesOverview } from '@/api/screen/freight'
+import { getBusinessYear, pickData } from '../../../../utils'
 
 export default {
     name: 'FreightFacilityPanel',
@@ -75,11 +74,8 @@ export default {
         return {
             // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
             year: getBusinessYear(),
-            regionCode: getRegionCode(),
             // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
             loading: true,
-            // "查看更多"列表请求 loading：请求期间面板内容区显示遮罩
-            moreLoading: false,
             sections: []
         }
     },
@@ -103,21 +99,8 @@ export default {
                     this.loading = false
                 })
         },
-        // TODO 查看更多弹层预留：已接入"货运场地查看更多"接口，列表展示待后续实现
         handleMore(type) {
-            this.moreLoading = true
-            getFacilities({ type, year: this.year, regionCode: this.regionCode, page: 1, pageSize: 100 })
-                .then(res => pickData(res))
-                .then(list => {
-                    this.$emit('more', { type, list })
-                })
-                .catch(err => {
-                    console.warn('[物畅其流] 货运场地查看更多接口请求失败', err)
-                    this.$emit('more', { type, list: null })
-                })
-                .finally(() => {
-                    this.moreLoading = false
-                })
+            this.$emit('drill', { kind: 'facility', type })
         }
     }
 }
