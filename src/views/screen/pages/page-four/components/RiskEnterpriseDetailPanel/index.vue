@@ -184,7 +184,8 @@ export default {
                 tag: levelMeta.label || '',
                 warningType: typeMeta.label || '',
                 status: src.status || '',
-                score: src.score || '',
+                // 风险分：warnings 不带分，档案接口有 riskScore（toRiskProfile.risk）
+                score: profile.risk || src.score || '',
                 // 统一代码优先取档案接口（unifiedCreditCode），预警行本身不带
                 code: profile.creditCode || src.creditCode || '',
                 type: src.bizName || '',
@@ -193,13 +194,18 @@ export default {
                 warningId: src.id || '',
                 triggerTime: src.time || '',
                 expiredDays: src.dwell || src.expiredDays || '',
-                certificate: ex.cert || src.cert || '',
-                certificateNo: ex.certNo || '',
-                authority: ex.unit || src.unit || '',
-                expireDate: ex.validTo || src.validTo || '',
+                certificate: src.cert || ex.cert || '',
+                // 证照编号：接口 warnings.certificateNo → toRiskRow.certNo
+                certificateNo: src.certNo || ex.certNo || '',
+                authority: src.unit || ex.unit || '',
+                expireDate: src.validTo || ex.validTo || '',
+                // 红码卡：当前码色用中文码名（红码/黄码），企业类型沿用业务类型
+                currentColor: src.codeName || '',
+                redType: src.bizName || '',
                 penaltyCount: src.monthCount || '',
                 penaltyMonthCount: src.monthCount || '',
-                penaltyThreshold: src.penaltyThreshold || '',
+                // 处罚阈值：接口 threshold → toRiskRow.threshold
+                penaltyThreshold: src.threshold || src.penaltyThreshold || '',
                 penaltyRecords: src.records || [],
                 time: src.time || ''
             }

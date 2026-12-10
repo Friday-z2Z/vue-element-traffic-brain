@@ -1,6 +1,6 @@
 <template>
     <div class="facility-view">
-        <ScreenModule :title="config.title" fill class="facility-view__situation">
+        <ScreenModule :title="config.title" fill class="facility-view__situation" @click.native="$emit('drill', 'facility')">
             <!-- 遮罩只盖模块标题以下的内容 -->
             <div v-loading="loading" class="facility-situation">
                 <div class="facility-situation__stats">
@@ -33,9 +33,9 @@
             </div>
         </ScreenModule>
 
-        <ReservationPanel :loading="loading" :config="config.reservation" />
+        <ReservationPanel :loading="loading" :config="config.reservation" @click.native="$emit('drill', 'reservation')" />
 
-        <DistrictPanel :loading="loading" :config="config.district" class="facility-view__district" />
+        <DistrictPanel :loading="loading" :config="config.district" class="facility-view__district" @click.native="$emit('drill', 'district')" />
     </div>
 </template>
 

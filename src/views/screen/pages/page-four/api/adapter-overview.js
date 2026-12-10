@@ -592,7 +592,13 @@ export function toCodingOverviewByCode(distribution, profileList) {
         }
         const hasDirect = Object.keys(direct).some(key => item[`${key}Count`] != null)
         if (hasDirect) {
-            result[meta.value] = toCodingOverview(direct)
+            // toCodingOverview 读的是 redCount/yellowCount/blueCount/greenCount，这里做一次字段映射
+            result[meta.value] = toCodingOverview({
+                redCount: direct.red,
+                yellowCount: direct.yellow,
+                blueCount: direct.blue,
+                greenCount: direct.green
+            })
         }
     })
 

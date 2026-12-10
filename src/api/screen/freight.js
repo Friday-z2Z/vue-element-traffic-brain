@@ -66,6 +66,16 @@ export function getBillsOverview(params) {
     })
 }
 
+// 集卡聚集预警清单
+export function getGatheringAlerts(params) {
+    return request({ url: '/v1/freight/port/gathering-alerts', method: 'get', params })
+}
+
+// 设施主档用于将预约统计中的设施编号转换为名称
+export function getSharedFacilities(params) {
+    return request({ url: '/v1/shared/facilities', method: 'get', params })
+}
+
 // ============ 物畅其流接口 / 货运车船在线 ============
 
 // 运力规模总览查询 subjectType: enterprise / vehicle / ship / practitioner
