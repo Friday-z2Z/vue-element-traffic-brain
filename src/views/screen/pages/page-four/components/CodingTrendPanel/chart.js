@@ -18,7 +18,8 @@ export function buildOption(data) {
         tooltip: tooltip({
             trigger: 'axis',
             formatter: params => params.map(item =>
-                `${item.marker}${item.seriesName}：${item.value}家`
+                // 断点（无历史快照的日期）显「—」
+                `${item.marker}${item.seriesName}：${item.value == null ? '—' : `${item.value}家`}`
             ).join('<br/>')
         }),
         xAxis: categoryAxis(data.dates, {
