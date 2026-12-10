@@ -14,7 +14,7 @@
         </template>
 
         <!-- 遮罩只盖内容区，面板标题与视图切换保持可见 -->
-        <div v-loading="loading" class="bill-analysis__loading">
+        <div v-loading="loading" class="bill-analysis__loading" @click="$emit('drill', 'bills', activeView === 'flow' ? 'flows' : 'bills')">
             <div class="bill-analysis__stats">
                 <div v-for="item in stats" :key="item.key" class="bill-analysis__stat">
                     <span class="bill-analysis__stat-icon">
@@ -46,7 +46,7 @@ import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import Empty from '@/components/Empty'
 import BarChart from './BarChart'
 import { getBillsOverview, getPortFlows } from '@/api/screen/freight'
-import { toNum, formatNumberOrDash, formatRateOrDash, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode, hasValue, pickData } from '../../../../utils'
+import { toNum, formatNumberOrDash, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode, hasValue, pickData } from '../../../../utils'
 import truckIcon from '@/assets/page-two/icon-truck.png'
 
 // 统计卡初始占位：无数据展示 '-'，接口返回后回填
@@ -124,7 +124,7 @@ export default {
                     this.viewData.bill = {
                         stats: [
                             { key: 'declared', label: '电子提箱单申报数', value: formatNumberOrDash(overview.declaredCount), unit: '单' },
-                            { key: 'rate', label: '申报完成率', value: formatRateOrDash(overview.declarationCompletionRate), unit: '%' }
+                            { key: 'rate', label: '申报完成率', value: hasValue(overview.declarationCompletionRate) ? toNum(overview.declarationCompletionRate).toFixed(1) : '-', unit: '%' }
                         ],
                         // 申报单数缺失的周期不参与柱状图绘制
                         rows: (data.trend || [])
@@ -148,12 +148,11 @@ export default {
                         this.viewData.flow = buildEmptyView(FLOW_EMPTY_STATS)
                         return
                     }
-                    const overview = data.overview || {}
                     this.viewData.flow = {
                         stats: [
-                            { key: 'trips', label: '今日集卡进出港趟次', value: formatNumberOrDash(overview.trips), unit: '趟次' },
-                            // 接口 turnover 口径为周转量（吨公里），与页面“单车进出港周转次数 次/月”文案不一致，展示值待联调确认
-                            { key: 'turnover', label: '单车进出港周转次数', value: formatRateOrDash(overview.turnover), unit: '次/月' }
+                            // 接口返回的是月累计货运趟次和周转量，不能当作今日集卡趟次或单车周转次数。
+                            { key: 'trips', label: '今日集卡进出港趟次', value: '-', unit: '趟次' },
+                            { key: 'turnover', label: '单车进出港周转次数', value: '-', unit: '次/月' }
                         ],
                         // 趟次缺失的周期不参与柱状图绘制
                         rows: (data.trend || [])
