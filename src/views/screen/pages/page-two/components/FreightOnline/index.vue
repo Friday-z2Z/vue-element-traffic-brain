@@ -2,7 +2,14 @@
     <div class="freight-online-page">
         <ScreenDualColumn :panel-gap="12">
             <template #left>
-                <ScreenPanel fill>
+                <!-- 专题模式：底部货运方式切换栏选中后，左右两侧替换为专题内容 -->
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="left"
+                    :topic-key="activeTopic"
+                    @back="resetTopic"
+                />
+                <ScreenPanel v-else fill>
                     <div class="freight-online">
                         <div class="freight-online__tabs">
                             <ScreenSegmenter
@@ -35,9 +42,16 @@
             </template>
 
             <template #right>
-                <SafetyWarning class="freight-online__safety" @drill="warningVisible = true" />
-                <CreditRanking class="freight-online__credit" @drill="enterpriseWarningVisible = true" />
-                <SupplyDemand class="freight-online__supply" @drill="districtWarningVisible = true" />
+                <TopicDetail
+                    v-if="activeTopic"
+                    side="right"
+                    :topic-key="activeTopic"
+                />
+                <template v-else>
+                    <SafetyWarning class="freight-online__safety" @drill="warningVisible = true" />
+                    <CreditRanking class="freight-online__credit" @drill="enterpriseWarningVisible = true" />
+                    <SupplyDemand class="freight-online__supply" @drill="districtWarningVisible = true" />
+                </template>
             </template>
         </ScreenDualColumn>
 
@@ -47,7 +61,11 @@
         <FreightDrill :visible.sync="drillVisible" :topic="drillTopic" />
         <TrackQuery />
         <VehicleLegend />
-        <TransportSwitchBar />
+        <TransportSwitchBar
+            :active-key="activeTopic"
+            @select="handleTopicSelect"
+            @reclick="resetTopic"
+        />
     </div>
 </template>
 
@@ -59,6 +77,7 @@ import WarningOverview from '../FreightDrill/WarningOverview'
 import EnterpriseWarning from '../FreightDrill/EnterpriseWarning'
 import DistrictWarning from '../FreightDrill/DistrictWarning'
 import TransportSwitchBar from '../TransportSwitchBar'
+import TopicDetail from '../TopicDetail'
 import VehicleLegend from './components/VehicleLegend'
 import CapacityOverview from './components/CapacityOverview'
 import FormatAnalysis from './components/FormatAnalysis'
@@ -88,7 +107,8 @@ export default {
         SafetyWarning,
         CreditRanking,
         SupplyDemand,
-        TransportSwitchBar
+        TransportSwitchBar,
+        TopicDetail
     },
     data() {
         return {
@@ -104,7 +124,9 @@ export default {
             // TODO 业务年度预留：当前默认当前年份，待接入统一筛选后替换
             year: getBusinessYear(),
             // 提前占位：初始即构建空骨架（format/districts/categories 为空数组 → 内部显示空状态）
-            tabData: buildTabData({})
+            tabData: buildTabData({}),
+            // 底部货运方式切换栏选中的专题 key：'' 为默认双栏面板，选中后左右两侧替换为专题内容
+            activeTopic: ''
         }
     },
     computed: {
@@ -128,6 +150,14 @@ export default {
     methods: {
         openDrill(key) { this.drillTopic = SUBJECT_TYPES[key]; this.drillVisible = true },
         openDistrictDrill() { this.drillTopic = this.activeKey === 'company' ? 'enterpriseDistrict' : SUBJECT_TYPES[this.activeKey]; this.drillVisible = true },
+        // 底部货运方式切换栏点击：进入对应专题
+        handleTopicSelect(key) {
+            this.activeTopic = key
+        },
+        // 返回按钮 / 重复点击当前专题：退出专题恢复默认面板
+        resetTopic() {
+            this.activeTopic = ''
+        },
         // 三个运力接口 × 4 个统计主体，全部返回后统一组装 tabData
         fetchTabData() {
             const { year } = this

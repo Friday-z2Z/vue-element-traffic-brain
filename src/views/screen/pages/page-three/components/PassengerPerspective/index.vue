@@ -169,6 +169,7 @@
             @select="handleTopicSelect"
         />
         <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
+        <VehicleLegend :active-key="activeTopic" />
     </div>
 </template>
 
@@ -185,6 +186,7 @@ import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
 import StationFlowDialog from '../../dialogs/StationFlowDialog'
+import VehicleLegend from '../PassengerOnline/components/VehicleLegend'
 import { stationNames } from '../../dialogs/stationData'
 import { periodOptions } from './data'
 import { metricOptions } from './trend'
@@ -216,7 +218,8 @@ export default {
         HolidayPassengerFlow,
         MapDock,
         TopicDetail,
-        StationFlowDialog
+        StationFlowDialog,
+        VehicleLegend
     },
     data() {
         return {
