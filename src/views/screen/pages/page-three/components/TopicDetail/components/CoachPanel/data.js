@@ -1,9 +1,13 @@
 // 两客车专题下钻面板数据（当前为 UI 图标注的假数据，接口对接后替换）
-// 运力规模总览：顶部蓝色大卡 3 项
+import maintainerIcon from '@/assets/page-three/icon-maintainer.png'
+import vehicleIcon from '@/assets/page-three/icon-vehicle.png'
+import enterpriseIcon from '@/assets/page-three/icon-enterprise.png'
+
+// 运力规模总览：顶部蓝色大卡 3 项（图标用 PNG 资源，对齐共享单车基础分析）
 export const capacityBigStats = [
-    { key: 'staff', label: '从业人员', value: '2,000', unit: '人', icon: 'el-icon-user' },
-    { key: 'vehicles', label: '备案车辆', value: '1,600', unit: '辆', icon: 'el-icon-truck' },
-    { key: 'company', label: '营运公司', value: '10', unit: '家', icon: 'el-icon-office-building' }
+    { key: 'staff', label: '从业人员', value: '2,000', unit: '人', icon: maintainerIcon },
+    { key: 'vehicles', label: '备案车辆', value: '1,600', unit: '辆', icon: vehicleIcon },
+    { key: 'company', label: '营运公司', value: '10', unit: '家', icon: enterpriseIcon }
 ]
 
 // 运力规模总览：班车 / 包车两张横向小卡（图标 + 2×2 数据网格）
@@ -37,9 +41,9 @@ export const coachCards = [
 // 安全码分析：蓝码率与三色码分布
 export const safetyRate = '86%'
 export const safetyTypes = [
-    { name: '蓝码', value: 1032, percent: '86%', color: '#2D87FF' },
-    { name: '黄码', value: 108, percent: '9.0%', color: '#FFAF63' },
-    { name: '红码', value: 60, percent: '5%', color: '#EF4F6D' }
+    { name: '蓝码', value: 102, percent: '86%', color: '#2D87FF' },
+    { name: '黄码', value: 10, percent: '9.0%', color: '#FFAF63' },
+    { name: '红码', value: 6, percent: '5%', color: '#EF4F6D' }
 ]
 
 // 区县市运力分析：横向堆叠条形（班车 / 包车），行尾为合计
