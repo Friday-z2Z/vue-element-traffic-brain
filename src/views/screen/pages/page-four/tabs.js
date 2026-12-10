@@ -18,7 +18,9 @@ export const tabs = [
         key: 'service-expansion',
         label: '服务与扩容',
         component: TabPlaceholder,
-        props: { title: '服务与扩容' }
+        props: { title: '服务与扩容' },
+        // 暂无内容，先从二级菜单隐藏（保留配置，后续要做把 hidden 去掉即可）
+        hidden: true
     }
 ]
 

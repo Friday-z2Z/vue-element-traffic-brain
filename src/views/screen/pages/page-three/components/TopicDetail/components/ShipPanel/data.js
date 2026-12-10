@@ -70,22 +70,22 @@ export const keyRoutes = [
 export const flowStats = [
     {
         key: 'total',
-        label: '水上客运总人次',
+        label: '今日客运量',
         value: '1.24',
         unit: '万人次',
-        extraLabel: '今日客运量',
-        extraValue: '26.9万人次',
-        trend: '预昨日 +12.1%',
+        extraLabel: '本月累计',
+        extraValue: '26.8万人次',
+        trend: '较昨日 +12.7%',
         up: true
     },
     {
         key: 'water',
-        label: '水路客运量',
+        label: '今日车运量',
         value: '1.86',
-        unit: '万人次',
-        extraLabel: '今日车运量',
-        extraValue: '8.2万车次',
-        trend: '预昨日 +6.2%',
+        unit: '万车次',
+        extraLabel: '滚装客船汽车渡运',
+        extraValue: '',
+        trend: '较昨日 +6.2%',
         up: true
     }
 ]

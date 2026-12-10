@@ -1,0 +1,167 @@
+// 企业详情弹窗：企业信息斑马行 + 统计卡 + 车辆明细表格
+.company-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 2px;
+
+    // ── 企业信息：两列 label/value，偶数行浅蓝底 ──────────────
+    &__info {
+        flex: 0 0 auto;
+        border: 1px solid rgba(190, 213, 244, 0.55);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    &__info-row {
+        display: flex;
+        align-items: stretch;
+
+        &:nth-child(even) {
+            background: #f3f8fe;
+        }
+    }
+
+    &__info-item {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 14px;
+        font-size: 13px;
+    }
+
+    &__info-label {
+        flex: 0 0 auto;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__info-value {
+        min-width: 0;
+        color: $screen-text-dark;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // ── 车辆数 / 驾驶员 统计卡 ───────────────────────────────
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    &__stat {
+        box-sizing: border-box;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border-radius: 6px;
+        background: #f7faff;
+        border: 1px solid rgba(190, 213, 244, 0.55);
+    }
+
+    &__stat-label {
+        font-size: 13px;
+        color: #5b7295;
+    }
+
+    &__stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+
+        em {
+            margin-left: 3px;
+            font-size: 13px;
+            font-style: normal;
+            font-weight: 500;
+            color: #5b7295;
+        }
+    }
+
+    // ── 车辆明细标题行：蓝色小竖条 + 右侧合计 ────────────────
+    &__detail-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__detail-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: $screen-title-color;
+    }
+
+    &__detail-bullet {
+        flex: 0 0 auto;
+        width: 4px;
+        height: 14px;
+        border-radius: 2px;
+        background: $screen-blue;
+    }
+
+    &__detail-total {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    // ── 车辆明细表格 ────────────────────────────────────────
+    &__table {
+        flex: 0 0 auto;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.5);
+        box-shadow: inset 0 0 0 1px rgba(190, 213, 244, 0.55);
+
+        ::v-deep .screen-table__head {
+            padding-right: 18px;
+            font-weight: 600;
+        }
+    }
+
+    &__text {
+        display: block;
+        @include screen-ellipsis;
+    }
+
+    // ── 分页：与企业列表弹窗同款 ─────────────────────────────
+    &__pager {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: #5b7295;
+
+        ::v-deep .pagination-container {
+            padding: 0;
+
+            &::before {
+                display: none;
+            }
+        }
+
+        ::v-deep .el-pagination.is-background .el-pager li {
+            background: rgba(255, 255, 255, 0.92);
+            color: $screen-text-body;
+        }
+
+        ::v-deep .el-pagination.is-background .el-pager li.active {
+            background: $screen-blue;
+            color: #fff;
+        }
+    }
+}

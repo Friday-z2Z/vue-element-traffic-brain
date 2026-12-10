@@ -1,19 +1,83 @@
-// 客运船舶专题下钻面板样式（分区卡片与统计卡复刻页面既有风格）
-// 根容器：代替滚动父容器承担面板间距
+// 客运船舶专题下钻面板样式
+// 布局：左列三个独立 ScreenPanel（fill + grow 权重分配列高）；右列 sub 大面板 + 内嵌模块
 .ship-panel-root {
     display: flex;
     flex-direction: column;
+    // 精确占满详情列高度（不随内容撑高），避免外层出现滚动条
+    flex: 1 1 0;
+    min-height: 0;
     gap: 12px;
 }
 
 .ship-panel {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    // 面板列高权重由模板 grow prop 控制；右列内嵌模块权重如下
+    &__date {
+        width: 130px;
+    }
 
-    &--pie {
-        flex-direction: row;
+    &__select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    &__module {
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.66) 100%);
+        &--trend {
+            flex: 1.15 1 0;
+        }
+
+        // 占比模块压缩（把高度让给下方 TOP 模块）
+        &--share {
+            flex: 0.85 1 0;
+        }
+
+        // TOP 模块参与高度分配并取更大权重，行列表在模块内均匀铺开
+        &--top {
+            flex: 1.35 1 0;
+        }
+    }
+
+    // 占比模块压缩后同步放宽饼图行下限，避免最小高度把内容顶出模块
+    &__module--share &__pie-row {
+        min-height: 100px;
+    }
+
+    // ScreenPanel body 无自带子元素间距：补内容行间距；超高内容在面板内裁剪（不出滚动条）
+    ::v-deep .screen-panel-body {
+        gap: 12px;
+        overflow: hidden;
+    }
+
+    // ── 流量分析（右列）面板级行：筛选 / 工具 / 统计卡 ──
+    &__filters {
+        flex: 0 0 auto;
+        display: flex;
         align-items: center;
+    }
+
+    &__filter-label {
+        font-size: 14px;
+        color: #35507e;
+        white-space: nowrap;
+    }
+
+    &__date-sep {
+        font-size: 14px;
+        color: #35507e;
+    }
+
+    &__query {
+        padding: 6px 14px;
+    }
+
+    &__toolbar {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
     }
 
     &__stats {
@@ -22,12 +86,12 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
 
-        &--flow {
+        // 基础数据四卡 tab：激活卡蓝底发光（复刻原型切换样式）
+        &.ship-panel__stats--flow {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
-    // 基础数据四卡 tab：激活卡蓝底发光（复刻原型切换样式）
     &__stat {
         position: relative;
         height: 59px;
@@ -63,7 +127,7 @@
     &__stat-label {
         font-size: 14px;
         font-weight: 600;
-        color: #5b7295;
+        color: $screen-text-muted;
         white-space: nowrap;
     }
 
@@ -82,7 +146,26 @@
         }
     }
 
+    // ── 基础数据 tab 内容分支 ──
+    // 从业人员：标题行 + 折线（吃满剩余高度）
+    &__tab-body--flex {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    // 航线数：汇总行 + 航线列表
+    &__tab-body--stack {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
     &__sub-title {
+        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -99,41 +182,33 @@
         }
     }
 
-    &__sub-extra {
-        font-size: 12px;
-        font-weight: 500;
-        color: $screen-blue;
-    }
-
-    &__toolbar {
+    &__summary {
         flex: 0 0 auto;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
+        gap: 18px;
+        font-size: 13px;
+        color: $screen-text-muted;
+
+        b {
+            color: $screen-blue;
+            font-size: 16px;
+        }
     }
 
-    &__select {
-        width: 120px;
-    }
-
-    &__date {
-        width: 130px;
-    }
-
-    &__date-sep {
-        font-size: 12px;
-        color: #5b7295;
-    }
-
-    &__query {
-        padding: 6px 14px;
+    // ── 饼图行（客位构成 / 公司客运量占比共用）──
+    &__pie-row {
+        flex: 1 1 auto;
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
 
     &__chart {
         position: relative;
         flex: 0 0 50%;
-        height: 200px;
+        height: 100%;
         min-width: 0;
     }
 
@@ -167,7 +242,8 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        justify-content: center;
+        gap: 8px;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -177,7 +253,7 @@
             align-items: center;
             gap: 8px;
             font-size: 12px;
-            color: #5b7295;
+            color: $screen-text-muted;
             white-space: nowrap;
         }
 
@@ -208,12 +284,15 @@
         color: #8aa0c0;
     }
 
+    // ── 客运航线停开情况：图例在图表正上方居中 ──
     &__legend-inline {
+        flex: 0 0 auto;
         display: inline-flex;
+        justify-content: center;
         align-items: center;
         gap: 12px;
         font-size: 12px;
-        color: #5b7295;
+        color: $screen-text-muted;
 
         span {
             display: inline-flex;
@@ -236,19 +315,14 @@
         }
     }
 
+    // 柱图 / 折线图拉伸吸收模块剩余高度（Erd resize 兜底）
     &__axis-chart {
         width: 100%;
-        height: 210px;
-
-        // 流量分析（fill 面板）折线图拉伸吸收剩余高度，占满面板
-        &--sm {
-            flex: 1 1 auto;
-            height: auto;
-            min-height: 120px;
-        }
+        flex: 1 1 auto;
+        min-height: 80px;
     }
 
-    // 轻量网格表格（企业列表 / 航线列表）
+    // ── 轻量网格表格（企业列表 / 航线列表）──
     &__table {
         flex: 0 0 auto;
         display: flex;
@@ -261,7 +335,7 @@
         grid-template-columns: 1.6fr 0.9fr 0.7fr 0.7fr 0.9fr 0.8fr;
         gap: 6px;
         align-items: center;
-        padding: 5px 8px;
+        padding: 4px 8px;
         font-size: 12px;
         color: #35507e;
         background: rgba(45, 135, 255, 0.05);
@@ -292,25 +366,12 @@
         color: #ef4f6d;
     }
 
-    &__summary {
+    // ── 重点航线运行状态：白色半透明圆角行 + 实底 tag ──
+    &__key-routes {
         flex: 0 0 auto;
         display: flex;
-        align-items: center;
-        gap: 18px;
-        font-size: 13px;
-        color: #5b7295;
-
-        b {
-            color: $screen-blue;
-            font-size: 16px;
-        }
-    }
-
-    // 重点航线运行状态：白色半透明圆角行 + 实底 tag（按 UI 稿）
-    &__key-routes {
-        display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -319,7 +380,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 7px 10px;
+            padding: 4px 10px;
             font-size: 13px;
             color: #35507e;
             background: rgba(255, 255, 255, 0.65);
@@ -363,16 +424,23 @@
         white-space: nowrap;
     }
 
+    // ── 流量统计卡：大数值 + 标签 + 涨跌胶囊（首卡虚线描边，对照原型）──
     &__flow {
         box-sizing: border-box;
-        padding: 10px 14px;
+        padding: 10px 16px;
         display: flex;
-        align-items: center;
+        align-items: stretch;
         justify-content: space-between;
         gap: 10px;
-        background: #ffffff;
-        border: 1px solid #cfe3ff;
-        border-radius: 8px;
+        background: rgba(109, 191, 255, 0.08);
+        border: 1px solid #6dbfff;
+        border-radius: 10px;
+
+        // 首卡：白底 + 虚线描边（原型选中态样式）
+        // &.is-dash {
+        //     background: #ffffff;
+        //     border-style: dashed;
+        // }
     }
 
     &__flow-main {
@@ -385,26 +453,34 @@
     &__flow-extra {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        align-items: flex-end;
-        text-align: right;
+        gap: 5px;
+        align-items: flex-start;
+        justify-content: center;
+        text-align: left;
     }
 
     &__flow-extra-item {
         font-size: 12px;
-        color: #5b7295;
+        color: #8aa0c0;
+        white-space: nowrap;
+    }
+
+    &__flow-extra-value {
+        font-size: 15px;
+        font-weight: 700;
+        color: #22304c;
         white-space: nowrap;
     }
 
     &__flow-label {
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 600;
-        color: #5b7295;
+        color: #35507e;
         white-space: nowrap;
     }
 
     &__flow-value {
-        font-size: 22px;
+        font-size: 24px;
         font-weight: 700;
         line-height: 1;
         color: $screen-blue;
@@ -418,27 +494,38 @@
         }
     }
 
+    // 较昨日涨跌：浅色胶囊（涨绿 / 跌红）
     &__flow-trend {
+        padding: 3px 10px;
         font-size: 12px;
         font-weight: 600;
-        color: #26b5a2;
+        color: #26b567;
+        background: rgba(38, 181, 103, 0.12);
+        border-radius: 12px;
         white-space: nowrap;
 
         &.is-down {
             color: #ef4f6d;
+            background: rgba(239, 79, 109, 0.12);
         }
     }
 
-    // 流量分析顶部筛选行（不占标题行）
-    &__filters {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
+    // ── 航线客运量 TOP ──
+    &__sub-extra {
+        font-size: 12px;
+        font-weight: 600;
+        color: #2d87ff;
+        background: rgba(45, 135, 255, 0.1);
+        border-radius: 4px;
+        padding: 2px 10px;
     }
 
     &__top {
+        flex: 1 1 auto;
+        min-height: 0;
         display: flex;
         flex-direction: column;
+        justify-content: space-evenly;
         gap: 8px;
         margin: 0;
         padding: 0;

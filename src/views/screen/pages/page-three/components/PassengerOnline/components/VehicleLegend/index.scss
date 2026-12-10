@@ -1,0 +1,93 @@
+.vehicle-legend {
+    position: fixed;
+    bottom: 128px;
+    z-index: 1000;
+    box-sizing: border-box;
+    width: 300px;
+    padding: 14px 16px 12px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
+    pointer-events: auto;
+    transition: left 0.32s ease;
+
+    &__title {
+        margin-bottom: 8px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #1b2438;
+    }
+
+    &__items {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 24px;
+
+        ::v-deep .el-checkbox {
+            margin-right: 0;
+        }
+
+        // 树模式子节点缩进
+        &.is-child {
+            padding-left: 24px;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 10px;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+    }
+
+    // 客运船舶专属图标：圆点 / 三角 (AIS)
+    &__shape {
+        flex: 0 0 auto;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+
+        &.is-triangle {
+            width: 0;
+            height: 0;
+            border-radius: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid currentColor;
+            background: none;
+        }
+    }
+
+    &__label {
+        font-size: 14px;
+        color: #243c60;
+        white-space: nowrap;
+    }
+
+    &__search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+
+        ::v-deep .el-input__inner {
+            height: 30px;
+            line-height: 30px;
+            border-color: #bcdaff;
+            font-size: 12px;
+        }
+
+        ::v-deep .el-button--primary {
+            flex: 0 0 60px;
+            height: 30px;
+            padding: 0;
+            font-size: 12px;
+        }
+    }
+}

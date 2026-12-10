@@ -87,6 +87,9 @@
         <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" />
         <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :year="capacityYear" />
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" />
+
+        <!-- 客运车辆地图图例（与底部 tab 联动：默认平铺仅勾选公交车，选中 tab 后转树结构） -->
+        <VehicleLegend :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
     </div>
 </template>
 
@@ -101,6 +104,7 @@ import RegistrationAnalysis from './components/RegistrationAnalysis'
 import { registrationNote } from './components/RegistrationAnalysis/data'
 import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
+import VehicleLegend from './components/VehicleLegend'
 import WarningEventDialog from '../../dialogs/WarningEventDialog'
 import SubjectListDialog from '../../dialogs/SubjectListDialog'
 import CapacityDrillDialog from '../../dialogs/CapacityDrillDialog'
@@ -122,6 +126,7 @@ export default {
         RegistrationAnalysis,
         MapDock,
         TopicDetail,
+        VehicleLegend,
         WarningEventDialog,
         SubjectListDialog,
         CapacityDrillDialog
@@ -254,6 +259,9 @@ export default {
         },
         handleTopicSelect(key) {
             this.activeTopic = key
+        },
+        onLegendVisibility(visibility) {
+            this.$emit('legend-visibility', visibility)
         },
         resetTopic() {
             this.activeTopic = ''

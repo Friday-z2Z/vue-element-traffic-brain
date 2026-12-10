@@ -8,7 +8,7 @@
         </template>
 
         <!-- 遮罩只盖内容区，面板标题保持可见 -->
-        <div v-loading="loading" class="credit-ranking__loading">
+        <div v-loading="loading" class="credit-ranking__loading" @click="$emit('drill')">
             <el-scrollbar v-if="rankedRows.length" class="credit-ranking__scroll" wrap-class="scrollbar-wrapper">
                 <div class="credit-ranking__list">
                     <div
