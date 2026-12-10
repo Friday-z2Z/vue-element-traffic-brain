@@ -89,7 +89,7 @@
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" :records="[]" />
 
         <!-- 客运车辆地图图例（与底部 tab 联动：默认平铺仅勾选公交车，选中 tab 后转树结构） -->
-        <VehicleLegend :active-key="activeTopic" />
+        <VehicleLegend :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
     </div>
 </template>
 
@@ -257,6 +257,9 @@ export default {
         },
         handleTopicSelect(key) {
             this.activeTopic = key
+        },
+        onLegendVisibility(visibility) {
+            this.$emit('legend-visibility', visibility)
         },
         resetTopic() {
             this.activeTopic = ''

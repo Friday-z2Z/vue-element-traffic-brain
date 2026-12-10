@@ -10,9 +10,16 @@
         </div>
         <div class="page-three-content">
             <keep-alive>
-                <component :is="currentTab.component" ref="currentPage" :key="activeTab" />
+                <component
+                    :is="currentTab.component"
+                    ref="currentPage"
+                    :key="activeTab"
+                    @legend-visibility="onLegendVisibility"
+                />
             </keep-alive>
         </div>
+        <TaxiDialog :visible.sync="taxiVisible" :record="taxiRecord" :type="taxiType" />
+        <BikeDialog :visible.sync="bikeVisible" :record="bikeRecord" :type="bikeType" />
     </div>
 </template>
 
@@ -20,15 +27,19 @@
 import { ScreenSecondMenu } from '@/views/screen/components'
 import MapPageMixin from '../../mixins/mapPage'
 import { tabs, defaultTab } from './tabs'
+import { mapService } from '@/utils/map'
 import { SMART_MAP_GROUP, stationMapPoints } from './mapLocate'
-import { loadAllStations, loadMapFeatures, stationRowsFrom } from './travel/query'
+import { groupsFromVisibility, renderLegendPois, clearLegendPois } from './legendMap'
+import { loadAllStations, stationRowsFrom } from './travel/query'
+import TaxiDialog from './dialogs/TaxiDialog'
+import BikeDialog from './dialogs/BikeDialog'
 
 export default {
     name: 'PageThree',
-    components: { ScreenSecondMenu },
+    components: { ScreenSecondMenu, TaxiDialog, BikeDialog },
     mixins: [MapPageMixin],
     data() {
-        return { activeTab: defaultTab, mapPoints: [] }
+        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike' }
     },
     computed: {
         menuOptions() {
@@ -46,6 +57,15 @@ export default {
     mounted() {
         this.refreshMap()
     },
+    activated() {
+        this.refreshMap()
+    },
+    deactivated() {
+        this.clearLegendPoints()
+    },
+    beforeDestroy() {
+        this.clearLegendPoints()
+    },
     methods: {
         // 切换页签前先把当前页退出专题，避免 keep-alive 缓存专题状态
         handleTabChange(key) {
@@ -61,9 +81,54 @@ export default {
                 page.resetTopic()
             }
         },
+        onLegendVisibility(visibility) {
+            this.legendVisible = visibility || {}
+            if (this.activeTab !== 'passenger-online') return
+            this.renderLegendPoints()
+        },
+        onLegendPoiClick(point) {
+            if (!point) return
+            if (point.group === 'cruise-taxi' || point.group === 'online-taxi') {
+                this.taxiType = point.group === 'online-taxi' ? 'online' : 'cruise'
+                this.taxiRecord = {}
+                this.taxiVisible = true
+                return
+            }
+            if (point.group === 'bike' || point.group === 'e-bike') {
+                this.bikeType = point.group === 'e-bike' ? 'e-bike' : 'bike'
+                this.bikeRecord = {}
+                this.bikeVisible = true
+            }
+        },
+        clearLegendPoints() {
+            if (this._legendReadyHandler && this.$EventBus) {
+                this.$EventBus.$off('screen-map-ready', this._legendReadyHandler)
+            }
+            this._legendReadyHandler = null
+            clearLegendPois()
+        },
+        renderLegendPoints() {
+            const groups = groupsFromVisibility(this.legendVisible)
+            if (!groups.length) {
+                this.clearLegendPoints()
+                return
+            }
+            if (!mapService.isReady()) {
+                this._legendReadyHandler = () => {
+                    this._legendReadyHandler = null
+                    if (this.activeTab === 'passenger-online' && !this._mapPageDestroyed) {
+                        renderLegendPois(groups, this.onLegendPoiClick)
+                    }
+                }
+                if (this.$EventBus) this.$EventBus.$once('screen-map-ready', this._legendReadyHandler)
+                return
+            }
+            renderLegendPois(groups, this.onLegendPoiClick)
+        },
         async refreshMap() {
             const tab = this.activeTab
             this.clearPageMap(SMART_MAP_GROUP)
+            this.clearLegendPoints()
             this.mapPoints = []
             try {
                 if (tab === 'smart-travel') {
@@ -71,18 +136,17 @@ export default {
                     if (this.activeTab !== tab) return
                     this.mapPoints = stationMapPoints(stationRowsFrom(rows))
                 } else if (tab === 'passenger-online') {
-                    const points = await loadMapFeatures()
-                    if (this.activeTab !== tab) return
-                    this.mapPoints = points
+                    this.renderLegendPoints()
                 }
+                // 客运透视镜不撒点位：前面已清空，这里保持无点位
             } catch (e) {
                 this.mapPoints = []
+                this.clearLegendPoints()
             }
             if (this.activeTab === tab) this.renderPageMap()
         },
         pageMapConfig() {
-            if (!this.mapPoints.length) return null
-            if (this.activeTab !== 'smart-travel' && this.activeTab !== 'passenger-online') return null
+            if (this.activeTab !== 'smart-travel' || !this.mapPoints.length) return null
             return {
                 group: SMART_MAP_GROUP,
                 points: this.mapPoints,

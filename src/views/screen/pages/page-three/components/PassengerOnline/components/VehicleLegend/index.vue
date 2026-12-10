@@ -9,9 +9,13 @@
     >
         <div class="vehicle-legend__title">客运车辆</div>
         <div class="vehicle-legend__items">
-            <template v-for="item in items">
+            <template v-for="item in visibleItems">
                 <div :key="item.key" class="vehicle-legend__item">
-                    <el-checkbox v-model="item.checked" />
+                    <el-checkbox
+                        v-model="item.checked"
+                        :indeterminate="item.indeterminate"
+                        @change="handleParentChange(item)"
+                    />
                     <!-- 客运船舶模式：圆点 / 三角 (AIS) 图标 -->
                     <i
                         v-if="item.shape"
@@ -26,7 +30,7 @@
                     :key="`${item.key}-${child.key}`"
                     class="vehicle-legend__item is-child"
                 >
-                    <el-checkbox v-model="child.checked" />
+                    <el-checkbox v-model="child.checked" @change="handleChildChange(item)" />
                     <span class="vehicle-legend__label">{{ child.label }}</span>
                 </div>
             </template>
@@ -117,6 +121,12 @@ export default {
         }
     },
     computed: {
+        // 图例只保留当前专题的选项（含其子节点）；客运船舶用专属图例；无专题时显示平铺全部
+        visibleItems() {
+            if (!this.activeKey) return this.items
+            if (this.activeKey === 'ship') return this.items
+            return this.items.filter(item => item.key === this.activeKey)
+        },
         // 与货运车船在线一致：普通实例跟随左面板收起状态；全屏实例贴地图左缘
         legendStyle() {
             const left = this.isMapFullscreen
@@ -131,6 +141,7 @@ export default {
             immediate: true,
             handler(key) {
                 this.items = this.buildItems(key)
+                this.emitLegendVisibility()
             }
         }
     },
@@ -158,6 +169,7 @@ export default {
                 return {
                     ...item,
                     checked: activeKey ? selfActive : item.key === 'bus',
+                    indeterminate: false,
                     children: (item.children || []).map(child => ({
                         ...child,
                         color: item.color,
@@ -165,6 +177,42 @@ export default {
                     }))
                 }
             })
+        },
+        // 外层勾选：子节点全部同步勾选/取消
+        handleParentChange(item) {
+            (item.children || []).forEach(child => {
+                child.checked = item.checked
+            })
+            item.indeterminate = false
+            this.emitLegendVisibility()
+        },
+        // 子节点勾选变化：全选时父级勾选，部分选中时父级半选
+        handleChildChange(item) {
+            const children = item.children || []
+            const checkedCount = children.filter(child => child.checked).length
+            item.checked = checkedCount === children.length
+            item.indeterminate = checkedCount > 0 && checkedCount < children.length
+            this.emitLegendVisibility()
+        },
+        // 任意图例勾选变化都通知页面：取消勾选删对应点位，重新勾选再撒点
+        emitLegendVisibility() {
+            const visibility = {}
+            this.items.forEach(item => {
+                if (!this.activeKey) {
+                    // 平铺模式：父项勾选代表整类点位
+                    visibility[item.key] = Boolean(item.checked)
+                    return
+                }
+                if (item.children && item.children.length) {
+                    // 树模式：子节点各自控制对应点位
+                    item.children.forEach(child => {
+                        visibility[child.key] = Boolean(child.checked)
+                    })
+                } else {
+                    visibility[item.key] = Boolean(item.checked)
+                }
+            })
+            this.$emit('legend-visibility', visibility)
         },
         // 树模式下：除公交车外，带子节点的项在任意 tab 下都展开子节点；公交车仅在公交车 tab 展开
         visibleChildren(item) {
