@@ -4,16 +4,16 @@
             <span class="warning-list__chip">定位+所属企业+从业人员关联</span>
         </template>
 
-        <div class="warning-list__table">
+        <div class="warning-list__table" @click="$emit('drill')">
             <div class="warning-list__head">
                 <span>预警对象</span>
                 <span>所属企业</span>
                 <span>预警类型</span>
                 <span>处置状态</span>
             </div>
-            <div class="warning-list__body">
+            <div v-loading="loading" class="warning-list__body">
                 <template v-if="rows.length">
-                    <div v-for="row in rows" :key="row.plate" class="warning-list__row">
+                    <div v-for="row in rows" :key="row.id" class="warning-list__row">
                         <span class="warning-list__plate">{{ row.plate }}</span>
                         <span class="warning-list__company">{{ row.company }}</span>
                         <span class="warning-list__type">{{ row.type }}</span>
@@ -31,6 +31,8 @@
 <script>
 import { ScreenPanel } from '@/views/screen/components'
 import Empty from '@/components/Empty'
+import { getGatheringAlerts } from '@/api/screen/freight'
+import { getBusinessYear, pickData } from '../../../../utils'
 
 // 状态文案到徽标 class 的映射
 const STATUS_CLASS = {
@@ -42,14 +44,31 @@ const STATUS_CLASS = {
 export default {
     name: 'WarningList',
     components: { ScreenPanel, Empty },
-    // TODO 预警明细清单暂无对应接口：接口文档仅提供安全预警统计总览
-    // （/v1/freight/warnings/overview，无"预警对象 / 所属企业 / 预警类型 / 处置状态"
-    // 的列表查询），无数据期间展示空状态，待后端补充明细接口后接入
     data() {
         return {
             rows: [],
+            loading: true,
             statusClass: STATUS_CLASS
         }
+    },
+    created() {
+        const statusLabels = { pending: '待处置', processing: '处理中', disposed: '已处置', handled: '已处置' }
+        getGatheringAlerts({ year: getBusinessYear(), page: 1, pageSize: 6 })
+            .then(res => {
+                const data = pickData(res)
+                this.rows = ((data && data.list) || []).map(item => ({
+                    id: item.id || item.recordCode,
+                    plate: item.plateNo || '-',
+                    company: item.enterpriseName || '-',
+                    type: '集卡聚集',
+                    status: statusLabels[item.status] || item.status || '-'
+                }))
+            })
+            .catch(err => {
+                console.warn('[物畅其流] 集卡聚集预警接口请求失败', err)
+                this.rows = []
+            })
+            .finally(() => { this.loading = false })
     }
 }
 </script>

@@ -22,17 +22,47 @@ export default {
         detailTooltip: {
             type: Boolean,
             default: false
+        },
+        clickable: {
+            type: Boolean,
+            default: false
         }
     },
     watch: {
         data: 'renderChart',
+        categories: 'renderChart',
         detailTooltip: 'renderChart'
     },
     mounted() {
         // 等容器有实际尺寸再初始化，避免按 0 尺寸绘制后只剩最终状态、入场动画被吃掉
         this.initChartWhenReady(this.$refs.wrap, () => this.renderChart())
+        if (this.clickable) this.bindPick()
     },
     methods: {
+        bindPick() {
+            let tries = 0
+            const tick = () => {
+                if (this._destroyed || this._pickBound) return
+                if (this.chart) {
+                    this._pickBound = true
+                    this.chart.on('click', params => {
+                        if (!params || params.componentType === 'legend') return
+                        if (params.componentType === 'yAxis') {
+                            this.$emit('pick', { district: params.value, modeName: '' })
+                            return
+                        }
+                        const districts = (this.data && this.data.districts) || []
+                        const item = districts[params.dataIndex]
+                        if (!item) return
+                        const modeName = params.seriesType === 'bar' ? params.seriesName : ''
+                        this.$emit('pick', { district: item.name, modeName })
+                    })
+                    return
+                }
+                if (++tries <= 60) requestAnimationFrame(tick)
+            }
+            requestAnimationFrame(tick)
+        },
         // 大屏整体有 transform: scale，跟随鼠标并按可视区域收边，避免浮窗看起来偏移
         tooltipPosition(point, params, dom, rect, size) {
             const [x, y] = point
@@ -47,7 +77,11 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            const districts = this.data.districts
+            const districts = (this.data && this.data.districts) || []
+            if (!districts.length) {
+                this.chart.clear()
+                return
+            }
             const maxTotal = Math.max(...districts.map(item => item.total), 1)
             // 条形从左侧基线长出：每行一段错峰
             const anim = entryAnimation()
@@ -194,7 +228,8 @@ export default {
                     data: districts.map(item => item.name),
                     axisLine: { show: false },
                     axisTick: { show: false },
-                    axisLabel: { color: '#243c60', fontSize: 12, fontWeight: 500 }
+                    axisLabel: { color: '#243c60', fontSize: 12, fontWeight: 500 },
+                    triggerEvent: this.clickable
                 },
                 series
             }, true)
@@ -207,5 +242,9 @@ export default {
 .district-analysis-chart {
     width: 100%;
     height: 100%;
+
+    &.is-clickable {
+        cursor: pointer;
+    }
 }
 </style>

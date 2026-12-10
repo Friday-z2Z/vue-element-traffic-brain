@@ -7,9 +7,9 @@ export const periodOptions = [
 
 export const overviewColumns = [
     { label: '交通方式', key: 'name', width: '40%' },
-    { label: '客运量(万/人次)', key: 'volume', flex: 1 },
-    { label: '车次(万次)', key: 'trips', flex: 1 },
-    { label: '里程(万公里)', key: 'mileage', flex: 1 }
+    { label: '客运量(人次)', key: 'volume', flex: 1 },
+    { label: '车次', key: 'trips', flex: 1 },
+    { label: '里程(公里)', key: 'mileage', flex: 1 }
 ]
 
 const baseRows = [

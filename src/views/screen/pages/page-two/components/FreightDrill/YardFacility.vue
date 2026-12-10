@@ -1,0 +1,242 @@
+<template>
+    <div class="yard-facility">
+        <!-- 双图：堆场堆存率分析 + 堆场堆箱量排名前七（接口未就绪，原型假数据） -->
+        <div class="yard-facility__charts">
+            <section v-for="panel in panels" :key="panel.title" class="yard-facility__card yard-facility__chart-card">
+                <div class="yard-facility__card-head">
+                    <div class="yard-facility__card-title">{{ panel.title }}</div>
+                    <span v-for="tag in panel.tags" :key="tag" class="yard-facility__tag" :class="{ 'yard-facility__tag--day': tag === '日更新' }">{{ tag }}</span>
+                </div>
+                <div :ref="panel.ref" class="yard-facility__chart" />
+            </section>
+        </div>
+
+        <!-- 堆场使用列表 -->
+        <section class="yard-facility__card">
+            <div class="yard-facility__card-head">
+                <div class="yard-facility__card-title">堆场使用列表</div>
+                <span class="yard-facility__count">共 {{ filteredRows.length }} 条</span>
+                <el-button size="mini" class="yard-facility__export">导出</el-button>
+            </div>
+            <div class="yard-facility__filters">
+                <span>堆场名称</span>
+                <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入名称" />
+            </div>
+            <div class="yard-facility__table">
+                <div class="yard-facility__row yard-facility__row--head" :style="gridStyleOf(columns.length)">
+                    <span v-for="column in columns" :key="column">{{ column }}</span>
+                </div>
+                <div v-for="row in filteredRows" :key="row[0]" class="yard-facility__row yard-facility__row--clickable" :style="gridStyleOf(columns.length)" @click="emitDetail(row)">
+                    <span v-for="(cell, index) in row" :key="index">{{ cell }}</span>
+                </div>
+                <div v-if="!filteredRows.length" class="yard-facility__empty">暂无匹配的堆场</div>
+            </div>
+        </section>
+    </div>
+</template>
+
+<script>
+import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+
+// 设施情况（堆场）弹窗：接口未就绪，按新版原型用假数据搭建（双图 + 堆场使用列表）
+const YARDS = ['北一集司堆场', '北三集司堆场', '甬江物流堆场', '大榭招商堆场', '镇海储运堆场', '招宝山储运堆场']
+// 堆存率（%）：按利用率降序
+const STORAGE_RATES = [88, 76, 68, 60, 52, 46]
+// 堆箱量排名前七（TEU）
+const TOP_YARDS = [...YARDS, '梅山保税堆场']
+const BOX_VOLUMES = [45, 62, 55, 75, 48, 70, 58]
+const LIST_ROWS = [
+    ['北一集司堆场', '北仑区', '5,121', '129'],
+    ['北三集司堆场', '北仑区', '5,988', '171'],
+    ['甬江物流堆场', '北仑区', '4,697', '310'],
+    ['大榭招商堆场', '北仑区', '5,386', '409'],
+    ['镇海储运堆场', '镇海区', '3,141', '423'],
+    ['招宝山储运堆场', '北仑区', '11,035', '361'],
+    ['梅山保税堆场', '北仑区', '6,742', '288'],
+    ['北仑集运堆场', '北仑区', '4,238', '195'],
+    ['霞浦物流堆场', '北仑区', '3,865', '240']
+]
+
+const BAR_STYLE = {
+    borderRadius: [4, 4, 0, 0],
+    color: {
+        type: 'linear',
+        x: 0,
+        y: 0,
+        x2: 0,
+        y2: 1,
+        colorStops: [
+            { offset: 0, color: '#8FBFFF' },
+            { offset: 1, color: '#2F6BFF' }
+        ]
+    }
+}
+
+export default {
+    name: 'YardFacility',
+    data() {
+        return {
+            panels: [
+                { ref: 'rateChart', title: '堆场堆存率分析', tags: ['易港通'], names: YARDS, values: STORAGE_RATES, unit: '%' },
+                { ref: 'volumeChart', title: '堆场堆箱量排名前七(TEU)', tags: ['易港通', '日更新'], names: TOP_YARDS, values: BOX_VOLUMES, unit: ' TEU' }
+            ],
+            columns: ['堆场名称', '所在区县', '箱区容量(TEU)', '今日预约'],
+            keyword: '',
+            rows: LIST_ROWS,
+            chartMap: {}
+        }
+    },
+    computed: {
+        filteredRows() {
+            if (!this.keyword) return this.rows
+            return this.rows.filter(row => String(row[0]).includes(this.keyword))
+        }
+    },
+    mounted() {
+        this.$nextTick(() => {
+            this.panels.forEach(panel => {
+                const el = this.$refs[panel.ref]
+                const el0 = Array.isArray(el) ? el[0] : el
+                if (!el0) return
+                const chart = this.$Echarts.init(el0, 'purple-light')
+                this.chartMap[panel.ref] = chart
+                this.renderChart(chart, panel)
+            })
+        })
+    },
+    beforeDestroy() {
+        Object.values(this.chartMap).forEach(chart => chart.dispose())
+        this.chartMap = {}
+    },
+    methods: {
+        // 行点击 → 上抛堆场详情数据（名称/区县/箱区容量/今日预约）
+        emitDetail(row) {
+            this.$emit('detail', { name: row[0], regionName: row[1], capacity: row[2], reservation: row[3] })
+        },
+        gridStyleOf() {
+            return { gridTemplateColumns: '2fr 1fr 1.3fr 1fr' }
+        },
+        renderChart(chart, panel) {
+            const max = Math.max(...panel.values)
+            chart.setOption({
+                animationDuration: 600,
+                tooltip: tooltip({
+                    axisPointer: { type: 'shadow' },
+                    formatter: params => `${params[0].axisValue}<br />${params[0].marker}${params[0].value}${panel.unit}`
+                }),
+                grid: grid({ left: 2, right: 6, top: 24, bottom: 0, containLabel: true }),
+                xAxis: categoryAxis(panel.names, {
+                    // 堆场名 5~7 字，斜排 30° 避免挤压重叠
+                    axisLabel: axisLabel({ fontSize: 10, interval: 0, rotate: 30 })
+                }),
+                yAxis: valueAxis({
+                    max: panel.unit === '%' ? 100 : Math.ceil(max / 20) * 20,
+                    axisLabel: axisLabel({ fontSize: 10 }),
+                    splitLine: splitLine('rgba(148, 180, 220, 0.3)')
+                }),
+                series: [{
+                    name: panel.title,
+                    type: 'bar',
+                    barWidth: 22,
+                    itemStyle: BAR_STYLE,
+                    data: panel.values
+                }]
+            }, true)
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+.yard-facility {
+    &__charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 14px;
+    }
+    &__card {
+        padding: 14px 16px;
+        background: #fbfdff;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+    }
+    &__chart-card { margin-bottom: 0; }
+    &__card + &__card { margin-top: 14px; }
+    &__card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    &__card-title {
+        position: relative;
+        padding-left: 9px;
+        color: #2d4066;
+        font-weight: 600;
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 3px;
+            bottom: 3px;
+            width: 3px;
+            border-radius: 2px;
+            background: #2f7cf5;
+        }
+    }
+    &__tag {
+        padding: 1px 8px;
+        color: #2f7cf5;
+        font-size: 11px;
+        background: rgba(47, 124, 245, .08);
+        border-radius: 3px;
+        &--day { color: #e6822a; background: rgba(255, 157, 92, .12); }
+    }
+    &__count {
+        padding: 0 7px;
+        line-height: 16px;
+        color: #8697ad;
+        font-size: 12px;
+        background: rgba(47, 124, 245, .08);
+        border-radius: 8px;
+    }
+    &__chart {
+        height: 230px;
+    }
+    &__filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        color: #5b7295;
+        font-size: 12px;
+        .el-input { width: 170px; }
+    }
+    &__table {
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    &__row {
+        display: grid;
+        gap: 8px;
+        align-items: center;
+        min-height: 38px;
+        padding: 0 14px;
+        color: #2d4066;
+        font-size: 13px;
+        span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        &:nth-child(even):not(.yard-facility__row--head) { background: rgba(226, 238, 255, .45); }
+    }
+    &__row--head { color: #5b7295; font-weight: 600; background: #eef4ff; }
+    &__row--clickable { cursor: pointer; }
+    &__empty {
+        padding: 20px 0;
+        color: #8697ad;
+        font-size: 13px;
+        text-align: center;
+    }
+    &__export { margin-left: auto; }
+}
+</style>

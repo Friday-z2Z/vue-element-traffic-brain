@@ -2,9 +2,10 @@
     <div class="public-bike-basic">
         <div
             v-for="item in stats"
-            :key="item.label"
-            class="public-bike-basic__item"
+            :key="item.key"
+            :class="['public-bike-basic__item', { 'is-active': item.key === activeKey }]"
             :style="{ backgroundImage: `url(${bgImage})` }"
+            @click="handleSelect(item.key)"
         >
             <span class="public-bike-basic__icon">
                 <img :src="item.icon" alt="">
@@ -23,16 +24,22 @@ import stationIcon from '@/assets/page-three/icon-basic-station.png'
 import pileIcon from '@/assets/page-three/icon-basic-pile.png'
 
 const stats = [
-    { label: '企业数', value: '1', unit: '家', icon: enterpriseIcon },
-    { label: '从业人员数', value: '143', unit: '人', icon: staffIcon },
-    { label: '服务网点数', value: '100', unit: '个', icon: stationIcon },
-    { label: '桩位数', value: '1,000', unit: '个', icon: pileIcon }
+    { key: 'enterprise', label: '企业数', value: '1', unit: '家', icon: enterpriseIcon },
+    { key: 'staff', label: '从业人员数', value: '143', unit: '人', icon: staffIcon },
+    { key: 'station', label: '服务网点数', value: '100', unit: '个', icon: stationIcon },
+    { key: 'pile', label: '桩位数', value: '1,000', unit: '个', icon: pileIcon }
 ]
 
 export default {
     name: 'PublicBikeBasic',
     data() {
-        return { bgImage, stats }
+        return { bgImage, stats, activeKey: 'station' }
+    },
+    methods: {
+        handleSelect(key) {
+            this.activeKey = key
+            this.$emit('select', key)
+        }
     }
 }
 </script>

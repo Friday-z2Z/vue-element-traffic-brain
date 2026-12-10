@@ -19,7 +19,7 @@
         </template>
 
         <div class="repair-staff__chart">
-            <RepairTrendChart v-if="viewType === 'trend'" :values="trend" height="100%" />
+            <RepairTrendChart v-if="viewType === 'trend'" :values="trend" :months="trendLabels" height="100%" />
             <div v-else class="repair-staff__type">
                 <div class="repair-staff__type-chart">
                     <Pie3DChart :data="staffTypes" :distance="120" unit="人" />
@@ -41,16 +41,17 @@
 import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
-import { staffTrend, staffTypes } from './data'
 import { getCurrentMonth } from '@/views/screen/utils/date'
+import { loadRepairStaff } from '../../../../travel/query'
 
 export default {
     name: 'RepairStaff',
     components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
     data() {
         return {
-            trend: staffTrend,
-            staffTypes,
+            trend: [],
+            trendLabels: [],
+            staffTypes: [],
             month: getCurrentMonth(),
             viewType: 'trend',
             viewOptions: [
@@ -64,8 +65,24 @@ export default {
             const total = this.staffTypes.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
             return this.staffTypes.map(item => ({
                 ...item,
-                percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '0%'
+                percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '—'
             }))
+        }
+    },
+    watch: {
+        month() {
+            this.load()
+        }
+    },
+    created() {
+        this.load()
+    },
+    methods: {
+        async load() {
+            const result = await loadRepairStaff(this.month).catch(() => null)
+            this.trend = result ? result.trend : []
+            this.trendLabels = result ? result.labels : []
+            this.staffTypes = result ? result.types : []
         }
     }
 }

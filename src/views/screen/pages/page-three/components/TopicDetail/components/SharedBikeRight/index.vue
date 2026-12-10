@@ -12,9 +12,9 @@
             />
         </template>
         <TopicQueryBar class="shared-bike-right__filters" />
-        <OrderTrend class="shared-bike-right__order" />
-        <MileageTrend class="shared-bike-right__mileage" />
-        <MileageDistrict class="shared-bike-right__district" />
+        <OrderTrend class="shared-bike-right__order" :active-type="activeType" />
+        <MileageTrend class="shared-bike-right__mileage" :active-type="activeType" />
+        <MileageDistrict class="shared-bike-right__district" :active-type="activeType" />
     </ScreenPanel>
 </template>
 

@@ -22,6 +22,17 @@
         border-radius: 12px;
         background: linear-gradient(135deg, #2f7ff5 0%, #2d6de8 55%, #2b5fd6 100%);
         box-shadow: 0 6px 16px -10px rgba(43, 124, 243, 0.7);
+        cursor: pointer;
+        transition: filter 0.15s ease;
+
+        &:hover {
+            filter: brightness(1.04);
+        }
+
+        &.is-active {
+            outline: 1px solid #fff;
+            outline-offset: -2px;
+        }
     }
 
     &__overview-item {
@@ -75,6 +86,17 @@
         flex-direction: row;
         align-items: center;
         min-height: 66px;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover {
+            border-color: $screen-blue;
+        }
+
+        &.is-active {
+            border-color: $screen-blue;
+            box-shadow: 0 0 0 1px $screen-blue inset;
+        }
     }
 
     &__group-label {

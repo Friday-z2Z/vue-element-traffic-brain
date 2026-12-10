@@ -13,16 +13,26 @@
             <CoachPanel v-if="topicKey === 'coach'" :side="side" />
             <ShipPanel v-else-if="topicKey === 'ship'" :side="side" />
         </div>
+        <!-- 各专题背景骨架：巡游/网约出租车左侧参考货运车船在线左列、右侧参考设施管家巡检养护（标题：运行分析） -->
+        <template v-if="topicKey === 'cruise-taxi'">
+            <CruiseTaxiLeft v-if="side === 'left'" class="topic-detail__body" />
+            <CruiseTaxiRight v-else class="topic-detail__body" />
+        </template>
+        <!-- 网约出租车：先复制巡游出租车背景，待专题原型确认后调整 -->
+        <template v-else-if="topicKey === 'online-taxi'">
+            <OnlineTaxiLeft v-if="side === 'left'" class="topic-detail__body" />
+            <OnlineTaxiRight v-else class="topic-detail__body" />
+        </template>
         <SharedBikeLeft v-if="side === 'left' && topicKey === 'shared-bike'" />
         <SharedBikeRight v-if="side === 'right' && topicKey === 'shared-bike'" />
         <PublicBikeRight v-if="side === 'right' && topicKey === 'public-bike'" />
         <template v-if="side === 'left' && topicKey === 'public-bike'">
             <ScreenPanel fill title="基础分析">
-                <PublicBikeBasic />
+                <PublicBikeBasic @select="handleBasicSelect" />
             </ScreenPanel>
             <DistrictBarPanel
                 title="服务网点数"
-                :values="stationValues"
+                :values="activeStationValues"
                 color="#2D7CFF"
                 top-color="#4a9bff"
                 :max="57"
@@ -50,21 +60,55 @@ import SharedBikeRight from './components/SharedBikeRight'
 import PublicBikeRight from './components/PublicBikeRight'
 import PublicBikeBasic from './components/PublicBikeBasic'
 import DistrictBarPanel from './components/DistrictBarPanel'
-const stationValues = [22, 21, 14, 12, 9, 6, 5, 5, 3, 3]
+import CruiseTaxiLeft from './components/CruiseTaxiLeft'
+import CruiseTaxiRight from './components/CruiseTaxiRight'
+import OnlineTaxiLeft from './components/OnlineTaxiLeft'
+import OnlineTaxiRight from './components/OnlineTaxiRight'
+
+// 基础分析四组数据：点击对应统计项后第二个模块切换
+const stationValuesByKey = {
+    enterprise: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    staff: [26, 24, 18, 16, 14, 12, 10, 9, 7, 6],
+    station: [22, 21, 14, 12, 9, 6, 5, 5, 3, 3],
+    pile: [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
+}
 const pileValues = [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
+
 export default {
     name: 'TopicDetail',
-    components: { ScreenPanel, SharedBikeLeft, SharedBikeRight, PublicBikeRight, PublicBikeBasic, DistrictBarPanel, CoachPanel, ShipPanel },
+    components: {
+        ScreenPanel,
+        SharedBikeLeft,
+        SharedBikeRight,
+        PublicBikeRight,
+        PublicBikeBasic,
+        DistrictBarPanel,
+        CoachPanel,
+        ShipPanel,
+        CruiseTaxiLeft,
+        CruiseTaxiRight,
+        OnlineTaxiLeft,
+        OnlineTaxiRight
+    },
     props: {
         topicKey: { type: String, default: '' },
         side: { type: String, default: 'left' }
     },
     data() {
-        return { backIcon, stationValues, pileValues }
+        return { backIcon, activeBasicKey: 'station', pileValues }
     },
     computed: {
+        // 两客车 / 客运船舶专题存在下钻内容面板
         hasContent() {
-            return ['coach', 'ship'].includes(this.topicKey)
+            return this.topicKey === 'coach' || this.topicKey === 'ship'
+        },
+        activeStationValues() {
+            return stationValuesByKey[this.activeBasicKey] || stationValuesByKey.station
+        }
+    },
+    methods: {
+        handleBasicSelect(key) {
+            this.activeBasicKey = key
         }
     }
 }

@@ -52,20 +52,19 @@ const dimensionOptions = [
     { label: '企业占比', value: 'enterprise' }
 ]
 
-const DATA = {
-    registered: {
-        district: [22, 21, 14, 12, 9, 6, 5, 5, 3, 3],
-        enterprise: [18, 16, 12, 10, 8, 7, 6, 5, 4, 3]
-    },
-    active: {
-        district: [19, 18, 12, 10, 8, 5, 4, 4, 3, 2],
-        enterprise: [15, 14, 10, 9, 7, 6, 5, 4, 3, 2]
-    }
+// 基础分析三块（总览/单车/电单车）各自对应一组区县数据
+const DATA_BY_KEY = {
+    all: [22, 21, 14, 12, 9, 6, 5, 5, 3, 3],
+    bike: [35, 30, 24, 20, 18, 15, 12, 10, 8, 6],
+    electric: [28, 25, 20, 16, 14, 11, 9, 7, 5, 4]
 }
 
 export default {
     name: 'DistributionAnalysis',
     components: { ScreenModule, ScreenSegmenter, EnterpriseCylinderBar },
+    props: {
+        activeKey: { type: String, default: 'all' }
+    },
     data() {
         return {
             districts,
@@ -77,11 +76,14 @@ export default {
     },
     computed: {
         activeSeries() {
+            const base = DATA_BY_KEY[this.activeKey] || DATA_BY_KEY.all
+            const metricFactor = this.metric === 'active' ? 0.86 : 1
+            const dimensionFactor = this.dimension === 'enterprise' ? 0.82 : 1
             return [{
                 name: '数量',
                 color: '#2D7CFF',
                 topColor: '#4a9bff',
-                data: DATA[this.metric][this.dimension]
+                data: base.map(value => Math.round(value * metricFactor * dimensionFactor))
             }]
         }
     }

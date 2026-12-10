@@ -1,6 +1,7 @@
 // 专题详情：两侧内容按各专题分别填充（两客车 / 客运船舶）
 .topic-detail {
     @include screen-flex-column-fill(12px);
+    gap: 8px;
     min-height: 0;
     gap: 12px;
 
@@ -33,6 +34,12 @@
         cursor: pointer;
         // 抵消 .map-pass 下内容层继承的 pointer-events:none（按钮在 ScreenPanel 之外）
         pointer-events: auto;
+    }
+
+    // 专题背景内容区：吃掉返回按钮以外的剩余高度
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
     // 专题内容滚动容器：面板组纵向排列，超出可滚动（与主页面面板视觉一致，由面板自身提供背景）

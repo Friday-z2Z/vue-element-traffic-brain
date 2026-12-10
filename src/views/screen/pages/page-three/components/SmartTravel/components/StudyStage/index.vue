@@ -25,15 +25,15 @@
 <script>
 import { ScreenDatePicker, ScreenModule, ScreenTable } from '@/views/screen/components'
 import { getCurrentMonth } from '@/views/screen/utils/date'
-import { studyTotal, studyRows } from './data'
+import { loadStudyStage } from '../../../../travel/query'
 
 export default {
     name: 'StudyStage',
     components: { ScreenDatePicker, ScreenModule, ScreenTable },
     data() {
         return {
-            total: studyTotal,
-            rows: studyRows,
+            total: '—',
+            rows: [],
             month: getCurrentMonth(),
             columns: [
                 { key: 'name', label: '驾校名称', flex: 1.6 },
@@ -44,7 +44,20 @@ export default {
             ]
         }
     },
+    watch: {
+        month() {
+            this.load()
+        }
+    },
+    created() {
+        this.load()
+    },
     methods: {
+        async load() {
+            const data = await loadStudyStage(this.month).catch(() => null)
+            this.total = data ? data.total : '—'
+            this.rows = data ? data.rows : []
+        },
         cellClass(key) {
             if (key === 'name') return 'study-stage__name'
             if (key === 'pending') return 'study-stage__pending'

@@ -1,6 +1,12 @@
 <template>
     <ScreenModule title="区县市分析">
-        <DistrictAnalysisChart class="district-analysis__chart" :data="data" :categories="categories" />
+        <DistrictAnalysisChart
+            class="district-analysis__chart is-clickable"
+            :data="data"
+            :categories="categories"
+            clickable
+            @pick="$emit('pick', $event)"
+        />
     </ScreenModule>
 </template>
 
@@ -18,8 +24,12 @@ export default {
             required: true
         }
     },
-    data() {
-        return { categories: districtCategories }
+    computed: {
+        categories() {
+            return (this.data && this.data.categories && this.data.categories.length)
+                ? this.data.categories
+                : districtCategories
+        }
     }
 }
 </script>

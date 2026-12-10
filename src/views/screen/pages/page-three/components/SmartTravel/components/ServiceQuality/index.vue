@@ -19,10 +19,12 @@
             :header-height="32"
             :body-height="168"
             :show-pagination="true"
-            :total="total"
+            :total="allRows.length"
             :page.sync="page"
             :page-size="pageSize"
             :pager-count="5"
+            row-clickable
+            @row-click="openRow"
         >
             <template #cell="{ row, column }">
                 <span :class="cellClass(row, column.key)">{{ cellText(row, column.key) }}</span>
@@ -34,7 +36,7 @@
 <script>
 import { ScreenDatePicker, ScreenFilterBar, ScreenModule, ScreenTable } from '@/views/screen/components'
 import { getCurrentMonth } from '@/views/screen/utils/date'
-import { qualityRows } from './data'
+import { loadDrivingEvaluations } from '../../../../travel/query'
 
 export default {
     name: 'ServiceQuality',
@@ -46,7 +48,6 @@ export default {
             month: getCurrentMonth(),
             page: 1,
             pageSize: 10,
-            total: 100,
             cityOptions: [
                 { label: '全大市', value: 'all' },
                 { label: '海曙区', value: 'haishu' },
@@ -59,7 +60,7 @@ export default {
                 { label: '绿码', value: 'green' },
                 { label: '黄码', value: 'orange' }
             ],
-            rows: qualityRows,
+            rows: [],
             columns: [
                 { key: 'seq', label: '序号', flex: 0.5 },
                 { key: 'name', label: '驾校名称', flex: 2.3 },
@@ -71,26 +72,51 @@ export default {
     },
     computed: {
         allRows() {
-            return Array.from({ length: this.total }, (_, index) => ({
-                ...this.rows[index % this.rows.length],
-                key: index,
-                seq: index + 1
-            }))
+            const city = this.cityOptions.find(item => item.value === this.city)
+            const cityName = city && city.value !== 'all' ? city.label : ''
+            return this.rows.filter(row => !cityName || (row.district || '').indexOf(cityName) >= 0)
         },
         pagedRows() {
             const start = (this.page - 1) * this.pageSize
             return this.allRows.slice(start, start + this.pageSize)
         }
     },
+    watch: {
+        code() {
+            this.page = 1
+            this.load()
+        },
+        month() {
+            this.page = 1
+            this.load()
+        },
+        city() {
+            this.page = 1
+        }
+    },
+    created() {
+        this.load()
+    },
     methods: {
+        async load() {
+            const grade = this.code === 'all' ? '' : this.code
+            this.rows = await loadDrivingEvaluations({
+                month: this.month,
+                evaluationGrade: grade
+            }).catch(() => [])
+        },
         cellText(row, key) {
-            return key === 'rate' ? `${row.rate}%` : row[key]
+            if (key === 'rate') return row.rate == null ? '—' : `${row.rate}%`
+            return row[key]
         },
         cellClass(row, key) {
             if (key === 'name') return 'service-quality__name'
             if (key === 'code') return ['service-quality__code', `is-${row.tone}`]
             if (key === 'rate') return 'service-quality__rate'
             return ''
+        },
+        openRow(row) {
+            this.$emit('open', row)
         }
     }
 }

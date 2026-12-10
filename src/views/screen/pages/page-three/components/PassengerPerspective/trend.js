@@ -95,7 +95,7 @@ export function buildTrendOption(data) {
             formatter: params => params.filter(item => ['客运量', '同比'].includes(item.seriesName))
                 .map(item => {
                     const value = Array.isArray(item.value) ? item.value[2] : item.value
-                    return `${item.marker}${item.seriesName}：${value}${item.seriesName === '同比' ? '%' : '万/人次'}`
+                    return `${item.marker}${item.seriesName}：${value}${item.seriesName === '同比' ? '%' : (data.unit || '人次')}`
                 })
                 .join('<br/>')
         }),
@@ -110,8 +110,8 @@ export function buildTrendOption(data) {
             }),
             valueAxis({
                 min: 0,
-                max: 8,
-                interval: 2,
+                max: data.yoyMax || 8,
+                interval: data.yoyInterval || 2,
                 axisLabel: axisLabel({ formatter: '{value}%' }),
                 splitLine: { show: false }
             })

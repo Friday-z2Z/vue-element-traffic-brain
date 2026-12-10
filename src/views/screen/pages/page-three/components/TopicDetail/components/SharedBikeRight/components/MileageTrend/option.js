@@ -26,11 +26,11 @@ const buildThumb = color => {
 }
 
 // 末点立体厚度：参考工程在线·甬路品质折线图，用 custom 系列补一个平行四边形
-function buildTailSeries() {
+function buildTailSeries(data) {
     return {
         name: '末点',
         type: 'custom',
-        data: [[dates.length - 1, bike[bike.length - 1]]],
+        data: [[dates.length - 1, data[data.length - 1]]],
         renderItem(params, api) {
             const x = api.coord([api.value(0), api.value(1)])[0]
             const top = api.coord([api.value(0), api.value(1)])
@@ -66,7 +66,22 @@ const lineSeries = (name, data, color, fill) => ({
     z: 3
 })
 
-export function buildMileageTrendOption() {
+const SERIES = {
+    bike: { name: '单车', data: bike, color: '#2D7CFF', fill: 'rgba(45,124,255,0.32)' },
+    electric: { name: '电单车', data: electric, color: '#8DB8F5', fill: 'rgba(141,184,245,0.2)' }
+}
+
+const visibleKeys = activeType => activeType === 'total'
+    ? ['bike', 'electric']
+    : [activeType].filter(key => SERIES[key])
+
+export function buildMileageTrendOption(activeType = 'total') {
+    const keys = visibleKeys(activeType)
+    const series = keys.map(key => {
+        const item = SERIES[key]
+        return lineSeries(item.name, item.data, item.color, item.fill)
+    })
+    const tailData = SERIES[keys[keys.length - 1]].data
     return {
         animationDuration: 600,
         legend: {
@@ -76,7 +91,7 @@ export function buildMileageTrendOption() {
             itemHeight: 8,
             itemGap: 12,
             textStyle: { fontSize: 11 },
-            data: ['单车', '电单车']
+            data: keys.map(key => SERIES[key].name)
         },
         grid: grid({ left: 0, right: 4, top: 32, bottom: 0, containLabel: true }),
         tooltip: tooltip({
@@ -94,10 +109,6 @@ export function buildMileageTrendOption() {
             axisLabel: axisLabel({ formatter: value => value.toLocaleString('en-US') }),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
-        series: [
-            lineSeries('单车', bike, '#2D7CFF', 'rgba(45,124,255,0.32)'),
-            lineSeries('电单车', electric, '#8DB8F5', 'rgba(141,184,245,0.2)'),
-            buildTailSeries()
-        ]
+        series: [...series, buildTailSeries(tailData)]
     }
 }

@@ -13,13 +13,21 @@ export default {
     name: 'MileageTrend',
     components: { ScreenModule },
     mixins: [EChartMixin],
+    props: {
+        activeType: { type: String, default: 'total' }
+    },
+    watch: {
+        activeType() {
+            this.render()
+        }
+    },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.render())
     },
     methods: {
         render() {
             if (this.chart) {
-                this.chart.setOption(buildMileageTrendOption(), true)
+                this.chart.setOption(buildMileageTrendOption(this.activeType), true)
             }
         }
     }
