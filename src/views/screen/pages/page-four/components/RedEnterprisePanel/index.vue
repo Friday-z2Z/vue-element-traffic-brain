@@ -2,7 +2,12 @@
     <div class="red-enterprise">
         <el-scrollbar class="red-enterprise__scrollbar">
             <div class="red-enterprise__list">
-                <div v-for="item in enterprises" :key="item.key" class="red-enterprise__item">
+                <div
+                    v-for="item in enterprises"
+                    :key="item.key"
+                    class="red-enterprise__item"
+                    @click="handleView(item)"
+                >
                     <div class="red-enterprise__head">
                         <span class="red-enterprise__name">{{ item.name }}</span>
                         <span class="red-enterprise__code">红码</span>

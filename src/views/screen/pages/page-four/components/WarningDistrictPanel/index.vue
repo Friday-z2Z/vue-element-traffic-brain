@@ -28,7 +28,13 @@
         </div>
 
         <div class="warning-district__districts">
-            <div v-for="item in districts" :key="item.name" class="warning-district__district">
+            <div
+                v-for="item in districts"
+                :key="item.name"
+                class="warning-district__district"
+                :title="`${item.name} · 涉及企业 ${item.count} 家`"
+                @click="select(item.name)"
+            >
                 <span>{{ item.name }}</span>
                 <strong>{{ item.count }}<span class="warning-district__district-unit">家</span></strong>
             </div>
@@ -45,6 +51,11 @@ export default {
     name: 'WarningDistrictPanel',
     components: { Pie3DChart },
     props: {
+        // 当前选中的区县（已去后缀），空串表示全市；点击方块时与地图联动
+        active: {
+            type: String,
+            default: ''
+        },
         // 接口数据 { total, pie, districts }，null 表示接口不可用（显示空，不回落演示数据）
         source: {
             type: Object,
@@ -60,6 +71,12 @@ export default {
         },
         districts() {
             return (this.source && this.source.districts) || []
+        }
+    },
+    methods: {
+        // 点击区县方块：选中该区县，再次点击取消（与底部「区县预警数」横条同一口径）
+        select(name) {
+            this.$emit('select', this.active === name ? '' : name)
         }
     }
 }

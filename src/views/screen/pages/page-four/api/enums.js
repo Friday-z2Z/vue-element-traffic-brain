@@ -91,12 +91,91 @@ const BIZ_RULES = [
     { key: 'heavy', label: '重载普货', full: '重型载货汽车运输', words: ['普货', '重载', '载货', '货运'] }
 ]
 
+/** 接口 businessType 英文枚举 → 六类 key（后端返回 construction / freight / passenger / repair 等） */
+const BIZ_CODES = {
+    construction: 'build',
+    construct: 'build',
+    build: 'build',
+    engineering: 'build',
+    freight: 'heavy',
+    cargo: 'heavy',
+    heavy: 'heavy',
+    passenger: 'passenger',
+    coach: 'passenger',
+    bus: 'passenger',
+    repair: 'repair',
+    maintain: 'repair',
+    maintenance: 'repair',
+    port: 'phaz',
+    phaz: 'phaz',
+    haz: 'haz',
+    hazard: 'haz',
+    hazardous: 'haz',
+    dangerous: 'haz',
+    danger: 'haz'
+}
+
 /** 业务分类文本 → { key, label, full }，匹配不到返回 key: 'other' */
 export function resolveBizType(businessType) {
-    const text = String(businessType || '')
+    const text = String(businessType || '').trim()
     if (!text) return { key: 'other', label: '其他', full: '其他' }
-    const hit = BIZ_RULES.find(rule => rule.words.some(word => text.indexOf(word) > -1))
+    // 1) 先按英文枚举精确匹配（接口给的是 construction / freight / passenger / repair 这类 code）
+    const byCode = BIZ_CODES[text.toLowerCase()]
+    const codeHit = byCode && BIZ_RULES.find(rule => rule.key === byCode)
+    if (codeHit) return codeHit
+    // 2) 再按关键词模糊匹配（businessType 也可能是「道路危险货物运输」这类中文自由文本）
+    const lower = text.toLowerCase()
+    const hit = BIZ_RULES.find(rule =>
+        rule.words.some(word => text.indexOf(word) > -1 || lower.indexOf(String(word).toLowerCase()) > -1)
+    )
     return hit || { key: 'other', label: text, full: text }
+}
+
+/**
+ * 业务分类文本 → 展示用中文短名（英文枚举翻成中文，未知值原样返回）。
+ * 用于图例、清单、图表分类轴等所有直接把 businessType 打到屏幕上的地方。
+ */
+export function bizTypeLabel(text) {
+    const raw = String(text || '')
+    if (!raw) return raw
+    const { key, label } = resolveBizType(raw)
+    return key === 'other' ? raw : label
+}
+
+/**
+ * 经营状态枚举（后端 operatingStatus 返回英文 code）→ 中文
+ * 未命中的 code 原样返回，不吞数据。
+ */
+const STATUS_CODES = {
+    normal: '正常',
+    open: '营业',
+    operating: '在营',
+    existing: '存续',
+    closed: '停业',
+    suspended: '停业',
+    stopped: '停业',
+    cancelling: '注销中',
+    canceling: '注销中',
+    cancelled: '注销',
+    canceled: '注销',
+    logout: '注销',
+    revoked: '吊销',
+    moving: '迁出'
+}
+
+export function operatingStatusLabel(code) {
+    const key = String(code || '').trim().toLowerCase()
+    return STATUS_CODES[key] || String(code || '')
+}
+
+/**
+ * 业务分类文本 → 展示用中文全称（如 construction → 交通工程建设），未知值原样返回。
+ */
+export function bizTypeFull(text) {
+    const raw = String(text || '')
+    if (!raw) return raw
+    const { key, full } = resolveBizType(raw)
+    return key === 'other' ? raw : full
 }
 
 /**

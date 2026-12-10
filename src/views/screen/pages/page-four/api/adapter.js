@@ -26,6 +26,8 @@ import {
     LEVEL_LABEL,
     STATUS_LABEL,
     WARNING_TYPE_TO_KEY,
+    bizTypeFull,
+    bizTypeLabel,
     fullDistrict,
     normalizeDistrict,
     resolveBizType
@@ -268,21 +270,42 @@ export function toRiskProfile(dto) {
 /* ------------------------------------------------------------------ 统计 */
 
 /**
+ * distribution 的处置状态维度里，命中给定状态码的分组条数之和。
+ * 后端 disposals/overview 的 overview 只给 total，状态条数在 distribution.status
+ * （dimension: pending/dispatched/processing/closed），不是 overview.xxxCount。
+ */
+function statusCount(distribution, codes) {
+    const groups = pickDimension(distribution, ['status', 'disposalStatus', 'state'])
+    if (!groups.length) return 0
+    return groups.reduce((sum, item) => {
+        const dim = String(item.dimension || '').toLowerCase()
+        return codes.indexOf(dim) > -1 ? sum + itemValue(item) : sum
+    }, 0)
+}
+
+/**
  * 处置/预警统计卡
  * 清单企业：distribution 企业维度分组条数（产品确认口径）
  * 问题事项：overview.issueCount（后端 A17：按企业+来源系统按事项编号去重后的总数，
  *           不能用单条预警的 issueCount 相加；无该字段时退回 total）
- * 待核查 / 已派单 / 处理中 / 已办结：overview.pendingCount 等
+ * 待核查 / 已派单 / 处理中 / 已办结：overview.pendingCount 等；接口未给该字段时
+ *   回退 distribution.status 维度统计（避免整卡恒 0）
  */
 export function toDisposalStats(overview, distribution) {
     const ov = overview || {}
     const num = key => Number(ov[key]) || 0
+    // 字段存在就按字段（含 0），不存在才回退分组统计，避免把真实的 0 覆盖成其它值
+    const pick = (key, codes) => {
+        const value = ov[key]
+        if (value === undefined || value === null || value === '') return statusCount(distribution, codes)
+        return Number(value) || 0
+    }
     return [
         { key: 'enterprise', label: '清单企业', value: countEnterpriseGroups(distribution), unit: '家' },
         { key: 'issue', label: '问题事项', value: ov.issueCount != null ? num('issueCount') : num('total'), unit: '项' },
-        { key: 'pending', label: '待核查', value: num('pendingCount'), unit: '条' },
-        { key: 'dispatched', label: '已派单', value: num('dispatchedCount'), unit: '条' },
-        { key: 'done', label: '已办结', value: num('closedCount'), unit: '条' }
+        { key: 'pending', label: '待核查', value: pick('pendingCount', ['pending']), unit: '条' },
+        { key: 'dispatched', label: '已派单', value: pick('dispatchedCount', ['dispatched']), unit: '条' },
+        { key: 'done', label: '已办结', value: pick('closedCount', ['closed', 'done']), unit: '条' }
     ]
 }
 
@@ -479,7 +502,7 @@ export function toProfileDetail({ row, profile, codes, warnings, disposals } = {
         ? (Number(base.monthCount) || 0)
         : penaltyList.reduce((max, item) => Math.max(max, Number(item.penaltyCount) || 0), 0)
     const dwell = codeKey === 'red' ? dwellDays(info.codeSince) : 0
-    const bizFull = info.businessType || base.bizFull || base.bizName || EMPTY
+    const bizFull = bizTypeFull(info.businessType) || base.bizFull || base.bizName || EMPTY
 
     return {
         id: base.id || info.id || '',
@@ -655,7 +678,7 @@ export function toBizTypeRows(distribution, overview, riskRows) {
             .map(item => {
                 const count = itemValue(item, total)
                 return {
-                    name: String(item.dimension || '未分类'),
+                    name: bizTypeLabel(item.dimension) || '未分类',
                     count,
                     rate: total ? Number(((count / total) * 100).toFixed(1)) : 0
                 }
