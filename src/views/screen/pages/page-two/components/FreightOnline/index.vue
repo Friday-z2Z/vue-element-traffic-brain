@@ -29,13 +29,13 @@
                             </ScreenSegmenter>
                         </div>
 
-                        <CapacityOverview />
+                        <CapacityOverview @drill="openDrill(activeKey)" />
 
                         <!-- 遮罩只盖页签之下的分析内容（CapacityOverview 自带独立 loading），页签保持可见 -->
                         <div class="freight-online__content">
                             <!-- 提前占位：tabData 初始为空骨架，两个分析模块始终渲染（内部空状态自显） -->
-                            <FormatAnalysis :loading="loading" :data="currentData" />
-                            <DistrictAnalysis :loading="loading" class="freight-online__district" :data="currentData" />
+                            <FormatAnalysis :loading="loading" :data="currentData" @click.native="openDrill(activeKey)" />
+                            <DistrictAnalysis :loading="loading" class="freight-online__district" :data="currentData" @click.native="openDistrictDrill" />
                         </div>
                     </div>
                 </ScreenPanel>
@@ -48,13 +48,17 @@
                     :topic-key="activeTopic"
                 />
                 <template v-else>
-                    <SafetyWarning class="freight-online__safety" />
-                    <CreditRanking class="freight-online__credit" />
-                    <SupplyDemand class="freight-online__supply" />
+                    <SafetyWarning class="freight-online__safety" @drill="warningVisible = true" />
+                    <CreditRanking class="freight-online__credit" @drill="enterpriseWarningVisible = true" />
+                    <SupplyDemand class="freight-online__supply" @drill="districtWarningVisible = true" />
                 </template>
             </template>
         </ScreenDualColumn>
 
+        <WarningOverview :visible.sync="warningVisible" />
+        <EnterpriseWarning :visible.sync="enterpriseWarningVisible" />
+        <DistrictWarning :visible.sync="districtWarningVisible" />
+        <FreightDrill :visible.sync="drillVisible" :topic="drillTopic" />
         <TrackQuery />
         <VehicleLegend />
         <TransportSwitchBar
@@ -68,6 +72,10 @@
 <script>
 import { ScreenPanel, ScreenDualColumn, ScreenSegmenter } from '@/views/screen/components'
 import TrackQuery from '../TrackQuery'
+import FreightDrill from '../FreightDrill'
+import WarningOverview from '../FreightDrill/WarningOverview'
+import EnterpriseWarning from '../FreightDrill/EnterpriseWarning'
+import DistrictWarning from '../FreightDrill/DistrictWarning'
 import TransportSwitchBar from '../TransportSwitchBar'
 import TopicDetail from '../TopicDetail'
 import VehicleLegend from './components/VehicleLegend'
@@ -84,6 +92,10 @@ import { getBusinessYear, toNum, formatNumberOrDash, hasValue, pickData } from '
 export default {
     name: 'FreightOnline',
     components: {
+        FreightDrill,
+        WarningOverview,
+        EnterpriseWarning,
+        DistrictWarning,
         ScreenPanel,
         ScreenDualColumn,
         ScreenSegmenter,
@@ -101,6 +113,11 @@ export default {
     data() {
         return {
             // 数据加载中：根面板遮罩盖在骨架之上，全部运力请求结束后按数据情况展示内容或空状态
+            warningVisible: false,
+            enterpriseWarningVisible: false,
+            districtWarningVisible: false,
+            drillVisible: false,
+            drillTopic: '',
             loading: true,
             tabs: topTabs,
             activeKey: 'company',
@@ -131,7 +148,9 @@ export default {
         this.fetchTabData()
     },
     methods: {
-        // 底部货运方式切换栏点击：进入对应专题（交互与人享其行·客运车船在线一致）
+        openDrill(key) { this.drillTopic = SUBJECT_TYPES[key]; this.drillVisible = true },
+        openDistrictDrill() { this.drillTopic = this.activeKey === 'company' ? 'enterpriseDistrict' : SUBJECT_TYPES[this.activeKey]; this.drillVisible = true },
+        // 底部货运方式切换栏点击：进入对应专题
         handleTopicSelect(key) {
             this.activeTopic = key
         },

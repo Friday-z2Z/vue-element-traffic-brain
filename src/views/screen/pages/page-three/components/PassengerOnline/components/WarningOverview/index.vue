@@ -64,12 +64,12 @@ export default {
                 handled: '已处理预警'
             }
             const statusMap = {
-                overdue: '未处置',
                 handled: '已处置'
             }
             this.$emit('open', {
                 title: titleMap[item.key] || item.label,
                 status: statusMap[item.key] || '',
+                overdue: item.key === 'overdue',
                 scope: item.label
             })
         },

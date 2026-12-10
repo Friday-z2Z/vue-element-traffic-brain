@@ -43,11 +43,9 @@ function collectRegions(data) {
         const value = shortRegionName(name)
         // 全市由下拉首项表达，不把市级根节点重复放进区县列表，但仍递归其子节点。
         const isRoot = (name === '宁波市' || name === '宁波') && (item.children || item.parentId == null)
-        // 地区树可能返回同名不同 id 的重复地区（下拉按 value 作 key，重复会触发
-        // duplicate key 告警并在列表更新时令 vdom patch 崩溃），故同时按短名去重。
-        const key = String(item.id || item.code || name)
-        if (!isRoot && !seen.has(key) && !seen.has(value)) {
-            seen.add(key)
+        // 下拉与各面板都以 value（区县简称）作为 key/取值依据；同一区县在地区树不同分支下
+        // 重复挂载（节点 id 不同）时只保留首个节点，避免选项 value 重复引发 Vue 重复 key 报错
+        if (!isRoot && !seen.has(value)) {
             seen.add(value)
             result.push({
                 id: item.id == null ? '' : String(item.id),

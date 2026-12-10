@@ -32,6 +32,7 @@
 </template>
 
 <script>
+import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
@@ -43,7 +44,7 @@ export default {
         ScreenModule,
         ScreenSegmenter
     },
-    mixins: [EChartMixin],
+    mixins: [EChartMixin, industryRecords],
     data() {
         return {
             years,
@@ -65,6 +66,9 @@ export default {
         },
         activePeriod() {
             this.renderChart()
+        },
+        records() {
+            this.renderChart()
         }
     },
     mounted() {
@@ -83,7 +87,8 @@ export default {
         },
         getOption() {
             const key = `${this.activeType}_${this.activePeriod}`
-            const series = seriesByKey[key] || seriesByKey.passenger_year
+            const packed = this.shapedChart(this.years, seriesByKey[key] || seriesByKey.passenger_year)
+            const series = packed.series
             return {
                 animationDuration: 600,
                 color: ['#2F6BFF', '#8DBCF7'],
@@ -104,9 +109,9 @@ export default {
                     textStyle: { color: '#7f97bd', fontSize: 12 }
                 },
                 grid: grid({ left: 8, right: 12, top: 32, bottom: 4, containLabel: true }),
-                xAxis: categoryAxis(this.years, {
+                xAxis: categoryAxis(packed.names, {
                     boundaryGap: false,
-                    axisLine: { lineStyle: { color: '#d6e5f7' } },
+                    axisLine: { lineStyle: { color: '#d6e5f7' }},
                     axisLabel: axisLabel({ color: '#7089b2', fontSize: 12 })
                 }),
                 yAxis: valueAxis({

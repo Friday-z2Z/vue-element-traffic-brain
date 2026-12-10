@@ -85,11 +85,11 @@
             @select="handleTopicSelect"
         />
         <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" />
-        <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :records="[]" />
-        <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" :records="[]" />
+        <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :year="capacityYear" />
+        <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" />
 
         <!-- 客运车辆地图图例（与底部 tab 联动：默认平铺仅勾选公交车，选中 tab 后转树结构） -->
-        <VehicleLegend :active-key="activeTopic" />
+        <VehicleLegend :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
     </div>
 </template>
 
@@ -231,7 +231,7 @@ export default {
                 total: data.total,
                 stats: [
                     { key: 'total', label: '预警总数', value: data.total, unit: '起', tone: 'blue', active: true },
-                    { key: 'overdue', label: '已逾期', value: '—', unit: '起', tone: 'red' },
+                    { key: 'overdue', label: '已逾期', value: data.overdue, unit: '起', tone: 'red' },
                     { key: 'handled', label: '已处理', value: data.disposed, unit: '起', tone: 'blue' }
                 ],
                 types: data.types,
@@ -244,19 +244,24 @@ export default {
             this.warningQuery = query || {}
             this.warningVisible = true
         },
-        openDistrict(name) {
-            this.openWarning({ title: name, district: name, scope: '车辆注册地' })
+        openDistrict(payload) {
+            const name = payload && payload.name ? payload.name : payload
+            const code = payload && payload.code
+            this.openWarning({ title: name, district: name, regionCode: code, scope: '车辆注册地' })
         },
         openSubject(name) {
             this.subjectMode = name
             this.subjectVisible = true
         },
         openCapacity(payload) {
-            this.capacityQuery = Object.assign({ dimension: this.activeKey }, payload || {})
+            this.capacityQuery = Object.assign({ dimension: this.activeKey, year: this.capacityYear }, payload || {})
             this.capacityVisible = true
         },
         handleTopicSelect(key) {
             this.activeTopic = key
+        },
+        onLegendVisibility(visibility) {
+            this.$emit('legend-visibility', visibility)
         },
         resetTopic() {
             this.activeTopic = ''

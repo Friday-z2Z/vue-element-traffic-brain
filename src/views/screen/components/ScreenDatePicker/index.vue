@@ -17,18 +17,19 @@
 </template>
 
 <script>
-import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
+import { getCurrentMonth, getCurrentYear, getCurrentDate } from '@/views/screen/utils/date'
 
 const FORMATS = {
-    year: { valueFormat: 'yyyy', placeholder: '选择年份' },
-    month: { valueFormat: 'yyyy-MM', placeholder: '选择月份' }
+    year: { valueFormat: 'yyyy', placeholder: '选择年份', width: '80px' },
+    month: { valueFormat: 'yyyy-MM', placeholder: '选择月份', width: '112px' },
+    date: { valueFormat: 'yyyy-MM-dd', placeholder: '选择日期', width: '124px' }
 }
 
 export default {
     name: 'ScreenDatePicker',
     props: {
         value: { type: [String, Number, Date], default: undefined },
-        type: { type: String, default: 'month', validator: value => ['year', 'month'].includes(value) },
+        type: { type: String, default: 'month', validator: value => ['year', 'month', 'date'].includes(value) },
         valueFormat: { type: String, default: '' },
         placeholder: { type: String, default: '' },
         clearable: { type: Boolean, default: false },
@@ -40,10 +41,10 @@ export default {
     computed: {
         currentValue() {
             if (this.value !== undefined && this.value !== null && this.value !== '') return this.value
-            return this.type === 'year' ? getCurrentYear() : getCurrentMonth()
+            return this.type === 'year' ? getCurrentYear() : (this.type === 'date' ? getCurrentDate() : getCurrentMonth())
         },
         currentWidth() {
-            return this.type === 'year' ? '80px' : '112px'
+            return this.preset.width
         },
         preset() {
             return FORMATS[this.type] || FORMATS.month

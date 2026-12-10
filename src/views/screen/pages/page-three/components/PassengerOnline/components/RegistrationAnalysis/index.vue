@@ -40,7 +40,8 @@ export default {
                     this.chart.on('click', params => {
                         const index = params && params.dataIndex
                         const name = (params && params.name) || (this.rows[index] && this.rows[index].name)
-                        if (name) this.$emit('district', name)
+                        const row = this.rows.find(item => item.name === name) || this.rows[index]
+                        if (name) this.$emit('district', { name, code: row && row.code })
                     })
                     return
                 }

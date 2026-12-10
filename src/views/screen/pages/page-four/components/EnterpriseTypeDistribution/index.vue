@@ -19,7 +19,7 @@
                     <i class="enterprise-type-distribution__dot" :style="{ background: item.color }" />
                     <span class="enterprise-type-distribution__name">{{ item.name }}</span>
                     <strong class="enterprise-type-distribution__value">{{ item.value }}家</strong>
-                    <span class="enterprise-type-distribution__percent">{{ item.percent.toFixed(1) }}%</span>
+                    <span class="enterprise-type-distribution__percent">{{ percentText(item) }}</span>
                 </div>
             </div>
             <div class="enterprise-type-distribution__legend-column">
@@ -32,7 +32,7 @@
                     <i class="enterprise-type-distribution__dot" :style="{ background: item.color }" />
                     <span class="enterprise-type-distribution__name">{{ item.name }}</span>
                     <strong class="enterprise-type-distribution__value">{{ item.value }}家</strong>
-                    <span class="enterprise-type-distribution__percent">{{ item.percent.toFixed(1) }}%</span>
+                    <span class="enterprise-type-distribution__percent">{{ percentText(item) }}</span>
                 </div>
             </div>
         </div>
@@ -83,15 +83,23 @@ export default {
     name: 'EnterpriseTypeDistribution',
     components: { ScreenDialog },
     mixins: [EChartMixin],
+    props: {
+        totalText: { type: String, default: '' },
+        items: { type: Array, default: null }
+    },
     data() {
         return {
-            total: enterpriseTypeTotal,
-            types: enterpriseTypes,
             firmVisible: false,
             activeIndustry: ''
         }
     },
     computed: {
+        total() {
+            return this.totalText || enterpriseTypeTotal
+        },
+        types() {
+            return this.items && this.items.length ? this.items : enterpriseTypes
+        },
         leftTypes() {
             return this.types.slice(0, 5)
         },
@@ -107,7 +115,7 @@ export default {
             if (this.activeIndustry) return firms[this.activeIndustry] || []
             return this.types.map(item => {
                 const finance = industryFinance[item.name] || { revenue: '—', margin: '—' }
-                return [item.name, `${item.value} 家`, finance.revenue, finance.margin, `${item.percent.toFixed(1)}%`]
+                return [item.name, `${item.value} 家`, finance.revenue, finance.margin, this.percentText(item)]
             })
         },
         firmSubtitle() {
@@ -119,10 +127,36 @@ export default {
                 : ''
         }
     },
+    watch: {
+        items() {
+            this.renderChart()
+        }
+    },
     mounted() {
         this.initChartWhenReady(() => this.$refs.chart, () => this.renderChart())
     },
     methods: {
+        percentText(item) {
+            if (item.percent == null || item.percent === '') return '—'
+            const num = Number(item.percent)
+            if (Number.isNaN(num)) return '—'
+            return `${num.toFixed(1)}%`
+        },
+        pieSlices() {
+            const slices = this.types.map(item => ({
+                name: item.name,
+                value: Number(String(item.value).replace(/,/g, '')),
+                itemStyle: { color: item.color }
+            })).filter(item => !Number.isNaN(item.value))
+            const sum = slices.reduce((total, item) => total + item.value, 0)
+            if (slices.length && sum) return slices
+            return [{
+                value: 1,
+                name: '',
+                itemStyle: { color: '#e6eef8' },
+                tooltip: { show: false }
+            }]
+        },
         openFirm(name) {
             this.activeIndustry = name || ''
             this.firmVisible = true
@@ -165,11 +199,7 @@ export default {
                         shadowOffsetX: 0,
                         shadowOffsetY: 4
                     },
-                    data: this.types.map(item => ({
-                        name: item.name,
-                        value: Number(item.value.replace(/,/g, '')),
-                        itemStyle: { color: item.color }
-                    }))
+                    data: this.pieSlices()
                 }]
             }
         }

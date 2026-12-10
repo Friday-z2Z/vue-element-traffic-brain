@@ -7,7 +7,7 @@
         </template>
 
         <!-- 遮罩只盖内容区，模块标题与日期筛选保持可见 -->
-        <div v-loading="loading" class="capacity-overview__loading">
+        <div v-loading="loading" class="capacity-overview__loading" @click="$emit('drill')">
             <div v-if="months.length" ref="chart" class="capacity-overview__chart" />
             <Empty v-else auto />
         </div>
