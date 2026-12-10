@@ -1,6 +1,7 @@
-// 专题详情：两侧内容后续按各专题分别填充，当前仅左侧保留返回按钮
+// 专题详情：左侧保留返回按钮，专题背景骨架按各专题分别填充
 .topic-detail {
     @include screen-flex-column-fill;
+    gap: 8px;
     min-height: 0;
 
     // 返回按钮：复用工程在线详情图（back.png），无文字仅图标
@@ -18,5 +19,11 @@
         cursor: pointer;
         // 抵消 .map-pass 下内容层继承的 pointer-events:none（按钮在 ScreenPanel 之外）
         pointer-events: auto;
+    }
+
+    // 专题背景内容区：吃掉返回按钮以外的剩余高度
+    &__body {
+        flex: 1 1 auto;
+        min-height: 0;
     }
 }

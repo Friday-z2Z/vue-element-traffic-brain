@@ -79,6 +79,9 @@
             :active-key="activeTopic"
             @select="handleTopicSelect"
         />
+
+        <!-- 客运车辆地图图例（与底部 tab 联动：默认平铺仅勾选公交车，选中 tab 后转树结构） -->
+        <VehicleLegend :active-key="activeTopic" />
     </div>
 </template>
 
@@ -94,6 +97,7 @@ import RegistrationAnalysis from './components/RegistrationAnalysis'
 import { registrationNote } from './components/RegistrationAnalysis/data'
 import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
+import VehicleLegend from './components/VehicleLegend'
 import { topTabs, tabData } from './data'
 
 export default {
@@ -110,7 +114,8 @@ export default {
         EnterpriseWarningRanking,
         RegistrationAnalysis,
         MapDock,
-        TopicDetail
+        TopicDetail,
+        VehicleLegend
     },
     data() {
         return {
