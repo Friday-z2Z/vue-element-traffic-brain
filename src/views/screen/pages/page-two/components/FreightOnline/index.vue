@@ -8,6 +8,7 @@
                     side="left"
                     :topic-key="activeTopic"
                     @back="resetTopic"
+                    @drill="openGeneralDrill"
                 />
                 <ScreenPanel v-else fill>
                     <div class="freight-online">
@@ -46,6 +47,7 @@
                     v-if="activeTopic"
                     side="right"
                     :topic-key="activeTopic"
+                    @drill="openGeneralDrill"
                 />
                 <template v-else>
                     <SafetyWarning class="freight-online__safety" @drill="warningVisible = true" />
@@ -59,6 +61,12 @@
         <EnterpriseWarning :visible.sync="enterpriseWarningVisible" />
         <DistrictWarning :visible.sync="districtWarningVisible" />
         <FreightDrill :visible.sync="drillVisible" :topic="drillTopic" />
+        <GeneralEnterpriseDialog :visible.sync="generalBaseVisible" />
+        <GeneralVehicleDialog :visible.sync="generalVehicleVisible" />
+        <GeneralStaffDialog :visible.sync="generalStaffVisible" />
+        <GeneralQualificationDialog :visible.sync="generalQualificationVisible" />
+        <GeneralViolationDialog :visible.sync="generalViolationVisible" />
+        <GeneralDisposalDialog :visible.sync="generalDisposalVisible" />
         <TrackQuery />
         <VehicleLegend />
         <TransportSwitchBar
@@ -78,6 +86,12 @@ import EnterpriseWarning from '../FreightDrill/EnterpriseWarning'
 import DistrictWarning from '../FreightDrill/DistrictWarning'
 import TransportSwitchBar from '../TransportSwitchBar'
 import TopicDetail from '../TopicDetail'
+import GeneralEnterpriseDialog from '../TopicDetail/components/GeneralEnterpriseDialog'
+import GeneralVehicleDialog from '../TopicDetail/components/GeneralVehicleDialog'
+import GeneralStaffDialog from '../TopicDetail/components/GeneralStaffDialog'
+import GeneralQualificationDialog from '../TopicDetail/components/GeneralQualificationDialog'
+import GeneralViolationDialog from '../TopicDetail/components/GeneralViolationDialog'
+import GeneralDisposalDialog from '../TopicDetail/components/GeneralDisposalDialog'
 import VehicleLegend from './components/VehicleLegend'
 import CapacityOverview from './components/CapacityOverview'
 import FormatAnalysis from './components/FormatAnalysis'
@@ -108,7 +122,13 @@ export default {
         CreditRanking,
         SupplyDemand,
         TransportSwitchBar,
-        TopicDetail
+        TopicDetail,
+        GeneralEnterpriseDialog,
+        GeneralVehicleDialog,
+        GeneralStaffDialog,
+        GeneralQualificationDialog,
+        GeneralViolationDialog,
+        GeneralDisposalDialog
     },
     data() {
         return {
@@ -118,6 +138,12 @@ export default {
             districtWarningVisible: false,
             drillVisible: false,
             drillTopic: '',
+            generalBaseVisible: false,
+            generalVehicleVisible: false,
+            generalStaffVisible: false,
+            generalQualificationVisible: false,
+            generalViolationVisible: false,
+            generalDisposalVisible: false,
             loading: true,
             tabs: topTabs,
             activeKey: 'company',
@@ -149,6 +175,14 @@ export default {
     },
     methods: {
         openDrill(key) { this.drillTopic = SUBJECT_TYPES[key]; this.drillVisible = true },
+        openGeneralDrill(key) {
+            if (key === 'generalEnterpriseBase') this.generalBaseVisible = true
+            if (key === 'generalVehicleStructure') this.generalVehicleVisible = true
+            if (key === 'generalStaff') this.generalStaffVisible = true
+            if (key === 'generalQualificationWarning') this.generalQualificationVisible = true
+            if (key === 'generalViolationWarning') this.generalViolationVisible = true
+            if (key === 'generalDisposal') this.generalDisposalVisible = true
+        },
         openDistrictDrill() { this.drillTopic = this.activeKey === 'company' ? 'enterpriseDistrict' : SUBJECT_TYPES[this.activeKey]; this.drillVisible = true },
         // 底部货运方式切换栏点击：进入对应专题
         handleTopicSelect(key) {
