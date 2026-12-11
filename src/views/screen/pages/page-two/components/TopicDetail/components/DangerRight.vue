@@ -1,14 +1,14 @@
 <template>
     <div class="danger-right">
-        <!-- 运行状态：2 统计卡 + 近5年运输趟次折线 -->
-        <ScreenPanel title="运行状态" fill>
+        <!-- 运行状态：2 统计卡 + 近5年运输趟次折线；点击整个模块打开运行状态弹窗 -->
+        <ScreenPanel title="运行状态" fill class="danger-right__panel-link" @click.native="operationDialogVisible = true">
             <div class="danger-right__cards">
                 <div class="danger-right__card">
                     <span class="danger-right__card-icon"><img :src="tripCalendarIcon" alt=""></span>
                     <div class="danger-right__card-info">
                         <span class="danger-right__card-label">2024年运输趟次</span>
                         <div class="danger-right__card-value">
-                            29.2<em>万趟</em>
+                            {{ operationTrips }}<em>{{ operationTripsUnit }}</em>
                         </div>
                     </div>
                 </div>
@@ -17,7 +17,7 @@
                     <div class="danger-right__card-info">
                         <span class="danger-right__card-label">危险品种类</span>
                         <div class="danger-right__card-value is-sky">
-                            5<em>类</em>
+                            {{ hazmatKinds }}<em>{{ hazmatKindsUnit }}</em>
                         </div>
                     </div>
                 </div>
@@ -39,15 +39,15 @@
             />
         </ScreenPanel>
 
-        <!-- 流量流向：2 统计卡 + 流向占比 3D 环图 -->
-        <ScreenPanel title="流量流向" fill>
+        <!-- 流量流向：2 统计卡 + 流向占比 3D 环图；点击整个模块打开流量流向弹窗 -->
+        <ScreenPanel title="流量流向" fill class="danger-right__panel-link" @click.native="flowDialogVisible = true">
             <div class="danger-right__cards">
                 <div class="danger-right__card">
                     <span class="danger-right__card-icon"><img :src="trafficCarsIcon" alt=""></span>
                     <div class="danger-right__card-info">
                         <span class="danger-right__card-label">日均车流量</span>
                         <div class="danger-right__card-value">
-                            1.86<em>万辆</em>
+                            {{ flowCars }}<em>{{ flowCarsUnit }}</em>
                         </div>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                     <div class="danger-right__card-info">
                         <span class="danger-right__card-label">日均货运量</span>
                         <div class="danger-right__card-value is-sky">
-                            1.28<em>万吨</em>
+                            {{ flowTons }}<em>{{ flowTonsUnit }}</em>
                         </div>
                     </div>
                 </div>
@@ -79,15 +79,15 @@
             </div>
         </ScreenPanel>
 
-        <!-- 融合分析：2 统计卡 + 四类一致率滑轨 -->
-        <ScreenPanel title="融合分析" fill>
+        <!-- 融合分析：2 统计卡 + 四类一致率滑轨；点击整个模块打开融合分析弹窗 -->
+        <ScreenPanel title="融合分析" fill class="danger-right__panel-link" @click.native="fusionDialogVisible = true">
             <div class="danger-right__cards">
                 <div class="danger-right__card">
                     <span class="danger-right__card-icon danger-right__card-icon--img"><i class="el-icon-setting" /></span>
                     <div class="danger-right__card-info">
                         <span class="danger-right__card-label">四类数据平均一致率</span>
                         <div class="danger-right__card-value">
-                            96.6<em>%</em>
+                            {{ fusionRate }}<em>{{ fusionRateUnit }}</em>
                         </div>
                     </div>
                 </div>
@@ -96,7 +96,7 @@
                     <div class="danger-right__card-info">
                         <span class="danger-right__card-label">参与校验数据项</span>
                         <div class="danger-right__card-value" style="color: #886DF6;">
-                            4<em>类</em>
+                            {{ fusionItems }}<em>{{ fusionItemsUnit }}</em>
                         </div>
                     </div>
                 </div>
@@ -123,6 +123,15 @@
                 </li>
             </ul>
         </ScreenPanel>
+
+        <!-- 运行状态分析弹窗（货运分析 / 托运方统计 / 运单分析 / 一单四状态） -->
+        <DangerOperationDialog :visible.sync="operationDialogVisible" />
+
+        <!-- 流量流向分析弹窗（总览 / 市内 / 市外） -->
+        <DangerFlowDialog :visible.sync="flowDialogVisible" />
+
+        <!-- 融合分析弹窗（企业 / 从业人员 / 营运 / 运输状态） -->
+        <DangerFusionDialog :visible.sync="fusionDialogVisible" />
     </div>
 </template>
 
@@ -130,6 +139,9 @@
 import { ScreenPanel } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import CruiseTaxiAreaChart from '@/views/screen/pages/page-three/components/TopicDetail/components/CruiseTaxiAreaChart'
+import DangerOperationDialog from './DangerOperationDialog'
+import DangerFlowDialog from './DangerFlowDialog'
+import DangerFusionDialog from './DangerFusionDialog'
 import frame1 from '@/assets/page-two/frame1.png'
 import frame2 from '@/assets/page-two/frame2.png'
 import frame3 from '@/assets/page-two/frame3.png'
@@ -138,18 +150,26 @@ import tripCalendarIcon from '@/assets/page-two/trip-calendar.png'
 import hazmatDiamondIcon from '@/assets/page-two/hazmat-diamond.png'
 import trafficCarsIcon from '@/assets/page-two/traffic-cars.png'
 import cargoBoxIcon from '@/assets/page-two/cargo-box.png'
+import { pickData } from '../../../utils'
+import {
+    getDangerOperationsOverview,
+    getDangerFlowsOverview,
+    getDangerFusionOverview
+} from '@/api/screen/freight-danger'
 
-// 近5年运输趟次 mock（万趟，待接口确认后替换）
+// 近5年运输趟次 mock（万趟，接口成功时覆盖）
 const trendYears = ['2020', '2021', '2022', '2023', '2024']
 const tripTrend = [24, 15, 17, 30, 17]
 
-// 流向占比 mock：市域内 / 市外（待接口确认后替换）
+// 流向占比 mock：市域内 / 市外（接口成功时覆盖，percent 按占比计算）
 const flowPie = [
     { name: '市域内', value: 58, percent: '58', color: '#2D7CFF' },
     { name: '市外', value: 42, percent: '42', color: '#9DC3FF' }
 ]
+// 环图配色兜底：接口未传 color 时按顺序取用
+const FLOW_PIE_COLORS = flowPie.map(item => item.color)
 
-// 四类一致率 mock：滑轨渐变与滑块描边按行配色（待接口确认后替换）
+// 四类一致率 mock：滑轨渐变与滑块描边按行配色（接口成功时仅覆盖 label/value）
 const CONSISTENCY_ROWS = [
     {
         label: '企业基础数据一致率',
@@ -181,22 +201,148 @@ const CONSISTENCY_ROWS = [
     }
 ]
 
+// 从 metrics 中按 label 定位指标项，未命中返回 null
+const metricRow = (metrics, label) => (metrics || []).find(item => item && item.label === label) || null
+
+// 占比文本：1 位小数、整数去尾（58 → '58'、37.3 → '37.3'）
+const toPercent = (value, total) => {
+    const num = Number(value)
+    if (!total || Number.isNaN(num)) return '0'
+    return String(Number(((num / total) * 100).toFixed(1)))
+}
+
 // 危险运输专题·右侧：运行状态 / 流量流向 / 融合分析 三个模块；
 // 折线复用 page-three 客运车船在线的 CruiseTaxiAreaChart（甬路品质同款立体球折线），
-// 环图复用 Pie3DChart；全部为静态 mock 骨架，无接口请求，待接口确认后替换数据源
+// 环图复用 Pie3DChart；mock 数据作为兜底，mounted 时并行接入三个总览接口
 export default {
     name: 'FreightDangerRight',
-    components: { ScreenPanel, Pie3DChart, CruiseTaxiAreaChart },
+    components: { ScreenPanel, Pie3DChart, CruiseTaxiAreaChart, DangerOperationDialog, DangerFlowDialog, DangerFusionDialog },
     data() {
         return {
+            // 运行状态分析弹窗显隐
+            operationDialogVisible: false,
+            // 流量流向分析弹窗显隐
+            flowDialogVisible: false,
+            // 融合分析弹窗显隐
+            fusionDialogVisible: false,
             tripCalendarIcon,
             hazmatDiamondIcon,
             trafficCarsIcon,
             cargoBoxIcon,
+            // 运行状态统计卡（接口成功时覆盖）
+            operationTrips: 29.2,
+            operationTripsUnit: '万趟',
+            hazmatKinds: 5,
+            hazmatKindsUnit: '类',
             trendYears,
             tripTrend,
+            // 流量流向统计卡（接口成功时覆盖）
+            flowCars: 1.86,
+            flowCarsUnit: '万辆',
+            flowTons: 1.28,
+            flowTonsUnit: '万吨',
             flowPie,
+            // 融合分析统计卡（接口成功时覆盖）
+            fusionRate: 96.6,
+            fusionRateUnit: '%',
+            fusionItems: 4,
+            fusionItemsUnit: '类',
             consistencyRows: CONSISTENCY_ROWS
+        }
+    },
+    mounted() {
+        // 三个总览接口独立请求，互不影响（失败各自保留 mock 兜底）
+        this.fetchOperations()
+        this.fetchFlows()
+        this.fetchFusion()
+    },
+    methods: {
+        // 运行状态总览：2024年趟次 / 危险品种类 + 近5年趟次折线（失败 / NO_DATA / 字段缺失保留 mock）
+        async fetchOperations() {
+            try {
+                const data = pickData(await getDangerOperationsOverview())
+                if (!data) return
+                const trips = metricRow(data.metrics, '2024年运输趟次')
+                if (trips && trips.value !== null && trips.value !== undefined) {
+                    this.operationTrips = Number(trips.value).toLocaleString('en-US')
+                    this.operationTripsUnit = trips.unit || this.operationTripsUnit
+                }
+                const kinds = metricRow(data.metrics, '危险品种类')
+                if (kinds && kinds.value !== null && kinds.value !== undefined) {
+                    this.hazmatKinds = Number(kinds.value).toLocaleString('en-US')
+                    this.hazmatKindsUnit = kinds.unit || this.hazmatKindsUnit
+                }
+                const chart = data.chart
+                const seriesData = chart && chart.series && chart.series[0] && chart.series[0].data
+                if (chart && Array.isArray(chart.x) && chart.x.length && Array.isArray(seriesData) && seriesData.length) {
+                    this.trendYears = chart.x
+                    this.tripTrend = seriesData
+                }
+            } catch (e) {
+                // 接口失败静默：保留 mock 兜底
+            }
+        },
+        // 流量流向总览：日均车流量 / 货运量 + 市域内外占比环图（失败 / NO_DATA / 字段缺失保留 mock）
+        async fetchFlows() {
+            try {
+                const data = pickData(await getDangerFlowsOverview())
+                if (!data) return
+                const cars = metricRow(data.metrics, '日均车流量')
+                if (cars && cars.value !== null && cars.value !== undefined) {
+                    this.flowCars = Number(cars.value).toLocaleString('en-US')
+                    this.flowCarsUnit = cars.unit || this.flowCarsUnit
+                }
+                const tons = metricRow(data.metrics, '日均货运量')
+                if (tons && tons.value !== null && tons.value !== undefined) {
+                    this.flowTons = Number(tons.value).toLocaleString('en-US')
+                    this.flowTonsUnit = tons.unit || this.flowTonsUnit
+                }
+                const pieData = data.chart && Array.isArray(data.chart.data) ? data.chart.data : null
+                if (pieData && pieData.length) {
+                    const total = pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+                    this.flowPie = pieData.map((item, index) => ({
+                        name: item.name,
+                        value: Number(item.value) || 0,
+                        percent: toPercent(item.value, total),
+                        color: item.color || FLOW_PIE_COLORS[index % FLOW_PIE_COLORS.length]
+                    }))
+                }
+            } catch (e) {
+                // 接口失败静默：保留 mock 兜底
+            }
+        },
+        // 融合分析总览：平均一致率 / 参与校验项 + 四类一致率滑轨（失败 / NO_DATA / 字段缺失保留 mock）
+        async fetchFusion() {
+            try {
+                const data = pickData(await getDangerFusionOverview())
+                if (!data) return
+                const rate = metricRow(data.metrics, '四类数据平均一致率')
+                if (rate && rate.value !== null && rate.value !== undefined) {
+                    this.fusionRate = Number(rate.value).toLocaleString('en-US')
+                    this.fusionRateUnit = rate.unit || this.fusionRateUnit
+                }
+                const items = metricRow(data.metrics, '参与校验数据项')
+                if (items && items.value !== null && items.value !== undefined) {
+                    this.fusionItems = Number(items.value).toLocaleString('en-US')
+                    this.fusionItemsUnit = items.unit || this.fusionItemsUnit
+                }
+                const rates = Array.isArray(data.rates) ? data.rates : []
+                if (rates.length) {
+                    // 四行滑轨：label/value 取接口，配色 / 渐变 / 图标沿用现有行规则
+                    this.consistencyRows = rates.map((rateItem, index) => {
+                        const base = CONSISTENCY_ROWS.find(row => row.label === rateItem.label) ||
+                            CONSISTENCY_ROWS[index] ||
+                            CONSISTENCY_ROWS[0]
+                        const row = { ...base, label: rateItem.label }
+                        if (rateItem.value !== null && rateItem.value !== undefined && rateItem.value !== '') {
+                            row.value = Number(rateItem.value)
+                        }
+                        return row
+                    })
+                }
+            } catch (e) {
+                // 接口失败静默：保留 mock 兜底
+            }
         }
     }
 }

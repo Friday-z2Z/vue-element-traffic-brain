@@ -9,7 +9,7 @@
                 </div>
                 <div class="danger-staff-dialog__pie">
                     <div class="danger-staff-dialog__pie-wrap">
-                        <Pie3DChart :data="agePie" :distance="110" unit="" />
+                        <Pie3DChart :data="agePie" :distance="120" unit="" />
                         <div class="danger-staff-dialog__pie-center">
                             <strong>{{ totalText }}</strong>
                             <span>合计</span>
@@ -73,8 +73,10 @@ import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
+import { pickData } from '../../../utils'
+import { getDangerPractitionersDetail } from '@/api/screen/freight-danger'
 
-// 年龄结构 mock（合计 9,860 人，与左侧从业人员模块总数同源，待接口确认后替换）
+// 年龄结构 mock（合计 9,860 人，与左侧从业人员模块总数同源，接口成功时覆盖）
 const AGE_GROUPS = [
     { name: '25岁以下', value: 480, percent: '4.9', color: '#6FC2FF' },
     { name: '25-35岁', value: 3260, percent: '33.1', color: '#2D7CFF' },
@@ -82,9 +84,11 @@ const AGE_GROUPS = [
     { name: '45-55岁', value: 2180, percent: '22.1', color: '#8A5CF6' },
     { name: '55岁以上', value: 520, percent: '5.3', color: '#4DA3FF' }
 ]
+// 年龄环图配色沿用现有 5 段
+const AGE_COLORS = AGE_GROUPS.map(item => item.color)
 const STAFF_TOTAL = 9860
 
-// 从业人员籍贯 mock：进度条宽度按数值占比（待接口确认后替换）
+// 从业人员籍贯 mock：进度条宽度按数值占比（接口成功时覆盖）
 const REGION_RANKS = [
     { name: '浙江', value: 42.5 },
     { name: '江苏', value: 16.8 },
@@ -94,12 +98,19 @@ const REGION_RANKS = [
     { name: '其他', value: 6 }
 ]
 
-// 驾驶员安全码申诉处理率（月度）mock：处理率百分比（待接口确认后替换）
+// 驾驶员安全码申诉处理率（月度）mock：处理率百分比（接口成功时覆盖）
 const appealMonths = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 const appealValues = [95, 96, 94, 97, 95, 96, 97, 96, 95, 96, 97, 96]
 
+// 占比文本：1 位小数、整数去尾（4.9 → '4.9'、33.1 → '33.1'）
+const toPercent = (value, total) => {
+    const num = Number(value)
+    if (!total || Number.isNaN(num)) return '0'
+    return String(Number(((num / total) * 100).toFixed(1)))
+}
+
 // 从业人员点击弹窗：年龄结构环图、籍贯排行、申诉处理率月度柱图；
-// 全部为静态 mock，无接口请求，待接口确认后替换数据源
+// mock 数据作为兜底，首次打开弹窗时拉取详情（main），成功后覆盖对应字段
 export default {
     name: 'FreightDangerStaffDialog',
     components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar },
@@ -109,6 +120,9 @@ export default {
     },
     data() {
         return {
+            loadedSections: {},
+            ageGroups: AGE_GROUPS,
+            staffTotal: STAFF_TOTAL,
             regionRanks: REGION_RANKS,
             appealMonths,
             appealSeries: [{ name: '申诉处理率', data: appealValues, color: '#36C97E' }]
@@ -116,10 +130,10 @@ export default {
     },
     computed: {
         totalText() {
-            return STAFF_TOTAL.toLocaleString('en-US')
+            return this.staffTotal.toLocaleString('en-US')
         },
         agePie() {
-            return AGE_GROUPS.map(item => ({
+            return this.ageGroups.map(item => ({
                 name: item.name,
                 value: item.value,
                 rawValue: item.value,
@@ -128,14 +142,72 @@ export default {
             }))
         },
         regionRanksWithWidth() {
-            const max = Math.max(...REGION_RANKS.map(item => item.value))
-            return REGION_RANKS.map(item => ({
+            const max = Math.max(...this.regionRanks.map(item => item.value))
+            return this.regionRanks.map(item => ({
                 ...item,
                 barWidth: Math.round((item.value / max) * 100)
             }))
         }
     },
+    watch: {
+        // 首次打开弹窗时拉取详情（loadedSections 防重复），失败保留 mock 兜底
+        visible(value) {
+            if (value && !this.loadedSections.main) {
+                this.loadedSections.main = true
+                this.fetchDetail('main')
+            }
+        }
+    },
     methods: {
+        // 按 title 关键字与 kind 查找图表，匹配不到返回 null（保留 mock）
+        findChart(charts, keyword, kind) {
+            return (charts || []).find(item => item &&
+                (!keyword || (item.title || '').includes(keyword)) &&
+                (!kind || item.kind === kind)) || null
+        },
+        // 详情（main）：年龄结构环图、籍贯进度条、申诉处理率柱图（失败 / NO_DATA / 字段缺失保留 mock）
+        async fetchDetail(section) {
+            try {
+                const data = pickData(await getDangerPractitionersDetail({ section }))
+                if (!data) return
+                const charts = data.charts || []
+                // 年龄结构环图：percent 按 value/total 计算，颜色沿用现有 5 段
+                const ageChart = this.findChart(charts, '年龄结构', 'pie')
+                const ageData = ageChart && Array.isArray(ageChart.data) ? ageChart.data : null
+                if (ageData && ageData.length) {
+                    const total = ageData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+                    this.ageGroups = ageData.map((item, index) => ({
+                        name: item.name,
+                        value: Number(item.value) || 0,
+                        percent: toPercent(item.value, total),
+                        color: AGE_COLORS[index % AGE_COLORS.length]
+                    }))
+                    this.staffTotal = this.ageGroups.reduce((sum, item) => sum + item.value, 0)
+                }
+                // 从业人员籍贯进度条
+                const regionChart = this.findChart(charts, '籍贯', 'hbar')
+                const regionData = regionChart && regionChart.series && regionChart.series[0] && regionChart.series[0].data
+                if (regionChart && Array.isArray(regionChart.x) && regionChart.x.length && Array.isArray(regionData)) {
+                    this.regionRanks = regionChart.x.map((name, index) => ({
+                        name,
+                        value: regionData[index] == null ? 0 : regionData[index]
+                    }))
+                }
+                // 驾驶员安全码申诉处理率（月度）柱图：接口传了 color 就用接口色
+                const appealChart = this.findChart(charts, '申诉处理率', 'bar')
+                const appealData = appealChart && appealChart.series && appealChart.series[0] && appealChart.series[0].data
+                if (appealChart && Array.isArray(appealChart.x) && appealChart.x.length && Array.isArray(appealData)) {
+                    this.appealMonths = appealChart.x
+                    this.appealSeries = [{
+                        name: appealChart.series[0].name || '申诉处理率',
+                        data: appealData,
+                        color: appealChart.color || appealChart.series[0].color || '#36C97E'
+                    }]
+                }
+            } catch (e) {
+                // 接口失败静默：保留 mock 兜底
+            }
+        },
         formatNumber(value) {
             return Number(value).toLocaleString('en-US')
         }

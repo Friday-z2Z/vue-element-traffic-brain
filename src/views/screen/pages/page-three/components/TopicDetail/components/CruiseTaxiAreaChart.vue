@@ -86,6 +86,19 @@ export default {
         areaTo: {
             type: String,
             default: 'rgba(45, 135, 255, 0.04)'
+        },
+        // 纵轴刻度覆盖（如趟次趋势固定 7000~11000/1000）；不传时按数据 4 等分自适应
+        min: {
+            type: Number,
+            default: null
+        },
+        max: {
+            type: Number,
+            default: null
+        },
+        interval: {
+            type: Number,
+            default: null
         }
     },
     watch: {
@@ -109,8 +122,10 @@ export default {
             const labels = this.labels
             const lastIdx = labels.length - 1
             const lastVal = values[lastIdx]
-            // 纵轴按数据自适应：4 等分向上取整
-            const step = Math.max(Math.ceil(Math.max(...values, 0) / 4), 1)
+            // 纵轴：传了刻度用刻度，否则按数据自适应 4 等分向上取整
+            const step = this.interval || Math.max(Math.ceil(Math.max(...values, 0) / 4), 1)
+            const axisMax = this.max != null ? this.max : step * 4
+            const axisMin = this.min != null ? this.min : 0
 
             return {
                 animationDuration: 700,
@@ -122,8 +137,8 @@ export default {
                     axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
                 }),
                 yAxis: valueAxis({
-                    min: 0,
-                    max: step * 4,
+                    min: axisMin,
+                    max: axisMax,
                     interval: step,
                     axisLabel: { color: '#4a5b7d', fontSize: 10 }
                 }),

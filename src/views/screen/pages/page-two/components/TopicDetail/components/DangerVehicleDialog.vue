@@ -227,6 +227,8 @@
 import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
+import { pickData } from '../../../utils'
+import { getDangerVehiclesDetail } from '@/api/screen/freight-danger'
 
 // 页签一：当日/实时统计卡 mock（待接口确认后替换）
 const dayStats = [
@@ -270,9 +272,12 @@ const DETAIL_ROWS = [
     { plate: '浙BF5Q21', cargo: '毒性物质', company: '宁波辰邦货运有限公司', load: '空车', status: '停运' }
 ]
 
-// 页签二：吨位利用率分布（本月）mock，刻度固定 0/500/1000/1500（待接口确认后替换）
+// 页签二：吨位利用率分布（本月）mock，刻度固定 0/500/1000/1500（接口成功时覆盖）
 const usageNames = ['≥95%', '90-95%', '85-90%', '80-85%', '<80%']
 const usageValues = [480, 860, 1240, 980, 760]
+
+// 页签 → 详情 section 编码：车辆状态 s1、运力使用统计 s2
+const TAB_SECTIONS = { status: 's1', usage: 's2' }
 
 // 单车运输情况明细（本月/按年 TOP8）mock（待接口确认后替换）
 const MONTH_ROWS = [
@@ -298,7 +303,7 @@ const YEAR_ROWS = [
 
 // 危险运输车辆点击弹窗：页签一（车辆状态统计 / 户籍与排放环图 / 车辆明细表）、
 // 页签二（吨位利用率分布柱图 / 本月与按年单车运输明细表）；
-// 全部为静态 mock，无接口请求，待接口确认后替换数据源
+// mock 数据作为兜底，按页签懒加载详情（s1 / s2），成功后覆盖对应字段
 export default {
     name: 'FreightDangerVehicleDialog',
     components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar },
@@ -307,6 +312,7 @@ export default {
     },
     data() {
         return {
+            loadedSections: {},
             activeTab: 'status',
             dayStats,
             realtimeStats,
@@ -362,7 +368,46 @@ export default {
             return this.yearRows.filter(row => !this.yearKeyword || row.plate.includes(this.yearKeyword))
         }
     },
+    watch: {
+        // 首次打开拉取当前页签对应 section；切换页签时未加载过的 section 再拉
+        visible(value) {
+            if (value) this.ensureSection(TAB_SECTIONS[this.activeTab])
+        },
+        activeTab(tab) {
+            this.ensureSection(TAB_SECTIONS[tab])
+        }
+    },
     methods: {
+        // section 懒加载守卫：每个 section 仅请求一次
+        ensureSection(section) {
+            if (!section || this.loadedSections[section]) return
+            this.loadedSections[section] = true
+            this.fetchDetail(section)
+        },
+        // 按 title 关键字查找图表，匹配不到返回 null（保留 mock）
+        findChart(charts, keyword) {
+            return (charts || []).find(item => item &&
+                (!keyword || (item.title || '').includes(keyword))) || null
+        },
+        // 详情：接口暂仅「吨位利用率」柱图有数据，其余图表/表格保留 mock
+        async fetchDetail(section) {
+            try {
+                const data = pickData(await getDangerVehiclesDetail({ section }))
+                if (!data) return
+                const chart = this.findChart(data.charts, '吨位利用率')
+                const seriesData = chart && chart.series && chart.series[0] && chart.series[0].data
+                if (chart && Array.isArray(chart.x) && chart.x.length && Array.isArray(seriesData)) {
+                    this.usageNames = chart.x
+                    this.usageSeries = [{
+                        name: chart.series[0].name || '车辆数',
+                        data: seriesData,
+                        color: chart.color || chart.series[0].color || '#2D87FF'
+                    }]
+                }
+            } catch (e) {
+                // 接口失败静默：保留 mock 兜底
+            }
+        },
         toPieData(groups) {
             return groups.map(item => ({
                 name: item.name,
