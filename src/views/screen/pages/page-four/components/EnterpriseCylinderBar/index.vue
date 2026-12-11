@@ -202,6 +202,11 @@ export default {
             type: Object,
             default: null
         },
+        // 折线单独走右轴：{ max, interval }，用于柱/线量级相差较大时（如货运量 vs 周转量）
+        lineAxis: {
+            type: Object,
+            default: null
+        },
         // 同比单独走右侧百分比轴，避免和数量级差太大时贴在底部
         rateAxis: {
             type: Boolean,
@@ -239,6 +244,9 @@ export default {
         line() {
             this.renderChart(true)
         },
+        lineAxis() {
+            this.renderChart(true)
+        },
         rateAxis() {
             this.renderChart(true)
         }
@@ -253,19 +261,20 @@ export default {
             this.chart.setOption(this.getOption(), true)
         },
         getOption() {
+            // 同比系列：名称含「同比」时挂到右侧百分比轴
             const rateIndex = this.rateAxis
                 ? this.series.findIndex(item => /同比/.test(item.name || ''))
                 : -1
             const rateItem = rateIndex >= 0 ? this.series[rateIndex] : null
             const rateBound = rateItem ? rateExtent(rateItem.data) : null
-            const leftAxis = valueAxis(Object.assign({
+            const barAxis = valueAxis(Object.assign({
                 min: this.min,
                 axisLabel: axisLabel({ fontSize: 12 }),
                 splitLine: splitLine('rgba(148, 180, 220, 0.3)')
             }, this.max > 0 ? { max: this.max, interval: this.interval } : {}))
-            const yAxis = rateBound ? [
-                leftAxis,
-                valueAxis({
+            // 右轴：同比百分比轴优先，其次为叠加折线的独立数值轴
+            const rightAxis = rateBound
+                ? valueAxis({
                     min: rateBound.min,
                     max: rateBound.max,
                     axisLabel: axisLabel({
@@ -275,7 +284,14 @@ export default {
                     }),
                     splitLine: { show: false }
                 })
-            ] : leftAxis
+                : this.lineAxis
+                    ? valueAxis({
+                        max: this.lineAxis.max,
+                        interval: this.lineAxis.interval,
+                        axisLabel: axisLabel({ fontSize: 12 }),
+                        splitLine: { show: false }
+                    })
+                    : null
             return {
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -299,7 +315,8 @@ export default {
                     axisLine: axisLine(),
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
                 }),
-                yAxis,
+                // 折线走右轴时补一条隐藏分割线的数值轴
+                yAxis: rightAxis ? [barAxis, rightAxis] : barAxis,
                 series: this.series.map((item, index) => {
                     // 堆叠或单系列：立方柱居中绘制；非堆叠多系列：按预设偏移并排绘制
                     const offset = this.stack || this.series.length === 1 ? 0 : (OFFSETS[index] || 0)
@@ -324,12 +341,13 @@ export default {
                         z: 2 + index
                     }
                 }).concat(this.line && Array.isArray(this.line.data) ? [{
-                    // 叠加折线：置于立方柱之上
+                    // 叠加折线：置于立方柱之上，走右轴时单独缩放
                     name: this.line.name,
                     type: 'line',
                     smooth: true,
                     symbol: 'emptyCircle',
                     data: this.line.data,
+                    yAxisIndex: rateIndex < 0 && this.lineAxis ? 1 : 0,
                     lineStyle: { width: 2, color: this.line.color },
                     itemStyle: { color: this.line.color },
                     z: 10
