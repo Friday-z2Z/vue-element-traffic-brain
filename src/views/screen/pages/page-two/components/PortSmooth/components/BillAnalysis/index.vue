@@ -68,7 +68,7 @@ export default {
     data() {
         return {
             truckIcon,
-            activeView: 'flow',
+            activeView: 'bill',
             viewOptions: [
                 { label: '电子提箱单', value: 'bill' },
                 { label: '流量流向', value: 'flow' }
