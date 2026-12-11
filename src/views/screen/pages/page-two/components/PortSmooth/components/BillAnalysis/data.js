@@ -26,7 +26,8 @@ export function buildBarOption(rows, color = '#2F6BFF') {
             min: 0,
             max: step * 4,
             interval: step,
-            axisLabel: axisLabel({ fontSize: 12 }),
+            // 迷你图高度不足，五个刻度标签会互相重叠；柱顶已标注数值，隐藏刻度只留网格线
+            axisLabel: { show: false },
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
         series: [

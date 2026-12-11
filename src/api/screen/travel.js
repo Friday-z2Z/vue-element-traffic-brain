@@ -79,6 +79,10 @@ export function getTravelWarningsOverview(params) {
     return get('/v1/travel/warnings/overview', params)
 }
 
+export function getTravelWarnings(params) {
+    return get('/v1/travel/warnings', params)
+}
+
 export function getPassengerOverview(params) {
     return get('/v1/travel/passenger/overview', params)
 }
