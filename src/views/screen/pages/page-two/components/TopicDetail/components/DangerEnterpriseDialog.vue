@@ -7,30 +7,32 @@
                     <div class="danger-enterprise-dialog__card-title">{{ monthTitle }}</div>
                     <span v-for="tag in monthTags" :key="tag" class="danger-enterprise-dialog__tag">{{ tag }}</span>
                 </div>
-                <EnterpriseCylinderBar
-                    class="danger-enterprise-dialog__chart"
-                    :names="monthNames"
-                    :series="monthSeries"
-                    :min="monthAxis.min"
-                    :max="monthAxis.max"
-                    :interval="monthAxis.step"
-                    :show-legend="false"
-                />
+                <div class="danger-enterprise-dialog__chart">
+                    <EnterpriseCylinderBar
+                        :names="monthNames"
+                        :series="monthSeries"
+                        :min="monthAxis.min"
+                        :max="monthAxis.max"
+                        :interval="monthAxis.step"
+                        :show-legend="false"
+                    />
+                </div>
             </section>
             <section class="danger-enterprise-dialog__card">
                 <div class="danger-enterprise-dialog__card-head">
                     <div class="danger-enterprise-dialog__card-title">{{ yearTitle }}</div>
                     <span v-for="tag in yearTags" :key="tag" class="danger-enterprise-dialog__tag">{{ tag }}</span>
                 </div>
-                <EnterpriseCylinderBar
-                    class="danger-enterprise-dialog__chart"
-                    :names="yearNames"
-                    :series="yearSeries"
-                    :min="yearAxis.min"
-                    :max="yearAxis.max"
-                    :interval="yearAxis.step"
-                    :show-legend="false"
-                />
+                <div class="danger-enterprise-dialog__chart">
+                    <EnterpriseCylinderBar
+                        :names="yearNames"
+                        :series="yearSeries"
+                        :min="yearAxis.min"
+                        :max="yearAxis.max"
+                        :interval="yearAxis.step"
+                        :show-legend="false"
+                    />
+                </div>
             </section>
 
             <!-- 中排：区域占比 3D 环图（从业人员饼图样式）+ Top10 运力车辆数排行 -->
