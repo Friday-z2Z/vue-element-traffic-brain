@@ -127,11 +127,15 @@ export function optionLabel(option) {
     return option && typeof option === 'object' ? option.label : option
 }
 
-// 图表系列切换：无 seriesFilter 取第一个系列；有 seriesFilter 取选中项同名系列，
-// 选中项无对应系列（或系列无数据）返回空 data（空态展示），数值统一 toNum 兜底
+// 图表系列切换：无 seriesFilter 取第一个系列；有 seriesFilter 取选中项对应系列，
+// 系列名可能带单位后缀（如「集卡企业(家)」）与筛选选项（「集卡企业」）不一致，
+// 按精确同名优先、其次选项名被系列名包含匹配；均无命中（或系列无数据）返回空 data 空态展示，数值统一 toNum 兜底
 export function filterChartSeries(list, filter, value) {
     const series = Array.isArray(list) ? list : []
-    const active = filter ? series.find(item => item && item.name === value) : series[0]
+    const active = filter
+        ? series.find(item => item && item.name === value) ||
+          (value ? series.find(item => item && item.name && String(item.name).indexOf(value) !== -1) : null)
+        : series[0]
     return {
         name: (active && active.name) || '',
         data: active && Array.isArray(active.data) ? active.data.map(item => toNum(item, 0)) : []
