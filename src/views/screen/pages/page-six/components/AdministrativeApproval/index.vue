@@ -11,7 +11,8 @@
                     <el-option label="按年" value="year" />
                     <el-option label="按月" value="month" />
                 </el-select>
-                <ScreenDatePicker v-model="selectedDate" :type="period" :clearable="false" :editable="false" class="administrative-approval__select" />
+                <!-- 固定 84px：预设宽度按月(112px)比按年(80px)宽 32px，会把标题「行政审批」挤成省略号 -->
+                <ScreenDatePicker v-model="selectedDate" :type="period" :clearable="false" :editable="false" :width="84" class="administrative-approval__select" />
             </ScreenFilterBar>
         </template>
 

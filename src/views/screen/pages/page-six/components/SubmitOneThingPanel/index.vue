@@ -84,6 +84,23 @@ export default {
     watch: { period: 'load', year: 'load' },
     mounted() { this.load() },
     methods: {
+        // 尾部处室合并为一条「其他（N家）」，用中性灰与正文处室区分；
+        // 占比优先按数值/总量现算（接口逐条占比是四舍五入过的，直接求和会有偏差）
+        mergeTailOrgs(list, grandTotal) {
+            const head = list.slice(0, 8)
+            const rest = list.slice(8)
+            const value = rest.reduce((acc, x) => acc + (Number(x.value) || 0), 0)
+            const share = Number.isFinite(grandTotal) && grandTotal > 0
+                ? (value / grandTotal) * 100
+                : rest.reduce((acc, x) => { const v = parseFloat(x.percent); return Number.isFinite(v) ? acc + v : acc }, 0)
+            return head.concat({
+                name: `其他（${rest.length}家）`,
+                value,
+                text: value.toLocaleString(),
+                percent: share ? `${share.toFixed(2)}%` : '-',
+                color: '#A8BCD8'
+            })
+        },
         async load() {
             const id = ++this.requestId
             try {
@@ -93,7 +110,12 @@ export default {
                 this.stats = submitStats.map((item, i) => ({ ...item, value: o[fields[i]] == null ? '-' : Number(o[fields[i]]).toLocaleString() }))
                 this.trend = { months: (data.trend || []).map(x => x.dimension), values: (data.trend || []).map(x => x.total == null ? null : x.total) }
                 const colors = ['#2F6FE0', '#5B9BFF', '#4A86E8', '#93B7F5', '#C7D9F2', '#7E97C4']
-                this.departments = ((data.distribution || {}).orgId || []).map((x, i) => ({ name: x.orgName || x.dimension || '-', value: x.total == null ? 0 : x.total, text: x.total == null ? '-' : Number(x.total).toLocaleString(), percent: x.share == null ? '-' : `${x.share}%`, color: colors[i % colors.length] }))
+                const orgList = ((data.distribution || {}).orgId || []).map((x, i) => ({ name: x.orgName || x.dimension || '-', value: x.total == null ? 0 : x.total, text: x.total == null ? '-' : Number(x.total).toLocaleString(), percent: x.share == null ? '-' : `${x.share}%`, color: colors[i % colors.length] }))
+                // 占比图按报送量从高到低排列，图例阅读顺序与扇区一致
+                orgList.sort((a, b) => (b.value || 0) - (a.value || 0))
+                // 处室超过 9 家时图例会超出模块高度、叠到「报送量趋势」上：只展示前 8 名，其余合并为「其他」
+                const grandTotal = orgList.reduce((acc, x) => acc + (Number(x.value) || 0), 0)
+                this.departments = orgList.length > 9 ? this.mergeTailOrgs(orgList, grandTotal) : orgList
                 this.center = { value: o.registeredEnterpriseCount == null ? '-' : Number(o.registeredEnterpriseCount).toLocaleString(), label: '在册企业' }
             } catch (e) {
                 // 请求错误由统一拦截器提示。
