@@ -30,14 +30,14 @@
                 <span class="road-facility__title">
                     <i class="road-facility__diamond" />设备在线情况分析
                 </span>
-                <span class="road-facility__chip">平均在线率 {{ displayValue(onlineRate) }}{{ onlineRate === '' || onlineRate == null ? '' : '%' }}</span>
+                <span class="road-facility__chip">当前在线率 {{ displayValue(onlineRate) }}{{ onlineRate === '' || onlineRate == null ? '' : '%' }}</span>
             </div>
             <div class="road-facility__online-body">
                 <div class="road-facility__online-chart">
                     <Pie3DChart :data="onlinePie" />
                     <div class="road-facility__online-center">
                         <strong>{{ displayValue(onlineRate) }}{{ onlineRate === '' || onlineRate == null ? '' : '%' }}</strong>
-                        <span>平均在线率</span>
+                        <span>当前在线率</span>
                     </div>
                 </div>
                 <ul class="road-facility__state-list">
@@ -72,7 +72,7 @@
                 <span class="road-facility__title">
                     <i class="road-facility__diamond" />设备分布
                 </span>
-                <span class="road-facility__chip">全市各区县</span>
+                <span class="road-facility__chip">全市各区县 · 当前在线率</span>
             </div>
             <div class="road-facility__district-grid">
                 <div

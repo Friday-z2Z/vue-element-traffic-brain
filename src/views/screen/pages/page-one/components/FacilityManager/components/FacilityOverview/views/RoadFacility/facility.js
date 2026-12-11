@@ -22,8 +22,8 @@ export function buildOnlineData(overview, distribution) {
     statusGroups.forEach((item) => {
         if (item && item.dimension != null) countByDimension[item.dimension] = item.deviceCategoryCount
     })
-    const onlineRate = overview && overview.averageOnlineRate != null ? overview.averageOnlineRate : ''
     const total = Number(overview && overview.total) || 0
+    const onlineRate = total && overview.onlineCount != null ? formatShare(Number(overview.onlineCount) / total * 100) : ''
     const states = [
         { key: 'online', label: '在线', value: overview ? overview.onlineCount : null, count: countByDimension.online, color: '#22c7a5' },
         { key: 'offline', label: '离线', value: overview ? overview.offlineCount : null, count: countByDimension.offline, color: '#e94663' },
@@ -46,14 +46,14 @@ export function buildOnlineData(overview, distribution) {
 }
 
 // 设备分布（按区县）：dimension=区县代码（关联地区树取名称）；
-// percent 取各组 averageOnlineRate（平均在线率 %，非空 onlineRate 算术平均，全空为 null）
+// percent 为当前在线设备数占设备总数的比例，与在线状态统计保持一致。
 export function buildDeviceDistribution(items, nameMap) {
     const list = items || []
     const max = Math.max(...list.map(item => Number(item.total) || 0), 1)
     return list.map(item => ({
         name: (nameMap && nameMap[item.dimension]) || item.dimension,
         value: item.total == null ? '' : item.total,
-        percent: formatShare(item.averageOnlineRate),
+        percent: Number(item.total) > 0 && item.onlineCount != null ? formatShare(Number(item.onlineCount) / Number(item.total) * 100) : '',
         width: Math.round((Number(item.total) || 0) / max * 100)
     }))
 }

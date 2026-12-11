@@ -245,24 +245,22 @@ export function buildSuperviseStats(overviewData, bonusEnterpriseCount, deductio
 export function buildAdjustmentRows(records) {
     const list = records || []
     return list.map(record => ({
-        name: record.practitionerName || record.name || null,
+        name: record.practitionerName || record.enterpriseName || record.name || null,
         score: formatOrMissing(record.scoreChange, formatScoreFixed),
         status: record.processStatus || null,
         project: record.sectionName || record.projectName || null
     }))
 }
 
-// 企业附加分卡片：score 为加分记录分值合计（scoreChange 求和，真实 0 正常显示）；
-// title 取首条加分记录名称（接口无项目名称字段），desc 取首条加分记录原因（缺失置 null）；
-// rule（加分规则说明）接口无对应字段 → 恒为 null（显示 '-'）
+// 企业附加分卡片展示同一条记录的项目、分值、原因和依据。
 export function buildBonusCard(records) {
     const list = records || []
     const first = list[0] || {}
     return {
-        title: first.name || null,
-        score: formatScoreTotal(sumScoreChange(list)),
+        title: first.projectName || first.sectionName || first.name || null,
+        score: formatOrMissing(first.scoreChange, formatScoreTotal),
         desc: first.reason || null,
-        rule: null
+        rule: first.evidence ? `加分依据：${first.evidence}` : null
     }
 }
 

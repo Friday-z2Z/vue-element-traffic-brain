@@ -1,6 +1,6 @@
 /* eslint-env jest */
 import { formatCount, formatShare } from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/constants'
-import { buildDeviceOverview, buildDeviceDistribution } from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/views/RoadFacility/facility'
+import { buildDeviceOverview, buildDeviceDistribution, buildOnlineData } from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/views/RoadFacility/facility'
 import { buildStructureOverview as buildPortOverview } from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/views/PortStructure/structure'
 import { buildStructureOverview, buildStructureSections } from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/views/RoadStructure/structure'
 import { buildBridgeRows, buildIndicators, buildExcellence } from '@/views/screen/pages/page-one/components/FacilityManager/components/InspectionContent/inspection'
@@ -27,6 +27,11 @@ describe('设施设备与结构物展示', () => {
         expect(buildDeviceDistribution([{ dimension: 'a', total: 3 }, { dimension: 'b', total: 2 }], {}).length).toBe(2)
         const missing = { dataState: 'NO_DATA', overview: { total: 0 }}
         expect(buildPortOverview(missing, missing).map(item => item.value)).toEqual(['', '', '', ''])
+    })
+    it('总览和区县在线率均按当前在线数量计算，缺少总数不显示零', () => {
+        expect(buildOnlineData({ total: 10, onlineCount: 8, averageOnlineRate: 0 }).onlineRate).toBe('80.00')
+        expect(buildDeviceDistribution([{ dimension: 'a', total: 10, onlineCount: 8, averageOnlineRate: 0 }, { dimension: 'b', total: 0, onlineCount: 0 }], {}).map(item => item.percent)).toEqual(['80.00', ''])
+        expect(buildOnlineData({ total: 0, onlineCount: 0 }).onlineRate).toBe('')
     })
     it('将总量、重点数量和对应类型等级分开展示', () => {
         const dist = { facilityType: [{ dimension: 'bridge', total: 383 }] }

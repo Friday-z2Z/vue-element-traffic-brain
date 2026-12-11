@@ -301,7 +301,7 @@ export default {
                     this.personDeductionLoading = false
                 })
             // 企业加分记录（卡5；加分审定去重企业数 / 企业附加分合计口径）
-            getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus })
+            getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus, sortBy: 'recordDate', sortDirection: 'desc' })
                 .then(res => {
                     this.bonusPage = unwrapCreditPage(res)
                     // 企业附加分：无加分记录时卡片置 null，展示空状态

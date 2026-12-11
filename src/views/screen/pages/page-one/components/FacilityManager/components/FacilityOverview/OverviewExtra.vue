@@ -27,7 +27,7 @@ export default {
                 { label: '港航', value: 'port' }
             ],
             region: '',
-            regions: []
+            regions: [{ code: '', name: '全市' }]
         }
     },
     computed: {
@@ -37,7 +37,7 @@ export default {
     },
     watch: {
         region(val) {
-            if (val) this.$emit('region-change', val)
+            this.$emit('region-change', val)
         }
     },
     created() {
@@ -50,10 +50,7 @@ export default {
         // 区县下拉使用 getSharedRegions：value=code、label=name，code 透传给业务接口
         fetchRegions() {
             loadRegions().then(({ options }) => {
-                this.regions = options
-                if (options.length && !options.some(item => item.code === this.region)) {
-                    this.region = options[0].code
-                }
+                this.regions = [{ code: '', name: '全市' }, ...options]
             })
         }
     }
