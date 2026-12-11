@@ -364,6 +364,20 @@ export function toDistrictRows(distribution, overview, regionMap = {}) {
             }
         })
         .filter(item => item.name)
+        // 后端分组可能把同一区县拆成多条（code 与名称并存等），按名称合并累加，避免列表 key 重复
+        .reduce((acc, item) => {
+            const hit = acc.find(row => row.name === item.name)
+            if (hit) {
+                hit.warnings += item.warnings
+                hit.enterprises += item.enterprises
+                hit.closed += item.closed
+                hit.total += item.total
+                if (item.industry != null) hit.industry = item.industry
+            } else {
+                acc.push(item)
+            }
+            return acc
+        }, [])
         .sort((a, b) => b.warnings - a.warnings)
 }
 

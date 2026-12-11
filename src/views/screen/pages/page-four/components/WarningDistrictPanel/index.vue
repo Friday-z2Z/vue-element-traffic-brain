@@ -31,7 +31,7 @@
             <div
                 v-for="item in districts"
                 :key="item.name"
-                class="warning-district__district"
+                :class="['warning-district__district', { 'is-active': active === item.name }]"
                 :title="`${item.name} · 涉及企业 ${item.count} 家`"
                 @click="select(item.name)"
             >
