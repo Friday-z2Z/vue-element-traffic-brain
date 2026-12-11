@@ -62,6 +62,27 @@ echarts.graphic.registerShape('enterpriseCubeFront', CubeFront)
 echarts.graphic.registerShape('enterpriseCubeRight', CubeRight)
 echarts.graphic.registerShape('enterpriseCubeTop', CubeTop)
 
+function rateExtent(data) {
+    const nums = (data || []).filter(value => typeof value === 'number' && !Number.isNaN(value))
+    if (!nums.length) return { min: 0, max: 10 }
+    const low = Math.min(0, ...nums)
+    const high = Math.max(0, ...nums)
+    const span = high - low || 1
+    const pad = span * 0.2
+    const min = low < 0 ? low - pad : 0
+    const max = high + pad
+    return {
+        min: Math.floor(min * 10) / 10,
+        max: Math.ceil(max * 10) / 10 || 10
+    }
+}
+
+function formatPercentAxis(value) {
+    const num = Number(value)
+    if (Number.isNaN(num)) return value
+    return `${Math.round(num * 10) / 10}%`
+}
+
 const toHex = (value) => {
     const rgba = String(value || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i)
     if (!rgba) return value
@@ -180,6 +201,11 @@ export default {
         line: {
             type: Object,
             default: null
+        },
+        // 同比单独走右侧百分比轴，避免和数量级差太大时贴在底部
+        rateAxis: {
+            type: Boolean,
+            default: false
         }
     },
     computed: {
@@ -212,6 +238,9 @@ export default {
         },
         line() {
             this.renderChart(true)
+        },
+        rateAxis() {
+            this.renderChart(true)
         }
     },
     mounted() {
@@ -224,6 +253,29 @@ export default {
             this.chart.setOption(this.getOption(), true)
         },
         getOption() {
+            const rateIndex = this.rateAxis
+                ? this.series.findIndex(item => /同比/.test(item.name || ''))
+                : -1
+            const rateItem = rateIndex >= 0 ? this.series[rateIndex] : null
+            const rateBound = rateItem ? rateExtent(rateItem.data) : null
+            const leftAxis = valueAxis(Object.assign({
+                min: this.min,
+                axisLabel: axisLabel({ fontSize: 12 }),
+                splitLine: splitLine('rgba(148, 180, 220, 0.3)')
+            }, this.max > 0 ? { max: this.max, interval: this.interval } : {}))
+            const yAxis = rateBound ? [
+                leftAxis,
+                valueAxis({
+                    min: rateBound.min,
+                    max: rateBound.max,
+                    axisLabel: axisLabel({
+                        fontSize: 12,
+                        color: rateItem.color || '#78B6F0',
+                        formatter: value => formatPercentAxis(value)
+                    }),
+                    splitLine: { show: false }
+                })
+            ] : leftAxis
             return {
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -237,7 +289,8 @@ export default {
                         if (!points.length) return ''
                         return [points[0].axisValue, ...points.map(point => {
                             const v = Array.isArray(point.value) ? point.value[1] : point.value
-                            return `${point.marker}${point.seriesName}：${v}`
+                            const suffix = /同比/.test(point.seriesName) ? '%' : ''
+                            return `${point.marker}${point.seriesName}：${v}${suffix}`
                         })].join('<br />')
                     }
                 }),
@@ -246,11 +299,7 @@ export default {
                     axisLine: axisLine(),
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
                 }),
-                yAxis: valueAxis(Object.assign({
-                    min: this.min,
-                    axisLabel: axisLabel({ fontSize: 12 }),
-                    splitLine: splitLine('rgba(148, 180, 220, 0.3)')
-                }, this.max > 0 ? { max: this.max, interval: this.interval } : {})),
+                yAxis,
                 series: this.series.map((item, index) => {
                     // 堆叠或单系列：立方柱居中绘制；非堆叠多系列：按预设偏移并排绘制
                     const offset = this.stack || this.series.length === 1 ? 0 : (OFFSETS[index] || 0)
@@ -261,6 +310,7 @@ export default {
                     return {
                         name: item.name,
                         type: 'custom',
+                        yAxisIndex: rateIndex >= 0 ? (index === rateIndex ? 1 : 0) : 0,
                         // 数据对 [类目索引, 数值] + encode：custom 系列参与 axis 触发 tooltip 的前提
                         data: (item.data || []).map((value, dataIndex) => [dataIndex, value]),
                         encode: { x: 0, y: 1 },

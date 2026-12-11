@@ -283,15 +283,25 @@ function rateCard(key, label, value) {
     }
 }
 
+function indicatorYear(row) {
+    const label = String((row && row.periodLabel) || '')
+    if (!/^\d{4}$/.test(label)) return ''
+    if (row.timeGrain && row.timeGrain !== 'year') return ''
+    return label
+}
+
 export function buildEconomy(bundle) {
     const summary = (bundle && bundle.overview && bundle.overview.overview) || {}
     const chartRows = rowsForTitle(bundle, '企业经济分析').concat(rowsForTitle(bundle, '经济运行指标'))
-    const countRows = chartRows.filter(row => /企业/.test(row.metricName || '') && row.periodLabel)
-    const source = countRows.length ? countRows : chartRows.filter(row => row.periodLabel)
+    const yearRows = chartRows.filter(row => indicatorYear(row))
+    const countRows = yearRows.filter(row => /企业/.test(row.metricName || ''))
+    const source = countRows.length ? countRows : yearRows
     const names = []
     source.forEach(row => {
-        if (names.indexOf(row.periodLabel) === -1) names.push(row.periodLabel)
+        const year = indicatorYear(row)
+        if (year && names.indexOf(year) === -1) names.push(year)
     })
+    names.sort()
     const profitRate = rateText(summary.profit, summary.revenue)
     const debtRate = rateText(summary.liabilities, summary.totalAssets)
     return {
@@ -308,7 +318,7 @@ export function buildEconomy(bundle) {
                 color: '#2F6BFF',
                 topColor: '#2F6BFF',
                 data: names.map(name => {
-                    const hit = source.find(row => row.periodLabel === name)
+                    const hit = source.find(row => indicatorYear(row) === name)
                     return hit ? numberOrNull(hit.value) : null
                 })
             }] : []
