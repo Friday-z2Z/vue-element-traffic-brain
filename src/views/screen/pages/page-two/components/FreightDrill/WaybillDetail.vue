@@ -1,7 +1,7 @@
 <template>
     <div class="waybill-detail">
         <div class="waybill-detail__breadcrumb">
-            <span>当前记录：<strong>{{ row.waybillNo }}</strong></span>
+            <span>当前记录：<strong>{{ row.recordCode }}</strong></span>
             <span class="waybill-detail__crumb-from">来自 进口电子货运单情况分析</span>
             <button class="waybill-detail__back" type="button" @click="$emit('back')">← 返回上级</button>
         </div>
@@ -76,31 +76,15 @@
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
+import { getPortRecords } from '@/api/screen/freight'
 
-// 电子运单详情二级页：接口未就绪，用申请列表点击行派生的确定性假数据搭建页面
-// 环节耗时横轴为相邻节点间隔；节点轨迹 7 节点（申报→接单→装货→在途→卸货→签收→结算）
-const STAGE_CATS = ['申报→接单', '接单→装货', '装货→在途', '在途→卸货', '卸货→签收', '签收→结算']
-const STAGE_BASES = [12, 25, 35, 130, 10, 8]
-const STATUS_COLORS = { 已完成: '#14a06e', 进行中: '#e6822a', 已到场: '#14a06e', 待执行: '#e6822a', 待结算: '#d84545' }
-// 节点轨迹：7 节点（时间/节点/作业地点/状态）
-const NODES = [
-    ['2026-11-08 09:23', '申报', '镇海区·招宝山街道'],
-    ['2026-11-08 09:35', '接单', '镇海区·招宝山街道'],
-    ['2026-11-08 10:09', '装货', '镇海区·宁波港贵驷作业区'],
-    ['2026-11-08 10:55', '在途', '在途（镇海区 → 北仑区，GPS 信号中）'],
-    ['2026-11-08 14:25', '卸货', '北仑港区·大榭招商码头'],
-    ['2026-11-08 15:03', '签收', '北仑港区·大榭招商码头'],
-    ['2026-11-08 15:55', '结算', '甬港渡·在线结算']
-]
-// 关联单证：单证类型/单证编号/流转时间/状态
-const DOCS = [
-    ['电子运单', '', '2026-11-08 09:23', '已完成'],
-    ['进港单', '-ZD', '2026-11-08 10:09', '已完成'],
-    ['离港单', '-LG', '2026-11-08 10:09', '已完成'],
-    ['回单', '-HD', '2026-11-08 15:03', '进行中'],
-    ['出口报关单', '-BG', '2026-11-08 09:35', '已完成']
-]
+const STATUS_COLORS = { 已完成: '#14a06e', 进行中: '#e6822a', 待执行: '#e6822a' }
+const WAYBILL_STATUS = { pending: '待处理', in_transit: '运输中', unloaded: '已卸货', completed: '已完成', cancelled: '已取消' }
+const formatTime = value => {
+    if (!value) return '-'
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+}
 
 export default {
     name: 'WaybillDetail',
@@ -113,53 +97,64 @@ export default {
         }
     },
     data() {
-        const random = seededRandom(this.row.waybillNo)
-        const statusPool = ['运输中', '已卸货', '已结算']
-        const status = statusPool[Math.floor(random() * statusPool.length)]
-        const statusColor = status === '已卸货' ? '#14a06e' : (status === '已结算' ? '#2d4066' : '#e6822a')
-        // 节点进度：已完成节点数 / 总节点数（3~7）
-        const doneNodes = 3 + Math.floor(random() * 5)
         return {
-            kpis: [
-                { label: '货重', value: this.row.weight || '-', unit: ' 吨', style: {}},
-                { label: '运单状态', value: status, unit: '', style: { color: statusColor }},
-                { label: '申报时长', value: String(8 + Math.floor(random() * 12)), unit: ' 分钟', style: {}},
-                { label: '节点进度', value: `${Math.min(doneNodes, 7)}/7`, unit: '', style: {}}
-            ],
-            kvList: [
-                { label: '运单号', value: this.row.waybillNo || '-' },
-                { label: '运单类型', value: this.pick(['出口 · 集卡', '进口 · 集卡']) },
-                { label: '托运方', value: this.row.shipper || '-' },
-                { label: '承运企业', value: this.row.carrier || '-' },
-                { label: '车牌号', value: this.row.plate || '-' },
-                { label: '驾驶员 / 电话', value: `${this.pick(['陈晓东', '王建国', '李志强'])} 0574-${86000000 + Math.floor(random() * 1000000)}` },
-                { label: '货物名称', value: this.row.goods || '-' },
-                { label: '箱号 / 箱型', value: `COSU${1999000 + Math.floor(random() * 9999)} / ${this.pick(['45HQ', '40HQ', '20GP'])}` },
-                { label: '箱量', value: `${1 + Math.floor(random() * 2)} 箱` },
-                { label: '货重', value: `${this.row.weight || '-'} 吨` },
-                { label: '起运地', value: this.pick(['镇海区', '北仑区']) },
-                { label: '目的地', value: this.pick(['北仑区', '奉化区', '慈溪市']) },
-                { label: '申报时间', value: '2026-11-08 09:23' },
-                { label: '当前节点', value: NODES[Math.min(doneNodes, 6)][1], style: { color: statusColor }},
-                { label: '数据来源', value: '易港通 · 电子运单' },
-                { label: '更新时间', value: '2026-11-08 11:01' }
-            ],
+            events: [], documents: [],
             trackColumns: ['时间', '节点', '作业地点', '状态'],
-            tracks: NODES.map((node, index) => {
-                const done = index < doneNodes
-                const nodeStatus = done ? '已完成' : (index === doneNodes ? '进行中' : '待执行')
-                return [node[0], node[1], node[2], nodeStatus]
-            }),
-            docColumns: ['单证类型', '单证编号', '流转时间', '状态'],
-            docs: DOCS.map(doc => [doc[0], `${this.row.waybillNo}${doc[1]}`, doc[2], doc[3]])
+            docColumns: ['单证类型', '单证编号', '流转时间', '状态']
         }
+    },
+    computed: {
+        kpis() {
+            return [
+                { label: '货重', value: this.row.cargoWeight == null ? '-' : this.row.cargoWeight, unit: ' 吨', style: {}},
+                { label: '运单状态', value: WAYBILL_STATUS[this.row.status] || '-', unit: '', style: {}},
+                { label: '申报时长', value: this.row.declarationMinutes == null ? '-' : this.row.declarationMinutes, unit: ' 分钟', style: {}},
+                { label: '节点进度', value: Number(this.row.plannedNodeCount) > 0 && this.events.length && this.events.every(item => ['completed', 'processing', 'pending', '已完成', '进行中', '待执行'].includes(item.status)) ? `${this.events.filter(item => item.status === 'completed' || item.status === '已完成').length}/${this.row.plannedNodeCount}` : '-', unit: '', style: {}}
+            ]
+        },
+        kvList() {
+            const r = this.row
+            const direction = { inbound: '进港', outbound: '出港' }
+            return [
+                { label: '运单号', value: r.recordCode || '-' },
+                { label: '运单类型', value: direction[r.direction] || '-' },
+                { label: '托运方', value: r.shipperName || '-' },
+                { label: '承运企业', value: r.carrierName || '-' },
+                { label: '车牌号', value: r.plateNo || '-' },
+                { label: '驾驶员 / 电话', value: [r.driverName, r.driverPhone].filter(Boolean).join(' / ') || '-' },
+                { label: '货物名称', value: r.cargoName || '-' },
+                { label: '箱号 / 箱型', value: [r.boxNo, r.boxType].filter(Boolean).join(' / ') || '-' },
+                { label: '箱量', value: r.boxCount == null ? '-' : r.boxCount },
+                { label: '货重', value: r.cargoWeight == null ? '-' : r.cargoWeight + ' 吨' },
+                { label: '起运地', value: r.origin || '-' },
+                { label: '目的地', value: r.destination || '-' },
+                { label: '申报时间', value: formatTime(r.declaredAt) },
+                { label: '当前节点', value: r.currentNode || '-' },
+                { label: '数据来源', value: '易港通 · 电子运单' },
+                { label: '更新时间', value: formatTime(r.updatedAt) }
+            ]
+        },
+        tracks() { return this.events.map(item => [formatTime(item.occurredAt), item.nodeName || '-', item.location || '-', item.status || '-']) },
+        docs() { return this.documents.map(item => [item.documentType || '-', item.documentCode || '-', formatTime(item.occurredAt), item.status || '-']) }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadData()
     },
     methods: {
-        pick(list) {
-            return list[Math.floor(seededRandom(this.row.waybillNo + 'pick' + list.length)() * list.length)] || list[0]
+        async loadData() {
+            if (!this.row.id || !this.row.asOfDate) return
+            const end = new Date(this.row.asOfDate + 'T00:00:00Z')
+            const start = new Date(Date.UTC(end.getUTCFullYear() - 9, end.getUTCMonth(), end.getUTCDate()))
+            end.setUTCDate(end.getUTCDate() + 1)
+            const params = { waybillId: this.row.id, dataVersion: this.row.dataVersion, dateFrom: start.toISOString().slice(0, 10), dateTo: end.toISOString().slice(0, 10) }
+            const results = await Promise.allSettled([
+                getPortRecords('/v1/freight/port/waybill-events', params),
+                getPortRecords('/v1/freight/port/waybill-documents', params)
+            ])
+            this.events = results[0].status === 'fulfilled' ? results[0].value.records.sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt))) : []
+            this.documents = results[1].status === 'fulfilled' ? results[1].value.records : []
+            this.renderChart()
         },
         gridStyleOf(count, isTrack = false) {
             return { gridTemplateColumns: isTrack ? '2fr 0.7fr 4fr 1fr' : `repeat(${count}, minmax(0, 1fr))` }
@@ -169,8 +164,16 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            const random = seededRandom(this.row.waybillNo + 'stage')
-            const values = STAGE_BASES.map(base => Math.max(4, Math.round(base * (0.8 + random() * 0.4))))
+            const stages = []
+            const values = []
+            this.events.slice(1).forEach((item, index) => {
+                const previous = this.events[index]
+                const elapsed = (new Date(item.occurredAt) - new Date(previous.occurredAt)) / 60000
+                if (Number.isFinite(elapsed) && elapsed >= 0) {
+                    stages.push(`${previous.nodeName}→${item.nodeName}`)
+                    values.push(Number(elapsed.toFixed(1)))
+                }
+            })
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -178,7 +181,7 @@ export default {
                     formatter: params => `${params[0].marker}${params[0].axisValue} ${params[0].value} 分钟`
                 }),
                 grid: grid({ left: 2, right: 6, top: 24, bottom: 0, containLabel: true }),
-                xAxis: categoryAxis(STAGE_CATS, { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
+                xAxis: categoryAxis(stages, { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
                 yAxis: valueAxis({
                     axisLabel: axisLabel({ fontSize: 10 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')

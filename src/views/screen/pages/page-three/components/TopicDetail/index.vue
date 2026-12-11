@@ -61,19 +61,19 @@
             </ScreenPanel>
             <DistrictBarPanel
                 title="服务网点数"
-                :values="activeStationValues"
+                :values="activeDistrictValues"
                 color="#2D7CFF"
                 top-color="#4a9bff"
-                :max="57"
-                :interval="14.25"
+                :monthly-labels="activeMonthlyLabels"
+                :monthly-values="activeMonthlyValues"
             />
             <DistrictBarPanel
                 title="桩位数"
-                :values="pileValues"
+                :values="pileDistrictValues"
                 color="#22C4A3"
                 top-color="#5fdcc2"
-                :max="285"
-                :interval="71.25"
+                :monthly-labels="docksMonthlyLabels"
+                :monthly-values="docksMonthlyValues"
             />
         </template>
     </div>
@@ -83,8 +83,8 @@
 import backIcon from '@/assets/page-one/back.png'
 import CoachPanel from './components/CoachPanel'
 import ShipPanel from './components/ShipPanel'
-import { ScreenPanel, ScreenDatePicker } from '@/views/screen/components'
 import RailPanel from './components/RailPanel'
+import { ScreenPanel, ScreenDatePicker } from '@/views/screen/components'
 import SharedBikeLeft from './components/SharedBikeLeft'
 import SharedBikeRight from './components/SharedBikeRight'
 import PublicBikeRight from './components/PublicBikeRight'
@@ -101,15 +101,8 @@ import BusService from './components/BusService'
 import BusRight from './components/BusRight'
 import riskTabInactive from '@/assets/page-four/risk-tab-inactive.png'
 import riskTabActive from '@/assets/page-four/risk-tab-active.png'
-
-// 基础分析四组数据：点击对应统计项后第二个模块切换
-const stationValuesByKey = {
-    enterprise: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    staff: [26, 24, 18, 16, 14, 12, 10, 9, 7, 6],
-    station: [22, 21, 14, 12, 9, 6, 5, 5, 3, 3],
-    pile: [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
-}
-const pileValues = [248, 232, 146, 128, 96, 62, 52, 48, 26, 22]
+import { loadTopicData } from '../../travel/topic'
+import { getTopicPanelOverview, pickSeries } from '@/api/screen/travel-topics'
 
 // 公交车专题·运行指标分析按钮切换（默认选中运行效率分析）
 const busMetricTabs = [
@@ -117,6 +110,32 @@ const busMetricTabs = [
     { key: 'service', label: '服务水平分析' },
     { key: 'efficiency', label: '运行效率分析' }
 ]
+
+// 区县顺序（与服务网点数/桩位数 district series 的 dimension 匹配）
+const DISTRICTS = ['海曙区', '鄞州区', '镇海区', '江北区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县']
+
+// 生成与 DISTRICTS 顺序对齐的区县数值（缺数据的区县补 0）
+const buildDistrictValues = records => {
+    const map = {}
+    records.forEach(item => {
+        if (item.dimension) map[item.dimension] = item.value === null ? 0 : item.value
+    })
+    return DISTRICTS.map(name => (map[name] === undefined ? 0 : map[name]))
+}
+
+// monthly series → 月份趋势（recordDate 取月份作为横轴）
+const buildMonthlyTrend = records => {
+    const labels = []
+    const values = []
+    pickSeries(records, 'monthly').forEach(item => {
+        const matched = String(item.recordDate || '').match(/^\d{4}-(\d{2})/)
+        labels.push(matched ? `${parseInt(matched[1], 10)}月` : item.recordDate)
+        values.push(item.value === null ? 0 : item.value)
+    })
+    return { labels, values }
+}
+
+const emptyPanelData = () => ({ district: [], monthlyLabels: [], monthlyValues: [] })
 
 export default {
     name: 'TopicDetail',
@@ -146,18 +165,101 @@ export default {
         side: { type: String, default: 'left' }
     },
     data() {
-        return { backIcon, activeBasicKey: 'station', pileValues, busMonth: '2026-05', busMetricTabs, busMetricTab: 'efficiency', riskTabInactive, riskTabActive }
+        return {
+            backIcon,
+            activeBasicKey: 'station',
+            // 公交车专题：月份选择与运行指标分析按钮切换
+            busMonth: '2026-05',
+            busMetricTabs,
+            busMetricTab: 'efficiency',
+            riskTabInactive,
+            riskTabActive,
+            // 公共自行车服务网点数（§15）/ 桩位数（§16）板块数据
+            stationsPanel: emptyPanelData(),
+            docksPanel: emptyPanelData()
+        }
     },
     computed: {
         // 两客车 / 客运船舶 / 轨道交通专题存在下钻内容面板
         hasContent() {
             return this.topicKey === 'coach' || this.topicKey === 'ship' || this.topicKey === 'rail'
         },
-        activeStationValues() {
-            return stationValuesByKey[this.activeBasicKey] || stationValuesByKey.station
+        // 基础分析点击项切换第二模块数据：
+        // 服务网点数/桩位数有区县与月份接口；企业数/从业人员数无区县维度接口，置空
+        activeDistrictValues() {
+            if (this.activeBasicKey === 'station') return this.stationsPanel.district
+            if (this.activeBasicKey === 'pile') return this.docksPanel.district
+            return []
+        },
+        activeMonthlyLabels() {
+            if (this.activeBasicKey === 'station') return this.stationsPanel.monthlyLabels
+            if (this.activeBasicKey === 'pile') return this.docksPanel.monthlyLabels
+            return []
+        },
+        activeMonthlyValues() {
+            if (this.activeBasicKey === 'station') return this.stationsPanel.monthlyValues
+            if (this.activeBasicKey === 'pile') return this.docksPanel.monthlyValues
+            return []
+        },
+        pileDistrictValues() {
+            return this.docksPanel.district
+        },
+        docksMonthlyLabels() {
+            return this.docksPanel.monthlyLabels
+        },
+        docksMonthlyValues() {
+            return this.docksPanel.monthlyValues
+        }
+    },
+    watch: {
+        topicKey: {
+            immediate: true,
+            handler(key) {
+                this.loadTopicData()
+                if (key === 'public-bike') this.fetchBikePanels()
+            }
         }
     },
     methods: {
+        // 客车 / 公交车专题背景数据（接口对接后按需替换）
+        loadTopicData() {
+            if (this.topicKey === 'coach' || this.topicKey === 'bus') loadTopicData(this.topicKey, true)
+        },
+        // §15 服务网点数 / §16 桩位数：district 区县分布 + monthly 月份趋势，
+        // 按日查询（dateFrom 当天、dateTo 次日），单接口失败置空
+        async fetchBikePanels() {
+            const now = new Date()
+            const pad = num => String(num).padStart(2, '0')
+            const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+            const nextDay = new Date(now)
+            nextDay.setDate(nextDay.getDate() + 1)
+            const params = {
+                dateFrom: today,
+                dateTo: `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`,
+                pageSize: 100
+            }
+            const panels = [
+                { key: 'stationsPanel', module: 'stations' },
+                { key: 'docksPanel', module: 'docks' }
+            ]
+            panels.forEach(panel => {
+                this[panel.key] = emptyPanelData()
+            })
+            await Promise.all(panels.map(async panel => {
+                try {
+                    const res = await getTopicPanelOverview('publicBike', panel.module, params)
+                    const list = (res && res.data && res.data.list) || []
+                    const monthly = buildMonthlyTrend(list)
+                    this[panel.key] = {
+                        district: buildDistrictValues(list.filter(item => item.series === 'district')),
+                        monthlyLabels: monthly.labels,
+                        monthlyValues: monthly.values
+                    }
+                } catch (e) {
+                    // 请求失败保持空值
+                }
+            }))
+        },
         handleBasicSelect(key) {
             this.activeBasicKey = key
         }

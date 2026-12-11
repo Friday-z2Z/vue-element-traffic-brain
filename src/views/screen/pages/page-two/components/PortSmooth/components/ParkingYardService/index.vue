@@ -18,7 +18,7 @@
 import { ScreenSegmenter } from '@/views/screen/components'
 import FacilityView from '../FacilityView'
 import { buildParkingConfig, buildYardConfig } from './configs'
-import { getParkingOverview, getYardsOverview, getReservationsOverview, getSharedFacilities } from '@/api/screen/freight'
+import { getParkingOverview, getYardsOverview, getReservationsOverview, getSharedFacilities, getPortRecords } from '@/api/screen/freight'
 import { getRegions } from '@/api/projectOnline'
 import { getBusinessYear, getBusinessMonth, getRegionCode, pickData } from '../../../../utils'
 
@@ -116,9 +116,12 @@ export default {
                         console.warn('[物畅其流] 堆场运行总览接口请求失败', err)
                         return null
                     }),
-                this.fetchCommon('yard')
-            ]).then(([overview, reservation]) => {
-                this.yardConfig = buildYardConfig(overview, reservation, this.regionNames, this.facilityNames)
+                this.fetchCommon('yard'),
+                getPortRecords('/v1/freight/port/efficiency-statistics', { year: this.year, month: this.month, ...(this.regionCode ? { regionCode: this.regionCode } : {}) }).catch(() => ({ records: [] }))
+            ]).then(([overview, reservation, result]) => {
+                const dates = result.records.map(row => row.recordDate).filter(Boolean).sort()
+                const latest = result.records.filter(row => row.recordDate === dates[dates.length - 1])
+                this.yardConfig = buildYardConfig(overview, reservation, this.regionNames, this.facilityNames, latest.length === 1 ? latest[0] : null)
             })
         }
     }

@@ -6,7 +6,7 @@
             <button class="yard-detail__back" type="button" @click="$emit('back')">← 返回上级</button>
         </div>
 
-        <!-- 堆场基础信息：箱区容量/今日预约取自点击行，其余为确定性假数据 -->
+        <!-- 堆场基础信息来自堆场快照 -->
         <section class="yard-detail__card">
             <div class="yard-detail__card-head">
                 <div class="yard-detail__card-title">堆场基础信息</div>
@@ -69,16 +69,8 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import { loadFacilityData, displayValue, displayTime, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
-
-// 堆场详情二级页：接口未就绪，用堆场使用列表点击行派生的确定性假数据搭建页面
-const BOX_TYPES = ['20GP', '40GP', '40HQ', '45HQ', '冷冻箱', '危险箱']
-const BOX_WEIGHTS = [22, 24, 14, 20, 12, 8]
-const COMPANIES = ['宁波港通供应链有限公司', '宁波舟山港集团储运有限公司', '宁波梅山保税港区物流有限公司', '宁波北仑集运有限公司']
-const WORK_TIMES = ['06:00 - 23:00', '00:00 - 24:00', '07:00 - 22:00']
-const YARD_TYPES = ['公共堆场', '自有堆场', '租赁堆场']
-const STREETS = ['兴奋路', '霞浦路', '招宝山路', '大碶路', '白峰路']
 
 export default {
     name: 'YardDetail',
@@ -91,76 +83,62 @@ export default {
         }
     },
     data() {
-        const random = seededRandom(this.row.name + 'yard')
-        const pick = list => list[Math.floor(random() * list.length)]
-        const capacity = Number(String(this.row.capacity || '').replace(/,/g, '')) || 0
-        const reservation = Number(this.row.reservation) || 0
-        // 空箱率 36%~62%，当前在场 = 箱区容量 ×（1 - 空箱率）
-        const emptyRate = 36 + random() * 26
-        const occupied = Math.round(capacity * (1 - emptyRate / 100))
-        const rateText = emptyRate.toFixed(1) + '%'
-        // 箱型构成：按权重拆分当前在场箱量
-        const total = BOX_WEIGHTS.reduce((sum, weight) => sum + weight, 0)
-        const boxes = BOX_TYPES.map((type, index) => {
-            const count = Math.round(occupied * BOX_WEIGHTS[index] / total)
-            return [type, count.toLocaleString(), (count / (occupied || 1) * 100).toFixed(1) + '%', (1.5 + random() * 3.5).toFixed(1)]
-        })
-        // 近 6 日进出港作业：2026-11-05 起递增
-        const operations = []
-        for (let i = 0; i < 6; i++) {
-            operations.push([
-                `2026-11-${String(i + 5).padStart(2, '0')}`,
-                (40 + Math.floor(random() * 180)).toLocaleString(),
-                (40 + Math.floor(random() * 160)).toLocaleString(),
-                (1500 + Math.floor(random() * 7500)).toLocaleString(),
-                (55 + random() * 40).toFixed(1) + '%'
-            ])
-        }
+        const format = value => value == null ? '-' : Number(value).toLocaleString()
+        const capacity = format(this.row.capacity)
+        const occupied = format(this.row.occupied)
+        const reservation = format(this.row.reservationCount)
+        const rateText = this.row.emptyBoxCount != null && Number(this.row.occupied) > 0 ? (Number(this.row.emptyBoxCount) / Number(this.row.occupied) * 100).toFixed(1) + '%' : '-'
         return {
             kpis: [
-                { label: '箱区容量', value: capacity.toLocaleString(), unit: ' TEU' },
-                { label: '当前在场', value: occupied.toLocaleString(), unit: ' TEU' },
-                { label: '今日预约', value: reservation.toLocaleString(), unit: ' 单' },
+                { label: '箱区容量', value: capacity, unit: ' TEU' },
+                { label: '当前在场', value: occupied, unit: ' TEU' },
+                { label: '今日预约', value: reservation, unit: ' 单' },
                 { label: '空箱率', value: rateText, unit: '' }
             ],
             kvList: [
                 { label: '堆场名称', value: this.row.name || '-' },
-                { label: '堆场编码', value: `NB-YD-${1000 + Math.floor(random() * 9000)}` },
+                { label: '堆场编码', value: this.row.recordCode || '-' },
                 { label: '所在区县', value: this.row.regionName || '-' },
-                { label: '堆场类型', value: pick(YARD_TYPES) },
-                { label: '箱区容量', value: `${capacity.toLocaleString()} TEU` },
-                { label: '当前在场', value: `${occupied.toLocaleString()} TEU` },
-                { label: '详细地址', value: `${this.row.regionName || ''}${pick(STREETS)}${Math.floor(random() * 500 + 50)}号`, span: 2 },
-                { label: '运营单位', value: pick(COMPANIES) },
-                { label: '作业时间', value: pick(WORK_TIMES) },
+                { label: '堆场类型', value: ({ container: '集装箱', bulk: '散货', dangerous: '危货', empty: '空箱' })[this.row.type] || '-' },
+                { label: '箱区容量', value: `${capacity} TEU` },
+                { label: '当前在场', value: `${occupied} TEU` },
+                { label: '详细地址', value: '-', span: 2 },
+                { label: '运营单位', value: '-' },
+                { label: '作业时间', value: '-' },
                 { label: '空箱率', value: rateText },
-                { label: '接入时间', value: `202${Math.floor(random() * 3) + 3}-0${Math.floor(random() * 9) + 1}-12` },
-                { label: '更新时间', value: '2026-11-11 08:00' }
+                { label: '接入时间', value: '-' },
+                { label: '更新时间', value: '-' }
             ],
             columns: ['箱型', '在场箱量', '箱型占比', '平均堆存天'],
-            boxes,
+            boxes: [],
+            monthly: [],
             operationsColumns: ['日期', '进场箱量', '出场箱量', '在场箱量', '周转率'],
-            operations
+            operations: []
         }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadData()
     },
     methods: {
+        async loadData() {
+            const data = await loadFacilityData(this.row, 'yard')
+            const profile = data.profile || {}
+            const labels = { '详细地址': profile.address, '运营单位': profile.operatorName, '作业时间': profile.openingHours, '接入时间': profile.joinedOn, '更新时间': displayTime(profile.updatedAt) }
+            this.kvList = this.kvList.map(item => Object.prototype.hasOwnProperty.call(labels, item.label) ? { ...item, value: displayValue(labels[item.label]) } : item)
+            const total = data.boxes.reduce((sum, item) => sum + Number(item.boxCount || 0), 0)
+            this.boxes = data.boxes.map(item => [displayValue(item.boxType), displayValue(item.boxCount), rate(item.boxCount, total), displayValue(item.averageDays)])
+            this.operations = data.observations.filter(r => r.periodType === 'day').sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).slice(0, 6).map(r => [r.recordDate, displayValue(r.inCount), displayValue(r.outCount), displayValue(r.occupied), displayValue(r.turnoverRate)])
+            this.monthly = data.observations.filter(r => r.periodType === 'month' && r.occupied != null).sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate)))
+            this.renderChart()
+        },
         gridStyleOf(count) {
             return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
         },
         renderChart() {
             if (!this.chart) return
-            const capacity = Number(String(this.row.capacity || '').replace(/,/g, '')) || 0
-            const months = []
-            const base = new Date()
-            for (let i = 11; i >= 0; i--) {
-                const date = new Date(base.getFullYear(), base.getMonth() - i, 1)
-                months.push(`${String(date.getFullYear()).slice(2)}-${String(date.getMonth() + 1).padStart(2, '0')}`)
-            }
-            // 月度堆存量在箱区容量 45%~75% 区间波动
-            const values = months.map((month, index) => Math.round(capacity * (0.45 + seededRandom(this.row.name + 'm' + index)() * 0.3)))
+            const months = this.monthly.map(item => String(item.recordDate).slice(0, 7))
+            const values = this.monthly.map(item => item.occupied)
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({

@@ -152,6 +152,12 @@
     font-weight: 700;
 }
 
+/* 注册地址整行展示（原型 2026-12-11）：新增修饰类，不改既有单元格样式 */
+.risk-detail__basic-value--wide {
+    grid-column: span 3;
+    white-space: normal;
+}
+
 .risk-detail__kv {
     display: flex;
     align-items: center;
@@ -494,12 +500,4 @@
         flex: 1;
         min-width: 0;
     }
-}
-
-.risk-detail__rule {
-    flex: 0 0 auto;
-    padding: 8px 12px 0;
-    color: $screen-text-dark;
-    font-size: 13px;
-    line-height: 20px;
 }

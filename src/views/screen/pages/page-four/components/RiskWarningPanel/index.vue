@@ -40,7 +40,7 @@
             <div class="risk-warning__list">
                 <div
                     v-for="(row, index) in rows"
-                    :key="row.name"
+                    :key="row.id || row.code || index"
                     :class="['risk-warning__item', { 'is-active': index === activeIndex }]"
                     @click="selectRow(index)"
                 >

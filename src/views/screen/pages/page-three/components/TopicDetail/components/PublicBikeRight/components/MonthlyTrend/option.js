@@ -3,12 +3,6 @@ import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
-const VALUES = {
-    2026: [23, 24, 25, 25, 26, 26, 25, 26, 27, 28, 28, 29],
-    2025: [20, 21, 21, 22, 23, 22, 23, 24, 24, 25, 26, 26],
-    2024: [17, 18, 18, 19, 20, 19, 20, 21, 21, 22, 22, 23]
-}
-
 // 数据点符号：立体球（右上高光 + 同色柔和光晕）
 const buildThumb = color => {
     const svg = [
@@ -27,8 +21,11 @@ const buildThumb = color => {
     return `image://data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
-export function buildMonthlyTrendOption(year) {
+export function buildMonthlyTrendOption(values = []) {
     const color = '#22C4A3'
+    const data = Array.from({ length: 12 }, (_, index) => (values[index] === undefined ? 0 : values[index]))
+    // 纵轴按数据自适应：4 等分向上取整
+    const step = Math.max(Math.ceil(Math.max(...data, 0) / 4), 1)
     return {
         animationDuration: 600,
         legend: {
@@ -48,8 +45,8 @@ export function buildMonthlyTrendOption(year) {
         xAxis: categoryAxis(months, { axisLabel: axisLabel({ interval: 0 }) }),
         yAxis: valueAxis({
             min: 0,
-            max: 140,
-            interval: 35,
+            max: step * 4,
+            interval: step,
             axisLabel: axisLabel(),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
@@ -59,7 +56,7 @@ export function buildMonthlyTrendOption(year) {
             smooth: true,
             symbol: buildThumb(color),
             symbolSize: 12,
-            data: VALUES[year] || VALUES['2026'],
+            data,
             lineStyle: { color, width: 2.5 },
             itemStyle: { color },
             areaStyle: {

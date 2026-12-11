@@ -169,7 +169,7 @@
             @select="handleTopicSelect"
         />
         <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
-        <VehicleLegend :active-key="activeTopic" />
+        <VehicleLegend :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
     </div>
 </template>
 
@@ -355,6 +355,9 @@ export default {
         },
         handleTopicSelect(key) {
             this.activeTopic = key
+        },
+        onLegendVisibility(visibility) {
+            this.$emit('legend-visibility', visibility)
         },
         resetTopic() {
             this.activeTopic = ''

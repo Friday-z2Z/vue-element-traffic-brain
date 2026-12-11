@@ -45,9 +45,10 @@
 import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import Empty from '@/components/Empty'
 import BarChart from './BarChart'
-import { getBillsOverview, getPortFlows } from '@/api/screen/freight'
+import { getBillsOverview, getPortFlows, getPortRecords } from '@/api/screen/freight'
 import { toNum, formatNumberOrDash, formatPeriodLabel, getBusinessYear, getBusinessMonth, getRegionCode, hasValue, pickData } from '../../../../utils'
 import truckIcon from '@/assets/page-two/icon-truck.png'
+import { getCurrentDate } from '@/views/screen/utils/date'
 
 // 统计卡初始占位：无数据展示 '-'，接口返回后回填
 const BILL_EMPTY_STATS = [
@@ -140,33 +141,32 @@ export default {
                     this.viewData.bill = buildEmptyView(BILL_EMPTY_STATS)
                 })
         },
-        fetchFlow() {
-            return getPortFlows({ year: this.year, month: this.month, regionCode: this.regionCode })
-                .then(res => {
-                    const data = pickData(res)
-                    if (!data) {
-                        this.viewData.flow = buildEmptyView(FLOW_EMPTY_STATS)
-                        return
-                    }
-                    this.viewData.flow = {
-                        stats: [
-                            // 接口返回的是月累计货运趟次和周转量，不能当作今日集卡趟次或单车周转次数。
-                            { key: 'trips', label: '今日集卡进出港趟次', value: '-', unit: '趟次' },
-                            { key: 'turnover', label: '单车进出港周转次数', value: '-', unit: '次/月' }
-                        ],
-                        // 趟次缺失的周期不参与柱状图绘制
-                        rows: (data.trend || [])
-                            .filter(item => hasValue(item.trips))
-                            .map(item => ({
-                                name: formatPeriodLabel(item.dimension),
-                                value: toNum(item.trips)
-                            }))
-                    }
-                })
-                .catch(err => {
-                    console.warn('[物畅其流] 港口流量流向接口请求失败', err)
-                    this.viewData.flow = buildEmptyView(FLOW_EMPTY_STATS)
-                })
+        async fetchFlow() {
+            try {
+                const params = { year: this.year, month: this.month }
+                if (this.regionCode) params.regionCode = this.regionCode
+                const results = await Promise.allSettled([
+                    getPortFlows(params),
+                    getPortRecords('/v1/freight/port/gate-statistics', params),
+                    getPortRecords('/v1/freight/port/efficiency-statistics', params)
+                ])
+                const data = results[0].status === 'fulfilled' ? pickData(results[0].value) : null
+                const gates = results[1].status === 'fulfilled' ? results[1].value.records.filter(item => item.recordDate === getCurrentDate()) : []
+                const efficiency = results[2].status === 'fulfilled' ? results[2].value.records : []
+                const latestDate = efficiency.map(item => item.recordDate).filter(Boolean).sort().slice(-1)[0]
+                const latest = efficiency.filter(item => item.recordDate === latestDate)
+                const avg = latest.length === 1 ? latest[0].avgTrips : null
+                this.viewData.flow = {
+                    stats: [
+                        { key: 'trips', label: '今日集卡进出港趟次', value: gates.length ? formatNumberOrDash(gates.reduce((sum, item) => sum + Number(item.inboundTrips) + Number(item.outboundTrips), 0)) : '-', unit: '趟次' },
+                        { key: 'turnover', label: '单车进出港周转次数', value: avg == null ? '-' : avg, unit: '次/月' }
+                    ],
+                    rows: ((data && data.trend) || []).filter(item => hasValue(item.trips)).map(item => ({ name: formatPeriodLabel(item.dimension), value: toNum(item.trips) }))
+                }
+            } catch (err) {
+                console.warn('[甬港畅通] 港口流量流向接口请求失败', err)
+                this.viewData.flow = buildEmptyView(FLOW_EMPTY_STATS)
+            }
         }
     }
 }

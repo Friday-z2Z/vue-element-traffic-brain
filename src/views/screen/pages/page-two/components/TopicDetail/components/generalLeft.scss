@@ -1,0 +1,330 @@
+// 重载普货专题·左侧统计卡：统一复用危险运输专题的 bg2 背景
+.general-left {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: auto;
+
+    &__cards {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    &__card {
+        box-sizing: border-box;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 8px;
+        min-width: 0;
+        background: url('~@/assets/page-two/bg2.png') no-repeat center / 100% 100%;
+    }
+
+    &__card-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #4d95ff 0%, #2f6fe0 100%);
+        box-shadow: 0 3px 8px -2px rgba(43, 124, 243, 0.55);
+
+        &.is-sky {
+            background: linear-gradient(168deg, #4db6ff 0%, #1c91ea 100%);
+            box-shadow: 0 3px 8px -2px rgba(28, 145, 234, 0.55);
+        }
+
+        img,
+        svg {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
+    }
+
+    &__card-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__card-label {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__card-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #5b7295;
+        }
+
+        &.is-sky {
+            color: #2c87ff;
+        }
+    }
+
+    &__subtitle {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-size: 14px;
+        font-weight: 700;
+        color: $screen-title-color;
+    }
+
+    &__subtitle-bullet {
+        flex: 0 0 auto;
+        width: 4px;
+        height: 13px;
+        border-radius: 2px;
+        background: $screen-blue;
+    }
+
+    &__cards--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    // 从业人员合并单卡：4 段统计，背景仍沿用 bg2
+    &__card--merged {
+        align-items: stretch;
+        margin-bottom: 10px;
+    }
+
+    &__card-seg {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 5px;
+
+        + .general-left__card-seg {
+            border-left: 1px solid rgba(157, 185, 232, 0.45);
+            padding-left: 12px;
+        }
+
+        .general-left__card-label {
+            white-space: normal;
+            line-height: 1.25;
+            font-size: 12px;
+        }
+
+        .general-left__card-value {
+            font-size: 20px;
+        }
+    }
+
+    &__card-value.is-green {
+        color: #00b578;
+    }
+
+    // 车辆结构排行：名次 + 进度条 + 数值
+    &__rank {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__rank-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__rank-num {
+        flex: 0 0 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        background: linear-gradient(180deg, #8db8ff 0%, #4b93f5 100%);
+
+        &.is-sky {
+            background: linear-gradient(180deg, #7fd6ff 0%, #1c91ea 100%);
+        }
+    }
+
+    &__rank-name {
+        flex: 0 0 84px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        color: #5b7295;
+    }
+
+    &__rank-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 9px;
+        border-radius: 5px;
+        background: rgba(148, 180, 220, 0.3);
+        overflow: hidden;
+
+        i {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 5px;
+            transform-origin: 0 50%;
+            background: linear-gradient(90deg, #bcd8ff 0%, #2d87ff 100%);
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+
+            &.is-sky {
+                background: linear-gradient(90deg, #bfeaff 0%, #1c91ea 100%);
+            }
+        }
+    }
+
+    &__rank-value {
+        flex: 0 0 52px;
+        text-align: right;
+        font-size: 14px;
+        font-weight: 700;
+        color: #22304c;
+    }
+
+    // 从业人员 3D 环图
+    &__pie {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__pie-wrap {
+        position: relative;
+        flex: 0 0 46%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__pie-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, calc(-50% - 20px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        pointer-events: none;
+
+        strong {
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1;
+            color: $screen-value-color;
+        }
+
+        span {
+            font-size: 12px;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__pie-legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: $screen-title-color;
+            white-space: nowrap;
+        }
+
+        em {
+            margin-left: auto;
+            font-style: normal;
+            font-weight: 700;
+            color: $screen-value-color;
+        }
+
+        &--vehicle {
+            gap: 8px;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    &__legend-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-percent {
+        flex: 0 0 44px;
+        text-align: right;
+        font-weight: 700;
+        color: $screen-blue;
+    }
+
+    &__panel--clickable {
+        cursor: pointer;
+        transition: filter 0.2s ease;
+
+        &:hover {
+            filter: brightness(1.02);
+        }
+    }
+}

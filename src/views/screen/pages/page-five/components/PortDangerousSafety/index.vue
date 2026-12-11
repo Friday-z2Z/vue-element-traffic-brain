@@ -18,14 +18,23 @@ import NumberedModule from '../NumberedModule'
 import PortRiskSituation from './components/PortRiskSituation'
 import PortSafetyDynamic from './components/PortSafetyDynamic'
 import { warningStats, forceStats } from './data'
-import { getEmergencyWarnings, getEmergencyResources } from '@/api/screen/emergency'
-import { sumResourceByType, formatValue } from '../../constants'
+import { getPortWarningsOverview, getResourcesOverview } from '@/api/screen/emergency'
+import { formatValue } from '../../constants'
 
+// 「今日预警」按当天区间查询；dateTo 为开区间，需传次日才能取到当天数据
 function today() {
     const now = new Date()
     const month = String(now.getMonth() + 1).padStart(2, '0')
     const date = String(now.getDate()).padStart(2, '0')
     return `${now.getFullYear()}-${month}-${date}`
+}
+
+function tomorrow() {
+    const next = new Date()
+    next.setDate(next.getDate() + 1)
+    const month = String(next.getMonth() + 1).padStart(2, '0')
+    const date = String(next.getDate()).padStart(2, '0')
+    return `${next.getFullYear()}-${month}-${date}`
 }
 
 export default {
@@ -59,23 +68,25 @@ export default {
     },
     methods: {
         fetchData() {
-            // 作业安全预警分项：总览接口无分类型数量，按类型分别查询计数
-            Promise.all(warningStats.map(item =>
-                getEmergencyWarnings({ domain: 'port', type: item.key, asOfDate: today(), page: 1, pageSize: 1 })
-            )).then(results => {
-                const values = {}
-                results.forEach((res, index) => {
-                    const data = res.data || {}
-                    values[warningStats[index].key] = formatValue(data.total)
-                })
-                this.warningValues = values
-            }).catch(() => {})
-            getEmergencyWarnings({ domain: 'port', asOfDate: today(), page: 1, pageSize: 1 }).then(res => {
-                this.warningsTotal = formatValue((res.data && res.data.total) || '')
-            }).catch(() => {})
-            getEmergencyResources({ domain: 'port', pageSize: 100 }).then(res => {
+            // 作业安全预警分项与今日预警：/port/warnings/overview 的 overview.total + distribution.type
+            getPortWarningsOverview({ dateFrom: today(), dateTo: tomorrow() }).then(res => {
                 const data = res.data || {}
-                this.forceValues = sumResourceByType(data.list)
+                const overview = data.overview || {}
+                const typeDist = (data.distribution && data.distribution.type) || {}
+                this.warningsTotal = formatValue(overview.total)
+                this.warningValues = warningStats.reduce((acc, item) => {
+                    acc[item.key] = formatValue(typeDist[item.key])
+                    return acc
+                }, {})
+            }).catch(() => {})
+            // 港口应急力量：/resources/overview?domain=port 的 distribution.type
+            getResourcesOverview({ domain: 'port' }).then(res => {
+                const data = res.data || {}
+                const typeDist = (data.distribution && data.distribution.type) || {}
+                this.forceValues = forceStats.reduce((acc, item) => {
+                    acc[item.key] = formatValue(typeDist[item.key])
+                    return acc
+                }, {})
             }).catch(() => {})
         }
     }

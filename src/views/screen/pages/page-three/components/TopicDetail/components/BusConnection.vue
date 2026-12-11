@@ -69,21 +69,14 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import { topicState } from '../../../travel/topic'
 
-// 接驳设施统计（演示数值，待接口接入后替换）
+// 接驳数据暂无接口，保留展示项与零值占位
 const CARDS = [
-    { label: '地铁站', value: '2', unit: '个', color: 'linear-gradient(180deg, #4e8fff 0%, #2d87ff 100%)', icon: 'metro' },
-    { label: '公共自行车服务网点', value: '1', unit: '个', color: 'linear-gradient(180deg, #4e8fff 0%, #2d87ff 100%)', icon: 'node' },
-    { label: '互联网租赁自行车', value: '60', unit: '辆', color: 'linear-gradient(180deg, #43d0a3 0%, #22b787 100%)', icon: 'bike' },
-    { label: '互联网租赁电动车', value: '20', unit: '辆', color: 'linear-gradient(180deg, #8a6cf0 0%, #7c5cff 100%)', icon: 'e-bike' }
-]
-
-// 接驳站点清单（演示数据，待接口接入后替换）
-const ROWS = [
-    { name: '地铁站2号线A口', type: '地铁站', distance: '10m', time: '1分钟' },
-    { name: '公共自行车服务网点 (XXXX)', type: '公共自行车服务网点', distance: '80m', time: '2分钟' },
-    { name: '互联网租赁自行车停放点 (XXXX)', type: '互联网租赁自行车', distance: '120m', time: '2分钟' },
-    { name: '互联网租赁电动车停放点 (XXXX)', type: '互联网租赁电动车', distance: '150m', time: '3分钟' }
+    { label: '地铁站', value: '0', unit: '个', color: 'linear-gradient(180deg, #4e8fff 0%, #2d87ff 100%)', icon: 'metro' },
+    { label: '公共自行车服务网点', value: '0', unit: '个', color: 'linear-gradient(180deg, #4e8fff 0%, #2d87ff 100%)', icon: 'node' },
+    { label: '互联网租赁自行车', value: '0', unit: '辆', color: 'linear-gradient(180deg, #43d0a3 0%, #22b787 100%)', icon: 'bike' },
+    { label: '互联网租赁电动车', value: '0', unit: '辆', color: 'linear-gradient(180deg, #8a6cf0 0%, #7c5cff 100%)', icon: 'e-bike' }
 ]
 
 export default {
@@ -92,8 +85,20 @@ export default {
     data() {
         return {
             range: '100',
-            cards: CARDS,
-            rows: ROWS
+            cards: CARDS
+        }
+    },
+    computed: {
+        rows() {
+            const stations = (topicState.bus.stations || []).slice(0, 4)
+            return stations.length
+                ? stations.map(row => ({
+                    name: row.name || row.stationName || '—',
+                    type: '公交站点',
+                    distance: '—',
+                    time: '—'
+                }))
+                : [{ name: '—', type: '—', distance: '—', time: '—' }]
         }
     }
 }

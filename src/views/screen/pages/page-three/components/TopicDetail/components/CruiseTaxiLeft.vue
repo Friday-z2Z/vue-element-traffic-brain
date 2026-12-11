@@ -4,10 +4,10 @@
             <!-- 顶部筛选：地市 / 企业 / 日期类型（日周月）/ 时间（随日期类型变动） -->
             <div class="cruise-taxi-left__filters">
                 <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="cruise-taxi-left__select">
-                    <el-option v-for="item in cityOptions" :key="item" :label="item" :value="item" />
+                    <el-option v-for="item in regionOptions" :key="item.code" :label="item.name" :value="item.code" />
                 </el-select>
                 <el-select v-model="company" size="mini" popper-class="screen-select-dropdown" class="cruise-taxi-left__select">
-                    <el-option v-for="item in companyOptions" :key="item" :label="item" :value="item" />
+                    <el-option v-for="item in enterpriseOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
                 <el-select
                     v-model="dateType"
@@ -50,7 +50,7 @@
                             <i class="cruise-taxi-left__dot" :style="{ backgroundColor: item.color }" />
                             <span class="cruise-taxi-left__legend-name">{{ item.name }}</span>
                             <em>{{ formatNumber(item.value) }}辆</em>
-                            <span class="cruise-taxi-left__legend-percent">{{ item.percent }}%</span>
+                            <span class="cruise-taxi-left__legend-percent">{{ item.percent === null ? '—' : item.percent + '%' }}</span>
                         </li>
                     </ul>
                 </div>
@@ -100,8 +100,8 @@
             </ScreenModule>
         </div>
         <!-- 企业列表弹窗：点击企业总数打开（巡游/网约出租车公共）；详情弹窗渲染在列表弹窗同级，避免嵌套遮挡 -->
-        <CompanyListDialog :visible.sync="companyDialogVisible" @detail="handleCompanyDetail" />
-        <CompanyDetailDialog :visible.sync="companyDetailVisible" :company="detailCompany" />
+        <CompanyListDialog :visible.sync="companyDialogVisible" topic="taxi" @detail="handleCompanyDetail" />
+        <CompanyDetailDialog :visible.sync="companyDetailVisible" topic="taxi" :company="detailCompany" />
     </ScreenPanel>
 </template>
 
@@ -111,100 +111,83 @@ import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 import CompanyListDialog from './CompanyListDialog'
 import CompanyDetailDialog from './CompanyDetailDialog'
+import { getTopicPanelOverview, pickValue } from '@/api/screen/travel-topics'
+import TopicFilterMixin from './taxiTopicMixin'
 import emptyCarImg from '@/assets/page-three/empty-car.png'
 import heavyVehicleImg from '@/assets/page-three/heavy-vehicle.png'
 import missionVehicleImg from '@/assets/page-three/mission-vehicle.png'
 import turnOffImg from '@/assets/page-three/turn-off.png'
 
-// 筛选下拉 mock（待接口确认后替换）
-const cityOptions = ['全大市', '海曙区', '鄞州区', '慈溪市', '余姚市', '北仑区', '镇海区', '奉化区', '宁海县', '江北区', '象山县']
-const companyOptions = ['所有企业', '宁波中北', '宁波大众', '宁波甬江', '宁波淮城', '宁波明州', '宁波万里', '宁波友谊', '宁波环球', '宁波长城', '宁波东方']
+// 筛选下拉：地市来自区县字典（/v1/shared/regions/tree，传 regionCode），企业清单来自专题对象接口
 const dateTypeOptions = [
     { label: '日', value: 'day' },
     { label: '周', value: 'week' },
     { label: '月', value: 'month' }
 ]
 
-// 车辆类型占比 mock（合计 9,348，与原型一致）
-const vehicleTypeRows = [
-    { name: '纯电', value: 5141, percent: 55, color: '#2D87FF' },
-    { name: '混动', value: 1402, percent: 15, color: '#00B578' },
-    { name: '汽油', value: 2057, percent: 22, color: '#8A5CF6' },
-    { name: '双燃料', value: 467, percent: 5, color: '#2FBF9B' },
-    { name: '其他', value: 280, percent: 3, color: '#7FA9F5' }
+// 能源分布维度 → 图例行（顺序与原型一致），数量取 energy、占比取 energyShare
+const ENERGY_ROWS = [
+    { dimension: 'electric', name: '纯电', color: '#2D87FF' },
+    { dimension: 'hybrid', name: '混动', color: '#00B578' },
+    { dimension: 'gasoline', name: '汽油', color: '#8A5CF6' },
+    { dimension: 'dualFuel', name: '双燃料', color: '#2FBF9B' },
+    { dimension: 'other', name: '其他', color: '#7FA9F5' }
 ]
-const capacityTotal = 9348
 
-// 出车数（实时）mock：四项合计 3674，在线 10148
-const tripCards = [
-    { key: 'empty', label: '空车', value: 1543, img: emptyCarImg },
-    { key: 'heavy', label: '重车', value: 1139, img: heavyVehicleImg },
-    { key: 'mission', label: '任务车', value: 625, img: missionVehicleImg },
-    { key: 'off', label: '熄火', value: 367, img: turnOffImg }
+// 出车数（实时）状态卡：数量取 fleet + dimension
+const FLEET_CARDS = [
+    { dimension: 'empty', label: '空车', img: emptyCarImg },
+    { dimension: 'occupied', label: '重车', img: heavyVehicleImg },
+    { dimension: 'task', label: '任务车', img: missionVehicleImg },
+    { dimension: 'ignitionOff', label: '熄火', img: turnOffImg }
 ]
-const tripOnline = 10148
 
-// 驾驶员企业排名 mock（top3 橙/红/绿，其余蓝）
-const drivers = [
-    { name: '宁波中北', value: 520, tone: 'orange' },
-    { name: '宁波大众', value: 486, tone: 'red' },
-    { name: '宁波甬江', value: 452, tone: 'green' },
-    { name: '宁波淮城', value: 418, tone: 'blue' },
-    { name: '宁波明州', value: 396, tone: 'blue' },
-    { name: '宁波万里', value: 372, tone: 'blue' },
-    { name: '宁波友谊', value: 349, tone: 'blue' },
-    { name: '宁波环球', value: 321, tone: 'blue' },
-    { name: '宁波长城', value: 298, tone: 'blue' },
-    { name: '宁波东方', value: 266, tone: 'blue' },
-    { name: '宁波中北', value: 240, tone: 'blue' },
-    { name: '宁波大众', value: 214, tone: 'blue' }
-]
-const driverTotal = 2092
-
-// 日期类型 → 时间筛选的展示与取值格式（周为原生 Date，其余为字符串）
+// 日期类型 → 时间筛选的展示与取值格式（周为原生 Date，其余为字符串；默认当前日期）
 const TIME_FORMATS = {
-    day: { format: 'yyyy-MM-dd', valueFormat: 'yyyy-MM-dd', value: '2026-09-30' },
-    week: { format: 'yyyy 第 WW 周', valueFormat: '', value: new Date(2026, 8, 30) },
-    month: { format: 'yyyy-MM', valueFormat: 'yyyy-MM', value: '2026-09' }
+    day: { format: 'yyyy-MM-dd', valueFormat: 'yyyy-MM-dd' },
+    week: { format: 'yyyy 第 WW 周', valueFormat: '' },
+    month: { format: 'yyyy-MM', valueFormat: 'yyyy-MM' }
+}
+const defaultTimeValue = type => {
+    const now = new Date()
+    if (type === 'month') return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    if (type === 'week') return now
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-// 巡游出租车专题·左侧：按原型搭建三段布局（筛选条件 / 基础运力分析 / 驾驶员），
-// 全部为静态 mock 骨架，无接口请求，待接口确认后替换数据源
+// 巡游出租车专题·左侧：基础运力分析（§4 capacity/overview）+ 驾驶员及企业排名（§5 ranking/overview）；
+// 驾驶员排名 top3 橙/红/绿、其余蓝；单接口失败时对应指标置空，不影响整页渲染
 export default {
     name: 'CruiseTaxiLeft',
     components: { ScreenPanel, ScreenModule, Pie3DChart, CompanyListDialog, CompanyDetailDialog },
-    mixins: [BarGrowInMixin],
+    mixins: [BarGrowInMixin, TopicFilterMixin],
     data() {
         return {
             companyDialogVisible: false,
             companyDetailVisible: false,
             detailCompany: null,
-            cityOptions,
-            companyOptions,
             dateTypeOptions,
-            city: '全大市',
-            company: '所有企业',
+            city: '',
+            company: '',
             dateType: 'day',
-            timeValue: TIME_FORMATS.day.value,
-            vehicleTypeRows,
-            capacityTotal,
-            companyTotal: 47,
-            tripCards,
-            tripOnline,
-            drivers,
-            driverTotal
+            timeValue: defaultTimeValue('day'),
+            vehicleTypeRows: ENERGY_ROWS.map(row => ({ ...row, value: null, percent: null })),
+            capacityTotal: null,
+            companyTotal: null,
+            tripCards: FLEET_CARDS.map(card => ({ ...card, value: null })),
+            tripOutCount: null,
+            tripOnline: null,
+            drivers: [],
+            driverTotal: null
         }
     },
     computed: {
         pieData() {
             return this.vehicleTypeRows.map(item => ({
                 name: item.name,
-                value: item.value,
+                value: item.value === null ? 0 : item.value,
                 color: item.color
             }))
-        },
-        tripOutCount() {
-            return this.tripCards.reduce((sum, card) => sum + card.value, 0)
         },
         timeFormat() {
             return TIME_FORMATS[this.dateType].format
@@ -218,23 +201,84 @@ export default {
                 disabledDate: date => Boolean(date && date.getTime() > Date.now())
             }
         },
+        // 筛选条件签名：任一变化后重新请求
+        queryKey() {
+            const time = this.timeValue instanceof Date ? this.timeValue.getTime() : this.timeValue
+            return [this.city, this.company, this.dateType, time].join('|')
+        },
         rankedDrivers() {
-            const max = Math.max(...this.drivers.map(item => item.value))
+            const max = Math.max(...this.drivers.map(item => item.value), 0)
             return this.drivers.map(item => ({
                 ...item,
-                barWidth: Math.round((item.value / max) * 78)
+                barWidth: max ? Math.round((item.value / max) * 78) : 0
             }))
         }
     },
     watch: {
-    // 切换日期类型时重置时间值（日/月为字符串，周为 Date）
+        // 切换日期类型时重置时间值（日/月为字符串，周为 Date）
         dateType(type) {
-            this.timeValue = TIME_FORMATS[type].value
+            this.timeValue = defaultTimeValue(type)
+        },
+        queryKey: {
+            immediate: true,
+            handler() {
+                this.fetchCapacity()
+                this.fetchRanking()
+            }
         }
     },
+    created() {
+        this.loadRegionOptions()
+        this.loadEnterpriseOptions('taxi')
+    },
     methods: {
+        // null 显示为「—」，0 正常显示
         formatNumber(value) {
-            return Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+        },
+        // §4 基础运力分析：企业总数 / 车辆总数 / 能源分布 / 出车状态
+        async fetchCapacity() {
+            const params = this.buildQueryParams(this)
+            try {
+                const res = await getTopicPanelOverview('taxi', 'capacity', { ...params, pageSize: 100 })
+                const list = (res && res.data && res.data.list) || []
+                this.companyTotal = pickValue(list, 'companies', 'total')
+                this.capacityTotal = pickValue(list, 'vehicles', 'total')
+                this.vehicleTypeRows = ENERGY_ROWS.map(row => {
+                    const value = pickValue(list, 'energy', row.dimension)
+                    let percent = pickValue(list, 'energyShare', row.dimension)
+                    // 占比缺失时按数量/车辆总数计算
+                    if (percent === null && value !== null && this.capacityTotal) {
+                        percent = Math.round((value / this.capacityTotal) * 100)
+                    }
+                    return { ...row, value, percent }
+                })
+                this.tripCards = FLEET_CARDS.map(card => ({ ...card, value: pickValue(list, 'fleet', card.dimension) }))
+                this.tripOutCount = pickValue(list, 'fleet', 'dispatched')
+                this.tripOnline = pickValue(list, 'fleet', 'fleetTotal')
+            } catch (e) {
+                // 请求失败保持空值
+            }
+        },
+        // §5 驾驶员及企业排名：驾驶员总数 + 企业驾驶员排行（按 sequenceNo 排序）
+        async fetchRanking() {
+            const params = this.buildQueryParams(this)
+            try {
+                const res = await getTopicPanelOverview('taxi', 'ranking', { ...params, pageSize: 100 })
+                const list = (res && res.data && res.data.list) || []
+                this.driverTotal = pickValue(list, 'drivers')
+                const tones = ['orange', 'red', 'green']
+                this.drivers = list
+                    .filter(item => item.series === 'driverRank')
+                    .sort((a, b) => (a.sequenceNo || 0) - (b.sequenceNo || 0))
+                    .map((item, index) => ({
+                        name: item.dimension || item.name,
+                        value: item.value,
+                        tone: tones[index] || 'blue'
+                    }))
+            } catch (e) {
+                // 请求失败保持空值
+            }
         },
         // 企业列表中点击企业名称 → 打开企业详情弹窗
         handleCompanyDetail(row) {

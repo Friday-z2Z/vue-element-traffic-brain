@@ -10,33 +10,33 @@
                     </div>
                     <div class="company-detail__info-item">
                         <span class="company-detail__info-label">所属区县</span>
-                        <span class="company-detail__info-value">{{ company.district }}</span>
+                        <span class="company-detail__info-value">{{ info.district }}</span>
                     </div>
                 </div>
                 <div class="company-detail__info-row">
                     <div class="company-detail__info-item">
                         <span class="company-detail__info-label">统一信用代码</span>
-                        <span class="company-detail__info-value">{{ company.creditCode }}</span>
+                        <span class="company-detail__info-value">{{ info.creditCode }}</span>
                     </div>
                     <div class="company-detail__info-item">
                         <span class="company-detail__info-label">经营范围</span>
-                        <span class="company-detail__info-value">{{ company.scope }}</span>
+                        <span class="company-detail__info-value">{{ info.scope }}</span>
                     </div>
                 </div>
                 <div class="company-detail__info-row">
                     <div class="company-detail__info-item">
                         <span class="company-detail__info-label">法人代表</span>
-                        <span class="company-detail__info-value">{{ company.legalPerson }}</span>
+                        <span class="company-detail__info-value">{{ info.legalPerson }}</span>
                     </div>
                     <div class="company-detail__info-item">
                         <span class="company-detail__info-label">联系电话</span>
-                        <span class="company-detail__info-value">{{ company.phone }}</span>
+                        <span class="company-detail__info-value">{{ info.phone }}</span>
                     </div>
                 </div>
                 <div class="company-detail__info-row">
                     <div class="company-detail__info-item">
                         <span class="company-detail__info-label">注册地址</span>
-                        <span class="company-detail__info-value">{{ company.address }}</span>
+                        <span class="company-detail__info-value">{{ info.address }}</span>
                     </div>
                 </div>
             </div>
@@ -46,13 +46,13 @@
                 <div class="company-detail__stat">
                     <span class="company-detail__stat-label">车辆数</span>
                     <div class="company-detail__stat-value">
-                        {{ company.vehicles }}<em>辆</em>
+                        {{ formatNumber(vehicleCount) }}<em>辆</em>
                     </div>
                 </div>
                 <div class="company-detail__stat">
                     <span class="company-detail__stat-label">驾驶员</span>
                     <div class="company-detail__stat-value">
-                        {{ company.drivers }}<em>人</em>
+                        {{ formatNumber(driverCount) }}<em>人</em>
                     </div>
                 </div>
             </div>
@@ -62,7 +62,7 @@
                 <span class="company-detail__detail-title">
                     <i class="company-detail__detail-bullet" />车辆明细
                 </span>
-                <span class="company-detail__detail-total">共 {{ company.vehicles }} 辆</span>
+                <span class="company-detail__detail-total">共 {{ formatNumber(vehicleCount) }} 辆</span>
             </div>
             <ScreenTable
                 class="company-detail__table"
@@ -79,9 +79,9 @@
 
             <!-- 分页：与父级企业列表弹窗同款 -->
             <div class="company-detail__pager">
-                <span>共 {{ formatNumber(vehicleRows.length) }} 条 · {{ page }}/{{ totalPages }} 页</span>
+                <span>共 {{ formatNumber(vehicleTotal) }} 条 · {{ page }}/{{ totalPages }} 页</span>
                 <Pagination
-                    :total="vehicleRows.length"
+                    :total="vehicleTotal"
                     :page="page"
                     :page-size="pageSize"
                     :pager-count="5"
@@ -98,15 +98,14 @@
 <script>
 import { ScreenDialog, ScreenTable } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
+import { getTopicObjectDetail, getTopicObjectObservations, getTopicObjects, pickValue } from '@/api/screen/travel-topics'
 
-// 车辆明细 mock 池：车牌号自 浙BT1001 起步，驾驶员/能源类型/状态循环取值（待接口确认后替换）
-const driverNames = ['张伟', '李强', '王芳', '陈杰', '刘敏', '赵磊', '孙娟', '周涛', '吴静', '郑军', '冯丽', '蒋勇']
-const energyTypes = ['插电式混动', '纯电']
-const statuses = ['空车', '重车', '任务车', '熄火']
-
-// 企业详情弹窗（企业列表中点击企业名称打开）：企业信息 + 车辆数/驾驶员统计卡 + 车辆明细表格；
-// 样式沿用弹窗现有风格（ScreenDialog + ScreenTable），车辆明细为前端分页静态 mock，
-// 待接口确认后替换为真实分页请求
+// 企业详情弹窗（企业列表中点击企业名称打开，§2/§3/§1）：
+// 基本信息取 /v1/travel/topics/objects/{id}；车辆数/驾驶员优先取
+// /v1/travel/topics/objects/{id}/observations?panel=profile（series=vehicles/drivers），
+// 缺失时回退列表行携带的排名数量；车辆明细为
+// /v1/travel/topics/objects?kind=vehicle&parentCode={企业 recordCode} 服务端分页；
+// 信用代码/经营范围/法人/电话等字段接口未返回，保留占位显示为空
 export default {
     name: 'CompanyDetailDialog',
     components: { ScreenDialog, ScreenTable, Pagination },
@@ -118,6 +117,11 @@ export default {
         company: {
             type: Object,
             default: null
+        },
+        // 专题编码：taxi / rideHailing（车辆明细按 topic+kind=vehicle 查询）
+        topic: {
+            type: String,
+            default: 'taxi'
         }
     },
     data() {
@@ -128,6 +132,18 @@ export default {
                 { key: 'energy', label: '能源类型', flex: 1 },
                 { key: 'status', label: '状态', flex: 1 }
             ],
+            info: {
+                district: '',
+                creditCode: '',
+                scope: '',
+                legalPerson: '',
+                phone: '',
+                address: ''
+            },
+            vehicles: null,
+            drivers: null,
+            vehicleRows: [],
+            vehicleTotal: 0,
             page: 1,
             pageSize: 5
         }
@@ -141,37 +157,96 @@ export default {
                 this.$emit('update:visible', val)
             }
         },
-        // 车辆明细按企业车辆数生成 mock 行
-        vehicleRows() {
-            if (!this.company) return []
-            const count = this.company.vehicles || 0
-            return Array.from({ length: count }, (_, i) => ({
-                plate: `浙BT${1001 + i}`,
-                driver: driverNames[i % driverNames.length],
-                energy: energyTypes[i % energyTypes.length],
-                status: statuses[i % statuses.length]
-            }))
+        // 统计卡数量：接口未返回时回退列表行携带的排名数量
+        vehicleCount() {
+            if (this.vehicles !== null) return this.vehicles
+            return this.company ? (this.company.vehicles || 0) : 0
+        },
+        driverCount() {
+            if (this.drivers !== null) return this.drivers
+            return this.company ? (this.company.drivers || 0) : 0
         },
         totalPages() {
-            return Math.max(1, Math.ceil(this.vehicleRows.length / this.pageSize))
+            return Math.max(1, Math.ceil(this.vehicleTotal / this.pageSize))
         },
         pagedRows() {
-            const start = (this.page - 1) * this.pageSize
-            return this.vehicleRows.slice(start, start + this.pageSize)
+            return this.vehicleRows
         }
     },
     watch: {
-        // 弹窗每次打开回到第一页
+        // 弹窗打开/切换企业时重新拉取档案与车辆明细
         visible(val) {
-            if (val) this.page = 1
+            if (val) {
+                this.page = 1
+                this.fetchCompanyProfile()
+                this.fetchVehicleRows()
+            }
         }
     },
     methods: {
         formatNumber(value) {
-            return Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+        },
+        // §2 基本信息 + §3 panel=profile 档案指标
+        async fetchCompanyProfile() {
+            if (!this.company || !this.company.id) return
+            try {
+                const res = await getTopicObjectDetail(this.company.id)
+                const data = (res && res.data) || {}
+                this.info = {
+                    district: data.regionName || '',
+                    creditCode: '',
+                    scope: '',
+                    legalPerson: '',
+                    phone: '',
+                    address: data.address || ''
+                }
+            } catch (e) {
+                // 请求失败保留列表行信息
+            }
+            try {
+                const res = await getTopicObjectObservations(this.company.id, { panel: 'profile', pageSize: 100 })
+                const list = (res && res.data && res.data.list) || []
+                const vehicles = pickValue(list, 'vehicles')
+                const drivers = pickValue(list, 'drivers')
+                if (vehicles !== null) this.vehicles = vehicles
+                if (drivers !== null) this.drivers = drivers
+            } catch (e) {
+                // 请求失败回退列表行数量
+            }
+        },
+        // §1 企业车辆明细：parentCode = 企业 recordCode，服务端分页
+        async fetchVehicleRows() {
+            if (!this.company || !this.company.recordCode) {
+                this.vehicleRows = []
+                this.vehicleTotal = 0
+                return
+            }
+            try {
+                const res = await getTopicObjects({
+                    topic: this.topic,
+                    kind: 'vehicle',
+                    parentCode: this.company.recordCode,
+                    page: this.page,
+                    pageSize: this.pageSize
+                })
+                const data = (res && res.data) || {}
+                this.vehicleRows = (data.list || []).map(item => ({
+                    // 车辆名称即车牌号；驾驶员/能源类型接口未返回，保留占位显示为空
+                    plate: item.name,
+                    driver: '',
+                    energy: '',
+                    status: item.status || ''
+                }))
+                this.vehicleTotal = data.total || 0
+            } catch (e) {
+                this.vehicleRows = []
+                this.vehicleTotal = 0
+            }
         },
         handlePageChange(page) {
             this.page = page
+            this.fetchVehicleRows()
         }
     }
 }

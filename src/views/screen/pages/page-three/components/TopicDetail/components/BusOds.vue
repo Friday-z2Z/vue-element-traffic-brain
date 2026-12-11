@@ -8,7 +8,7 @@
             </div>
             <div
                 v-for="(row, index) in rows"
-                :key="`${row.from}-${row.to}`"
+                :key="`od-${index}`"
                 :class="['bus-ods__row', { 'is-stripe': index % 2 === 1 }]"
             >
                 <span class="bus-ods__cell is-from">{{ row.from }}</span>
@@ -21,21 +21,33 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import { topicState } from '../../../travel/topic'
 
-// 站点OD客流（演示数据，待接口接入后替换）
-const ROWS = [
-    { from: '宁波火车北站', to: '鼓楼', count: 300 },
-    { from: '鼓楼', to: '天一广场', count: 260 },
-    { from: '天一广场', to: '江厦桥东', count: 210 },
-    { from: '江厦桥东', to: '甬江大桥', count: 160 },
-    { from: '甬江大桥', to: '常洪隧道', count: 120 }
+// OD 接口暂未提供，站点名取站点接口，客流量为零值占位
+const EMPTY_ROWS = [
+    { from: '—', to: '—', count: 0 },
+    { from: '—', to: '—', count: 0 },
+    { from: '—', to: '—', count: 0 },
+    { from: '—', to: '—', count: 0 },
+    { from: '—', to: '—', count: 0 }
 ]
 
 export default {
     name: 'BusOds',
     components: { ScreenModule },
     data() {
-        return { rows: ROWS }
+        return { emptyRows: EMPTY_ROWS }
+    },
+    computed: {
+        rows() {
+            const stations = (topicState.bus.stations || []).map(row => row.name || row.stationName || '—')
+            if (stations.length < 2) return this.emptyRows
+            return this.emptyRows.map((item, index) => ({
+                ...item,
+                from: stations[index % stations.length],
+                to: stations[(index + 1) % stations.length]
+            }))
+        }
     }
 }
 </script>

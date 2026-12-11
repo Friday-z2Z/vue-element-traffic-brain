@@ -15,7 +15,7 @@ export const situationStats = [
     { key: 'disposalRate', label: '应急处置率', unit: '%', icon: disposalRateIcon }
 ]
 
-// 公路应急力量（数值来自 /v1/emergency/resources 明细按 type 汇总）
+// 公路应急力量（数值来自 /v1/emergency/road/overview 的 resources.distribution.type）
 export const forceStats = [
     { key: 'base', label: '应急基地', unit: '个', icon: baseIcon },
     { key: 'team', label: '应急队伍', unit: '支', icon: teamIcon },

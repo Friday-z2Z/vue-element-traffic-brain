@@ -45,6 +45,7 @@
 
 <script>
 import { DISTRICT_CENTER } from '../../../mapLocate'
+import { topicState } from '../../../travel/topic'
 
 const DISTRICT_OPTIONS = Object.keys(DISTRICT_CENTER)
 
@@ -52,7 +53,6 @@ export default {
     name: 'BusStation',
     data() {
         return {
-            stationName: 'XXXX站',
             district: 'all',
             company: 'all',
             keyword: '',
@@ -60,6 +60,13 @@ export default {
             period: 'all',
             date: '2026-09-30',
             districtOptions: DISTRICT_OPTIONS
+        }
+    },
+    computed: {
+        stationName() {
+            const active = topicState.bus.activeStation
+            const first = (topicState.bus.stations || [])[0] || {}
+            return (active && (active.name || active.stationName)) || first.name || first.stationName || '—'
         }
     }
 }
