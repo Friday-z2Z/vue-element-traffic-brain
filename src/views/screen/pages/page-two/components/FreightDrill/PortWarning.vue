@@ -7,7 +7,7 @@
                 <div class="warning-drill__stats"><div v-for="item in stats" :key="item[0]"><span>{{ item[0] }}</span><strong>{{ item[1] }}</strong></div></div>
                 <div class="warning-drill__fields"><div v-for="item in fields" :key="item[0]" :class="{ 'warning-drill__field--wide': item[2] }"><span>{{ item[0] }}</span><b>{{ item[1] }}</b></div></div>
             </section>
-            <section class="warning-drill__card"><h4>近 7 日聚集预警（次）</h4><div ref="chart" class="warning-drill__chart" /></section>
+            <section class="warning-drill__card"><h4>近 7 日聚集预警（次）</h4><div v-if="detailCounts.length || !detailLoaded" ref="chart" class="warning-drill__chart" /><Empty v-else auto description="暂无数据" /></section>
         </template>
         <section v-for="section in sections" :key="section.title" class="warning-drill__card">
             <h4>{{ section.title }} <small v-if="!selected">{{ section.source }}</small><small v-if="!selected">共 {{ section.kind === 'warning' ? (total == null ? '-' : total) : visibleRows(section).length }} 条</small><button class="warning-drill__export" type="button" @click="exportRows(section)">导出</button></h4>
@@ -20,13 +20,15 @@
     </div>
 </template>
 <script>
+import Empty from '@/components/Empty'
 import { getGatheringAlerts, getPortRecords } from '@/api/screen/freight'
 import { getBusinessYear, pickData } from '../../utils'
 
 const STATUS = { pending: '待处置', processing: '处理中', disposed: '已处置' }
 export default {
     name: 'PortWarning',
-    data() { return { selected: null, kind: '', keywords: { warning: '', heat: '' }, chart: null, alerts: [], dailyCounts: [], detailCounts: [], heatZones: [], version: '', page: 1, pageSize: 20, total: null } },
+    components: { Empty },
+    data() { return { selected: null, kind: '', keywords: { warning: '', heat: '' }, chart: null, alerts: [], dailyCounts: [], detailCounts: [], heatZones: [], version: '', page: 1, pageSize: 20, total: null, detailLoaded: true } },
     computed: {
         isHeat() { return this.kind === 'heat' },
         stats() { const r = this.selected || []; const raw = r[4] || {}; return [['聚集车辆数', raw.vehicleCount == null ? '-' : `${raw.vehicleCount} 辆`], ['处置状态', STATUS[raw.status] || raw.status || '-'], ['关联企业', raw.enterpriseName || '-'], ['持续时长', raw.durationMinutes == null ? '-' : `${raw.durationMinutes} 分钟`]] },
@@ -48,9 +50,9 @@ export default {
         grid(section) { return { gridTemplateColumns: section.widths || 'repeat(4, minmax(0, 1fr))' } },
         badgeClass(value) { return { 'is-mid': value === '处理中' || value === '待处置', 'is-low': value === '已处置' } },
         async openDetail(kind, row) {
-            this.kind = kind; this.selected = row; this.detailCounts = []; this.$emit('detail-change', '集卡聚集预警详情')
+            this.kind = kind; this.selected = row; this.detailCounts = []; this.detailLoaded = false; this.$emit('detail-change', '集卡聚集预警详情')
             const raw = row[4] || {}
-            if (!raw.location) return
+            if (!raw.location) { this.detailLoaded = true; return }
             try {
                 const params = { year: getBusinessYear(), location: raw.location, page: 1, pageSize: 1 }
                 if (raw.dataVersion || this.version) params.dataVersion = raw.dataVersion || this.version
@@ -58,7 +60,7 @@ export default {
                 if (this.selected !== row) return
                 this.detailCounts = (pickData(response) || {}).dailyCounts || []
                 this.$nextTick(() => { this.$el.scrollTop = 0; this.drawChart() })
-            } catch (err) { console.warn('[甬港畅通] 地点预警趋势查询失败', err) }
+            } catch (err) { console.warn('[甬港畅通] 地点预警趋势查询失败', err) } finally { if (this.selected === row) this.detailLoaded = true }
         },
         back() { this.destroyChart(); this.selected = null; this.kind = ''; this.$emit('detail-change', '') },
         destroyChart() { if (this.chart) this.chart.dispose(); this.chart = null; window.removeEventListener('resize', this.resizeChart) },

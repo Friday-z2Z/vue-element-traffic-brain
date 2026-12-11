@@ -12,11 +12,13 @@
         <div class="yard-district__charts">
             <section class="yard-district__card">
                 <div class="yard-district__card-title">区县月接入堆场分布 · 近 12 个月</div>
-                <div :ref="'trendRef'" class="yard-district__chart" />
+                <div v-if="months.length || !loaded" :ref="'trendRef'" class="yard-district__chart" />
+                <Empty v-else auto description="暂无数据" />
             </section>
             <section class="yard-district__card">
                 <div class="yard-district__card-title">区县堆场对比</div>
-                <div :ref="'compareRef'" class="yard-district__chart" />
+                <div v-if="districts.length || !loaded" :ref="'compareRef'" class="yard-district__chart" />
+                <Empty v-else auto description="暂无数据" />
             </section>
         </div>
 
@@ -36,12 +38,14 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
+                <Empty v-if="loaded && !rows.length" auto description="暂无数据" />
             </div>
         </section>
     </div>
 </template>
 
 <script>
+import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getFacilitySnapshots, getPortRecords } from '@/api/screen/freight'
 import { getBusinessYear, getBusinessMonth } from '../../utils'
@@ -65,6 +69,7 @@ const BAR_STYLE = {
 
 export default {
     name: 'YardDistrictDetail',
+    components: { Empty },
     props: { regionCode: { type: String, default: '' }},
     data() {
         return {
@@ -73,7 +78,9 @@ export default {
             profiles: [],
             efficiency: null,
             observations: [],
-            chartMap: {}
+            chartMap: {},
+            // 数据加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false
         }
     },
     computed: {
@@ -152,6 +159,17 @@ export default {
             } catch (err) {
                 this.records = []
                 console.warn('[甬港畅通] 堆场区县查询失败', err)
+            } finally {
+                this.loaded = true
+                // 空数据的图表容器已被 Empty 占位替换，释放对应实例避免对脱离节点渲染
+                if (!this.months.length) this.disposeChart('trendRef')
+                if (!this.districts.length) this.disposeChart('compareRef')
+            }
+        },
+        disposeChart(refName) {
+            if (this.chartMap[refName]) {
+                this.chartMap[refName].dispose()
+                delete this.chartMap[refName]
             }
         },
         // 行点击 → 上抛区县详情数据
@@ -173,6 +191,7 @@ export default {
             this.renderChart(chart, refName)
         },
         renderChart(chart, refName) {
+            if (!chart) return
             if (refName === 'trendRef') {
                 const values = this.months.map(month => this.profiles.filter(item => String(item.joinedOn).startsWith(month)).length)
                 chart.setOption({

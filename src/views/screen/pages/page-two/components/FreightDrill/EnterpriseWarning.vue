@@ -1,21 +1,21 @@
 <template>
-    <ScreenDialog :visible="visible" :title="selected ? '企业预警详情' : '企业预警数量分析 · 企业预警明细'" :width="1100" @update:visible="$emit('update:visible', $event)">
-        <div v-if="visible" class="enterprise-warning">
-            <div v-if="selected" class="context"><span>当前记录：<strong>{{ selected.name }}</strong> 来自 企业预警数量分析 · 企业预警明细</span><button type="button" @click="back">← 返回上级</button></div>
+    <ScreenDialog :visible="visible" :title="selected ? '企业信用与事故详情' : '企业信用与事故明细（低分优先）'" :width="1100" @update:visible="$emit('update:visible', $event)">
+        <div v-if="visible" v-loading="loading" class="enterprise-warning">
+            <div v-if="selected" class="context"><span>当前记录：<strong>{{ selected.name }}</strong> 来自 企业信用与事故明细（低分优先）</span><button type="button" @click="back">← 返回上级</button></div>
             <div :key="selected ? 'detail' : 'overview'" class="scroll-body">
                 <template v-if="selected">
-                    <section><h4>企业预警归集 <small>省道路运输 + 卫星定位 + 执法管理 日更新</small></h4>
+                    <section><h4>企业信用与事故归集 <small>省信用交通 + 执法管理 日更新</small></h4>
                         <div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
                         <div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
                     </section>
-                    <section><h4>近 12 个月该企业预警（起）</h4><div ref="detailChart" class="chart" /></section>
+                    <section><h4>近 12 个月该企业预警（起）</h4><Empty auto description="暂无数据" /></section>
                     <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" size="mini" height="240"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '处置状态' || col === '结果'" class="badge" :class="{ warn: ['处置中', '整改中'].includes(scope.row[i]), bad: scope.row[i] === '已逾期' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
                 </template>
                 <template v-else>
                     <div class="stats"><div v-for="item in overviewStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
-                    <section><h4>企业预警数量排名（TOP8，起）</h4><div ref="rankChart" class="chart" /></section>
-                    <section><h4>重点企业预警类型构成（起）</h4><div ref="typeChart" class="chart" /></section>
-                    <section><h4>企业预警明细（TOP9）</h4><el-table :data="rows" size="mini" height="280" class="clickable" @row-click="openDetail"><el-table-column prop="name" label="企业名称" min-width="220" /><el-table-column prop="count" label="预警数" width="100" /><el-table-column prop="share" label="占比" width="100" /><el-table-column prop="type" label="主要类型" min-width="150" /><el-table-column label="状态" width="120"><template slot-scope="scope"><span class="badge" :class="{ warn: scope.row.status === '重点监管' }">{{ scope.row.status }}</span></template></el-table-column></el-table></section>
+                    <section><h4>企业预警数量排名（TOP8，起）</h4><div v-if="rankRows.length" ref="rankChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>预警类型构成（起）</h4><div v-if="typeRows.length" ref="typeChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>企业信用与事故明细（低分优先）</h4><el-table :data="rows" size="mini" height="280" class="clickable" @row-click="openDetail"><el-table-column prop="name" label="企业名称" min-width="220" show-overflow-tooltip /><el-table-column prop="scoreText" label="信用评分" width="100" /><el-table-column label="信用等级" width="100"><template slot-scope="scope"><span class="badge" :class="{ warn: ['C', 'D'].includes(scope.row.grade) }">{{ scope.row.grade }}</span></template></el-table-column><el-table-column prop="warnText" label="预警数" width="100" /><el-table-column prop="accidentText" label="事故数" width="100" /></el-table></section>
                 </template>
             </div>
         </div>
@@ -24,34 +24,139 @@
 <script>
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
-const enterprises = [['宁波港东南物流', 62], ['宁波顺达重载', 54], ['宁波甬安危化', 47], ['宁波港联物流', 41], ['宁波迅驰供应链', 36], ['宁波安途运输', 31], ['宁波海陆通货运', 27], ['宁波集装箱运输', 23], ['宁波甬通物流', 19]]
-const warningTypes = ['车辆年检到期/不达标', '营运证过期', '经营许可证到期', '企业备案核查', '超速驾驶', '长时间驾驶', '未开启卫星定位', '违规上高速']
+import Empty from '@/components/Empty'
+import request from '@/utils/request'
+import { getEnterpriseRankings, getWarningsOverview } from '@/api/screen/freight'
+import { pickData, toNum, formatNumberOrDash, hasValue, getBusinessYear } from '../../utils'
+
+// 经营状态编码 → 中文（档案 operatingStatus，缺失时展示原始值）
+const OPERATING_STATUS = { normal: '正常', abnormal: '异常' }
+
 export default {
-    components: { ScreenDialog },
+    components: { ScreenDialog, Empty },
     props: { visible: Boolean },
-    data() { return { selected: null, charts: [] } },
+    data() { return { selected: null, charts: [], loading: false, rankings: [], overview: null, profile: null } },
     computed: {
-        rows() { const types = ['超速驾驶', '长时间驾驶', '未开启卫星定位', '证件到期']; return enterprises.map(([name, count], i) => ({ name, count, share: (count / 618 * 100).toFixed(1) + '%', type: types[i % 4], status: i < 3 ? '重点监管' : '关注' })) },
-        overviewStats() { return [{ label: '预警企业', value: 168, unit: '家' }, { label: '预警总数', value: 618, unit: '起' }, { label: '首位企业', value: 62, unit: '起' }, { label: '前三占比', value: '26.4', unit: '%' }] },
-        detailStats() { const count = this.selected.count; const qualification = Math.round(count * 0.35); return [{ label: '预警总数', value: count, unit: '起' }, { label: '经营资质预警', value: qualification, unit: '起' }, { label: '违规营运预警', value: count - qualification, unit: '起' }, { label: '处置率', value: (Math.round(count * 0.72) / count * 100).toFixed(1), unit: '%' }] },
-        fields() { const s = this.selected; const q = Math.round(s.count * 0.35); return [{ label: '企业名称', value: s.name }, { label: '所属区县', value: '奉化区西坞街道' }, { label: '经营业态', value: '普通货运' }, { label: '车辆数', value: '133 辆' }, { label: '预警总数', value: s.count + ' 起' }, { label: '占全市预警', value: s.share }, { label: '经营资质预警', value: q + ' 起' }, { label: '违规营运预警', value: (s.count - q) + ' 起' }, { label: '主要预警类型', value: s.type }, { label: '已处理', value: Math.round(s.count * 0.72) + ' 起' }, { label: '统计周期', value: '2026-10-24 ~ 2026-10-30（近7天）' }, { label: '监管状态', value: s.status }, { label: '数据来源', value: '省道路运输基础库 + 省卫星定位平台 + 执法管理' }] },
-        tables() { return [{ title: '预警明细', columns: ['预警时间', '车牌', '预警类型', '预警类别', '发生地点', '处置状态'], rows: warningTypes.map((type, i) => ['2026-10-' + (30 - i % 7) + ' 09:30', '浙B' + (10001 + i * 123), type, i < 4 ? '经营资质预警' : '违规营运行为预警', '奉化区西坞街道', ['已处理', '处置中', '已处理', '已逾期'][i % 4]]) }, { title: '处置记录', columns: ['时间', '处置环节', '责任单位', '结果'], rows: ['预警下发', '企业签收', '现场核查', '整改落实', '复查', '归档'].map((step, i) => ['2026-10-' + (24 + i) + ' 09:30', step, ['市交通运输局', '区交通运输局', '企业安全员'][i % 3], ['已下发', '已签收', '已核查', '整改中', '已复查', '已归档'][i]]) }] }
+        // 企业预警数：overview.enterpriseCounts 为 { 企业ID: 预警数 }
+        warnCounts() { return (this.overview && this.overview.enterpriseCounts) || {} },
+        // 企业信用与事故明细：信用评分低分优先（事故数接口未接入时展示 '-'）
+        rows() {
+            return [...this.rankings].sort((a, b) => {
+                const scoreA = hasValue(a.score) ? toNum(a.score) : Number.POSITIVE_INFINITY
+                const scoreB = hasValue(b.score) ? toNum(b.score) : Number.POSITIVE_INFINITY
+                return scoreA - scoreB
+            }).map(item => {
+                const warn = toNum(this.warnCounts[item.enterpriseId], 0)
+                return {
+                    ...item,
+                    scoreText: formatNumberOrDash(item.score),
+                    warnText: item.enterpriseId && hasValue(this.warnCounts[item.enterpriseId]) ? warn : '-',
+                    accidentText: formatNumberOrDash(item.accidentCount)
+                }
+            })
+        },
+        rankRows() {
+            return Object.entries(this.warnCounts)
+                .map(([id, count]) => ({ id, count: toNum(count, 0), name: this.nameOf(id) }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 8)
+        },
+        // 预警类型构成（全市，接口 types 为 { 编码: 数量 }）
+        typeRows() {
+            const types = (this.overview && this.overview.types) || {}
+            return Object.entries(types).map(([key, value]) => ({ name: key, value: toNum(value, 0) }))
+        },
+        overviewStats() {
+            const overview = this.overview || {}
+            const total = toNum(overview.total, 0)
+            const counts = Object.entries(this.warnCounts).map(([, count]) => toNum(count, 0)).sort((a, b) => b - a)
+            const top3 = counts.slice(0, 3).reduce((sum, count) => sum + count, 0)
+            return [
+                { label: '预警企业', value: counts.length ? formatNumberOrDash(counts.length) : '-', unit: '家' },
+                { label: '预警总数', value: formatNumberOrDash(overview.total), unit: '起' },
+                { label: '首位企业', value: counts.length ? formatNumberOrDash(counts[0]) : '-', unit: '起' },
+                { label: '前三占比', value: total && counts.length ? (top3 / total * 100).toFixed(1) : '-', unit: '%' }
+            ]
+        },
+        detailStats() {
+            const s = this.selected
+            return [
+                { label: '信用评分', value: formatNumberOrDash(s.score), unit: '分' },
+                { label: '信用等级', value: s.grade || '-', unit: '' },
+                { label: '预警数', value: s.warnText, unit: '起' },
+                { label: '事故数', value: s.accidentText, unit: '起' }
+            ]
+        },
+        fields() {
+            const s = this.selected
+            const profile = this.profile || {}
+            const status = profile.operatingStatus
+            return [
+                { label: '企业名称', value: s.name },
+                { label: '所属区县', value: profile.regionName || '-' },
+                { label: '统一社会信用代码', value: profile.unifiedCreditCode || '-' },
+                { label: '法定代表人', value: profile.legalRepresentative || '-' },
+                { label: '经营状态', value: hasValue(status) ? (OPERATING_STATUS[status] || status) : '-' },
+                { label: '注册地址', value: profile.address || '-' },
+                { label: '信用评分', value: formatNumberOrDash(s.score) + ' 分' },
+                { label: '信用等级', value: s.grade || '-' },
+                { label: '信用排名', value: hasValue(s.rank) ? '第 ' + s.rank + ' 名' : '-' },
+                { label: '预警数', value: s.warnText + ' 起' },
+                { label: '事故数', value: s.accidentText === '-' ? '-' : s.accidentText + ' 起' },
+                { label: '数据来源', value: '省信用交通 + 执法管理' }
+            ]
+        },
+        tables() {
+            const columns = ['预警时间', '预警类型', '预警等级', '发生地点', '处置状态']
+            // 预警线索未提供企业维度明细，接口字段就绪后自动回填
+            return [
+                { title: '预警明细', columns, rows: [] },
+                { title: '处置记录', columns: ['时间', '处置环节', '责任单位', '结果'], rows: [] }
+            ]
+        }
     },
-    watch: { visible(value) { if (value) { this.selected = null; this.draw() } else this.dispose() } },
+    watch: { visible(value) { if (value) { this.selected = null; this.fetchData() } else this.dispose() } },
     beforeDestroy() { this.dispose() },
     methods: {
-        openDetail(row) { this.selected = row; this.draw() },
-        back() { this.selected = null; this.draw() },
+        nameOf(id) {
+            const row = this.rankings.find(item => item.enterpriseId === id)
+            return row ? row.name : '企业 ' + id
+        },
+        fetchData() {
+            this.loading = true
+            const year = getBusinessYear()
+            Promise.all([
+                getEnterpriseRankings({ year }).catch(() => null),
+                getWarningsOverview({ period: 'year', year }).catch(() => null)
+            ]).then(([rankingRes, overviewRes]) => {
+                const rankingData = pickData(rankingRes)
+                this.rankings = (rankingData && rankingData.ranking) || []
+                this.overview = pickData(overviewRes)
+                this.$nextTick(this.draw)
+            }).finally(() => { this.loading = false })
+        },
+        // 企业档案按名称检索（与 EnterpriseDetail 同口径），补充详情字段
+        loadProfile(name) {
+            this.profile = null
+            request({ url: '/v1/enterprise/profiles', method: 'get', params: { keyword: name, page: 1, pageSize: 5 }}).then(res => {
+                const data = pickData(res)
+                const list = (data && data.list) || []
+                const matched = this.selected ? list.find(row => row.name === this.selected.name || row.enterpriseId === this.selected.enterpriseId) : null
+                this.profile = matched || list[0] || null
+            }).catch(() => { this.profile = null })
+        },
+        openDetail(row) { this.selected = row; this.loadProfile(row.name); this.draw() },
+        back() { this.selected = null; this.profile = null; this.draw() },
         dispose() { this.charts.forEach(chart => chart.dispose()); this.charts = [] },
         makeChart(el, option) { if (!el) return; const chart = echarts.init(el); chart.setOption(option); this.charts.push(chart) },
         draw() {
             this.dispose(); this.$nextTick(() => {
-                if (this.selected) { this.makeChart(this.$refs.detailChart, { grid: { left: 45, right: 20, top: 20, bottom: 30 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'category', boundaryGap: false, data: ['25-11', '25-12', '26-01', '26-02', '26-03', '26-04', '26-05', '26-06', '26-07', '26-08', '26-09', '26-10'] }, yAxis: { type: 'value', scale: true }, series: [{ type: 'line', data: [0.8, 1.05, 0.95, 1.2, 1.1, 0.75, 1.25, 0.9, 0.8, 1, 0.95, 0.75].map(v => Math.max(3, Math.round(this.selected.count * 0.36 * v))), itemStyle: { color: '#3287ff' }, areaStyle: { color: 'rgba(50,135,255,.18)' }}] }); return }
-                this.makeChart(this.$refs.rankChart, { grid: { left: 130, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rows.slice(0, 8).map(row => row.name) }, series: [{ type: 'bar', barMaxWidth: 14, data: this.rows.slice(0, 8).map(row => row.count), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
-                this.makeChart(this.$refs.typeChart, { color: ['#3287ff', '#67a5ff', '#2369c9', '#9bc5ff'], grid: { left: 45, right: 20, top: 42, bottom: 30 }, tooltip: { trigger: 'axis' }, legend: { top: 0 }, xAxis: { type: 'category', data: ['港东南物流', '顺达重载', '甬安危化'] }, yAxis: { type: 'value' }, series: [{ name: '超速驾驶', data: [22, 19, 12] }, { name: '长时间驾驶', data: [16, 14, 9] }, { name: '未开启卫星定位', data: [12, 9, 14] }, { name: '证件到期', data: [12, 12, 12] }].map(item => ({ ...item, type: 'bar', barMaxWidth: 24 })) })
+                if (this.selected) return
+                this.makeChart(this.$refs.rankChart, { grid: { left: 130, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rankRows.map(row => row.name) }, series: [{ type: 'bar', barMaxWidth: 14, data: this.rankRows.map(row => row.count), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
+                this.makeChart(this.$refs.typeChart, { color: ['#3287ff', '#67a5ff', '#2369c9', '#9bc5ff'], grid: { left: 45, right: 20, top: 42, bottom: 30 }, tooltip: { trigger: 'axis' }, legend: { top: 0 }, xAxis: { type: 'category', data: this.typeRows.map(row => row.name) }, yAxis: { type: 'value' }, series: [{ name: '预警数量', type: 'bar', barMaxWidth: 24, data: this.typeRows.map(row => row.value) }] })
             })
         },
-        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = this.selected.name + '-' + table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
+        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = (this.selected ? this.selected.name + '-' : '') + table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
     }
 }
 </script>

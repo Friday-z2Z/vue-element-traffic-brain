@@ -30,7 +30,8 @@
         <!-- 今日 24 小时车位利用率 -->
         <section class="saturation-detail__card">
             <div class="saturation-detail__card-title">今日 24 小时车位利用率（%）</div>
-            <div ref="chart" class="saturation-detail__chart" />
+            <div v-if="slotObservations.length || !loaded" ref="chart" class="saturation-detail__chart" />
+            <Empty v-else auto description="暂无数据" />
         </section>
 
         <!-- 今日分时段饱和度 -->
@@ -49,6 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
+                <Empty v-if="loaded && !periods.length" auto description="暂无数据" />
             </div>
         </section>
 
@@ -65,6 +67,7 @@
                 <div v-for="recent in recents" :key="recent[0]" class="saturation-detail__row" :style="gridStyleOf(recentColumns.length)">
                     <span v-for="(cell, index) in recent" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="loaded && !recents.length" auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -72,12 +75,14 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import Empty from '@/components/Empty'
 import { loadFacilityData, displayValue, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 const LEVEL_COLORS = { 高: '#d84545', 中: '#e6822a', 低: '#14a06e' }
 
 export default {
     name: 'SaturationDetail',
+    components: { Empty },
     mixins: [EChartMixin],
     props: {
         // 饱和度清单点击行派生：name/regionName/utilization/vacancy/level
@@ -112,7 +117,9 @@ export default {
             periods: [],
             slotObservations: [],
             recentColumns: ['日期', '日均在停', '峰值在停', '利用率', '空置率'],
-            recents: []
+            recents: [],
+            // 数据加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false
         }
     },
     mounted() {
@@ -129,6 +136,9 @@ export default {
             const today = data.observations.filter(r => r.periodType === 'day' && r.recordDate === this.row.recordDate)
             this.kvList = this.kvList.map(item => item.label === '高峰时段' ? { ...item, value: peak ? displayValue(peak.periodLabel) : '-' } : item.label === '日均周转' ? { ...item, value: today.length === 1 ? displayValue(today[0].turnoverRate) : '-' } : item)
             this.recents = data.observations.filter(r => r.periodType === 'day').sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).slice(0, 6).map(r => [r.recordDate, displayValue(r.averageOccupied), displayValue(r.peakOccupied), rate(r.averageOccupied, r.capacity), rate(r.available, r.capacity)])
+            this.loaded = true
+            // 空数据时图表容器被 Empty 占位替换，释放已挂载的实例
+            if (!this.slotObservations.length && this.destroyChart) this.destroyChart()
             this.renderChart()
         },
         gridStyleOf(count) {

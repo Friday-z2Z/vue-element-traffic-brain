@@ -7,7 +7,8 @@
                     <div class="yard-facility__card-title">{{ panel.title }}</div>
                     <span v-for="tag in panel.tags" :key="tag" class="yard-facility__tag" :class="{ 'yard-facility__tag--day': tag === '日更新' }">{{ tag }}</span>
                 </div>
-                <div :ref="panel.ref" class="yard-facility__chart" />
+                <div v-if="panel.names.length || !loaded" :ref="panel.ref" class="yard-facility__chart" />
+                <Empty v-else auto description="暂无数据" />
             </section>
         </div>
 
@@ -36,6 +37,7 @@
 </template>
 
 <script>
+import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getFacilitySnapshots } from '@/api/screen/freight'
 import { getBusinessYear, getBusinessMonth } from '../../utils'
@@ -57,13 +59,16 @@ const BAR_STYLE = {
 
 export default {
     name: 'YardFacility',
+    components: { Empty },
     props: { regionCode: { type: String, default: '' }},
     data() {
         return {
             columns: ['堆场名称', '所在区县', '箱区容量(TEU)', '今日预约'],
             keyword: '',
             records: [],
-            chartMap: {}
+            chartMap: {},
+            // 数据加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false
         }
     },
     computed: {
@@ -116,6 +121,15 @@ export default {
             } catch (err) {
                 this.records = []
                 console.warn('[甬港畅通] 堆场记录查询失败', err)
+            } finally {
+                this.loaded = true
+                // 空数据的图表容器已被 Empty 占位替换，释放对应实例避免对脱离节点渲染
+                this.panels.forEach(panel => {
+                    if (!panel.names.length && this.chartMap[panel.ref]) {
+                        this.chartMap[panel.ref].dispose()
+                        delete this.chartMap[panel.ref]
+                    }
+                })
             }
         },
         // 行点击 → 上抛堆场详情数据（名称/区县/箱区容量/今日预约）
@@ -126,6 +140,7 @@ export default {
             return { gridTemplateColumns: '2fr 1fr 1.3fr 1fr' }
         },
         renderChart(chart, panel) {
+            if (!chart) return
             const max = Math.max(0, ...panel.values)
             chart.setOption({
                 animationDuration: 600,

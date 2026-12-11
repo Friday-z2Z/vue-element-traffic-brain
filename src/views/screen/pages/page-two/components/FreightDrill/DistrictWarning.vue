@@ -1,18 +1,18 @@
 <template>
-    <ScreenDialog :visible="visible" :title="selected ? '区县预警分布详情' : '注册地分析 · 区县预警分布'" :width="1100" @update:visible="$emit('update:visible', $event)">
-        <div v-if="visible" class="district-warning">
-            <div v-if="selected" class="context"><span>当前记录：<strong>{{ selected.name }}</strong> 来自 注册地分析 · 区县预警分布</span><button type="button" @click="back">← 返回上级</button></div>
+    <ScreenDialog :visible="visible" :title="selected ? '区县供需运行详情' : '供需运行 · 各区县明细'" :width="1100" @update:visible="$emit('update:visible', $event)">
+        <div v-if="visible" v-loading="loading" class="district-warning">
+            <div v-if="selected" class="context"><span>当前记录：<strong>{{ selected.name }}</strong> 来自 供需运行 · 各区县明细</span><button type="button" @click="back">← 返回上级</button></div>
             <div :key="selected ? 'detail' : 'overview'" class="scroll-body">
                 <template v-if="selected">
-                    <section><h4>区县预警分布 <small>省道路运输 + 卫星定位 + 执法管理 日更新</small></h4><div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div><div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div></section>
-                    <section><h4>近 12 个月该区县预警（起）</h4><div ref="detailChart" class="chart" /></section>
+                    <section><h4>区县供需运行 <small>货运市场监测 + 货运预警线索 日更新</small></h4><div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div><div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div></section>
+                    <section><h4>近 12 个月该区县预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
                     <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" height="240" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '状态'" class="badge" :class="{ warn: scope.row[i] === '重点关注' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
                 </template>
                 <template v-else>
                     <div class="stats"><div v-for="item in overviewStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
-                    <section><h4>各区县预警事件数（起）</h4><div ref="rankChart" class="chart" /></section>
-                    <section><h4>该区县预警类别构成（起）</h4><div class="bars"><div v-for="item in composition" :key="item.name" class="bar-row"><span>{{ item.name }}</span><div class="bar-track"><i :style="{ width: (item.value / 41 * 100) + '%' }" /></div><strong>{{ item.value }}</strong></div></div></section>
-                    <section><h4>区县预警明细（10 个区县）</h4><el-table :data="rows" size="mini" height="280" class="clickable" @row-click="openDetail"><el-table-column prop="name" label="区县" min-width="160" /><el-table-column prop="count" label="预警数" min-width="100" /><el-table-column prop="share" label="占比" min-width="100" /><el-table-column prop="cumulative" label="累计占比" min-width="120" /><el-table-column label="状态" min-width="120"><template slot-scope="scope"><span class="badge" :class="{ warn: scope.row.status === '重点关注' }">{{ scope.row.status }}</span></template></el-table-column></el-table></section>
+                    <section><h4>各区县日均货运量（{{ volumeUnit }}）</h4><div v-if="rows.length" ref="rankChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>{{ selected ? '该区县预警类别构成（起）' : '全市预警类别构成（起）' }}</h4><div v-if="composition.length" class="bars"><div v-for="item in composition" :key="item.name" class="bar-row"><span>{{ item.name }}</span><div class="bar-track"><i :style="{ width: (item.value / compositionMax * 100) + '%' }" /></div><strong>{{ item.value }}</strong></div></div><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>各区县供需运行明细（{{ rows.length }} 个区县）</h4><el-table :data="rows" size="mini" height="280" class="clickable" @row-click="openDetail"><el-table-column prop="name" label="区县" min-width="160" /><el-table-column prop="dailyVolumeText" label="日均货运量（吨）" min-width="130" /><el-table-column prop="share" label="占比" min-width="100" /><el-table-column prop="cumulative" label="累计占比" min-width="120" /><el-table-column label="预警事件数" min-width="120"><template slot-scope="scope"><span class="badge" :class="{ warn: scope.row.warnCount > 0 }">{{ scope.row.warnText }}</span></template></el-table-column></el-table></section>
                 </template>
             </div>
         </div>
@@ -21,35 +21,149 @@
 <script>
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
-const districts = [['北仑区', 118], ['鄞州区', 96], ['海曙区', 82], ['镇海区', 68], ['慈溪市', 56], ['余姚市', 48], ['江北区', 44], ['奉化区', 38], ['宁海县', 36], ['象山县', 32]]
+import Empty from '@/components/Empty'
+import { getSupplyDemand, getWarningsOverview, getPortRecords } from '@/api/screen/freight'
+import { pickData, toNum, formatNumberOrDash, hasValue, getBusinessYear } from '../../utils'
+
+// 预警类型编码 → 中文名（与 WarningOverview 同口径）
+const TYPE_NAMES = { fatigue: '疲劳驾驶', license: '资质预警', speeding: '超速', qualification: '经营许可证到期', operation: '违规营运' }
+const STATUS_NAMES = { pending: '待处置', processing: '处理中', disposed: '已处置', handled: '已处理', overdue: '已逾期' }
+const LEVEL_NAMES = { high: '高', medium: '中', low: '低' }
+
+// 按月聚合事件数（YYYY-MM 升序）
+function monthlyTrend(rows) {
+    const counts = {}
+    rows.forEach(row => { const month = String(row.recordDate || '').slice(0, 7); if (month) counts[month] = (counts[month] || 0) + 1 })
+    return Object.keys(counts).sort().map(month => [month, counts[month]])
+}
+
 export default {
-    components: { ScreenDialog },
+    components: { ScreenDialog, Empty },
     props: { visible: Boolean },
-    data() { return { selected: null, chart: null } },
+    data() { return { selected: null, chart: null, loading: false, supply: null, overview: null, clues: [] } },
     computed: {
-        rows() { let accumulated = 0; return districts.map(([name, count], index) => { accumulated += count; return { name, count, share: (count / 618 * 100).toFixed(1) + '%', cumulative: (accumulated / 618 * 100).toFixed(1) + '%', status: index < 3 ? '重点关注' : '正常' } }) },
-        overviewStats() { return [{ label: '覆盖区县', value: 10, unit: '个' }, { label: '首位区县', value: '北仑区', unit: '' }, { label: '首位事件', value: 118, unit: '起' }, { label: '合计', value: 618, unit: '起' }] },
-        composition() { return [{ name: '经营资质类', value: 41 }, { name: '超速驾驶', value: 35 }, { name: '长时间驾驶', value: 22 }, { name: '未开启卫星定位', value: 11 }, { name: '违规上高速', value: 8 }] },
-        detailStats() { const n = this.selected.count; return [{ label: '预警总数', value: n, unit: '起' }, { label: '涉及企业', value: Math.round(n * 0.27), unit: '家' }, { label: '经营资质预警', value: Math.round(n * 0.35), unit: '起' }, { label: '处置率', value: (Math.round(n * 0.72) / n * 100).toFixed(1), unit: '%' }] },
-        fields() { const s = this.selected; const q = Math.round(s.count * 0.35); return [{ label: '区县', value: s.name }, { label: '预警总数', value: s.count + ' 起' }, { label: '占全市预警', value: s.share }, { label: '累计占比', value: s.cumulative }, { label: '涉及企业', value: Math.round(s.count * 0.27) + ' 家' }, { label: '涉及车辆', value: Math.round(s.count * 1.35) + ' 辆' }, { label: '经营资质预警', value: q + ' 起' }, { label: '违规营运预警', value: (s.count - q) + ' 起' }, { label: '超速驾驶', value: Math.round(s.count * 0.3) + ' 起' }, { label: '未开启卫星定位', value: Math.round(s.count * 0.09) + ' 起' }, { label: '已处理', value: Math.round(s.count * 0.72) + ' 起' }, { label: '统计周期', value: '2026-10-24 ~ 2026-10-30（近7天）' }, { label: '数据来源', value: '省道路运输基础库（企业注册地）+ 省卫星定位平台' }] },
-        tables() { const n = this.selected.count; return [{ title: '区内企业预警排名', columns: ['企业名称', '预警数', '主要类型', '处置率', '状态'], rows: ['港东南物流', '顺达重载', '甬安危化', '港联物流', '迅驰供应链', '安途运输', '海陆通货运', '甬通物流'].map((name, i) => ['宁波' + name, Math.max(1, Math.round(n * 0.16 * (1 - i * 0.1))) + ' 起', ['超速驾驶', '长时间驾驶', '未开启卫星定位', '车辆年检到期/不达标'][i % 4], (72 + i * 3) + '%', i < 3 ? '重点关注' : '正常']) }, { title: '分月预警与处置', columns: ['月份', '预警数', '经营资质', '违规营运', '处置率'], rows: ['05月', '06月', '07月', '08月', '09月', '10月(近7天)'].map((month, i) => { const total = i === 5 ? n : Math.round(n * 4.2 * [0.9, 1, 0.85, 1.1, 0.95][i]); const q = Math.round(total * 0.35); return [month, total, q, total - q, (i === 5 ? (Math.round(n * 0.72) / n * 100).toFixed(1) : 72 + i * 3) + '%'] }) }] }
+        districts() { return (this.supply && this.supply.districts) || [] },
+        volumeUnit() { return (this.supply && hasValue(this.supply.volumeUnit) && String(this.supply.volumeUnit).toUpperCase() === 'T') ? '吨' : ((this.supply && this.supply.volumeUnit) || '-') },
+        // 各区县供需运行明细：日均货运量占比/累计占比 + 注册地预警事件数
+        rows() {
+            const totalVolume = this.districts.reduce((sum, item) => sum + toNum(item.dailyVolume, 0), 0)
+            let accumulated = 0
+            return this.districts.map((item, index) => {
+                const volume = toNum(item.dailyVolume, 0)
+                accumulated += volume
+                const warnCount = this.regionWarnCounts[item.code]
+                return {
+                    ...item,
+                    dailyVolumeText: formatNumberOrDash(item.dailyVolume),
+                    share: totalVolume ? (volume / totalVolume * 100).toFixed(1) + '%' : '-',
+                    cumulative: totalVolume ? (accumulated / totalVolume * 100).toFixed(1) + '%' : '-',
+                    rank: index + 1,
+                    warnCount: hasValue(warnCount) ? toNum(warnCount, 0) : null,
+                    warnText: hasValue(warnCount) ? formatNumberOrDash(warnCount) : '-'
+                }
+            })
+        },
+        regionWarnCounts() { return (this.overview && this.overview.registrationRegionCounts) || {} },
+        overviewStats() {
+            const supply = this.supply || {}
+            return [
+                { label: '运价指数', value: formatNumberOrDash(supply.priceIndex), unit: '' },
+                { label: '空载率', value: formatNumberOrDash(supply.emptyRate), unit: '%' },
+                { label: '月均周转量', value: formatNumberOrDash(supply.monthlyTurnovers), unit: '' },
+                { label: '覆盖区县', value: this.districts.length ? this.districts.length : '-', unit: '个' }
+            ]
+        },
+        // 全市预警类别构成（总览） / 该区县预警类别构成（详情）
+        composition() {
+            const counts = this.selected ? this.regionTypeCounts : ((this.overview && this.overview.types) || {})
+            return Object.entries(counts)
+                .map(([key, value]) => ({ name: TYPE_NAMES[key] || key, value: toNum(value, 0) }))
+                .filter(item => item.value > 0)
+                .sort((a, b) => b.value - a.value)
+        },
+        compositionMax() { return Math.max(...this.composition.map(item => item.value), 1) },
+        // 当前区县相关预警事件（注册地优先，发生地兜底）
+        regionRows() {
+            const code = this.selected && this.selected.code
+            if (!code) return []
+            return this.clues.filter(row => row.registrationRegionCode === code || row.regionCode === code)
+        },
+        regionTypeCounts() {
+            return this.regionRows.reduce((acc, row) => { if (hasValue(row.type)) acc[row.type] = (acc[row.type] || 0) + 1; return acc }, {})
+        },
+        detailStats() {
+            const s = this.selected
+            return [
+                { label: '日均货运量', value: formatNumberOrDash(s.dailyVolume), unit: this.volumeUnit === '-' ? '' : this.volumeUnit },
+                { label: '占全市', value: s.share, unit: '' },
+                { label: '预警事件数', value: s.warnText, unit: '起' },
+                { label: '全市排名', value: '第 ' + s.rank + ' 名', unit: '' }
+            ]
+        },
+        fields() {
+            const s = this.selected
+            const supply = this.supply || {}
+            return [
+                { label: '区县', value: s.name },
+                { label: '日均货运量', value: formatNumberOrDash(s.dailyVolume) + (this.volumeUnit === '-' ? '' : ' ' + this.volumeUnit) },
+                { label: '占全市日均货运量', value: s.share },
+                { label: '累计占比', value: s.cumulative },
+                { label: '预警事件数', value: s.warnText === '-' ? '-' : s.warnText + ' 起' },
+                { label: '运价指数（全市）', value: formatNumberOrDash(supply.priceIndex) },
+                { label: '空载率（全市）', value: formatNumberOrDash(supply.emptyRate) + '%' },
+                { label: '月均周转量（全市）', value: formatNumberOrDash(supply.monthlyTurnovers) },
+                { label: '基准年', value: supply.baseYear || '-' },
+                { label: '数据来源', value: '货运市场监测 + 货运预警线索' }
+            ]
+        },
+        detailTrend() { return monthlyTrend(this.regionRows) },
+        tables() {
+            const eventRows = this.regionRows.map(row => [row.name, TYPE_NAMES[row.type] || (hasValue(row.type) ? row.type : '-'), LEVEL_NAMES[row.level] || (hasValue(row.level) ? row.level : '-'), row.recordDate || '-', STATUS_NAMES[row.status] || (hasValue(row.status) ? row.status : '-')])
+            const monthRows = this.detailTrend.map(([month, count]) => {
+                const monthRows = this.regionRows.filter(row => String(row.recordDate || '').slice(0, 7) === month)
+                const disposed = monthRows.filter(row => row.status === 'disposed' || row.status === 'handled').length
+                return [month, count, disposed, (disposed / count * 100).toFixed(1) + '%']
+            })
+            return [
+                { title: '区内预警事件清单', columns: ['预警名称', '预警类型', '预警等级', '发生日期', '处置状态'], rows: eventRows },
+                { title: '分月预警与处置', columns: ['月份', '预警数', '已处置数', '处置率'], rows: monthRows }
+            ]
+        }
     },
-    watch: { visible(value) { if (value) { this.selected = null; this.draw() } else this.dispose() } },
+    watch: { visible(value) { if (value) { this.selected = null; this.fetchData() } else this.dispose() } },
     beforeDestroy() { this.dispose() },
     methods: {
+        fetchData() {
+            this.loading = true
+            const year = getBusinessYear()
+            Promise.all([
+                getSupplyDemand({ year }).catch(() => null),
+                getWarningsOverview({ period: 'year', year }).catch(() => null),
+                getPortRecords('/v1/freight/warning-clues', { period: 'year', pageSize: 100 }).catch(() => null)
+            ]).then(([supplyRes, overviewRes, clueResult]) => {
+                this.supply = pickData(supplyRes)
+                this.overview = pickData(overviewRes)
+                this.clues = (clueResult && clueResult.records) || []
+                this.$nextTick(this.draw)
+            }).finally(() => { this.loading = false })
+        },
         openDetail(row) { this.selected = row; this.draw() },
         back() { this.selected = null; this.draw() },
         dispose() { if (this.chart) { this.chart.dispose(); this.chart = null } },
         draw() {
             this.dispose(); this.$nextTick(() => {
-                const el = this.selected ? this.$refs.detailChart : this.$refs.rankChart; if (!el) return
+                const el = this.selected ? this.$refs.detailChart : this.$refs.rankChart
+                if (!el) return
                 this.chart = echarts.init(el)
-                if (this.selected) { this.chart.setOption({ grid: { left: 50, right: 20, top: 20, bottom: 30 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'category', boundaryGap: false, data: ['25-11', '25-12', '26-01', '26-02', '26-03', '26-04', '26-05', '26-06', '26-07', '26-08', '26-09', '26-10'] }, yAxis: { type: 'value', scale: true }, series: [{ type: 'line', data: [0.9, 1.05, 0.95, 1.2, 1.1, 0.85, 1.15, 0.9, 0.8, 1, 0.95, 0.9].map(v => Math.max(20, Math.round(this.selected.count * 4.2 * v))), itemStyle: { color: '#3287ff' }, areaStyle: { color: 'rgba(50,135,255,.18)' }}] }); return }
-                this.chart.setOption({ grid: { left: 90, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rows.map(row => row.name) }, series: [{ type: 'bar', barMaxWidth: 12, data: this.rows.map(row => row.count), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
+                if (this.selected) {
+                    this.chart.setOption({ grid: { left: 50, right: 20, top: 20, bottom: 30 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'category', boundaryGap: false, data: this.detailTrend.map(([month]) => month.slice(2)) }, yAxis: { type: 'value', scale: true }, series: [{ type: 'line', data: this.detailTrend.map(([, value]) => value), itemStyle: { color: '#3287ff' }, areaStyle: { color: 'rgba(50,135,255,.18)' }}] })
+                    return
+                }
+                this.chart.setOption({ grid: { left: 90, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rows.map(row => row.name) }, series: [{ type: 'bar', barMaxWidth: 12, data: this.rows.map(row => row.dailyVolume), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
                 this.chart.on('click', params => { const row = this.rows[params.dataIndex]; if (row) this.openDetail(row) })
             })
         },
-        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = this.selected.name + '-' + table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
+        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = (this.selected ? this.selected.name + '-' : '') + table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
     }
 }
 </script>

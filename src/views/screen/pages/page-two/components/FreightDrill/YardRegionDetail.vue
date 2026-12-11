@@ -30,7 +30,8 @@
         <!-- 近 12 个月本区县堆场预约趋势 -->
         <section class="yard-region-detail__card">
             <div class="yard-region-detail__card-title">近 12 个月本区县堆场预约（单）</div>
-            <div ref="chart" class="yard-region-detail__chart" />
+            <div v-if="reservationMonths.length || !loaded" ref="chart" class="yard-region-detail__chart" />
+            <Empty v-else auto description="暂无数据" />
         </section>
 
         <!-- 本区县堆场清单 -->
@@ -49,6 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
+                <Empty v-if="!yards.length" auto description="暂无数据" />
             </div>
         </section>
 
@@ -65,6 +67,7 @@
                 <div v-for="region in regions" :key="region[0]" class="yard-region-detail__row" :style="gridStyleOf(regionColumns.length)">
                     <span v-for="(cell, index) in region" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="!regions.length" auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -72,12 +75,14 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import Empty from '@/components/Empty'
 import { getReservationRecords } from '@/api/screen/freight'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 const LEVEL_COLORS = { 高: '#d84545', 中: '#e6822a', 低: '#14a06e' }
 
 export default {
     name: 'YardRegionDetail',
+    components: { Empty },
     mixins: [EChartMixin],
     props: {
         // 明细清单点击行：name/regionName/capacity(堆场容量)/level(状态)
@@ -105,6 +110,8 @@ export default {
         return {
             reservationMonths: [],
             reservationValues: [],
+            // 预约趋势加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false,
             kpis: [
                 { label: '本区县堆场数', value: region.length, unit: ' 个' },
                 { label: '箱区容量', value: (capacity / 10000).toFixed(2), unit: ' 万TEU' },
@@ -139,11 +146,11 @@ export default {
     },
     methods: {
         async loadReservationTrend() {
-            if (!this.row.regionCode || !this.row.recordDate) return
-            const end = new Date(this.row.recordDate + 'T00:00:00Z')
-            const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1))
-            end.setUTCDate(end.getUTCDate() + 1)
             try {
+                if (!this.row.regionCode || !this.row.recordDate) return
+                const end = new Date(this.row.recordDate + 'T00:00:00Z')
+                const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1))
+                end.setUTCDate(end.getUTCDate() + 1)
                 const rows = await getReservationRecords({ type: 'yard', regionCode: this.row.regionCode, dataVersion: this.row.dataVersion, dateFrom: start.toISOString().slice(0, 10), dateTo: end.toISOString().slice(0, 10) })
                 if (!rows.length) return
                 const counts = {}
@@ -156,7 +163,11 @@ export default {
                 this.reservationMonths = Object.keys(counts).sort()
                 this.reservationValues = this.reservationMonths.map(month => counts[month])
                 this.renderChart()
-            } catch (err) { console.warn('[甬港畅通] 区县预约趋势查询失败', err) }
+            } catch (err) { console.warn('[甬港畅通] 区县预约趋势查询失败', err) } finally {
+                this.loaded = true
+                // 空数据时图表容器被 Empty 占位替换，释放已挂载的实例
+                if (!this.reservationMonths.length && this.destroyChart) this.destroyChart()
+            }
         },
         gridStyleOf(count) {
             return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
