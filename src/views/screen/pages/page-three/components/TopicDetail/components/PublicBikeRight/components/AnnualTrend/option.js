@@ -2,7 +2,6 @@ import * as echarts from 'echarts/core'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const values = [1050, 1045, 1058, 1052, 1040, 1032, 1048, 1060, 1075, 1090, 1120, 1150]
 
 // 数据点符号：立体球（右上高光 + 同色柔和光晕）
 const THUMB = (() => {
@@ -23,7 +22,10 @@ const THUMB = (() => {
     return `image://data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 })()
 
-export function buildAnnualTrendOption() {
+export function buildAnnualTrendOption(labels = months, values = []) {
+    const data = labels.map((_, index) => (values[index] === undefined ? 0 : values[index]))
+    // 纵轴按数据自适应：4 等分向上取整
+    const step = Math.max(Math.ceil(Math.max(...data, 0) / 4), 1)
     return {
         animationDuration: 600,
         legend: {
@@ -40,11 +42,11 @@ export function buildAnnualTrendOption() {
             axisPointer: { type: 'line' },
             formatter: params => `${params[0].marker}${params[0].seriesName}：${params[0].value}万单`
         }),
-        xAxis: categoryAxis(months, { axisLabel: axisLabel({ interval: 0 }) }),
+        xAxis: categoryAxis(labels, { axisLabel: axisLabel({ interval: 0 }) }),
         yAxis: valueAxis({
             min: 0,
-            max: 1410,
-            interval: 352.5,
+            max: step * 4,
+            interval: step,
             axisLabel: axisLabel({ formatter: value => Math.round(value).toLocaleString('en-US') }),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
@@ -54,7 +56,7 @@ export function buildAnnualTrendOption() {
             smooth: true,
             symbol: THUMB,
             symbolSize: 12,
-            data: values,
+            data,
             lineStyle: { color: '#2D7CFF', width: 2.5 },
             itemStyle: { color: '#2D7CFF' },
             areaStyle: {

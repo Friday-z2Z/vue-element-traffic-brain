@@ -18,8 +18,8 @@ import NumberedModule from '../NumberedModule'
 import RoadRiskWarning from './components/RoadRiskWarning'
 import RoadEmergencyEvent from './components/RoadEmergencyEvent'
 import { situationStats, forceStats } from './data'
-import { getRoadEmergencyOverview, getEmergencyResources } from '@/api/screen/emergency'
-import { sumResourceByType, formatValue } from '../../constants'
+import { getRoadEmergencyOverview } from '@/api/screen/emergency'
+import { formatValue } from '../../constants'
 
 export default {
     name: 'RoadEmergency',
@@ -60,22 +60,25 @@ export default {
     },
     methods: {
         fetchData() {
+            // 当前响应口径（已与后端确认）：未闭环事件数 = pendingCount + processingCount；
+            // responseCount 是 sum(response_count) 应急响应次数，不能用于统计卡
             getRoadEmergencyOverview().then(res => {
                 const data = res.data || {}
                 this.overview = data
                 const events = (data.events && data.events.overview) || {}
                 const warnings = (data.warnings && data.warnings.overview) || {}
+                const resourceTypes = (data.resources && data.resources.distribution && data.resources.distribution.type) || {}
                 this.situationValues = {
-                    response: formatValue(events.responseCount),
-                    warning: formatValue(warnings.total),
+                    response: formatValue((Number(events.pendingCount) || 0) + (Number(events.processingCount) || 0)),
+                    warning: formatValue(warnings.pendingCount),
                     roadAffected: formatValue(data.affectedRoadSectionCount),
-                    roadAffectedLength: formatValue(events.affectedLength),
+                    roadAffectedLength: formatValue(data.affectedRoadSectionLength),
                     disposalRate: formatValue(events.disposalRate)
                 }
-            }).catch(() => {})
-            getEmergencyResources({ domain: 'road', pageSize: 100 }).then(res => {
-                const data = res.data || {}
-                this.forceValues = sumResourceByType(data.list)
+                this.forceValues = forceStats.reduce((acc, item) => {
+                    acc[item.key] = formatValue(resourceTypes[item.key])
+                    return acc
+                }, {})
             }).catch(() => {})
         }
     }

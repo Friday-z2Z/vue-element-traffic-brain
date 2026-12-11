@@ -9,7 +9,7 @@
                     popper-class="screen-select-dropdown"
                     class="company-list__select"
                 >
-                    <el-option v-for="item in districtOptions" :key="item" :label="item" :value="item" />
+                    <el-option v-for="item in regionOptions" :key="item.code" :label="item.name" :value="item.code" />
                 </el-select>
 
                 <span class="company-list__label">关键字</span>
@@ -28,7 +28,7 @@
             <ScreenTable
                 class="company-list__table"
                 :columns="columns"
-                :rows="pagedRows"
+                :rows="rows"
                 :row-height="38"
                 :header-height="38"
                 :body-height="380"
@@ -66,59 +66,14 @@
 <script>
 import { ScreenDialog, ScreenFilterBar, ScreenTable } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
+import { getTopicObjects, getTopicPanelOverview } from '@/api/screen/travel-topics'
+import { loadRegions } from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/constants'
 
-// 区县下拉 mock（与左侧筛选同口径，待接口确认后替换为区县字典）
-const districtOptions = ['全部区县', '海曙区', '鄞州区', '江北区', '镇海区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县']
-
-// 企业清单 mock：前 10 行与原型一致，后续行按同规律续造便于分页演示（待接口确认后替换）
-const districtCycle = ['海曙区', '鄞州区', '江北区', '镇海区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县']
-const roadCycle = ['人民', '中山东', '柳汀', '长春', '解放', '联丰', '环城西路', '百丈', '兴宁', '首南']
-const legalPersonCycle = ['王二明', '李建国', '陈国平', '赵伟东', '孙建军']
-const companyNames = [
-    '宁波大众出租汽车有限公司',
-    '宁波中北出租汽车有限公司',
-    '宁波东方出租汽车有限公司',
-    '宁波长城出租汽车有限公司',
-    '宁波环球出租汽车有限公司',
-    '宁波友谊出租汽车有限公司',
-    '宁波万里出租汽车有限公司',
-    '宁波明州出租汽车有限公司',
-    '宁波波城出租汽车有限公司',
-    '宁波甬江出租汽车有限公司',
-    '宁波甬城出租汽车有限公司',
-    '宁波兴宁出租汽车有限公司',
-    '宁波东海出租汽车有限公司',
-    '宁波通达出租汽车有限公司',
-    '宁波安达出租汽车有限公司',
-    '宁波顺达出租汽车有限公司',
-    '宁波康达出租汽车有限公司',
-    '宁波联达出租汽车有限公司',
-    '宁波鸿达出租汽车有限公司',
-    '宁波捷达出租汽车有限公司',
-    '宁波远达出租汽车有限公司',
-    '宁波众达出租汽车有限公司',
-    '宁波永达出租汽车有限公司'
-]
-// 车辆数自 120 起步 +37 递增，驾驶员自 150 起步 +53 递增，与原型前 10 行一致；
-// 详情字段（信用代码/法人/电话/地址等）为弹窗展示 mock
-const companies = companyNames.map((name, i) => ({
-    name,
-    district: districtCycle[i % districtCycle.length],
-    vehicles: 120 + i * 37,
-    drivers: 150 + i * 53,
-    creditCode: `91330210MA2H${String(i + 1).padStart(3, '0')}X`,
-    scope: '出租汽车客运',
-    legalPerson: legalPersonCycle[i % legalPersonCycle.length],
-    phone: `0574-8179${String(19 + i).padStart(2, '0')}`,
-    address: `宁波市${districtCycle[i % districtCycle.length]}${roadCycle[i % roadCycle.length]}路${14 + i * 2}号`
-}))
-
-// 出租汽车专题公共·企业列表弹窗（巡游/网约出租车点击企业总数打开）：
-// 结构参考设施管家设备概览清单弹窗，去掉统计卡与导出；表格列为
-// 序号/企业名称/所属区县/车辆数/驾驶员，企业名称为文字按钮点击后向上 emit detail
-// （详情弹窗由调用方渲染在列表弹窗外层，避免嵌套弹窗被父弹窗裁剪遮挡），
-// 查询条件为区县下拉 + 企业名称关键字，分页
-// 当前为前端过滤 + 前端分页的静态 mock，待接口确认后替换为真实分页请求
+// 出租汽车专题公共·企业列表弹窗（巡游/网约出租车点击企业总数打开，§1）：
+// 服务端分页请求 /v1/travel/topics/objects?topic=xxx&kind=enterprise，
+// 支持区县（regionCode）+ 关键字（keyword）筛选；车辆数/驾驶员取自
+// §10 排名接口 driverRank/vehicleRank（按企业名匹配，未上榜企业置空）。
+// 点击企业名称向上 emit detail（详情弹窗由调用方渲染在列表弹窗外层，避免嵌套遮挡）
 export default {
     name: 'CompanyListDialog',
     components: { ScreenDialog, ScreenFilterBar, ScreenTable, Pagination },
@@ -126,11 +81,17 @@ export default {
         visible: {
             type: Boolean,
             default: false
+        },
+        // 专题编码：taxi / rideHailing
+        topic: {
+            type: String,
+            default: 'taxi'
         }
     },
     data() {
         return {
-            districtOptions,
+            // 区县下拉：首项"全部区县"（不传 regionCode），其余为区县字典叶子节点
+            regionOptions: [{ name: '全部区县', code: '' }],
             columns: [
                 { key: 'index', label: '序号', flex: 0.5 },
                 { key: 'name', label: '企业名称', flex: 2.2 },
@@ -138,8 +99,12 @@ export default {
                 { key: 'vehicles', label: '车辆数', flex: 0.8 },
                 { key: 'drivers', label: '驾驶员', flex: 0.8 }
             ],
-            filters: { district: '全部区县', keyword: '' },
-            applied: { district: '全部区县', keyword: '' },
+            filters: { district: '', keyword: '' },
+            applied: { district: '', keyword: '' },
+            rows: [],
+            total: 0,
+            // 企业名 → { vehicles, drivers }（来自排名接口）
+            rankCounts: {},
             page: 1,
             pageSize: 10
         }
@@ -153,48 +118,119 @@ export default {
                 this.$emit('update:visible', val)
             }
         },
-        filteredRows() {
-            const { district, keyword } = this.applied
-            const kw = (keyword || '').trim()
-            return companies.filter(item =>
-                (district === '全部区县' || item.district === district) &&
-                (!kw || item.name.includes(kw)))
-        },
-        total() {
-            return this.filteredRows.length
-        },
         totalPages() {
             return Math.max(1, Math.ceil(this.total / this.pageSize))
-        },
-        pagedRows() {
-            const start = (this.page - 1) * this.pageSize
-            return this.filteredRows.slice(start, start + this.pageSize).map((item, index) => ({
-                ...item,
-                index: start + index + 1
-            }))
         }
     },
     watch: {
-        // 弹窗每次打开回到第一页
+        // 弹窗每次打开回到第一页并重新请求
         visible(val) {
-            if (val) this.page = 1
+            if (val) {
+                this.page = 1
+                this.fetchRankCounts()
+                this.fetchRows()
+            }
+        },
+        topic() {
+            this.rankCounts = {}
+            if (this.visible) {
+                this.fetchRankCounts()
+                this.fetchRows()
+            }
         }
     },
+    created() {
+        this.loadRegionOptions()
+    },
     methods: {
+        // 区县字典（叶子节点作选项，按显示名去重避免重复 key）
+        async loadRegionOptions() {
+            try {
+                const { options } = await loadRegions()
+                const seen = new Set()
+                const list = [{ name: '全部区县', code: '' }]
+                options.forEach(item => {
+                    if (!item.name || seen.has(item.name)) return
+                    seen.add(item.name)
+                    list.push({ name: item.name, code: item.code })
+                })
+                if (list.length > 1) this.regionOptions = list
+            } catch (e) {
+                // 请求失败保留"全部区县"默认项
+            }
+        },
         formatNumber(value) {
             return Number(value).toLocaleString('en-US')
+        },
+        // §10 排名接口：driverRank/vehicleRank 按企业名（dimension）建立数量映射
+        async fetchRankCounts() {
+            try {
+                const res = await getTopicPanelOverview(this.topic, 'ranking', { pageSize: 100 })
+                const list = (res && res.data && res.data.list) || []
+                const counts = {}
+                list.forEach(item => {
+                    if (item.series !== 'driverRank' && item.series !== 'vehicleRank') return
+                    const name = item.dimension || item.name
+                    if (!name) return
+                    if (!counts[name]) counts[name] = { vehicles: '', drivers: '' }
+                    if (item.series === 'vehicleRank') counts[name].vehicles = item.value
+                    else counts[name].drivers = item.value
+                })
+                this.rankCounts = counts
+                this.rows = this.rows.map(row => this.applyRankCount(row))
+            } catch (e) {
+                // 请求失败保持空值
+            }
+        },
+        applyRankCount(row) {
+            const counts = this.rankCounts[row.name]
+            return counts ? { ...row, vehicles: counts.vehicles, drivers: counts.drivers } : row
+        },
+        // §1 企业清单：服务端分页 + regionCode/keyword 筛选
+        async fetchRows() {
+            const { district, keyword } = this.applied
+            const params = {
+                topic: this.topic,
+                kind: 'enterprise',
+                page: this.page,
+                pageSize: this.pageSize
+            }
+            if (district) params.regionCode = district
+            if (keyword && keyword.trim()) params.keyword = keyword.trim()
+            try {
+                const res = await getTopicObjects(params)
+                const data = (res && res.data) || {}
+                const list = data.list || []
+                const start = ((this.page || 1) - 1) * this.pageSize
+                this.rows = list.map((item, index) => this.applyRankCount({
+                    id: item.id,
+                    recordCode: item.recordCode,
+                    name: item.name,
+                    district: item.regionName,
+                    vehicles: '',
+                    drivers: '',
+                    index: start + index + 1
+                }))
+                this.total = data.total || 0
+            } catch (e) {
+                this.rows = []
+                this.total = 0
+            }
         },
         handleSearch() {
             this.applied = { ...this.filters }
             this.page = 1
+            this.fetchRows()
         },
         handleReset() {
-            this.filters = { district: '全部区县', keyword: '' }
+            this.filters = { district: '', keyword: '' }
             this.applied = { ...this.filters }
             this.page = 1
+            this.fetchRows()
         },
         handlePageChange(page) {
             this.page = page
+            this.fetchRows()
         },
         // 点击企业名称：交给调用方在外层渲染详情弹窗
         openDetail(row) {

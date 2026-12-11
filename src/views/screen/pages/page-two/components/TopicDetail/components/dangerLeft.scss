@@ -8,6 +8,12 @@
     pointer-events: auto;
 
     // ── 统计卡行：背景图按卡数区分（2 卡 bg2 / 3 卡 bg3 / 合并单卡 bg1）──
+    // 可点击标题（危险运输企业 → 打开企业分析弹窗）
+    // 整个「危险运输企业」模块可点击打开分析弹窗
+    &__panel-link {
+        cursor: pointer;
+    }
+
     &__cards {
         flex: 0 0 auto;
         display: grid;

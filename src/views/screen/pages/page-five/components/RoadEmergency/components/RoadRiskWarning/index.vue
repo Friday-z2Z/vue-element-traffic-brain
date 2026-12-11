@@ -63,12 +63,13 @@ export default {
     },
     methods: {
         mapRiskValues() {
-            const risks = (this.overview.risks && this.overview.risks.overview) || {}
+            const risks = this.overview.risks || {}
+            const typeDist = (risks.distribution && risks.distribution.type) || {}
             this.riskValues = {
-                point: formatValue(risks.activeCount),
-                weather: '',
-                drought: '',
-                device: ''
+                point: formatValue((risks.overview && risks.overview.total)),
+                weather: formatValue(typeDist.weather),
+                drought: formatValue(typeDist.water),
+                device: formatValue(typeDist.device)
             }
         },
         fetchWarnings() {
