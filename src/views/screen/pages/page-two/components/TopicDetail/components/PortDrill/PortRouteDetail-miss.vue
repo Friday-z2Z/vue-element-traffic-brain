@@ -125,44 +125,34 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除线路名称取自点击行），待接口确认后替换
-const basic = {
-    origin: '象山县',
-    destination: '大榭港区',
-    mileage: '124 公里',
-    price: '632 元/车',
-    index: '100.1',
-    mom: '+1.0%',
-    yoy: '-9.0%',
-    trips: '62 趟',
-    carriers: '16 家',
-    updatedAt: '2026-11-11 08:00'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    origin: '起运地',
+    destination: '目的地',
+    mileage: '里程',
+    price: '当前运价',
+    index: '运价指数',
+    mom: '环比',
+    yoy: '同比',
+    trips: '日均趟次',
+    carriers: '承运企业数',
+    updatedAt: '数据更新'
 }
 
-// TODO-miss 统计卡固定 mock：原型详情运价 632 元/车与列表行运价（4180）口径不一致，按原型保留，待接口确认
-const recordStat = { price: 632, index: '100.1', mileage: 124, trips: 62 }
+const STAT_LABELS = {
+    price: '当前运价',
+    index: '运价指数',
+    mileage: '里程',
+    trips: '日均趟次'
+}
 
-const priceTrend = [589, 640, 590, 630, 660, 600, 650, 690, 640, 680, 710, 680]
-
-const monthRows = [
-    { month: '06月', price: 533, index: '98.1', mom: '+5.0%' },
-    { month: '07月', price: 224, index: '102.7', mom: '-1.7%' },
-    { month: '08月', price: 414, index: '100.9', mom: '+3.4%' },
-    { month: '09月', price: 605, index: '105.5', mom: '-1.0%' },
-    { month: '10月', price: 295, index: '104.4', mom: '-3.9%' },
-    { month: '11月', price: 486, index: '108.9', mom: '+4.5%' }
-]
-
-const carrierRows = [
-    { name: '镇海石化物流有限公司', trips: 67, price: 461, percent: '30%' },
-    { name: '宁波万顺货运有限公司', trips: 16, price: 414, percent: '22%' },
-    { name: '宁波捷运货运有限公司', trips: 55, price: 604, percent: '16%' },
-    { name: '宁波致远货运有限公司', trips: 64, price: 533, percent: '12%' },
-    { name: '浙江甬通物流有限公司', trips: 25, price: 223, percent: '10%' },
-    { name: '慈溪市通达货运有限公司', trips: 16, price: 676, percent: '10%' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 运价月度走势、a2 本线路承运企业，顺序与档案 detail.tables 引用一一对应
+const MONTH_CELLS = ['month', 'price', 'index', 'mom']
+const CARRIER_CELLS = ['name', 'trips', 'price', 'percent']
 
 const monthColumns = [
     { key: 'month', label: '月份' },
@@ -178,25 +168,35 @@ const carrierColumns = [
     { key: 'percent', label: '占比', num: true }
 ]
 
+// TODO-miss 近 12 个月运价走势折线无对应接口数据，保留演示值
+const priceTrend = [589, 640, 590, 630, 660, 600, 650, 690, 640, 680, 710, 680]
+
 // 集卡供需运行分析弹窗·线路运价详情视图（线路明细行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortRouteDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
-            recordStat,
+            basic: mapKv(null, BASIC_LABELS),
+            recordStat: mapKv(null, STAT_LABELS),
             monthColumns,
             carrierColumns,
-            monthRows,
-            carrierRows,
+            monthRows: [],
+            carrierRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS, recordStat: STAT_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'monthRows', keys: MONTH_CELLS },
+                { target: 'carrierRows', keys: CARRIER_CELLS }
+            ]
+        },
         monthGridStyle() {
             return { gridTemplateColumns: '1fr 1.2fr 1fr 0.9fr' }
         },
@@ -213,10 +213,10 @@ export default {
     },
     methods: {
         onMonthExport() {
-            exportCsv('运价月度走势', monthColumns.map(col => col.label), monthRows.map(row => monthColumns.map(col => row[col.key])))
+            exportCsv('运价月度走势', monthColumns.map(col => col.label), this.monthRows.map(row => monthColumns.map(col => row[col.key])))
         },
         onCarrierExport() {
-            exportCsv('本线路承运企业', carrierColumns.map(col => col.label), carrierRows.map(row => carrierColumns.map(col => row[col.key])))
+            exportCsv('本线路承运企业', carrierColumns.map(col => col.label), this.carrierRows.map(row => carrierColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

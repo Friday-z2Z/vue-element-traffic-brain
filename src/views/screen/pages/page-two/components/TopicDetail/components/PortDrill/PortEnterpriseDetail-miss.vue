@@ -133,40 +133,32 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除企业名称/区县取自点击行），待接口确认后替换
-const basic = {
-    creditCode: '91330256MA2C3106',
-    legal: '胡海波',
-    address: '海曙区集士港镇299号',
-    business: '道路货物运输（普通货运 / 集装箱运输）',
-    licenseNo: '浙交运管-727029',
-    licenseValid: '2021-06-23 至 2026-06-23',
-    contact: '胡海波 0574-8642376',
-    updatedAt: '2026-11-11 08:00'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    creditCode: '统一社会信用代码',
+    legal: '法定代表人',
+    address: '注册地址',
+    business: '经营范围',
+    licenseNo: '经营许可证号',
+    licenseValid: '许可有效期',
+    contact: '联系人 / 电话',
+    updatedAt: '数据更新'
 }
 
-const recordStat = { vehicles: 229, staff: 276, orders: 883, grade: 'B 级' }
-const orderTrend = [236, 224, 252, 242, 271, 256, 239, 268, 253, 282, 251, 269]
+const STAT_LABELS = {
+    vehicles: '货运车辆',
+    staff: '从业人员',
+    orders: '本月运单',
+    grade: '质量信誉'
+}
 
-const vehicleRows = [
-    { plate: '浙B-10253', type: '重型半挂牵引车', load: '20.0吨', status: '正常营运' },
-    { plate: '浙B-11381', type: '厢式货车', load: '32.4吨', status: '正常营运' },
-    { plate: '浙B-12039', type: '集装箱半挂车', load: '24.8吨', status: '年审到期' },
-    { plate: '浙B-13124', type: '危险品运输车', load: '37.1吨', status: '正常营运' },
-    { plate: '浙B-14681', type: '重型自卸车', load: '30.5吨', status: '临近逾期' },
-    { plate: '浙B-15809', type: '冷藏车', load: '22.9吨', status: '正常营运' }
-]
-
-const staffRows = [
-    { name: '胡建平', cert: 'JY-727029', post: '驾驶员', status: '在岗' },
-    { name: '沈海波', cert: 'JY-727029', post: '押运员', status: '在岗' },
-    { name: '胡国强', cert: 'JY-727029', post: '安全员', status: '在岗' },
-    { name: '胡海波', cert: 'JY-727029', post: '调度员', status: '在岗' },
-    { name: '徐振宇', cert: 'JY-727029', post: '驾驶员', status: '在岗' },
-    { name: '李国强', cert: 'JY-727029', post: '装卸管理员', status: '在岗' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 名下货运车辆、a2 从业人员，顺序与档案 detail.tables 引用一一对应
+const VEHICLE_CELLS = ['plate', 'type', 'load', 'status']
+const STAFF_CELLS = ['name', 'cert', 'post', 'status']
 
 const vehicleColumns = [
     { key: 'plate', label: '车牌号' },
@@ -182,25 +174,35 @@ const staffColumns = [
     { key: 'status', label: '状态' }
 ]
 
+// TODO-miss 近 12 个月运单量折线无对应接口数据，保留演示值
+const orderTrend = [236, 224, 252, 242, 271, 256, 239, 268, 253, 282, 251, 269]
+
 // 涉港企业分析弹窗·企业详情视图（企业列表行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortEnterpriseDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
-            recordStat,
+            basic: mapKv(null, BASIC_LABELS),
+            recordStat: mapKv(null, STAT_LABELS),
             vehicleColumns,
             staffColumns,
-            vehicleRows,
-            staffRows,
+            vehicleRows: [],
+            staffRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS, recordStat: STAT_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'vehicleRows', keys: VEHICLE_CELLS },
+                { target: 'staffRows', keys: STAFF_CELLS }
+            ]
+        },
         vehicleGridStyle() {
             return { gridTemplateColumns: '1.2fr 1.6fr 1fr 1fr' }
         },
@@ -220,10 +222,10 @@ export default {
             return { 正常营运: 'is-green', 年审到期: 'is-orange', 临近逾期: 'is-red' }[status] || 'is-gray'
         },
         onVehicleExport() {
-            exportCsv('名下货运车辆', vehicleColumns.map(col => col.label), vehicleRows.map(row => vehicleColumns.map(col => row[col.key])))
+            exportCsv('名下货运车辆', vehicleColumns.map(col => col.label), this.vehicleRows.map(row => vehicleColumns.map(col => row[col.key])))
         },
         onStaffExport() {
-            exportCsv('从业人员', staffColumns.map(col => col.label), staffRows.map(row => staffColumns.map(col => row[col.key])))
+            exportCsv('从业人员', staffColumns.map(col => col.label), this.staffRows.map(row => staffColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

@@ -80,3 +80,32 @@ export function exportCsv(title, columns, rows) {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+// rows/子表接口返回行（{id, cells[]}，cells 按表定义列序）→ 行对象；
+// keys 为与后端列序一一对应的字段名数组，行 id 一并带入供档案接口使用；
+// TODO-miss 表定义（columns/filters）当前无查询接口，列序按接口文档示例口径映射，待表定义下发后调整
+export function mapCellsRow(item, keys) {
+    const cells = (item && item.cells) || []
+    const row = { id: item && item.id != null ? String(item.id) : '' }
+    keys.forEach((key, index) => {
+        row[key] = cells[index] == null ? '' : String(cells[index])
+    })
+    return row
+}
+
+// 档案 kv（[{label, value}]）→ 对象：labelMap 为「字段名: 档案标签」映射，未匹配标签的字段保持空串（空态）
+export function mapKv(list, labelMap) {
+    const result = {}
+    Object.keys(labelMap).forEach(key => { result[key] = '' })
+    const items = Array.isArray(list) ? list : []
+    items.forEach(item => {
+        const key = Object.keys(labelMap).find(name => labelMap[name] === item.label)
+        if (key && item.value != null) result[key] = item.value
+    })
+    return result
+}
+
+// 列表行去重取值（筛选下拉选项按真实数据生成，避免硬编码枚举与接口口径不一致）
+export function uniqueValues(rows, key) {
+    return Array.from(new Set(rows.map(row => row[key]).filter(value => value !== '' && value != null)))
+}

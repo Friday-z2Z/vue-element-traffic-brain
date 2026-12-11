@@ -32,7 +32,7 @@
                         </div>
                     </section>
 
-                    <!-- TODO-miss 明细行数据无接口（文档仅提供表格列/筛选项定义），保留演示数据 -->
+                    <!-- 明细行对接 cards/practitioners/tables/{table}/rows 通用接口 -->
                     <section class="port-drill__card">
                         <div class="port-drill__head">
                             <h4>人员明细</h4>
@@ -43,12 +43,6 @@
                         <div class="port-drill__filter">
                             <span>姓名</span>
                             <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" />
-                            <span>是否从事危险货物运输</span>
-                            <el-select v-model="dangerFilter" size="mini">
-                                <el-option label="全部" value="" />
-                                <el-option label="是" value="是" />
-                                <el-option label="否" value="否" />
-                            </el-select>
                             <span>岗位</span>
                             <el-select v-model="postFilter" size="mini">
                                 <el-option label="全部岗位" value="" />
@@ -60,7 +54,7 @@
                                 <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredRows" :key="row.name" class="port-drill__tr is-clickable" :style="gridStyle" @click="openStaffDetail(row)">
+                                <div v-for="row in filteredRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridStyle" @click="openStaffDetail(row)">
                                     <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ row[col.key] }}</span>
                                 </div>
                             </div>
@@ -74,7 +68,7 @@
                     <div class="port-drill__detail-head">
                         <span class="port-drill__crumb">当前记录：<strong :title="detail.record.name">{{ detail.record.name }}</strong> · 来自 港城集卡从业人员分析</span>
                     </div>
-                    <PortStaffDetail :record="detail.record" />
+                    <PortStaffDetail :record="detail.record" card="practitioners" :table="listTable" :data-version="dataVersion" />
                 </div>
             </transition>
         </div>
@@ -84,29 +78,19 @@
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { exportCsv } from './shared-miss'
-import { getContainerPractitionerDetail } from '@/api/screen/port-container-miss'
+import { exportCsv, mapCellsRow, uniqueValues } from './shared-miss'
+import { getContainerPractitionerDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortStaffDetail from './PortStaffDetail-miss'
 
-// TODO-miss 人员明细行数据无接口，以下列表为演示数据
-const staffRows = [
-    { name: '王强', enterprise: '宁波众联供应链有限公司', post: '堆场作业人员', age: 24, danger: '是' },
-    { name: '李伟', enterprise: '宁波众联运输有限公司', post: '集卡驾驶员', age: 28, danger: '否' },
-    { name: '张军', enterprise: '宁波众联供应链有限公司', post: '集卡驾驶员', age: 32, danger: '否' },
-    { name: '陈磊', enterprise: '宁波捷通联运有限公司', post: '集卡驾驶员', age: 36, danger: '否' },
-    { name: '刘勇', enterprise: '宁波宏远供应链有限公司', post: '堆场作业人员', age: 40, danger: '是' },
-    { name: '杨涛', enterprise: '宁波众联供应链有限公司', post: '集卡驾驶员', age: 44, danger: '否' },
-    { name: '赵明', enterprise: '宁波甬舟联运有限公司', post: '集卡驾驶员', age: 48, danger: '否' },
-    { name: '周刚', enterprise: '宁波安能运输有限公司', post: '集卡驾驶员', age: 52, danger: '否' }
-]
+// 人员明细列序 = 姓名、所属企业、岗位类型（接口文档 4.3 口径，
+// 与原型列相比无「年龄 / 是否从事危险货物运输」，待后端确认表定义后调整）
+const STAFF_CELLS = ['name', 'enterprise', 'post']
 
 const columns = [
     { key: 'name', label: '姓名' },
     { key: 'enterprise', label: '所属企业' },
-    { key: 'post', label: '岗位' },
-    { key: 'age', label: '年龄', num: true },
-    { key: 'danger', label: '是否从事危险货物运输' }
+    { key: 'post', label: '岗位' }
 ]
 
 // 3D 环图配色：接口饼图数据按顺序取色（与演示 mock 同色系）
@@ -114,7 +98,7 @@ const PIE_COLORS = ['#5AA0FF', '#2D7CFF', '#1B63D9', '#17C0BC', '#8B72E8', '#2D8
 
 // 涉港集卡专题·从业人员一级下钻弹窗（点击左侧「从业人员」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗）；
-// 详情接口对接：年龄结构饼图，明细行数据保留演示值
+// 详情接口对接：年龄结构饼图，明细表名从 main 分区 tables[].table 获取后走 rows 通用接口
 export default {
     name: 'PortStaffDrill',
     components: { ScreenDialog, Pie3DChart, PortStaffDetail },
@@ -126,10 +110,11 @@ export default {
     data() {
         return {
             keyword: '',
-            dangerFilter: '',
             postFilter: '',
-            postOptions: ['集卡驾驶员', '堆场作业人员'],
             columns,
+            // 人员列表（rows 接口返回后覆盖）：listTable 从 main 分区 tables[].table 获取
+            rows: [],
+            listTable: '',
             // 年龄结构饼图（detail 接口返回后覆盖）
             ageChartTitle: '年龄结构',
             ageGroups: [],
@@ -141,7 +126,11 @@ export default {
     },
     computed: {
         gridStyle() {
-            return { gridTemplateColumns: '1fr 2.2fr 1.4fr 0.8fr 1.9fr' }
+            return { gridTemplateColumns: '1fr 2.6fr 1.4fr' }
+        },
+        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
+        postOptions() {
+            return uniqueValues(this.rows, 'post')
         },
         // 详情视图对应的弹窗标题
         dialogTitle() {
@@ -162,9 +151,8 @@ export default {
             }))
         },
         filteredRows() {
-            return staffRows.filter(row =>
+            return this.rows.filter(row =>
                 (!this.keyword || row.name.includes(this.keyword)) &&
-                (!this.dangerFilter || row.danger === this.dangerFilter) &&
                 (!this.postFilter || row.post === this.postFilter))
         }
     },
@@ -181,12 +169,13 @@ export default {
         }
     },
     methods: {
-        // 涉港集卡从业人员分析（main）：年龄结构饼图
+        // 涉港集卡从业人员分析（main）：年龄结构饼图，并取明细表名拉取人员列表
         loadDetail() {
             getContainerPractitionerDetail({ dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：饼图置空
+                    // 无数据：饼图置空、列表置空
                     this.ageGroups = []
+                    this.rows = []
                     return
                 }
                 const data = (res && res.data) || {}
@@ -200,6 +189,23 @@ export default {
                         color: PIE_COLORS[index % PIE_COLORS.length]
                     }))
                 }
+                // 明细表名（t1…）从 main 分区 tables[].table 获取
+                this.listTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadRows()
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 人员列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // TODO-miss 接口 total 可能超过单页上限，总数展示/翻页待后端确认分页方案后调整
+        loadRows() {
+            if (!this.listTable) return
+            getContainerCardRows('practitioners', this.listTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.rows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.rows = list.map(item => mapCellsRow(item, STAFF_CELLS))
             }).catch(() => {}) // 失败显示空态
         },
         // 人员明细行 → 人员详情

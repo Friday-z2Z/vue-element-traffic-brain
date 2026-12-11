@@ -128,41 +128,32 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除车牌号/所属企业取自点击行），待接口确认后替换
-const basic = {
-    truckType: '集装箱单车',
-    ygtAccount: 'ygt_148600',
-    licenseNo: '浙交运管-373601',
-    load: '33.2 吨',
-    registerDate: '2019-08-20',
-    annualValid: '2026-12-03',
-    updatedAt: '2026-11-11 08:00'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    truckType: '集卡类型',
+    ygtAccount: '易港通账号',
+    licenseNo: '道路运输证号',
+    load: '核定载质量',
+    registerDate: '注册日期',
+    annualValid: '年审有效期',
+    updatedAt: '数据更新'
 }
 
-// TODO-miss 统计卡固定 mock：营运状态按原型展示「正常营运」，与列表「运行状态」（在途/领驶中/停驶）口径不同，待接口确认
-const recordStat = { boxType: '双箱', monthVisits: 157, portAccess: '已开通', operationStatus: '正常营运' }
+// TODO-miss 统计卡「营运状态」取自档案 kv，与列表「运行状态」（在途/领驶中/停驶）口径可能不同，待接口确认
+const STAT_LABELS = {
+    boxType: '箱位',
+    monthVisits: '近 30 日进出港',
+    portAccess: '港区准入',
+    operationStatus: '营运状态'
+}
 
-const portTrend = [84, 95, 93, 102, 101, 87, 86, 95, 95, 105, 108, 99]
-
-const gateRows = [
-    { time: '2026-11-02 08:26', gate: '北仑二期闸口', direction: '出港', containerNo: 'TCLU748899', status: '已放行' },
-    { time: '2026-11-03 10:56', gate: '梅山闸口', direction: '进港', containerNo: 'TCLU362800', status: '已放行' },
-    { time: '2026-11-04 12:38', gate: '大榭闸口', direction: '出港', containerNo: 'TCLU919899', status: '已放行' },
-    { time: '2026-11-05 14:12', gate: '穿山闸口', direction: '进港', containerNo: 'TCLU732699', status: '已放行' },
-    { time: '2026-11-06 16:47', gate: '北仑三期闸口', direction: '出港', containerNo: 'TCLU175600', status: '已放行' },
-    { time: '2026-11-07 18:38', gate: '镇海闸口', direction: '进港', containerNo: 'TCLU946899', status: '已放行' }
-]
-
-const bookingRows = [
-    { orderNo: 'YY10101', parking: '北仑集运中心停车场', period: '06:00-09:00', status: '已完成' },
-    { orderNo: 'YY10102', parking: '霞浦物流园停车场', period: '09:00-12:00', status: '已完成' },
-    { orderNo: 'YY10103', parking: '梅山保税港停车场', period: '13:00-16:00', status: '已入场' },
-    { orderNo: 'YY10104', parking: '潮汇集卡驿站', period: '16:00-19:00', status: '待入场' },
-    { orderNo: 'YY10105', parking: '霞浦物流园停车场', period: '19:00-22:00', status: '已完成' },
-    { orderNo: 'YY10106', parking: '梅山保税港停车场', period: '08:00-11:00', status: '已取消' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 近期进出港记录、a2 停车预约记录，顺序与档案 detail.tables 引用一一对应
+const GATE_CELLS = ['time', 'gate', 'direction', 'containerNo', 'status']
+const BOOKING_CELLS = ['orderNo', 'parking', 'period', 'status']
 
 const gateColumns = [
     { key: 'time', label: '时间' },
@@ -179,25 +170,35 @@ const bookingColumns = [
     { key: 'status', label: '状态' }
 ]
 
+// TODO-miss 近 12 个月进出港次数折线无对应接口数据，保留演示值
+const portTrend = [84, 95, 93, 102, 101, 87, 86, 95, 95, 105, 108, 99]
+
 // 集卡车辆分析弹窗·车辆详情视图（车辆明细行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortVehicleDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
-            recordStat,
+            basic: mapKv(null, BASIC_LABELS),
+            recordStat: mapKv(null, STAT_LABELS),
             gateColumns,
             bookingColumns,
-            gateRows,
-            bookingRows,
+            gateRows: [],
+            bookingRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS, recordStat: STAT_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'gateRows', keys: GATE_CELLS },
+                { target: 'bookingRows', keys: BOOKING_CELLS }
+            ]
+        },
         gateGridStyle() {
             return { gridTemplateColumns: '1.5fr 1.3fr 0.7fr 1.3fr 0.8fr' }
         },
@@ -217,10 +218,10 @@ export default {
             return { 已完成: 'is-green', 已入场: 'is-green', 待入场: 'is-orange', 已取消: 'is-red' }[status] || 'is-gray'
         },
         onGateExport() {
-            exportCsv('近期进出港记录', gateColumns.map(col => col.label), gateRows.map(row => gateColumns.map(col => row[col.key])))
+            exportCsv('近期进出港记录', gateColumns.map(col => col.label), this.gateRows.map(row => gateColumns.map(col => row[col.key])))
         },
         onBookingExport() {
-            exportCsv('停车预约记录', bookingColumns.map(col => col.label), bookingRows.map(row => bookingColumns.map(col => row[col.key])))
+            exportCsv('停车预约记录', bookingColumns.map(col => col.label), this.bookingRows.map(row => bookingColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

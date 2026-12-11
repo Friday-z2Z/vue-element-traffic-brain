@@ -127,3 +127,34 @@ export function getContainerSafetyDetail(params) {
         params
     })
 }
+
+// ============ 通用明细表格 / 单条档案接口（2026-12-11 接口清单新增） ============
+// card 取值：enterprises/vehicles/practitioners/supply-demand/pickup-efficiency/safety-warnings
+// table 为下钻分区响应 tables[].table 返回的表名（t1…）；child 为档案 detail.tables[].table（a1…）
+
+// 卡片明细表分页查询：params 可选 keyword / filters（表定义 filters[].id 的 JSON 字符串）/ page / pageSize（1-100，默认 20）/ dataVersion
+export function getContainerCardRows(card, table, params) {
+    return request({
+        url: `/v1/freight/topics/container/cards/${card}/tables/${table}/rows`,
+        method: 'get',
+        params
+    })
+}
+
+// 卡片明细表单条档案查询：id 为 rows 接口返回的行标识；detail 字段可选（无档案时不返回）
+export function getContainerCardRowArchive(card, table, id, params) {
+    return request({
+        url: `/v1/freight/topics/container/cards/${card}/tables/${table}/rows/${id}`,
+        method: 'get',
+        params
+    })
+}
+
+// 档案子表分页查询：分页结构同 rows 接口，child 为档案 detail.tables[].table 返回的子表名
+export function getContainerCardRowChildRows(card, table, id, child, params) {
+    return request({
+        url: `/v1/freight/topics/container/cards/${card}/tables/${table}/rows/${id}/tables/${child}/rows`,
+        method: 'get',
+        params
+    })
+}

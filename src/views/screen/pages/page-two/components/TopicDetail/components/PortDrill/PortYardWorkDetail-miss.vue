@@ -118,39 +118,28 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightBarOption } from './shared-miss'
+import { exportCsv, lightBarOption, mapKv } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除堆场名称/所在区县取自点击行），待接口确认后替换
-const basic = {
-    outBoxes: 1355,
-    workTime: '06:00 - 23:00',
-    operator: '宁波安能物流有限公司',
-    updatedAt: '2026-11-11 08:00'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    outBoxes: '出场箱量',
+    workTime: '作业时段',
+    operator: '运营单位',
+    updatedAt: '数据更新'
 }
 
-// TODO-miss 统计卡固定 mock：原型详情作业箱量 3195 与列表行在场箱量（3960）口径不一致，按原型保留，待接口确认
-const recordStat = { boxes: 3195, inBoxes: 141, avgDays: '3.8', turnover: '73.9%' }
+const STAT_LABELS = {
+    boxes: '作业箱量',
+    inBoxes: '进场箱量',
+    avgDays: '平均堆存',
+    turnover: '周转率'
+}
 
-const boxLabels = ['11-05', '11-06', '11-07', '11-08', '11-09', '11-10']
-const boxTrend = [540, 495, 555, 520, 590, 555]
-
-const workRows = [
-    { no: 'TCLU8505999', type: '20GP', inTime: '2026-11-02 7:56', outTime: '2026-11-04 14:38', days: '1.2' },
-    { no: 'TCLU2935000', type: '40GP', inTime: '2026-11-05 7:38', outTime: '2026-11-10 14:56', days: '3.7' },
-    { no: 'TCLU6363999', type: '40HQ', inTime: '2026-11-09 7:16', outTime: '2026-11-07 14:47', days: '2.1' },
-    { no: 'TCLU9792999', type: '45HQ', inTime: '2026-11-05 7:47', outTime: '2026-11-03 14:16', days: '4.6' },
-    { no: 'TCLU4222000', type: '40HQ', inTime: '2026-11-01 7:25', outTime: '2026-11-09 14:08', days: '3.3' },
-    { no: 'TCLU7650999', type: '40GP', inTime: '2026-11-08 7:56', outTime: '2026-11-05 14:25', days: '1.7' }
-]
-
-const boxRows = [
-    { type: '20GP', boxes: 1153, percent: '30%', days: '4.0' },
-    { type: '40GP', boxes: 984, percent: '24%', days: '2.2' },
-    { type: '40HQ', boxes: 254, percent: '18%', days: '3.3' },
-    { type: '45HQ', boxes: 85, percent: '14%', days: '1.5' },
-    { type: '冷藏箱', boxes: 534, percent: '9%', days: '2.6' },
-    { type: '框架箱', boxes: 366, percent: '5%', days: '3.7' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 作业明细、a2 分箱型作业量，顺序与档案 detail.tables 引用一一对应
+const WORK_CELLS = ['no', 'type', 'inTime', 'outTime', 'days']
+const BOX_TYPE_CELLS = ['type', 'boxes', 'percent', 'days']
 
 const workColumns = [
     { key: 'no', label: '箱号' },
@@ -167,25 +156,36 @@ const boxColumns = [
     { key: 'days', label: '平均堆存', num: true }
 ]
 
+// TODO-miss 近 6 日作业箱量柱图无对应接口数据，保留演示值
+const boxLabels = ['11-05', '11-06', '11-07', '11-08', '11-09', '11-10']
+const boxTrend = [540, 495, 555, 520, 590, 555]
+
 // 集卡供需运行分析弹窗·堆场作业详情视图（堆场明细行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortYardWorkDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
-            recordStat,
+            basic: mapKv(null, BASIC_LABELS),
+            recordStat: mapKv(null, STAT_LABELS),
             workColumns,
             boxColumns,
-            workRows,
-            boxRows,
+            workRows: [],
+            boxRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS, recordStat: STAT_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'workRows', keys: WORK_CELLS },
+                { target: 'boxRows', keys: BOX_TYPE_CELLS }
+            ]
+        },
         workGridStyle() {
             return { gridTemplateColumns: '1.4fr 0.8fr 1.4fr 1.4fr 0.9fr' }
         },
@@ -202,10 +202,10 @@ export default {
     },
     methods: {
         onWorkExport() {
-            exportCsv('作业明细', workColumns.map(col => col.label), workRows.map(row => workColumns.map(col => row[col.key])))
+            exportCsv('作业明细', workColumns.map(col => col.label), this.workRows.map(row => workColumns.map(col => row[col.key])))
         },
         onBoxTypeExport() {
-            exportCsv('分箱型作业量', boxColumns.map(col => col.label), boxRows.map(row => boxColumns.map(col => row[col.key])))
+            exportCsv('分箱型作业量', boxColumns.map(col => col.label), this.boxRows.map(row => boxColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

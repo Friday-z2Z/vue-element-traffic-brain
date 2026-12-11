@@ -130,42 +130,33 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除姓名/所属企业取自点击行），待接口确认后替换
-const basic = {
-    idCard: '330226**********4672',
-    certNo: 'JY-769552',
-    category: '装卸管理员',
-    phone: '136****3907',
-    firstCert: '2008-02-10',
-    certValid: '2026-12-08',
-    continueEdu: '待完成（2026）',
-    updatedAt: '2026-11-11 08:00'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）；
+// 隐私字段（身份证号、联系电话）脱敏由后端下发，前端原样展示
+const BASIC_LABELS = {
+    idCard: '身份证号',
+    certNo: '从业资格证号',
+    category: '资格类别',
+    phone: '联系电话',
+    firstCert: '初次领证',
+    certValid: '证件有效期',
+    continueEdu: '继续教育',
+    updatedAt: '数据更新'
 }
 
-// TODO-miss 统计卡固定 mock：资格类别按原型「押运员」（与栅格「装卸管理员」不一致），待接口确认
-const recordStat = { years: 18, category: '押运员', workOrders: 875, status: '在岗' }
+const STAT_LABELS = {
+    years: '从业年限',
+    category: '资格类别',
+    workOrders: '近 12 月作业',
+    status: '从业状态'
+}
 
-const workTrend = [106, 99, 104, 95, 100, 116, 120, 113, 118, 111, 125, 112]
-
-const workRows = [
-    { date: '2026-11-04', enterprise: '宁波顺通运输有限公司', orderNo: 'YD55201', duration: '5.0 h', status: '已完成' },
-    { date: '2026-11-03', enterprise: '宁波众联供应链有限公司', orderNo: 'YD55202', duration: '8.4 h', status: '作业中' },
-    { date: '2026-11-07', enterprise: '慈溪市通达货运有限公司', orderNo: 'YD55203', duration: '2.8 h', status: '已完成' },
-    { date: '2026-11-05', enterprise: '宁波众联供应链有限公司', orderNo: 'YD55204', duration: '6.2 h', status: '待派' },
-    { date: '2026-11-09', enterprise: '宁波宏远货运有限公司', orderNo: 'YD55205', duration: '9.2 h', status: '已完成' },
-    { date: '2026-11-07', enterprise: '浙江甬运物流有限公司', orderNo: 'YD55206', duration: '3.7 h', status: '已完成' }
-]
-
-const trainingRows = [
-    { time: '2026-09-17', item: '安全教育培训', hours: 11, result: '合格' },
-    { time: '2026-09-07', item: '危险货物应急处置', hours: 4, result: '合格' },
-    { time: '2026-09-23', item: '继续教育', hours: 17, result: '合格' },
-    { time: '2026-09-14', item: '年度考核', hours: 20, result: '合格' },
-    { time: '2026-09-04', item: '消防演练', hours: 7, result: '合格' },
-    { time: '2026-09-21', item: '法规培训', hours: 15, result: '合格' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 近期作业值乘记录、a2 培训与考核，顺序与档案 detail.tables 引用一一对应
+const WORK_CELLS = ['date', 'enterprise', 'orderNo', 'duration', 'status']
+const TRAINING_CELLS = ['time', 'item', 'hours', 'result']
 
 const workColumns = [
     { key: 'date', label: '日期' },
@@ -182,25 +173,35 @@ const trainingColumns = [
     { key: 'result', label: '结果' }
 ]
 
+// TODO-miss 近 12 个月作业量折线无对应接口数据，保留演示值
+const workTrend = [106, 99, 104, 95, 100, 116, 120, 113, 118, 111, 125, 112]
+
 // 集卡从业人员分析弹窗·人员详情视图（人员明细行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortStaffDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
-            recordStat,
+            basic: mapKv(null, BASIC_LABELS),
+            recordStat: mapKv(null, STAT_LABELS),
             workColumns,
             trainingColumns,
-            workRows,
-            trainingRows,
+            workRows: [],
+            trainingRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS, recordStat: STAT_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'workRows', keys: WORK_CELLS },
+                { target: 'trainingRows', keys: TRAINING_CELLS }
+            ]
+        },
         workGridStyle() {
             return { gridTemplateColumns: '1.1fr 2.2fr 1.1fr 0.8fr 1fr' }
         },
@@ -220,10 +221,10 @@ export default {
             return { 已完成: 'is-green', 作业中: 'is-orange', 待派: 'is-orange' }[status] || 'is-gray'
         },
         onWorkExport() {
-            exportCsv('近期作业值乘记录', workColumns.map(col => col.label), workRows.map(row => workColumns.map(col => row[col.key])))
+            exportCsv('近期作业值乘记录', workColumns.map(col => col.label), this.workRows.map(row => workColumns.map(col => row[col.key])))
         },
         onTrainingExport() {
-            exportCsv('培训与考核', trainingColumns.map(col => col.label), trainingRows.map(row => trainingColumns.map(col => row[col.key])))
+            exportCsv('培训与考核', trainingColumns.map(col => col.label), this.trainingRows.map(row => trainingColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {
