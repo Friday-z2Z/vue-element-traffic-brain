@@ -54,14 +54,15 @@
                     <i class="el-icon-info danger-staff-dialog__info" />
                     <span v-for="tag in appealTags" :key="tag" class="danger-staff-dialog__tag">{{ tag }}</span>
                 </div>
-                <EnterpriseCylinderBar
-                    class="danger-staff-dialog__chart"
-                    :names="appealMonths"
-                    :series="appealSeries"
-                    :max="150"
-                    :interval="50"
-                    :show-legend="false"
-                />
+                <div class="danger-staff-dialog__chart">
+                    <EnterpriseCylinderBar
+                        :names="appealMonths"
+                        :series="appealSeries"
+                        :max="150"
+                        :interval="50"
+                        :show-legend="false"
+                    />
+                </div>
             </section>
         </div>
     </ScreenDialog>

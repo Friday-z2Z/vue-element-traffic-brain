@@ -19,14 +19,15 @@
                         <div class="danger-operation-dialog__card-title">{{ enterpriseChartTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
-                    <EnterpriseCylinderBar
-                        class="danger-operation-dialog__chart danger-operation-dialog__chart--tall"
-                        :names="enterpriseCompareNames"
-                        :series="enterpriseCompareSeries"
-                        :max="300"
-                        :interval="100"
-                        show-legend
-                    />
+                    <div class="danger-operation-dialog__chart danger-operation-dialog__chart--tall">
+                        <EnterpriseCylinderBar
+                            :names="enterpriseCompareNames"
+                            :series="enterpriseCompareSeries"
+                            :max="300"
+                            :interval="100"
+                            show-legend
+                        />
+                    </div>
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
@@ -125,28 +126,30 @@
                         <div class="danger-operation-dialog__card-title">{{ fusionChartTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
-                    <EnterpriseCylinderBar
-                        class="danger-operation-dialog__chart"
-                        :names="fusionNames"
-                        :series="fusionSeries"
-                        :max="150"
-                        :interval="50"
-                        :show-legend="false"
-                    />
+                    <div class="danger-operation-dialog__chart">
+                        <EnterpriseCylinderBar
+                            :names="fusionNames"
+                            :series="fusionSeries"
+                            :max="150"
+                            :interval="50"
+                            :show-legend="false"
+                        />
+                    </div>
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
                         <div class="danger-operation-dialog__card-title">{{ operationCompareTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
-                    <EnterpriseCylinderBar
-                        class="danger-operation-dialog__chart"
-                        :names="operationCompareNames"
-                        :series="operationCompareSeries"
-                        :max="15000"
-                        :interval="5000"
-                        show-legend
-                    />
+                    <div class="danger-operation-dialog__chart">
+                        <EnterpriseCylinderBar
+                            :names="operationCompareNames"
+                            :series="operationCompareSeries"
+                            :max="15000"
+                            :interval="5000"
+                            show-legend
+                        />
+                    </div>
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
@@ -246,28 +249,30 @@
                         <div class="danger-operation-dialog__card-title">{{ violationBarTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
-                    <EnterpriseCylinderBar
-                        class="danger-operation-dialog__chart"
-                        :names="violationNames"
-                        :series="violationSeries"
-                        :max="100"
-                        :interval="25"
-                        :show-legend="false"
-                    />
+                    <div class="danger-operation-dialog__chart">
+                        <EnterpriseCylinderBar
+                            :names="violationNames"
+                            :series="violationSeries"
+                            :max="100"
+                            :interval="25"
+                            :show-legend="false"
+                        />
+                    </div>
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
                         <div class="danger-operation-dialog__card-title">{{ violationTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
-                    <DangerMultiAreaChart
-                        class="danger-operation-dialog__chart"
-                        :labels="monthLabels"
-                        :series="violationTrend"
-                        :min="25"
-                        :max="125"
-                        :interval="25"
-                    />
+                    <div class="danger-operation-dialog__chart">
+                        <DangerMultiAreaChart
+                            :labels="monthLabels"
+                            :series="violationTrend"
+                            :min="25"
+                            :max="125"
+                            :interval="25"
+                        />
+                    </div>
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
