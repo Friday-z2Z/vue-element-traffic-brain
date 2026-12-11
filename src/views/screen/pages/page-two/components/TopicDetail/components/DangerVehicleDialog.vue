@@ -19,7 +19,7 @@
             <template v-if="activeTab === 'status'">
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">当日车辆状态统计(实时)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ dayTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                     </div>
                     <div class="danger-vehicle-dialog__stats">
@@ -32,7 +32,7 @@
 
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">核心实时数据(当前在线/离线)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ realtimeTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                     </div>
                     <div class="danger-vehicle-dialog__stats">
@@ -45,14 +45,14 @@
 
                 <section class="danger-vehicle-dialog__card">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">按车辆户籍分类占比</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ householdTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                     </div>
-                    <div class="danger-vehicle-dialog__pie">
+                    <div v-if="householdPie.length" class="danger-vehicle-dialog__pie">
                         <div class="danger-vehicle-dialog__pie-wrap">
                             <Pie3DChart :data="householdPie" :distance="120" unit="" />
                             <div class="danger-vehicle-dialog__pie-center">
-                                <strong>{{ vehicleTotalText }}</strong>
+                                <strong>{{ householdTotalText }}</strong>
                                 <span>合计</span>
                             </div>
                         </div>
@@ -69,16 +69,15 @@
 
                 <section class="danger-vehicle-dialog__card">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">排放标准构成(危险运输)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ emissionTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
-                        <span class="danger-vehicle-dialog__tag">运效</span>
-                        <span class="danger-vehicle-dialog__tag">月更新</span>
+                        <span v-for="tag in emissionTags" :key="tag" class="danger-vehicle-dialog__tag">{{ tag }}</span>
                     </div>
-                    <div class="danger-vehicle-dialog__pie">
+                    <div v-if="emissionPie.length" class="danger-vehicle-dialog__pie">
                         <div class="danger-vehicle-dialog__pie-wrap">
                             <Pie3DChart :data="emissionPie" :distance="120" unit="" />
                             <div class="danger-vehicle-dialog__pie-center">
-                                <strong>{{ vehicleTotalText }}</strong>
+                                <strong>{{ emissionTotalText }}</strong>
                                 <span>合计</span>
                             </div>
                         </div>
@@ -96,7 +95,7 @@
                 <!-- 车辆明细（TOP8）：车牌 / 车牌号关键字 + 类别 / 载重 / 状态筛选 -->
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">危险运输车辆明细 (TOP8)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ detailTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                         <span class="danger-vehicle-dialog__count">共 {{ filteredDetail.length }} 条</span>
                         <button class="danger-vehicle-dialog__export" type="button">导出</button>
@@ -106,7 +105,7 @@
                         <el-input v-model.trim="detailPlate" size="mini" clearable placeholder="请输入车牌关键字" />
                         <span>车牌号</span>
                         <el-input v-model.trim="detailPlateNo" size="mini" clearable placeholder="请输入车辆牌号关键字" />
-                        <span>截货类别</span>
+                        <span>载货类别</span>
                         <el-select v-model="detailCargo" size="mini" class="danger-vehicle-dialog__select">
                             <el-option v-for="option in cargoOptions" :key="option" :label="option" :value="option" />
                         </el-select>
@@ -144,7 +143,7 @@
             <template v-else>
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">吨位利用率分布(本月)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ usageTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                     </div>
                     <EnterpriseCylinderBar
@@ -159,7 +158,7 @@
 
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">单车运输情况明细 (本月 TOP8)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ monthDetailTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                         <span class="danger-vehicle-dialog__count">共 {{ filteredMonth.length }} 条</span>
                     </div>
@@ -190,7 +189,7 @@
 
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
                     <div class="danger-vehicle-dialog__card-head">
-                        <div class="danger-vehicle-dialog__card-title">单车运输情况明细(按年 TOP8)</div>
+                        <div class="danger-vehicle-dialog__card-title">{{ yearDetailTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                         <span class="danger-vehicle-dialog__count">共 {{ filteredYear.length }} 条</span>
                     </div>
@@ -230,37 +229,34 @@ import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/Ent
 import { pickData } from '../../../utils'
 import { getDangerVehiclesDetail } from '@/api/screen/freight-danger'
 
-// 页签一：当日/实时统计卡 mock（待接口确认后替换）
+// 占比文本：1 位小数、整数去尾（40 → '40'、37.3 → '37.3'）
+const toPercent = (value, total) => {
+    const num = Number(value)
+    if (!total || Number.isNaN(num)) return '0'
+    return String(Number(((num / total) * 100).toFixed(1)))
+}
+
+// 按车辆户籍分类占比配色（3 段，按段序取用）
+const HOUSEHOLD_COLORS = ['#2D7CFF', '#22C4A3', '#FF8A3D']
+// 排放标准构成配色（4 段，按段序取用）
+const EMISSION_COLORS = ['#2D7CFF', '#22C4A3', '#4DA3FF', '#8A5CF6']
+
+// 统计卡初值 '—'：label/value/unit 全取接口（stats[].items），接口成功后覆盖
 const dayStats = [
-    { label: '当日上线车辆', value: '3,986', unit: '辆' },
-    { label: '当日上线率', value: '92.2', unit: '%' },
-    { label: '日均行驶里程', value: '186', unit: '公里' },
-    { label: '在线重车', value: '2,486', unit: '辆' }
+    { label: '当日上线车辆', value: '—', unit: '' },
+    { label: '当日上线率', value: '—', unit: '' },
+    { label: '日均行驶里程', value: '—', unit: '' },
+    { label: '在线重车', value: '—', unit: '' }
 ]
 const realtimeStats = [
-    { label: '实时在线车辆数', value: '3,986', unit: '辆' },
-    { label: '当前离线车辆数', value: '339', unit: '辆' },
-    { label: '在线率', value: '92.2', unit: '%' },
-    { label: '离线率', value: '7.8', unit: '%' }
+    { label: '实时在线车辆数', value: '—', unit: '' },
+    { label: '当前离线车辆数', value: '—', unit: '' },
+    { label: '在线率', value: '—', unit: '' },
+    { label: '离线率', value: '—', unit: '' }
 ]
 
-// 按车辆户籍分类占比 mock（合计 4,325 辆，待接口确认后替换）
-const HOUSEHOLD_GROUPS = [
-    { name: '宁波本地(浙B)', value: 2946, percent: '68.1', color: '#2D7CFF' },
-    { name: '浙江省内异地', value: 862, percent: '19.9', color: '#22C4A3' },
-    { name: '省外车辆', value: 517, percent: '12.0', color: '#FF8A3D' }
-]
-
-// 排放标准构成 mock（合计 4,325 辆，待接口确认后替换）
-const EMISSION_GROUPS = [
-    { name: '国六', value: 1520, percent: '35.1', color: '#2D7CFF' },
-    { name: '国五', value: 1860, percent: '43.0', color: '#22C4A3' },
-    { name: '国四', value: 620, percent: '14.3', color: '#4DA3FF' },
-    { name: '新能源', value: 325, percent: '7.5', color: '#8A5CF6' }
-]
-const VEHICLE_TOTAL = 4325
-
-// 车辆明细（TOP8）mock（待接口确认后替换）
+// 车辆明细（TOP8）mock：接口不返回行，保留本地示例行；
+// 载货类别/重车空车/状态文案与接口筛选档位一致（易燃液体/易燃气体/腐蚀性物质/毒性物质、在途/装卸中/停运）
 const DETAIL_ROWS = [
     { plate: '浙BEX058', cargo: '易燃液体', company: '宁波顺源货运有限公司', load: '重车', status: '在途' },
     { plate: '浙BJ7973', cargo: '易燃气体', company: '宁波顺丰物流有限公司', load: '空车', status: '在途' },
@@ -268,7 +264,7 @@ const DETAIL_ROWS = [
     { plate: '浙BA7P7X', cargo: '毒性物质', company: '宁波安能供应链有限公司', load: '重车', status: '停运' },
     { plate: '浙BE8923', cargo: '易燃液体', company: '宁波宏远供应链链运有限公司', load: '重车', status: '在途' },
     { plate: '浙BC3K08', cargo: '易燃气体', company: '宁波海港联运有限公司', load: '空车', status: '在途' },
-    { plate: '浙BD91T6', cargo: '氧化性物质', company: '宁波众联货运有限公司', load: '重车', status: '装卸中' },
+    { plate: '浙BD91T6', cargo: '腐蚀性物质', company: '宁波众联货运有限公司', load: '重车', status: '装卸中' },
     { plate: '浙BF5Q21', cargo: '毒性物质', company: '宁波辰邦货运有限公司', load: '空车', status: '停运' }
 ]
 
@@ -279,7 +275,7 @@ const usageValues = [480, 860, 1240, 980, 760]
 // 页签 → 详情 section 编码：车辆状态 s1、运力使用统计 s2
 const TAB_SECTIONS = { status: 's1', usage: 's2' }
 
-// 单车运输情况明细（本月/按年 TOP8）mock（待接口确认后替换）
+// 单车运输情况明细（本月/按年 TOP8）mock：接口不返回行，保留本地示例行（列名对齐接口 columns）
 const MONTH_ROWS = [
     { plate: '浙BQ3Q3Q', trips: 67, ton: '30吨', weight: '99.8', rate: 96 },
     { plate: '浙BQ5080', trips: 69, ton: '35吨', weight: '45.6', rate: 94 },
@@ -303,7 +299,8 @@ const YEAR_ROWS = [
 
 // 危险运输车辆点击弹窗：页签一（车辆状态统计 / 户籍与排放环图 / 车辆明细表）、
 // 页签二（吨位利用率分布柱图 / 本月与按年单车运输明细表）；
-// mock 数据作为兜底，按页签懒加载详情（s1 / s2），成功后覆盖对应字段
+// s1 统计卡 items / 环图 / 标题 / 筛选档位、s2 柱图与表标题均取接口；
+// 表格行数据接口未返回，保留本地示例行，按页签懒加载详情（s1 / s2）
 export default {
     name: 'FreightDangerVehicleDialog',
     components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar },
@@ -314,16 +311,30 @@ export default {
         return {
             loadedSections: {},
             activeTab: 'status',
+            // 卡片标题全部取接口（失败留空）
+            dayTitle: '',
+            realtimeTitle: '',
+            householdTitle: '',
+            emissionTitle: '',
+            emissionTags: [],
+            detailTitle: '',
+            usageTitle: '',
+            monthDetailTitle: '',
+            yearDetailTitle: '',
+            // 统计卡 items 全取接口（初值 '—'）
             dayStats,
             realtimeStats,
-            detailColumns: ['车牌', '截货类别', '所属企业', '重车/空车', '状态'],
-            usageColumns: ['车牌号码', '运输趟次', '车辆吨位', '实际载重(吨)', '吨位利用率'],
+            // 户籍/排放环图：接口成功才渲染（空态保护）
+            householdPie: [],
+            emissionPie: [],
+            detailColumns: ['车牌', '载货类别', '所属企业', '重车/空车', '状态'],
+            usageColumns: ['车牌号码', '运输趟次', '车辆吨位', '实际货重(吨)', '吨位利用率'],
             detailPlate: '',
             detailPlateNo: '',
             detailCargo: '全部类别',
             detailLoad: '全部载重',
             detailStatus: '全部状态',
-            cargoOptions: ['全部类别', '易燃液体', '易燃气体', '腐蚀性物质', '毒性物质', '氧化性物质'],
+            cargoOptions: ['全部类别', '易燃液体', '易燃气体', '腐蚀性物质', '毒性物质'],
             loadOptions: ['全部载重', '重车', '空车'],
             statusOptions: ['全部状态', '在途', '装卸中', '停运'],
             detailRows: DETAIL_ROWS,
@@ -337,14 +348,11 @@ export default {
         }
     },
     computed: {
-        vehicleTotalText() {
-            return VEHICLE_TOTAL.toLocaleString('en-US')
+        householdTotalText() {
+            return this.pieTotalText(this.householdPie)
         },
-        householdPie() {
-            return this.toPieData(HOUSEHOLD_GROUPS)
-        },
-        emissionPie() {
-            return this.toPieData(EMISSION_GROUPS)
+        emissionTotalText() {
+            return this.pieTotalText(this.emissionPie)
         },
         detailGrid() {
             return { gridTemplateColumns: '1.2fr 1.2fr 2.2fr 1fr 0.9fr' }
@@ -384,38 +392,113 @@ export default {
             this.loadedSections[section] = true
             this.fetchDetail(section)
         },
-        // 按 title 关键字查找图表，匹配不到返回 null（保留 mock）
-        findChart(charts, keyword) {
+        // 按 title 关键字与 kind 查找图表，匹配不到返回 null
+        findChart(charts, keyword, kind) {
             return (charts || []).find(item => item &&
-                (!keyword || (item.title || '').includes(keyword))) || null
+                (!keyword || (item.title || '').includes(keyword)) &&
+                (!kind || item.kind === kind)) || null
         },
-        // 详情：接口暂仅「吨位利用率」柱图有数据，其余图表/表格保留 mock
+        // 详情：s1 统计卡/环图/表标题与筛选档位取接口；s2 柱图与两张表标题取接口
         async fetchDetail(section) {
             try {
                 const data = pickData(await getDangerVehiclesDetail({ section }))
                 if (!data) return
-                const chart = this.findChart(data.charts, '吨位利用率')
-                const seriesData = chart && chart.series && chart.series[0] && chart.series[0].data
-                if (chart && Array.isArray(chart.x) && chart.x.length && Array.isArray(seriesData)) {
-                    this.usageNames = chart.x
-                    this.usageSeries = [{
-                        name: chart.series[0].name || '车辆数',
-                        data: seriesData,
-                        color: chart.color || chart.series[0].color || '#2D87FF'
-                    }]
-                }
+                if (section === TAB_SECTIONS.status) this.applyStatusSection(data)
+                else this.applyUsageSection(data)
             } catch (e) {
-                // 接口失败静默：保留 mock 兜底
+                // 接口失败静默：统计卡显示 —、环图留空、标题留空
             }
         },
-        toPieData(groups) {
-            return groups.map(item => ({
-                name: item.name,
-                value: item.value,
-                rawValue: item.value,
-                percent: item.percent,
-                color: item.color
+        // 页签一（s1）：两组统计卡 + 户籍/排放环图 + 明细表标题与筛选档位均取接口
+        applyStatusSection(data) {
+            const stats = data.stats || []
+            const dayStat = stats.find(item => item && (item.title || '').includes('当日车辆状态统计'))
+            if (dayStat && Array.isArray(dayStat.items) && dayStat.items.length) {
+                this.dayTitle = dayStat.title || ''
+                this.dayStats = this.toStatItems(dayStat.items)
+            }
+            const realtimeStat = stats.find(item => item && (item.title || '').includes('核心实时数据'))
+            if (realtimeStat && Array.isArray(realtimeStat.items) && realtimeStat.items.length) {
+                this.realtimeTitle = realtimeStat.title || ''
+                this.realtimeStats = this.toStatItems(realtimeStat.items)
+            }
+            // 户籍 / 排放环图：接口成功才渲染，颜色按现有段色顺序取用
+            const household = this.findChart(data.charts, '按车辆户籍', 'pie')
+            const householdData = household && Array.isArray(household.data) ? household.data : null
+            if (householdData && householdData.length) {
+                this.householdTitle = household.title || ''
+                this.householdPie = this.toPieRows(householdData, HOUSEHOLD_COLORS)
+            }
+            const emission = this.findChart(data.charts, '排放标准', 'pie')
+            const emissionData = emission && Array.isArray(emission.data) ? emission.data : null
+            if (emissionData && emissionData.length) {
+                this.emissionTitle = emission.title || ''
+                this.emissionTags = Array.isArray(emission.tags) ? emission.tags : []
+                this.emissionPie = this.toPieRows(emissionData, EMISSION_COLORS)
+            }
+            // 明细表标题 + 筛选下拉档位（options 取接口，默认值取 options[0]）
+            const tables = data.tables || []
+            const detailTable = tables.find(item => item && (item.title || '').includes('明细'))
+            if (detailTable && detailTable.title) this.detailTitle = detailTable.title
+            this.applyFilterOptions(tables, '载货类别', 'cargoOptions', ['detailCargo'])
+            this.applyFilterOptions(tables, '重车/空车', 'loadOptions', ['detailLoad'])
+            this.applyFilterOptions(tables, '运行状态', 'statusOptions', ['detailStatus'])
+        },
+        // 页签二（s2）：吨位利用率柱图（接口成功时覆盖）+ 两张明细表标题取接口
+        applyUsageSection(data) {
+            const chart = this.findChart(data.charts, '吨位利用率')
+            const seriesData = chart && chart.series && chart.series[0] && chart.series[0].data
+            if (chart && Array.isArray(chart.x) && chart.x.length && Array.isArray(seriesData)) {
+                this.usageTitle = chart.title || ''
+                this.usageNames = chart.x
+                this.usageSeries = [{
+                    name: chart.series[0].name || '车辆数',
+                    data: seriesData,
+                    color: chart.color || chart.series[0].color || '#2D87FF'
+                }]
+            }
+            const tables = data.tables || []
+            const monthTable = tables.find(item => item && (item.title || '').includes('本月'))
+            if (monthTable && monthTable.title) this.monthDetailTitle = monthTable.title
+            const yearTable = tables.find(item => item && (item.title || '').includes('按年'))
+            if (yearTable && yearTable.title) this.yearDetailTitle = yearTable.title
+        },
+        // 统计卡 items：label/value/unit 全取接口，缺值显示 —
+        toStatItems(items) {
+            return items.map(item => ({
+                label: item.label,
+                value: item.value == null ? '—' : String(item.value),
+                unit: item.unit || ''
             }))
+        },
+        // 表格筛选下拉：options 动态取接口，当前值不在选项中时回落到第一项
+        applyFilterOptions(tables, label, optionKey, modelKeys) {
+            let filter = null
+            tables.some(table => {
+                filter = ((table && table.filters) || []).find(item => item && (item.label || '') === label) || null
+                return Boolean(filter && Array.isArray(filter.options) && filter.options.length)
+            })
+            if (filter && Array.isArray(filter.options) && filter.options.length) {
+                this[optionKey] = filter.options
+                modelKeys.forEach(modelKey => {
+                    if (!filter.options.includes(this[modelKey])) this[modelKey] = filter.options[0]
+                })
+            }
+        },
+        // pie 数据 → 环图行：percent 按数值占比计算，颜色按现有段色顺序取用
+        toPieRows(data, colors) {
+            const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+            return data.map((item, index) => ({
+                name: item.name,
+                value: Number(item.value) || 0,
+                rawValue: Number(item.value) || 0,
+                percent: toPercent(item.value, total),
+                color: item.color || colors[index % colors.length]
+            }))
+        },
+        // 环图中心合计：由环图数值求和
+        pieTotalText(rows) {
+            return rows.reduce((sum, item) => sum + (Number(item.value) || 0), 0).toLocaleString('en-US')
         },
         // 状态标签配色：在途绿 / 装卸中橙 / 停运灰
         statusTone(status) {

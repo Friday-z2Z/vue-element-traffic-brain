@@ -26,7 +26,7 @@
         <section class="yard-district__card">
             <div class="yard-district__card-head">
                 <div class="yard-district__card-title">明细清单</div>
-                <el-button size="mini" class="yard-district__export">导出</el-button>
+                <FreightExportButton :columns="columns" :rows="rows" filename="堆场区县明细" />
             </div>
             <div class="yard-district__table">
                 <div class="yard-district__row yard-district__row--head" :style="gridStyleOf(columns.length)">
@@ -45,6 +45,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getFacilitySnapshots, getPortRecords } from '@/api/screen/freight'
@@ -69,7 +70,7 @@ const BAR_STYLE = {
 
 export default {
     name: 'YardDistrictDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     props: { regionCode: { type: String, default: '' }},
     data() {
         return {

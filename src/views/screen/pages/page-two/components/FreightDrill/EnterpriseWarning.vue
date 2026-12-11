@@ -9,7 +9,7 @@
                         <div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
                     </section>
                     <section><h4>近 12 个月该企业预警（起）</h4><Empty auto icon-hide description="暂无数据" /></section>
-                    <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" size="mini" height="240"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '处置状态' || col === '结果'" class="badge" :class="{ warn: ['处置中', '整改中'].includes(scope.row[i]), bad: scope.row[i] === '已逾期' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
+                    <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><FreightExportButton :columns="table.columns" :rows="table.rows" :filename="table.title" /></div><el-table :data="table.rows" size="mini" height="240"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '处置状态' || col === '结果'" class="badge" :class="{ warn: ['处置中', '整改中'].includes(scope.row[i]), bad: scope.row[i] === '已逾期' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
                 </template>
                 <template v-else>
                     <div class="stats"><div v-for="item in overviewStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
@@ -22,6 +22,7 @@
     </ScreenDialog>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
 import Empty from '@/components/Empty'
@@ -33,7 +34,7 @@ import { pickData, toNum, formatNumberOrDash, hasValue, getBusinessYear } from '
 const OPERATING_STATUS = { normal: '正常', abnormal: '异常' }
 
 export default {
-    components: { ScreenDialog, Empty },
+    components: { FreightExportButton, ScreenDialog, Empty },
     props: { visible: Boolean },
     data() { return { selected: null, charts: [], loading: false, rankings: [], overview: null, profile: null } },
     computed: {
@@ -157,8 +158,7 @@ export default {
                 this.makeChart(this.$refs.rankChart, { grid: { left: 130, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rankRows.map(row => row.name) }, series: [{ type: 'bar', barMaxWidth: 14, data: this.rankRows.map(row => row.count), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
                 this.makeChart(this.$refs.typeChart, { color: ['#3287ff', '#67a5ff', '#2369c9', '#9bc5ff'], grid: { left: 45, right: 20, top: 42, bottom: 30 }, tooltip: { trigger: 'axis' }, legend: { top: 0 }, xAxis: { type: 'category', data: this.typeRows.map(row => row.name) }, yAxis: { type: 'value' }, series: [{ name: '预警数量', type: 'bar', barMaxWidth: 24, data: this.typeRows.map(row => row.value) }] })
             })
-        },
-        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = (this.selected ? this.selected.name + '-' : '') + table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
+        }
     }
 }
 </script>

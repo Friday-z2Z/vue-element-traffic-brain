@@ -16,7 +16,7 @@
             <template v-if="activeTab === 'enterprise'">
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">企业基础数据比对结果统计</div>
+                        <div class="danger-operation-dialog__card-title">{{ enterpriseChartTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <EnterpriseCylinderBar
@@ -30,7 +30,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">企业基础数据比对报表</div>
+                        <div class="danger-operation-dialog__card-title">{{ enterpriseTableTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredEnterpriseReport.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -69,7 +69,7 @@
             <template v-else-if="activeTab === 'staff'">
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">从业人员基础数据比对差异统计(本月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ staffStatsTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <div class="danger-operation-dialog__stats">
@@ -81,7 +81,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">从业人员基础数据比对报表</div>
+                        <div class="danger-operation-dialog__card-title">{{ staffTableTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredStaffReport.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -120,7 +120,7 @@
             <template v-else-if="activeTab === 'operation'">
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">融合分析</div>
+                        <div class="danger-operation-dialog__card-title">{{ fusionChartTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <EnterpriseCylinderBar
@@ -134,7 +134,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">营运数据比对结果统计</div>
+                        <div class="danger-operation-dialog__card-title">{{ operationCompareTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <EnterpriseCylinderBar
@@ -148,7 +148,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">营运异常类型占比</div>
+                        <div class="danger-operation-dialog__card-title">{{ abnormalTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <div class="danger-operation-dialog__pie">
@@ -171,7 +171,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">营运数据融合异常清单</div>
+                        <div class="danger-operation-dialog__card-title">{{ abnormalTableTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredAbnormalList.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -200,7 +200,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">车辆基础数据比对报表</div>
+                        <div class="danger-operation-dialog__card-title">{{ vehicleTableTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredVehicleReport.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -239,7 +239,7 @@
             <template v-else>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">运输状态违规统计(本月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ violationBarTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <EnterpriseCylinderBar
@@ -253,7 +253,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">运输状态违规月度趋势</div>
+                        <div class="danger-operation-dialog__card-title">{{ violationTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <DangerMultiAreaChart
@@ -267,7 +267,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">违规车辆清单(运输状态融合)</div>
+                        <div class="danger-operation-dialog__card-title">{{ violationTableTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredViolationList.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -323,7 +323,7 @@ const toPercent = (value, total) => {
 const enterpriseCompareNames = ['工商登记信息', '经营范围', '运力规模', '经营状态']
 // 企业柱图双系列配色兜底（比对一致 / 存在差异）
 const ENTERPRISE_COMPARE_COLORS = ['#3FCB6E', '#E34D59']
-const COMPARE_RESULT_OPTIONS = ['全部结果', '一致', '缺项']
+const COMPARE_RESULT_OPTIONS = ['全部结果', '一致', '不一致', '缺项']
 const compareColumns = ['企业名称', '比对项', '监管系统数据', '运单系统数据', '差异说明', '比对结果']
 const ENTERPRISE_REPORT = [
     { name: '宁波瓯港联运有限公司', item: '运力规模', gov: '普通货运+危货(专项)', bill: '实际承运易燃液体(超范围)', diff: '监管系统未备案', result: '缺项' },
@@ -336,12 +336,12 @@ const ENTERPRISE_REPORT = [
     { name: '宁波金曜供应链有限公司', item: '工商登记信息', gov: '存续', bill: '存续', diff: '—', result: '一致' }
 ]
 
-// ── 从业人员页签 mock（待接口确认后替换）───────────────────
+// ── 从业人员页签：统计卡初值 '—'，label/value/unit 全取接口（stats[].items）──
 const staffStats = [
-    { label: '比对总人数', value: '9,860', unit: '人' },
-    { label: '证照信息一致', value: '9,612', unit: '人' },
-    { label: '证照差异', value: '186', unit: '人' },
-    { label: '信息缺项', value: '62', unit: '人' }
+    { label: '比对总人数', value: '—', unit: '' },
+    { label: '证照信息一致', value: '—', unit: '' },
+    { label: '证照差异', value: '—', unit: '' },
+    { label: '信息缺项', value: '—', unit: '' }
 ]
 const staffColumns = ['姓名', '所属企业', '比对项', '监管系统数据', '运单系统数据', '比对结果']
 const STAFF_REPORT = [
@@ -362,6 +362,8 @@ const operationCompareNames = ['企业', '从业人员', '营运车辆']
 const OPERATION_COMPARE_COLORS = ['#2D87FF', '#1666B8']
 const FUSION_RATE_COLORS = ['#2D87FF']
 const VIOLATION_BAR_COLORS = ['#E34D59']
+// 违规月度趋势多折线配色兜底
+const VIOLATION_TREND_COLORS = ['#3D8BFF', '#1666B8']
 const ABNORMAL_PIE = [
     { name: '不具备营运资质运输', value: 28, percent: '39.4', color: '#2D7CFF' },
     { name: '停运时营运仍运输', value: 19, percent: '26.8', color: '#22C4A3' },
@@ -426,6 +428,19 @@ export default {
                 { key: 'transport', label: '运输状态' }
             ],
             activeTab: 'enterprise',
+            // 卡片标题全部取接口（失败留空）
+            enterpriseChartTitle: '',
+            enterpriseTableTitle: '',
+            staffStatsTitle: '',
+            staffTableTitle: '',
+            fusionChartTitle: '',
+            operationCompareTitle: '',
+            abnormalTitle: '',
+            abnormalTableTitle: '',
+            vehicleTableTitle: '',
+            violationBarTitle: '',
+            violationTrendTitle: '',
+            violationTableTitle: '',
             monthLabels,
             enterpriseCompareNames,
             enterpriseCompareSeries: [
@@ -529,20 +544,24 @@ export default {
             this.loadedSections[section] = true
             this.fetchDetail(section)
         },
-        // 详情：柱图（含 color 或 yMax）/ 环图成功后覆盖，失败 / NO_DATA / 匹配不到保留 mock
+        // 详情：柱图 / 环图 / 趋势折线成功后覆盖并取标题；tables 标题与筛选下拉取接口；
+        // 从业人员页签无 charts，统计卡 items 单独取接口（行数据接口没有，保留本地示例）
         async fetchDetail(section) {
             try {
                 const data = pickData(await getDangerFusionDetail({ section }))
                 if (!data) return
                 this.applyCharts(data.charts || [], section)
+                this.applyStats(data, section)
+                this.applyFusionTables(data.tables || [], section)
             } catch (e) {
                 // 接口失败静默：保留 mock 兜底
             }
         },
-        // 按 title 关键字查找柱图（接口带 color 或 yMax 的才视为可映射图表）
+        // 按 title 关键字查找柱图（图表级 color/yMax 或任一系列 color，任一存在即可映射）
         findBarChart(charts, keyword) {
             return (charts || []).find(item => item && item.kind === 'bar' &&
-                (item.color || item.yMax !== undefined) &&
+                (item.color || item.yMax !== undefined ||
+                    (Array.isArray(item.series) && item.series.some(sub => sub && sub.color))) &&
                 (!keyword || (item.title || '').includes(keyword)) &&
                 Array.isArray(item.x) && item.x.length &&
                 Array.isArray(item.series) && item.series.length) || null
@@ -566,9 +585,10 @@ export default {
             if (section !== FUSION_TAB_SECTIONS[this.activeTab]) return
             const list = charts || []
             if (this.activeTab === 'enterprise') {
-                // 企业基础数据比对结果统计柱图（双系列）
+                // 企业基础数据比对结果统计柱图（双系列），标题取接口
                 const bar = this.findBarChart(list, '比对结果统计')
                 if (bar) {
+                    this.enterpriseChartTitle = bar.title || ''
                     this.enterpriseCompareNames = bar.x
                     this.enterpriseCompareSeries = this.toBarSeries(bar.series, bar, ENTERPRISE_COMPARE_COLORS)
                 }
@@ -576,12 +596,14 @@ export default {
                 // 融合分析一致率柱图（单系列）
                 const fusion = this.findBarChart(list, '融合分析')
                 if (fusion) {
+                    this.fusionChartTitle = fusion.title || ''
                     this.fusionNames = fusion.x
                     this.fusionSeries = this.toBarSeries(fusion.series, fusion, FUSION_RATE_COLORS)
                 }
                 // 营运数据比对结果统计柱图（双系列）
                 const compare = this.findBarChart(list, '比对结果统计')
                 if (compare) {
+                    this.operationCompareTitle = compare.title || ''
                     this.operationCompareNames = compare.x
                     this.operationCompareSeries = this.toBarSeries(compare.series, compare, OPERATION_COMPARE_COLORS)
                 }
@@ -589,6 +611,7 @@ export default {
                 const pie = this.findChart(list, '异常', 'pie')
                 const pieData = pie && Array.isArray(pie.data) ? pie.data : null
                 if (pieData && pieData.length) {
+                    this.abnormalTitle = pie.title || ''
                     const total = pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
                     this.abnormalGroups = pieData.map((item, index) => ({
                         name: item.name,
@@ -601,11 +624,72 @@ export default {
                 // 运输状态违规统计柱图（单系列）
                 const bar = this.findBarChart(list, '违规统计')
                 if (bar) {
+                    this.violationBarTitle = bar.title || ''
                     this.violationNames = bar.x
                     this.violationSeries = this.toBarSeries(bar.series, bar, VIOLATION_BAR_COLORS)
                 }
+                // 运输状态违规月度趋势折线（多系列）
+                const trend = this.findChart(list, '违规月度趋势', 'line')
+                if (trend && Array.isArray(trend.x) && trend.x.length && Array.isArray(trend.series) && trend.series.length) {
+                    this.violationTrendTitle = trend.title || ''
+                    this.monthLabels = trend.x
+                    this.violationTrend = trend.series.map((item, index) => ({
+                        name: item.name,
+                        color: item.color || VIOLATION_TREND_COLORS[index % VIOLATION_TREND_COLORS.length],
+                        values: Array.isArray(item.data) ? item.data : []
+                    }))
+                }
             }
-            // 从业人员页签接口暂无对应图表，保留 mock
+        },
+        // 从业人员页签：接口仅 stats（无 charts），统计卡 label/value/unit 全取接口
+        applyStats(data, section) {
+            if (section !== FUSION_TAB_SECTIONS.staff) return
+            const stat = (data.stats || []).find(item => item && (item.title || '').includes('比对差异统计'))
+            if (stat && Array.isArray(stat.items) && stat.items.length) {
+                this.staffStatsTitle = stat.title || ''
+                this.staffStats = stat.items.map(item => ({
+                    label: item.label,
+                    value: item.value == null ? '—' : String(item.value),
+                    unit: item.unit || ''
+                }))
+            }
+        },
+        // 表格标题取接口（tables 仅定义列与筛选，行数据保留本地示例）
+        applyFusionTables(tables, section) {
+            const list = tables || []
+            if (section === FUSION_TAB_SECTIONS.enterprise) {
+                const report = list.find(item => item && (item.title || '').includes('报表'))
+                if (report && report.title) this.enterpriseTableTitle = report.title
+                this.applyCompareResultOptions(list)
+            } else if (section === FUSION_TAB_SECTIONS.staff) {
+                const report = list.find(item => item && (item.title || '').includes('报表'))
+                if (report && report.title) this.staffTableTitle = report.title
+                this.applyCompareResultOptions(list)
+            } else if (section === FUSION_TAB_SECTIONS.operation) {
+                const abnormal = list.find(item => item && (item.title || '').includes('清单'))
+                if (abnormal && abnormal.title) this.abnormalTableTitle = abnormal.title
+                const report = list.find(item => item && (item.title || '').includes('报表'))
+                if (report && report.title) this.vehicleTableTitle = report.title
+                this.applyCompareResultOptions(list)
+            } else if (section === FUSION_TAB_SECTIONS.transport) {
+                const violation = list.find(item => item && (item.title || '').includes('清单'))
+                if (violation && violation.title) this.violationTableTitle = violation.title
+            }
+        },
+        // 比对结果筛选档位取接口（一致/不一致/缺项），当前值不在选项中时回落到第一项
+        applyCompareResultOptions(tables) {
+            let filter = null
+            tables.some(table => {
+                filter = ((table && table.filters) || []).find(item => item && (item.label || '') === '比对结果') || null
+                return Boolean(filter && Array.isArray(filter.options) && filter.options.length)
+            })
+            if (filter && Array.isArray(filter.options) && filter.options.length) {
+                this.compareResultOptions = filter.options
+                const modelKeys = ['enterpriseResult', 'staffResult', 'vehicleResult']
+                modelKeys.forEach(modelKey => {
+                    if (!filter.options.includes(this[modelKey])) this[modelKey] = filter.options[0]
+                })
+            }
         },
         filterCompareRows(rows, keyword, result) {
             return rows.filter(row => {

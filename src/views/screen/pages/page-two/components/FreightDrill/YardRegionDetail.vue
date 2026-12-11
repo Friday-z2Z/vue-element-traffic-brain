@@ -38,7 +38,7 @@
         <section class="yard-region-detail__card">
             <div class="yard-region-detail__card-head">
                 <div class="yard-region-detail__card-title">本区县堆场清单</div>
-                <el-button size="mini" class="yard-region-detail__export">导出</el-button>
+                <FreightExportButton :columns="columns" :rows="yards" filename="本区县堆场清单" />
             </div>
             <div class="yard-region-detail__table">
                 <div class="yard-region-detail__row yard-region-detail__row--head" :style="gridStyleOf(columns.length)">
@@ -58,7 +58,7 @@
         <section class="yard-region-detail__card">
             <div class="yard-region-detail__card-head">
                 <div class="yard-region-detail__card-title">各区县预约与空箱率</div>
-                <el-button size="mini" class="yard-region-detail__export">导出</el-button>
+                <FreightExportButton :columns="regionColumns" :rows="regions" filename="各区县预约与空箱率" />
             </div>
             <div class="yard-region-detail__table">
                 <div class="yard-region-detail__row yard-region-detail__row--head" :style="gridStyleOf(regionColumns.length)">
@@ -74,6 +74,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { getReservationRecords } from '@/api/screen/freight'
@@ -82,7 +83,7 @@ const LEVEL_COLORS = { 高: '#d84545', 中: '#e6822a', 低: '#14a06e' }
 
 export default {
     name: 'YardRegionDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     mixins: [EChartMixin],
     props: {
         // 明细清单点击行：name/regionName/capacity(堆场容量)/level(状态)

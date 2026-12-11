@@ -48,12 +48,12 @@ export default {
                     this._drillBound = true
                     this.chart.on('click', params => {
                         if (!params || params.componentType === 'legend') return
-                        const month = (params.dataIndex || 0) + 1
+                        const point = (this.points || [])[params.dataIndex] || {}
                         const name = params.seriesName || ''
                         let kind = 'za'
                         if (name === '新增') kind = 'xz'
                         else if (name === '资质过期' || name === '顶面') kind = 'lq'
-                        this.$emit('drill', { month, kind })
+                        this.$emit('drill', { month: point.label || params.name || '', kind })
                     })
                     return
                 }

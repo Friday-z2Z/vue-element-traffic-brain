@@ -1,6 +1,6 @@
 <template>
     <div>
-        <ScreenDialog :visible.sync="currentVisible" title="运力明细" :subtitle="contextText" :width="1080">
+        <ScreenDialog :visible.sync="currentVisible" :title="dialogTitle" :subtitle="contextText" :width="1080">
             <div class="rx-dialog">
                 <div class="rx-dialog__bar">
                     <label class="rx-dialog__label">
@@ -124,9 +124,14 @@ export default {
         certs() {
             return certChoices(this.dimension, this.mode)
         },
+        dialogTitle() {
+            const current = this.dimensions.find(item => item.value === this.dimension)
+            const label = current ? current.label : '从业人员'
+            return `运力明细-${label}`
+        },
         contextText() {
             const parts = []
-            if (this.preset.month) parts.push(`${this.preset.month}月`)
+            if (this.preset.month) parts.push(this.monthLabel(this.preset.month))
             if (this.preset.district) parts.push(this.preset.district)
             if (this.preset.kind) parts.push(kindLabel(this.preset.kind))
             if (this.preset.modeName && !this.preset.kind) parts.push(this.preset.modeName)
@@ -176,6 +181,13 @@ export default {
         }
     },
     methods: {
+        monthLabel(value) {
+            const raw = String(value || '')
+            const full = raw.match(/(\d{4})-(\d{1,2})/)
+            if (full) return `${full[1]}年${Number(full[2])}月`
+            const only = raw.match(/\d{1,2}/)
+            return only ? `${Number(only[0])}月` : raw
+        },
         scheduleApply() {
             if (this.applyQueued) return
             this.applyQueued = true

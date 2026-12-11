@@ -24,7 +24,7 @@
                 </div>
             </div>
             <div class="danger-left__subtitle">
-                <i class="danger-left__subtitle-bullet" />按区县总危险运输企业分布
+                <i class="danger-left__subtitle-bullet" />{{ chartTitle }}
             </div>
             <EnterpriseCylinderBar
                 class="danger-left__chart"
@@ -95,14 +95,14 @@
                 </div>
             </div>
             <div class="danger-left__pie">
-                <div class="danger-left__pie-wrap">
+                <div v-if="staffPie.length" class="danger-left__pie-wrap">
                     <Pie3DChart :data="staffPie" :distance="120" unit="" />
                     <div class="danger-left__pie-center">
                         <strong>{{ formatNumber(staffTotal) }}</strong>
                         <span>从业人员</span>
                     </div>
                 </div>
-                <ul class="danger-left__pie-legend">
+                <ul v-if="staffPie.length" class="danger-left__pie-legend">
                     <li v-for="item in staffPie" :key="item.name">
                         <i class="danger-left__dot" :style="{ backgroundColor: item.color }" />
                         <span class="danger-left__legend-name">{{ item.name }}</span>
@@ -141,35 +141,19 @@ import {
     getDangerPractitionersOverview
 } from '@/api/screen/freight-danger'
 
-// 横轴区县与分布数量 mock（接口成功时覆盖，失败 / NO_DATA 保留兜底）
-const districtNames = ['海曙区', '鄞州区', '镇海区', '江北区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县']
-const districtCounts = [12, 8, 43, 20, 28, 14, 10, 16, 9, 18]
-
-// 危险品品类排行 mock：进度条宽度按数值占比，色调 1/2 红、3 橙、4/5 蓝（接口成功时覆盖）
-const vehicleRanks = [
-    { label: '易燃液体', value: 1.9, tone: 'red' },
-    { label: '易燃气体', value: 0.92, tone: 'red' },
-    { label: '腐蚀性物质', value: 0.78, tone: 'orange' },
-    { label: '毒性物质', value: 0.36, tone: 'blue' },
-    { label: '氧化性物质', value: 0.28, tone: 'blue' }
-]
+// 数据全部由总览接口驱动（不做 mock 兜底）：接口失败 / NO_DATA 时统计卡显示 —、图表留空
 // 排行色调按 x 顺序映射：第 1/2 红、第 3 橙、第 4/5 蓝
 const RANK_TONES = ['red', 'red', 'orange', 'blue', 'blue']
 
-// 从业人员 mock：环图数值与统计卡同源（接口成功时覆盖）
+// 从业人员统计卡：label 与接口 metrics 一致（危险运输从业人数 / 押运员 / 驾驶员 / 安全码绿码率），
+// value 初始 —，成功后取接口
 const staffCards = [
-    { label: '危险运输从业人员总数', value: '9,860', unit: '人', tone: 'red' },
-    { label: '押运员', value: '3,680', unit: '人', tone: 'orange' },
-    { label: '驾驶员', value: '5,420', unit: '人', tone: 'blue' },
-    { label: '安全驾驶达标率', value: '92.6', unit: '%', tone: 'blue' }
+    { label: '危险运输从业人数', value: '—', unit: '人', tone: 'red' },
+    { label: '押运员', value: '—', unit: '人', tone: 'orange' },
+    { label: '驾驶员', value: '—', unit: '人', tone: 'blue' },
+    { label: '安全码绿码率', value: '—', unit: '%', tone: 'blue' }
 ]
-const staffTotal = 9860
-const staffGroups = [
-    { name: '驾驶员', value: 5420, percent: '55.0', color: '#2D87FF' },
-    { name: '押运员', value: 3680, percent: '37.3', color: '#00B578' },
-    { name: '装卸管理', value: 760, percent: '7.7', color: '#FF8A3D' }
-]
-// 持证类型环图配色沿用现有三段
+// 持证类型环图配色按段顺序取用
 const STAFF_GROUP_COLORS = ['#2D87FF', '#00B578', '#FF8A3D']
 
 // 从 metrics 中按 label 定位指标项，未命中返回 null
@@ -184,7 +168,7 @@ const toPercent = (value, total) => {
 
 // 危险运输专题·左侧：危险运输企业 / 危险运输车辆 / 从业人员 三个模块；
 // 图表复用 page-three 客运车船在线同款（EnterpriseCylinderBar 柱图 / Pie3DChart 3D 环图）；
-// mock 数据作为兜底，mounted 时并行接入三个总览接口，成功后覆盖对应字段
+// 数据全部由三个总览接口驱动，接口失败 / NO_DATA 时统计卡显示 —、图表留空
 export default {
     name: 'FreightDangerLeft',
     components: { ScreenPanel, Pie3DChart, EnterpriseCylinderBar, DangerEnterpriseDialog, DangerVehicleDialog, DangerStaffDialog },
@@ -199,16 +183,17 @@ export default {
             vehicleDialogVisible: false,
             // 从业人员分析弹窗显隐
             staffDialogVisible: false,
-            districtNames,
-            districtSeries: [{ name: '企业数', data: districtCounts, color: '#2D87FF' }],
-            enterpriseTotal: 186,
-            vehicleTotal: 21380,
-            tankVehicleCount: 2380,
-            boxVehicleCount: 1245,
-            vehicleRanks,
+            chartTitle: '',
+            districtNames: [],
+            districtSeries: [{ name: '企业数', data: [], color: '#2D87FF' }],
+            enterpriseTotal: null,
+            vehicleTotal: null,
+            tankVehicleCount: null,
+            boxVehicleCount: null,
+            vehicleRanks: [],
             staffCards,
-            staffTotal,
-            staffGroups
+            staffTotal: null,
+            staffGroups: []
         }
     },
     computed: {
@@ -219,6 +204,7 @@ export default {
             return { step, max: step * 4 }
         },
         vehicleRanksWithWidth() {
+            if (!this.vehicleRanks.length) return []
             const max = Math.max(...this.vehicleRanks.map(item => item.value))
             return this.vehicleRanks.map(item => ({
                 ...item,
@@ -242,10 +228,12 @@ export default {
         this.fetchPractitioners()
     },
     methods: {
+        // 数值格式化：空值显示 —
         formatNumber(value) {
+            if (value === null || value === undefined || value === '') return '—'
             return Number(value).toLocaleString('en-US')
         },
-        // 企业总览：危险运输企业总数 + 按区县分布柱图（失败 / NO_DATA / 字段缺失保留 mock）
+        // 企业总览：危险运输企业总数 + 按区县分布柱图（标题取接口 chart.title）
         async fetchEnterprise() {
             try {
                 const data = pickData(await getDangerEnterpriseOverview())
@@ -257,6 +245,7 @@ export default {
                 const chart = data.chart
                 const seriesData = chart && chart.series && chart.series[0] && chart.series[0].data
                 if (chart && Array.isArray(chart.x) && chart.x.length && Array.isArray(seriesData) && seriesData.length) {
+                    if (chart.title) this.chartTitle = chart.title
                     this.districtNames = chart.x
                     this.districtSeries = [{
                         name: chart.series[0].name || '企业数',
@@ -265,10 +254,10 @@ export default {
                     }]
                 }
             } catch (e) {
-                // 接口失败静默：保留 mock 兜底
+                // 接口失败静默：统计卡显示 —、图表留空
             }
         },
-        // 车辆总览：总数/罐式/厢式 + 危险品品类趟次排行（失败 / NO_DATA / 字段缺失保留 mock）
+        // 车辆总览：总数/罐式/厢式 + 危险品品类趟次排行（失败 / NO_DATA 静默，保持空态）
         async fetchVehicles() {
             try {
                 const data = pickData(await getDangerVehiclesOverview())
@@ -293,41 +282,36 @@ export default {
                 // 接口失败静默：保留 mock 兜底
             }
         },
-        // 从业人员总览：人数/押运员/驾驶员/绿码率 + 持证类型占比环图（失败 / NO_DATA / 字段缺失保留 mock）
+        // 从业人员总览：统计卡 label/value/unit 与持证类型环图全部取接口（失败 / NO_DATA 静默，保持空态）
         async fetchPractitioners() {
             try {
                 const data = pickData(await getDangerPractitionersOverview())
                 if (!data) return
                 const metrics = data.metrics || []
+                // 统计卡：label/value/unit 全部取接口，未命中的指标保持 — 空态
                 const cards = this.staffCards.map(item => ({ ...item }))
-                // 前三段统计卡：label 沿用 mock 文案，value/unit 取接口
-                const applyCard = (index, metric) => {
+                const applyCard = (label, toneIndex) => {
+                    const metric = metricRow(metrics, label)
                     if (!metric || metric.value === null || metric.value === undefined) return
-                    cards[index] = {
-                        ...cards[index],
+                    const index = cards.findIndex(item => item.label === label)
+                    const fallback = cards[toneIndex] || {}
+                    cards[index >= 0 ? index : toneIndex] = {
+                        ...fallback,
+                        label: metric.label || (fallback.label || label),
                         value: Number(metric.value).toLocaleString('en-US'),
-                        unit: metric.unit || cards[index].unit
+                        unit: metric.unit || fallback.unit || ''
                     }
                 }
-                applyCard(0, metricRow(metrics, '危险运输从业人数'))
-                applyCard(1, metricRow(metrics, '押运员'))
-                applyCard(2, metricRow(metrics, '驾驶员'))
-                // 第四段安全码绿码率：label/value/unit 全部取接口
-                const rate = metricRow(metrics, '安全码绿码率')
-                if (rate && rate.value !== null && rate.value !== undefined) {
-                    cards[3] = {
-                        ...cards[3],
-                        label: rate.label || cards[3].label,
-                        value: Number(rate.value).toLocaleString('en-US'),
-                        unit: rate.unit || '%'
-                    }
-                }
+                applyCard('危险运输从业人数', 0)
+                applyCard('押运员', 1)
+                applyCard('驾驶员', 2)
+                applyCard('安全码绿码率', 3)
                 this.staffCards = cards
                 const staffMetric = metricRow(metrics, '危险运输从业人数')
                 if (staffMetric && staffMetric.value !== null && staffMetric.value !== undefined) {
                     this.staffTotal = staffMetric.value
                 }
-                // 持证类型环图：name/value 取接口，percent 按 value/total 计算，颜色沿用现有三段
+                // 持证类型环图：name/value 取接口，percent 按 value/total 计算，颜色按段顺序取用
                 const pieData = data.chart && Array.isArray(data.chart.data) ? data.chart.data : null
                 if (pieData && pieData.length) {
                     const total = pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
@@ -339,7 +323,7 @@ export default {
                     }))
                 }
             } catch (e) {
-                // 接口失败静默：保留 mock 兜底
+                // 接口失败静默：统计卡显示 —、环图留空
             }
         }
     }

@@ -38,7 +38,7 @@
         <section class="waybill-detail__card">
             <div class="waybill-detail__card-head">
                 <div class="waybill-detail__card-title">运单节点轨迹</div>
-                <el-button size="mini" class="waybill-detail__export">导出</el-button>
+                <FreightExportButton :columns="trackColumns" :rows="tracks" filename="运单节点轨迹" />
             </div>
             <div class="waybill-detail__table">
                 <div class="waybill-detail__row waybill-detail__row--head" :style="gridStyleOf(trackColumns.length, true)">
@@ -58,7 +58,7 @@
         <section class="waybill-detail__card">
             <div class="waybill-detail__card-head">
                 <div class="waybill-detail__card-title">关联单证</div>
-                <el-button size="mini" class="waybill-detail__export">导出</el-button>
+                <FreightExportButton :columns="docColumns" :rows="docs" filename="关联单证" />
             </div>
             <div class="waybill-detail__table">
                 <div class="waybill-detail__row waybill-detail__row--head" :style="gridStyleOf(docColumns.length)">
@@ -77,6 +77,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
@@ -93,7 +94,7 @@ const formatTime = value => {
 
 export default {
     name: 'WaybillDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     mixins: [EChartMixin],
     props: {
         // 申请列表点击行：waybillNo/shipper/carrier/plate/goods/weight
