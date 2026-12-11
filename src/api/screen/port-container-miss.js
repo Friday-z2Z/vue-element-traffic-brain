@@ -158,3 +158,22 @@ export function getContainerCardRowChildRows(card, table, id, child, params) {
         params
     })
 }
+
+// 卡片明细表定义查询（5.1）：返回 {columns: 列名数组（顺序即 cells 列序）, filters: [{id, label, col, type, options}]}，
+// 表头/下拉筛选/filters 参数均以本接口为准，不再硬编码列序
+export function getContainerTableDefinition(card, table, params) {
+    return request({
+        url: `/v1/freight/topics/container/cards/${card}/tables/${table}/definition`,
+        method: 'get',
+        params
+    })
+}
+
+// 档案子表定义查询（5.4）：返回 {columns: 列名数组}，子表一般无 filters；id 为档案行标识
+export function getContainerChildTableDefinition(card, table, id, child, params) {
+    return request({
+        url: `/v1/freight/topics/container/cards/${card}/tables/${table}/rows/${id}/tables/${child}/definition`,
+        method: 'get',
+        params
+    })
+}

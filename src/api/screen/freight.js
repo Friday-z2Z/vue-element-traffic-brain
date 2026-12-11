@@ -12,6 +12,11 @@ import request from '@/utils/request'
 
 // ============ 物畅其流接口 / 甬港畅通 ============
 
+// 易港通平台用户的日、月快照；仅返回正式批次数据。
+export function getPortPlatformUsers(params) {
+    return request({ url: '/v1/freight/port/platform-users/insights', method: 'get', params })
+}
+
 // 停车场使用情况总览查询
 export function getParkingOverview(params) {
     return request({

@@ -4,140 +4,146 @@
         <section class="port-drill__card">
             <div class="port-drill__head">
                 <h4>企业基础信息</h4>
-                <span class="port-drill__tag is-warn">易拥堵</span>
+                <!-- TODO-miss 拥堵状态标签无对应接口字段，按「无数据显示空态」要求移除，待接口确认后恢复 -->
                 <span class="port-drill__tag is-info"><i class="el-icon-time" />企业库</span>
                 <span class="port-drill__tag is-info"><i class="el-icon-time" />日更新</span>
             </div>
             <div class="port-drill__stats">
                 <div class="port-drill__stat">
                     <span>货运车辆</span>
-                    <div>{{ recordStat.vehicles }}<em>辆</em></div>
+                    <div>{{ missText(recordStat.vehicles) }}<em>辆</em></div>
                 </div>
                 <div class="port-drill__stat">
                     <span>从业人员</span>
-                    <div>{{ recordStat.staff }}<em>人</em></div>
+                    <div>{{ missText(recordStat.staff) }}<em>人</em></div>
                 </div>
                 <div class="port-drill__stat">
                     <span>本月运单</span>
-                    <div>{{ recordStat.orders }}<em>单</em></div>
+                    <div>{{ missText(recordStat.orders) }}<em>单</em></div>
                 </div>
                 <div class="port-drill__stat">
                     <span>质量信誉</span>
-                    <div>{{ recordStat.grade }}</div>
+                    <div>{{ missText(recordStat.grade) }}</div>
                 </div>
             </div>
             <div class="port-drill__meta">
                 <div class="port-drill__meta-item">
                     <span>企业名称</span>
-                    <p :title="record.name">{{ record.name }}</p>
+                    <p :title="basic.name">{{ missText(basic.name) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>统一社会信用代码</span>
-                    <p>{{ basic.creditCode }}</p>
+                    <p>{{ missText(basic.creditCode) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>法定代表人</span>
-                    <p>{{ basic.legal }}</p>
+                    <p>{{ missText(basic.legal) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>注册地址</span>
-                    <p :title="basic.address">{{ basic.address }}</p>
+                    <p :title="basic.address">{{ missText(basic.address) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>所在区县</span>
-                    <p>{{ record.region }}</p>
+                    <p>{{ missText(basic.region) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>经营范围</span>
-                    <p :title="basic.business">{{ basic.business }}</p>
+                    <p :title="basic.business">{{ missText(basic.business) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>经营许可证号</span>
-                    <p>{{ basic.licenseNo }}</p>
+                    <p>{{ missText(basic.licenseNo) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>许可有效期</span>
-                    <p>{{ basic.licenseValid }}</p>
+                    <p>{{ missText(basic.licenseValid) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>货运车辆</span>
-                    <p>{{ recordStat.vehicles }} 辆</p>
+                    <p>{{ missText(recordStat.vehicles) }} 辆</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>从业人员</span>
-                    <p>{{ recordStat.staff }} 人</p>
+                    <p>{{ missText(recordStat.staff) }} 人</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>联系人 / 电话</span>
-                    <p>{{ basic.contact }}</p>
+                    <p>{{ missText(basic.contact) }}</p>
                 </div>
                 <div class="port-drill__meta-item">
                     <span>数据更新</span>
-                    <p>{{ basic.updatedAt }}</p>
+                    <p>{{ missText(basic.updatedAt) }}</p>
                 </div>
             </div>
         </section>
 
-        <!-- 近 12 个月运单量折线 -->
+        <!-- 近 12 个月运单量折线：无对应接口数据（TODO-miss），显示空态 -->
         <section class="port-drill__card">
             <div class="port-drill__head">
                 <h4>近 12 个月运单量（单）</h4>
                 <span class="port-drill__info"><i class="el-icon-info" /></span>
             </div>
-            <div ref="orderChart" class="port-drill__chart" />
+            <Empty auto icon-hide class="port-drill__chart-empty" />
         </section>
 
-        <!-- 名下货运车辆 -->
+        <!-- 名下货运车辆（档案子表，列名走子表定义接口） -->
         <section class="port-drill__card">
             <div class="port-drill__head">
                 <h4>名下货运车辆</h4>
                 <el-button size="mini" type="primary" plain @click="onVehicleExport">导出</el-button>
             </div>
             <div class="port-drill__table">
-                <div class="port-drill__tr is-head" :style="vehicleGridStyle">
-                    <span v-for="col in vehicleColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                <div v-if="vehicleColumns.length" class="port-drill__tr is-head" :style="gridColumns(vehicleColumns.length)">
+                    <span v-for="(label, index) in vehicleColumns" :key="index">{{ label }}</span>
                 </div>
                 <div class="port-drill__tbody">
-                    <div v-for="row in vehicleRows" :key="row.plate" class="port-drill__tr" :style="vehicleGridStyle">
-                        <span v-for="col in vehicleColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                            <i v-if="col.key === 'status'" :class="['port-drill__badge', vehicleStatusClass(row.status)]">{{ row.status }}</i>
-                            <template v-else>{{ row[col.key] }}</template>
+                    <div v-for="row in vehicleRows" :key="row.id" class="port-drill__tr" :style="gridColumns(vehicleColumns.length)">
+                        <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                            <i v-if="cellBadge(vehicleColumns[index], cell)" :class="cellBadge(vehicleColumns[index], cell)">{{ cell }}</i>
+                            <template v-else>{{ missText(cell) }}</template>
                         </span>
                     </div>
                 </div>
+                <div v-if="!vehicleRows.length" class="port-drill__empty">暂无数据</div>
             </div>
         </section>
 
-        <!-- 从业人员 -->
+        <!-- 从业人员（档案子表，列名走子表定义接口） -->
         <section class="port-drill__card">
             <div class="port-drill__head">
                 <h4>从业人员</h4>
                 <el-button size="mini" type="primary" plain @click="onStaffExport">导出</el-button>
             </div>
             <div class="port-drill__table">
-                <div class="port-drill__tr is-head" :style="staffGridStyle">
-                    <span v-for="col in staffColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                <div v-if="staffColumns.length" class="port-drill__tr is-head" :style="gridColumns(staffColumns.length)">
+                    <span v-for="(label, index) in staffColumns" :key="index">{{ label }}</span>
                 </div>
                 <div class="port-drill__tbody">
-                    <div v-for="row in staffRows" :key="row.name" class="port-drill__tr" :style="staffGridStyle">
-                        <span v-for="col in staffColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                            <i v-if="col.key === 'status'" class="port-drill__badge is-green">{{ row.status }}</i>
-                            <template v-else>{{ row[col.key] }}</template>
+                    <div v-for="row in staffRows" :key="row.id" class="port-drill__tr" :style="gridColumns(staffColumns.length)">
+                        <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                            <i v-if="cellBadge(staffColumns[index], cell)" :class="cellBadge(staffColumns[index], cell)">{{ cell }}</i>
+                            <template v-else>{{ missText(cell) }}</template>
                         </span>
                     </div>
                 </div>
+                <div v-if="!staffRows.length" class="port-drill__empty">暂无数据</div>
             </div>
         </section>
     </div>
 </template>
 
 <script>
-import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, mapKv, cellBadge, gridColumns } from './shared-miss'
+import Empty from '@/components/Empty'
+import { missText } from '@/views/screen/pages/page-two/utils'
 import archiveMixin from './archiveMixin-miss'
 
-// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+// 档案 kv 标签 → 字段映射（5.3 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态 '-'）；
+// 统计卡/栅格字段全部走档案 kv 口径（列表行 cells 列序由表定义动态决定，不再取行字段）
 const BASIC_LABELS = {
+    name: '企业名称',
+    region: '所在区县',
     creditCode: '统一社会信用代码',
     legal: '法定代表人',
     address: '注册地址',
@@ -155,42 +161,22 @@ const STAT_LABELS = {
     grade: '质量信誉'
 }
 
-// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
-// a1 名下货运车辆、a2 从业人员，顺序与档案 detail.tables 引用一一对应
-const VEHICLE_CELLS = ['plate', 'type', 'load', 'status']
-const STAFF_CELLS = ['name', 'cert', 'post', 'status']
-
-const vehicleColumns = [
-    { key: 'plate', label: '车牌号' },
-    { key: 'type', label: '车辆类型' },
-    { key: 'load', label: '核定载质量', num: true },
-    { key: 'status', label: '状态' }
-]
-
-const staffColumns = [
-    { key: 'name', label: '姓名' },
-    { key: 'cert', label: '资格证号' },
-    { key: 'post', label: '岗位' },
-    { key: 'status', label: '状态' }
-]
-
-// TODO-miss 近 12 个月运单量折线无对应接口数据，保留演示值
-const orderTrend = [236, 224, 252, 242, 271, 256, 239, 268, 253, 282, 251, 269]
-
 // 涉港企业分析弹窗·企业详情视图（企业列表行点击显隐切换，非二级弹窗）；
-// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
+// 档案数据走 5.3/5.4 通用接口（kv 统计卡/栅格 + a1/a2 子表），子表列名走子表定义接口；
+// 趋势图表无对应接口数据，显示空态
 export default {
     name: 'PortEnterpriseDetail',
+    components: { Empty },
     mixins: [archiveMixin],
     data() {
         return {
             basic: mapKv(null, BASIC_LABELS),
             recordStat: mapKv(null, STAT_LABELS),
-            vehicleColumns,
-            staffColumns,
+            // 子表列名（子表定义接口返回后覆盖，columns 顺序即 cells 列序）
+            vehicleColumns: [],
+            staffColumns: [],
             vehicleRows: [],
-            staffRows: [],
-            chart: null
+            staffRows: []
         }
     },
     computed: {
@@ -199,46 +185,19 @@ export default {
         },
         childTables() {
             return [
-                { target: 'vehicleRows', keys: VEHICLE_CELLS },
-                { target: 'staffRows', keys: STAFF_CELLS }
+                { target: 'vehicleRows', columns: 'vehicleColumns' },
+                { target: 'staffRows', columns: 'staffColumns' }
             ]
-        },
-        vehicleGridStyle() {
-            return { gridTemplateColumns: '1.2fr 1.6fr 1fr 1fr' }
-        },
-        staffGridStyle() {
-            return { gridTemplateColumns: '1fr 1.4fr 1.2fr 1fr' }
         }
     },
-    mounted() {
-        // 视图随 transition 重新挂载，挂载后立即绘制
-        this.$nextTick(this.draw)
-    },
-    beforeDestroy() {
-        this.dispose()
-    },
     methods: {
-        vehicleStatusClass(status) {
-            return { 正常营运: 'is-green', 年审到期: 'is-orange', 临近逾期: 'is-red' }[status] || 'is-gray'
-        },
+        // 模板内使用的共享工具（Vue2 模板需 methods 显式注册）
+        missText, cellBadge, gridColumns,
         onVehicleExport() {
-            exportCsv('名下货运车辆', vehicleColumns.map(col => col.label), this.vehicleRows.map(row => vehicleColumns.map(col => row[col.key])))
+            exportCsv('名下货运车辆', this.vehicleColumns, this.vehicleRows.map(row => row.cells || []))
         },
         onStaffExport() {
-            exportCsv('从业人员', staffColumns.map(col => col.label), this.staffRows.map(row => staffColumns.map(col => row[col.key])))
-        },
-        dispose() {
-            if (this.chart) {
-                this.chart.dispose()
-                this.chart = null
-            }
-        },
-        draw() {
-            this.dispose()
-            const el = this.$refs.orderChart
-            if (!el) return
-            this.chart = echarts.init(Array.isArray(el) ? el[0] : el)
-            this.chart.setOption(lightLineOption(DETAIL_MONTH_LABELS, orderTrend, ' 单'))
+            exportCsv('从业人员', this.staffColumns, this.staffRows.map(row => row.cells || []))
         }
     }
 }

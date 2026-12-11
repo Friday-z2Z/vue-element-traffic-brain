@@ -13,6 +13,7 @@
             </template>
 
             <template #right>
+                <PlatformUsers />
                 <BillAnalysis @drill="openDrill" />
                 <PortTransport @drill="openDrill('portCapacity')" />
                 <WarningList class="port-smooth__warning" @drill="openDrill('portWarning')" />
@@ -30,6 +31,7 @@ import { ScreenPanel, ScreenDualColumn } from '@/views/screen/components'
 import TrackQuery from '../TrackQuery'
 import MapLegend from './components/MapLegend'
 import BillAnalysis from './components/BillAnalysis'
+import PlatformUsers from './components/PlatformUsers'
 import PortTransport from './components/PortTransport'
 import WarningList from './components/WarningList'
 import FreightDrill from '../FreightDrill'
@@ -37,7 +39,7 @@ import { leftPanels } from './panels'
 
 export default {
     name: 'PortSmooth',
-    components: { ScreenPanel, ScreenDualColumn, TrackQuery, MapLegend, BillAnalysis, PortTransport, WarningList, FreightDrill },
+    components: { ScreenPanel, ScreenDualColumn, TrackQuery, MapLegend, BillAnalysis, PlatformUsers, PortTransport, WarningList, FreightDrill },
     data() { return { drillVisible: false, drillTopic: '', drillTab: '' } },
     computed: {
         leftPanels: () => leftPanels

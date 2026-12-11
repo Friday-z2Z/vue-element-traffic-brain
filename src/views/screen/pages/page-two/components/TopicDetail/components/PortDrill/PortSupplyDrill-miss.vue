@@ -13,7 +13,7 @@
                             <div class="port-drill__head">
                                 <h4>{{ priceChart.title }}</h4>
                                 <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                <span class="port-drill__tag is-warn">易拥堵</span>
+                                <!-- TODO-miss 拥堵状态标签无对应接口字段，按「无数据显示空态」要求移除，待接口确认后恢复 -->
                                 <span class="port-drill__tag is-info"><i class="el-icon-time" />月更新</span>
                             </div>
                             <div ref="priceChart" class="port-drill__chart port-drill__chart--sm" />
@@ -22,7 +22,6 @@
                             <div class="port-drill__head">
                                 <h4>{{ portPriceTitle }}</h4>
                                 <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                <span class="port-drill__tag is-warn">易拥堵</span>
                                 <span class="port-drill__tag is-info"><i class="el-icon-time" />月更新</span>
                             </div>
                             <div class="port-drill__bars">
@@ -40,7 +39,6 @@
                             <div class="port-drill__head">
                                 <h4>{{ yardEmptyTitle }}</h4>
                                 <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                <span class="port-drill__tag is-warn">易拥堵</span>
                                 <span class="port-drill__tag is-info"><i class="el-icon-time" />日更新</span>
                             </div>
                             <div class="port-drill__bars">
@@ -55,7 +53,6 @@
                             <div class="port-drill__head">
                                 <h4>{{ emptyChart.title }}</h4>
                                 <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                <span class="port-drill__tag is-warn">易拥堵</span>
                                 <span class="port-drill__tag is-info"><i class="el-icon-time" />月更新</span>
                             </div>
                             <div ref="emptyChart" class="port-drill__chart port-drill__chart--sm" />
@@ -67,32 +64,45 @@
                         <div class="port-drill__head">
                             <h4>主要线路运价明细 TOP8</h4>
                             <span class="port-drill__info"><i class="el-icon-info" /></span>
-                            <span class="port-drill__total">共 {{ filteredRouteRows.length }} 条</span>
+                            <span class="port-drill__total">共 {{ routeTotal }} 条</span>
                             <el-button size="mini" type="primary" plain @click="onRouteExport">导出</el-button>
                         </div>
+                        <!-- 筛选行按表定义 filters 动态渲染（search→输入框，其余→下拉选项） -->
                         <div class="port-drill__filter">
-                            <span>线路</span>
-                            <el-input v-model.trim="routeKeyword" size="mini" clearable placeholder="请输入关键词" />
-                            <span>状态</span>
-                            <el-select v-model="marketFilter" size="mini">
-                                <el-option label="全部状态" value="" />
-                                <el-option v-for="item in marketOptions" :key="item" :label="item" :value="item" />
-                            </el-select>
+                            <template v-for="def in routeFilterDefs">
+                                <span :key="def.id + '-label'">{{ def.label }}</span>
+                                <el-input
+                                    v-if="def.type === 'search'"
+                                    :key="def.id + '-field'"
+                                    v-model.trim="routeSearchValues[def.id]"
+                                    size="mini"
+                                    clearable
+                                    placeholder="请输入关键词"
+                                    @change="loadRouteRows"
+                                />
+                                <el-select v-else :key="def.id + '-field'" v-model="routeSelectValues[def.id]" size="mini" @change="loadRouteRows">
+                                    <el-option
+                                        v-for="opt in def.options || []"
+                                        :key="opt.label || opt"
+                                        :label="opt.label || opt"
+                                        :value="opt.label || opt"
+                                    />
+                                </el-select>
+                            </template>
                         </div>
                         <div class="port-drill__table">
-                            <div class="port-drill__tr is-head" :style="routeGridStyle">
-                                <span v-for="col in routeColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                            <div v-if="routeTableColumns.length" class="port-drill__tr is-head" :style="gridColumns(routeTableColumns.length)">
+                                <span v-for="(label, index) in routeTableColumns" :key="index">{{ label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredRouteRows" :key="row.id" class="port-drill__tr is-clickable" :style="routeGridStyle" @click="openRouteDetail(row)">
-                                    <span v-for="col in routeColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                                        <span v-if="col.key === 'delta'" class="port-drill__delta">{{ row.delta }}</span>
-                                        <i v-else-if="col.key === 'market'" :class="['port-drill__badge', marketClass(row.market)]">{{ row.market }}</i>
-                                        <template v-else>{{ row[col.key] }}</template>
+                                <div v-for="row in routeRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridColumns(routeTableColumns.length)" @click="openRouteDetail(row)">
+                                    <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                                        <i v-if="cellBadge(routeTableColumns[index], cell)" :class="cellBadge(routeTableColumns[index], cell)">{{ cell }}</i>
+                                        <template v-else>{{ cell == null || cell === '' ? '-' : cell }}</template>
                                     </span>
                                 </div>
                             </div>
-                            <div v-if="!filteredRouteRows.length" class="port-drill__empty">暂无匹配数据</div>
+                            <div v-if="!routeRows.length" class="port-drill__empty">暂无数据</div>
                         </div>
                     </section>
 
@@ -101,31 +111,44 @@
                         <div class="port-drill__head">
                             <h4>堆场作业明细 TOP8</h4>
                             <span class="port-drill__info"><i class="el-icon-info" /></span>
-                            <span class="port-drill__total">共 {{ filteredYardRows.length }} 条</span>
+                            <span class="port-drill__total">共 {{ yardTotal }} 条</span>
                             <el-button size="mini" type="primary" plain @click="onYardExport">导出</el-button>
                         </div>
                         <div class="port-drill__filter">
-                            <span>堆场名称</span>
-                            <el-input v-model.trim="yardKeyword" size="mini" clearable placeholder="请输入关键词" />
-                            <span>状态</span>
-                            <el-select v-model="yardStatusFilter" size="mini">
-                                <el-option label="全部状态" value="" />
-                                <el-option v-for="item in yardStatusOptions" :key="item" :label="item" :value="item" />
-                            </el-select>
+                            <template v-for="def in yardFilterDefs">
+                                <span :key="def.id + '-label'">{{ def.label }}</span>
+                                <el-input
+                                    v-if="def.type === 'search'"
+                                    :key="def.id + '-field'"
+                                    v-model.trim="yardSearchValues[def.id]"
+                                    size="mini"
+                                    clearable
+                                    placeholder="请输入关键词"
+                                    @change="loadYardRows"
+                                />
+                                <el-select v-else :key="def.id + '-field'" v-model="yardSelectValues[def.id]" size="mini" @change="loadYardRows">
+                                    <el-option
+                                        v-for="opt in def.options || []"
+                                        :key="opt.label || opt"
+                                        :label="opt.label || opt"
+                                        :value="opt.label || opt"
+                                    />
+                                </el-select>
+                            </template>
                         </div>
                         <div class="port-drill__table">
-                            <div class="port-drill__tr is-head" :style="yardGridStyle">
-                                <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                            <div v-if="yardTableColumns.length" class="port-drill__tr is-head" :style="gridColumns(yardTableColumns.length)">
+                                <span v-for="(label, index) in yardTableColumns" :key="index">{{ label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredYardRows" :key="row.id" class="port-drill__tr is-clickable" :style="yardGridStyle" @click="openYardDetail(row)">
-                                    <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                                        <i v-if="col.key === 'status'" :class="['port-drill__badge', yardStatusClass(row.status)]">{{ row.status }}</i>
-                                        <template v-else>{{ row[col.key] }}</template>
+                                <div v-for="row in yardRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridColumns(yardTableColumns.length)" @click="openYardDetail(row)">
+                                    <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                                        <i v-if="cellBadge(yardTableColumns[index], cell)" :class="cellBadge(yardTableColumns[index], cell)">{{ cell }}</i>
+                                        <template v-else>{{ cell == null || cell === '' ? '-' : cell }}</template>
                                     </span>
                                 </div>
                             </div>
-                            <div v-if="!filteredYardRows.length" class="port-drill__empty">暂无匹配数据</div>
+                            <div v-if="!yardRows.length" class="port-drill__empty">暂无数据</div>
                         </div>
                     </section>
                 </div>
@@ -133,7 +156,7 @@
                 <!-- 详情视图：当前记录面包屑 + 返回上级，线路/堆场两类详情显隐 -->
                 <div v-else key="detail" class="port-drill__stack">
                     <div class="port-drill__detail-head">
-                        <span class="port-drill__crumb">当前记录：<strong :title="detail.record.route || detail.record.name">{{ detail.record.route || detail.record.name }}</strong> · 来自 集卡供需运行分析</span>
+                        <span class="port-drill__crumb">当前记录：<strong :title="detail.record.cells && detail.record.cells[0]">{{ detail.record.cells && detail.record.cells[0] }}</strong> · 来自 集卡供需运行分析</span>
                     </div>
                     <PortRouteDetail v-if="detail.type === 'route'" :record="detail.record" card="supply-demand" :table="routeTable" :data-version="dataVersion" />
                     <PortYardWorkDetail v-else-if="detail.type === 'yard'" :record="detail.record" card="supply-demand" :table="yardTable" :data-version="dataVersion" />
@@ -146,51 +169,11 @@
 <script>
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
-import { exportCsv, lightLineOption, mapCellsRow, uniqueValues } from './shared-miss'
-import { getContainerSupplyDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
+import { exportCsv, lightLineOption, cellBadge, gridColumns } from './shared-miss'
+import { getContainerSupplyDetail, getContainerCardRows, getContainerTableDefinition } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortRouteDetail from './PortRouteDetail-miss'
 import PortYardWorkDetail from './PortYardWorkDetail-miss'
-
-// TODO-miss 分口岸运价指数 / 堆场空箱率数值接口已对接，以下横条为接口失败时的演示兜底值
-const portPriceRows = [
-    { name: '北仑口岸', value: 112 },
-    { name: '梅山口岸', value: 109 },
-    { name: '大榭口岸', value: 106 },
-    { name: '镇海口岸', value: 105 },
-    { name: '穿山口岸', value: 102 }
-]
-
-const yardEmptyRows = [
-    { name: '北仑一期堆场', value: 41.2 },
-    { name: '梅山国际堆场', value: 38.6 },
-    { name: '大榭招商堆场', value: 34.8 },
-    { name: '穿山港区堆场', value: 29.4 },
-    { name: '北仑三期堆场', value: 26.1 },
-    { name: '镇海集装箱堆场', value: 22.7 }
-]
-
-// TODO-miss 供需明细表列定义文档未给出，列序按原型口径映射，待后端确认表定义后调整：
-// main 分区 tables 按顺序对应两张明细表（t1 线路运价明细、t2 堆场作业明细）
-const ROUTE_CELLS = ['route', 'price', 'delta', 'sample', 'market']
-const YARD_CELLS = ['name', 'region', 'boxes', 'empty', 'turnover', 'status']
-
-const routeColumns = [
-    { key: 'route', label: '线路' },
-    { key: 'price', label: '运价（元/车）', num: true },
-    { key: 'delta', label: '环比', num: true },
-    { key: 'sample', label: '样本量（车）', num: true },
-    { key: 'market', label: '市场状态' }
-]
-
-const yardColumns = [
-    { key: 'name', label: '堆场名称' },
-    { key: 'region', label: '区县' },
-    { key: 'boxes', label: '在场箱量（TEU）', num: true },
-    { key: 'empty', label: '空箱率', num: true },
-    { key: 'turnover', label: '周转率', num: true },
-    { key: 'status', label: '状态' }
-]
 
 // 涉港集卡专题·集卡供需运行一级下钻弹窗（点击右侧「集卡供需运行」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗），
@@ -206,24 +189,30 @@ export default {
     },
     data() {
         return {
-            routeKeyword: '',
-            marketFilter: '',
-            yardKeyword: '',
-            yardStatusFilter: '',
-            routeColumns,
-            yardColumns,
-            // 线路/堆场列表（rows 接口返回后覆盖）：表名从 main 分区 tables[].table 按顺序获取
+            // 明细表定义（definition 接口返回后覆盖）：表头列名 + 筛选定义，列序以接口为准不再硬编码
+            routeTableColumns: [],
+            routeFilterDefs: [],
+            routeSearchValues: {},
+            routeSelectValues: {},
+            yardTableColumns: [],
+            yardFilterDefs: [],
+            yardSearchValues: {},
+            yardSelectValues: {},
+            // 线路/堆场列表（rows 接口返回后覆盖）：表名从 main 分区 tables[].table 按顺序获取；
+            // total 为筛选后命中的全量条数（接口口径），「共 N 条」取该值
             routeRows: [],
             yardRows: [],
+            routeTotal: 0,
+            yardTotal: 0,
             routeTable: '',
             yardTable: '',
             // 4 图表（detail 接口返回后覆盖）：运价指数折线 / 分口岸横条 / 堆场空箱率横条 / 平均空箱率折线
             priceChart: { title: '近12个月集卡运价指数（2024年＝100）', labels: [], values: [] },
             emptyChart: { title: '近12个月港区堆场平均空箱率（%）', labels: [], values: [] },
             portPriceTitle: '分口岸集卡运价指数',
-            portPriceRows,
+            portPriceRows: [],
             yardEmptyTitle: '主要堆场空箱率（%）',
-            yardEmptyRows,
+            yardEmptyRows: [],
             // 详情视图：null 为分析视图，否则 { type: 'route' | 'yard', record }
             detail: null,
             // 返回上级标记：控制 transition 方向（前推/回拉）
@@ -232,19 +221,6 @@ export default {
         }
     },
     computed: {
-        routeGridStyle() {
-            return { gridTemplateColumns: '1.3fr 1.1fr 0.9fr 1.1fr 1fr' }
-        },
-        yardGridStyle() {
-            return { gridTemplateColumns: '1.6fr 0.9fr 1.2fr 0.9fr 1fr 1fr' }
-        },
-        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
-        marketOptions() {
-            return uniqueValues(this.routeRows, 'market')
-        },
-        yardStatusOptions() {
-            return uniqueValues(this.yardRows, 'status')
-        },
         // 详情类型对应的弹窗标题
         dialogTitle() {
             if (!this.detail) return '集卡供需运行分析'
@@ -261,22 +237,12 @@ export default {
         yardEmptyBars() {
             const max = this.yardEmptyRows.length ? Math.max(...this.yardEmptyRows.map(item => item.value)) : 0
             return this.yardEmptyRows.map(item => ({ ...item, width: max ? Math.round(item.value / max * 100) : 0 }))
-        },
-        filteredRouteRows() {
-            return this.routeRows.filter(row =>
-                (!this.routeKeyword || row.route.includes(this.routeKeyword)) &&
-                (!this.marketFilter || row.market === this.marketFilter))
-        },
-        filteredYardRows() {
-            return this.yardRows.filter(row =>
-                (!this.yardKeyword || row.name.includes(this.yardKeyword)) &&
-                (!this.yardStatusFilter || row.status === this.yardStatusFilter))
         }
     },
     watch: {
         visible(value) {
             if (value) {
-                // 先按演示值绘制，detail 接口返回后重画
+                // 先按空数据绘制，detail 接口返回后重画
                 this.loadDetail()
                 this.draw()
             } else {
@@ -310,9 +276,8 @@ export default {
         onViewEnter() {
             if (!this.detail) this.draw()
         },
-        marketClass(market) {
-            return { 紧缺: 'is-red', 宽松: 'is-green', 平稳: 'is-gray' }[market] || 'is-gray'
-        },
+        // 模板内使用的共享工具（Vue2 模板需 methods 显式注册）
+        cellBadge, gridColumns,
         // 集卡供需运行分析（main）：4 图表按文档固定顺序渲染，并取两张明细表名拉取列表
         loadDetail() {
             getContainerSupplyDetail({ dataVersion: this.dataVersion }).then(res => {
@@ -324,6 +289,8 @@ export default {
                     this.yardEmptyRows = []
                     this.routeRows = []
                     this.yardRows = []
+                    this.routeTotal = 0
+                    this.yardTotal = 0
                     this.$nextTick(this.draw)
                     return
                 }
@@ -360,46 +327,112 @@ export default {
                 const tables = Array.isArray(data.tables) ? data.tables : []
                 this.routeTable = (tables[0] && tables[0].table) || ''
                 this.yardTable = (tables[1] && tables[1].table) || ''
+                this.loadRouteDefinition()
+                this.loadYardDefinition()
                 this.loadRouteRows()
                 this.loadYardRows()
                 this.$nextTick(this.draw)
             }).catch(() => {}) // 失败显示空态
         },
-        // 线路明细（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
-        // TODO-miss 接口 total 可能超过单页上限，总数展示/翻页待后端确认分页方案后调整
+        // 明细表定义（5.1 通用接口）：表头列名 + 筛选定义动态渲染，列序以接口为准不再硬编码
+        loadRouteDefinition() {
+            if (!this.routeTable) return
+            getContainerTableDefinition('supply-demand', this.routeTable, { dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') return
+                const def = (res && res.data) || {}
+                if (Array.isArray(def.columns) && def.columns.length) this.routeTableColumns = def.columns
+                if (Array.isArray(def.filters)) {
+                    this.routeFilterDefs = def.filters
+                    const searchValues = {}
+                    const selectValues = {}
+                    def.filters.forEach(item => {
+                        if (item.type === 'search') searchValues[item.id] = ''
+                        else selectValues[item.id] = ''
+                    })
+                    this.routeSearchValues = searchValues
+                    this.routeSelectValues = selectValues
+                }
+            }).catch(() => {}) // 失败保持空态（表头/筛选为空）
+        },
+        loadYardDefinition() {
+            if (!this.yardTable) return
+            getContainerTableDefinition('supply-demand', this.yardTable, { dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') return
+                const def = (res && res.data) || {}
+                if (Array.isArray(def.columns) && def.columns.length) this.yardTableColumns = def.columns
+                if (Array.isArray(def.filters)) {
+                    this.yardFilterDefs = def.filters
+                    const searchValues = {}
+                    const selectValues = {}
+                    def.filters.forEach(item => {
+                        if (item.type === 'search') searchValues[item.id] = ''
+                        else selectValues[item.id] = ''
+                    })
+                    this.yardSearchValues = searchValues
+                    this.yardSelectValues = selectValues
+                }
+            }).catch(() => {}) // 失败保持空态（表头/筛选为空）
+        },
+        // filters 参数（JSON 字符串）：键为表定义 filters[].id，值必须字符串；选中「全部」开头选项或空值不传
+        buildFilters(filterDefs, selectValues) {
+            const filters = {}
+            filterDefs.forEach(def => {
+                const value = selectValues[def.id]
+                if (value && String(value).indexOf('全部') !== 0) filters[def.id] = String(value)
+            })
+            return Object.keys(filters).length ? JSON.stringify(filters) : ''
+        },
+        // keyword 参数：取首个 search 类型筛选的输入值
+        firstKeyword(filterDefs, searchValues) {
+            return filterDefs
+                .filter(def => def.type === 'search')
+                .map(def => searchValues[def.id])
+                .find(value => value)
+        },
+        // 线路明细（rows 通用接口）：筛选走服务端（keyword + filters），单页上限 100 固定拉第一页
         loadRouteRows() {
             if (!this.routeTable) return
-            getContainerCardRows('supply-demand', this.routeTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+            const params = { page: 1, pageSize: 100, dataVersion: this.dataVersion }
+            const keyword = this.firstKeyword(this.routeFilterDefs, this.routeSearchValues)
+            if (keyword) params.keyword = keyword
+            const filters = this.buildFilters(this.routeFilterDefs, this.routeSelectValues)
+            if (filters) params.filters = filters
+            getContainerCardRows('supply-demand', this.routeTable, params).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.routeRows = []
+                    this.routeTotal = 0
                     return
                 }
                 const data = (res && res.data) || {}
-                const list = Array.isArray(data.list) ? data.list : []
-                this.routeRows = list.map(item => mapCellsRow(item, ROUTE_CELLS))
+                // 行为 {id, cells} 原始结构，cells 按表定义 columns 列序
+                this.routeRows = Array.isArray(data.list) ? data.list : []
+                this.routeTotal = toNum(data.total, this.routeRows.length)
             }).catch(() => {}) // 失败显示空态
         },
-        // 堆场明细（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // 堆场明细（rows 通用接口）：筛选走服务端（keyword + filters），单页上限 100 固定拉第一页
         loadYardRows() {
             if (!this.yardTable) return
-            getContainerCardRows('supply-demand', this.yardTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+            const params = { page: 1, pageSize: 100, dataVersion: this.dataVersion }
+            const keyword = this.firstKeyword(this.yardFilterDefs, this.yardSearchValues)
+            if (keyword) params.keyword = keyword
+            const filters = this.buildFilters(this.yardFilterDefs, this.yardSelectValues)
+            if (filters) params.filters = filters
+            getContainerCardRows('supply-demand', this.yardTable, params).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.yardRows = []
+                    this.yardTotal = 0
                     return
                 }
                 const data = (res && res.data) || {}
-                const list = Array.isArray(data.list) ? data.list : []
-                this.yardRows = list.map(item => mapCellsRow(item, YARD_CELLS))
+                this.yardRows = Array.isArray(data.list) ? data.list : []
+                this.yardTotal = toNum(data.total, this.yardRows.length)
             }).catch(() => {}) // 失败显示空态
         },
-        yardStatusClass(status) {
-            return { 空箱积压: 'is-orange', 正常: 'is-green', 顺畅: 'is-blue' }[status] || 'is-gray'
-        },
         onRouteExport() {
-            exportCsv('主要线路运价明细', routeColumns.map(col => col.label), this.filteredRouteRows.map(row => routeColumns.map(col => row[col.key])))
+            exportCsv('主要线路运价明细', this.routeTableColumns, this.routeRows.map(row => row.cells || []))
         },
         onYardExport() {
-            exportCsv('堆场作业明细', yardColumns.map(col => col.label), this.filteredYardRows.map(row => yardColumns.map(col => row[col.key])))
+            exportCsv('堆场作业明细', this.yardTableColumns, this.yardRows.map(row => row.cells || []))
         },
         dispose() {
             this.charts.forEach(chart => chart.dispose())

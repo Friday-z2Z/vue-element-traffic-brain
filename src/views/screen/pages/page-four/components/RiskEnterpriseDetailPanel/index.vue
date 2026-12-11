@@ -20,7 +20,8 @@
                     </div>
                 </ScreenModule>
 
-                <ScreenModule v-if="row.showArchive" title="企业基础档案" gap="8px">
+                <!-- 企业基础档案：各预警类型均展示统一代码与法定代表人等基础字段 -->
+                <ScreenModule title="企业基础档案" gap="8px">
                     <div class="risk-detail__code"><span>统一代码：</span><strong>{{ row.code }}</strong></div>
                     <div class="risk-detail__basic-table">
                         <div class="risk-detail__basic-label">法定代表人</div>
@@ -190,8 +191,6 @@ export default {
                 logo: (src.bizName || src.name || '').slice(0, 2),
                 tag: levelMeta.label || '',
                 warningType: typeMeta.label || '',
-                // 原型口径：企业基础档案块只在 红码 / 处罚次数 两个类型展示，经营资质不展示
-                showArchive: src.type === 'red' || src.type === 'punish',
                 status: src.status || '',
                 // 风险分：warnings 不带分，档案接口有 riskScore（toRiskProfile.risk）
                 score: profile.risk || src.score || '',

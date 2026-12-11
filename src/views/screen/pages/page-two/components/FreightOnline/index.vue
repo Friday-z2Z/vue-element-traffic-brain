@@ -67,12 +67,24 @@
         <GeneralQualificationDialog :visible.sync="generalQualificationVisible" />
         <GeneralViolationDialog :visible.sync="generalViolationVisible" />
         <GeneralDisposalDialog :visible.sync="generalDisposalVisible" />
+        <!-- 网络货运 / 货运船舶专题卡片二级下钻：通用三卡面板点卡后弹窗 -->
+        <TopicCardDrill
+            :visible.sync="topicDrillVisible"
+            :topic="topicDrill.topic"
+            :card="topicDrill.card"
+            :title="topicDrill.title"
+        />
         <TrackQuery ref="trackQuery" />
+        <!-- 地图点位下钻：船舶详情（原型 L2_TPL.ship 模板） -->
+        <TopicShipDetail :visible.sync="shipDetailVisible" :feature="shipDetailFeature" />
         <VehicleLegend
             :active-topic="activeTopic"
             @track-query="openTrackQuery"
-            @legend-visibility="onHeavyLegendVisibility"
+            @legend-visibility="onLegendVisibility"
+            @search="onTopicSearch"
         />
+        <!-- 地图时间口径（原型：截至 xx:xx · 与 XX 同口径），无批次时间不显示 -->
+        <div v-if="mapTimeText" class="freight-online__map-time">{{ mapTimeText }}</div>
         <TransportSwitchBar
             :active-key="activeTopic"
             @select="handleTopicSelect"
@@ -96,6 +108,8 @@ import GeneralStaffDialog from '../TopicDetail/components/GeneralStaffDialog'
 import GeneralQualificationDialog from '../TopicDetail/components/GeneralQualificationDialog'
 import GeneralViolationDialog from '../TopicDetail/components/GeneralViolationDialog'
 import GeneralDisposalDialog from '../TopicDetail/components/GeneralDisposalDialog'
+import TopicCardDrill from '../TopicDetail/components/TopicCardDrill'
+import TopicShipDetail from '../TopicDetail/components/TopicShipDetail'
 import VehicleLegend from './components/VehicleLegend'
 import CapacityOverview from './components/CapacityOverview'
 import FormatAnalysis from './components/FormatAnalysis'
@@ -108,6 +122,17 @@ import { getCapacityOverview, getCapacityIndustries, getCapacityDistricts } from
 import { getBusinessYear, toNum, formatNumberOrDash, hasValue, pickData } from '../../utils'
 import { loadHeavyTopic } from '../../heavyTopic'
 import { clearHeavyMap, loadHeavyMap, setHeavyVisibility } from '../../heavyMap'
+import { clearTopicMap, loadTopicMap, searchTopicMap, setTopicVisibility } from '../../topicMap'
+import { dataTimeOf, metricCards, topicState } from '../../topicPanels'
+
+// 专题 key → 后端地图图层字典的 mapView
+const MAP_VIEW_BY_TOPIC = {
+    danger: 'danger',
+    general: 'heavy',
+    port: 'container',
+    network: 'network',
+    ship: 'ship'
+}
 
 export default {
     name: 'FreightOnline',
@@ -134,7 +159,9 @@ export default {
         GeneralStaffDialog,
         GeneralQualificationDialog,
         GeneralViolationDialog,
-        GeneralDisposalDialog
+        GeneralDisposalDialog,
+        TopicCardDrill,
+        TopicShipDetail
     },
     data() {
         return {
@@ -150,6 +177,14 @@ export default {
             generalQualificationVisible: false,
             generalViolationVisible: false,
             generalDisposalVisible: false,
+            // 网络货运 / 货运船舶 卡片下钻：{ topic, card, title }
+            topicDrillVisible: false,
+            topicDrill: { topic: '', card: '', title: '' },
+            // 地图点位「船舶详情」二级下钻
+            shipDetailVisible: false,
+            shipDetailFeature: null,
+            // 地图时间口径文案（原型：截至 xx:xx · 与 XX 同口径），取数批次时间
+            mapTime: '',
             loading: true,
             tabs: topTabs,
             activeKey: 'company',
@@ -174,6 +209,15 @@ export default {
         },
         currentData() {
             return this.tabData[this.activeKey]
+        },
+        // 专题地图时间口径：批次时间取卡片报文 meta.dataTime，同口径取车辆/船舶总数卡
+        mapTimeText() {
+            if (!this.activeTopic || this.activeTopic === 'general' || !this.mapTime) return ''
+            const card = this.activeTopic === 'ship' ? 'vessels' : 'vehicles'
+            const state = topicState[this.activeTopic] || {}
+            const total = metricCards(state.cards && state.cards[card])[0]
+            if (!total || total.value === '—') return `截至 ${this.mapTime}`
+            return `截至 ${this.mapTime} · 与${total.label} ${total.value}${total.unit} 同口径`
         }
     },
     created() {
@@ -181,17 +225,56 @@ export default {
     },
     beforeDestroy() {
         clearHeavyMap()
+        clearTopicMap()
     },
     methods: {
-        openTrackQuery() {
+        // 点位「轨迹查询」：把车牌带进轨迹查询表单再打开（一键追踪不带参数）
+        openTrackQuery(feature) {
             const track = this.$refs.trackQuery
-            if (track && typeof track.toggleTrigger === 'function' && !track.visible) track.toggleTrigger()
+            if (!track) return
+            // map/features 的 attributes 是 JSON 字符串，直接取字段会拿不到车牌
+            const raw = feature && feature.attributes
+            let attributes = raw || {}
+            if (typeof raw === 'string') {
+                try { attributes = JSON.parse(raw) || {} } catch (e) { attributes = {} }
+            }
+            const plate = attributes.plateNo || attributes.plate || attributes.车牌号 || (feature && feature.name) || ''
+            if (plate && track.form) track.form.plateNo = plate
+            if (typeof track.toggleTrigger === 'function' && !track.visible) track.toggleTrigger()
         },
-        onHeavyLegendVisibility(visibility) {
+        // 地图点位「船舶详情」二级：直接把要素带进弹窗，字段由要素属性决定
+        openShipDetail(feature) {
+            this.shipDetailFeature = feature || null
+            this.shipDetailVisible = true
+        },
+        // 流向线 OD 卡下钻：网络货运看运单车辆，货运船舶看船舶结构清单
+        openOdDrill() {
+            const topic = this.activeTopic === 'ship' ? 'ship' : 'network'
+            const card = topic === 'ship' ? 'vessels' : 'vehicles'
+            const title = topic === 'ship' ? '在航船舶清单' : '在途运单车辆清单'
+            this.topicDrill = { topic, card, title }
+            this.topicDrillVisible = true
+        },
+        // 专题内搜索：按当前专题图例名单查点位，命中后地图定位并弹信息卡
+        async onTopicSearch(keyword) {
+            if (!keyword || !this.activeTopic || this.activeTopic === 'general') return
+            const hit = await searchTopicMap(keyword)
+            if (!hit) this.$message && this.$message.warning('当前专题图例中未找到匹配点位')
+        },
+        // 图例勾选：重载普货控制一键追踪图层，其余专题控制专题图层组
+        onLegendVisibility(visibility) {
             if (this.activeTopic === 'general') setHeavyVisibility(visibility)
+            else if (this.activeTopic) setTopicVisibility(visibility)
         },
         openDrill(key) { this.drillTopic = SUBJECT_TYPES[key]; this.drillVisible = true },
-        openGeneralDrill(key) {
+        openGeneralDrill(payload) {
+            // 通用三卡面板（网络货运/货运船舶）回传 { topic, card, title }，走通用下钻弹窗
+            if (payload && typeof payload === 'object' && payload.card) {
+                this.topicDrill = { topic: payload.topic, card: payload.card, title: payload.title || '' }
+                this.topicDrillVisible = true
+                return
+            }
+            const key = payload
             if (key === 'generalEnterpriseBase') this.generalBaseVisible = true
             if (key === 'generalVehicleStructure') this.generalVehicleVisible = true
             if (key === 'generalStaff') this.generalStaffVisible = true
@@ -204,16 +287,55 @@ export default {
         handleTopicSelect(key) {
             this.activeTopic = key
             if (key === 'general') {
+                // 重载普货沿用一键追踪的专用地图与卡片面板
+                clearTopicMap()
                 loadHeavyTopic(true)
                 loadHeavyMap({ onTrack: this.openTrackQuery })
             } else {
                 clearHeavyMap()
+                // 其余专题按后端图层字典绘制专题图层，图例随专题切换；
+                // 点位信息卡带轨迹查询/船舶详情，流向线 OD 卡可下钻清单
+                loadTopicMap(MAP_VIEW_BY_TOPIC[key] || key, {
+                    onTrack: this.openTrackQuery,
+                    onShipDetail: this.openShipDetail,
+                    onOdDrill: this.openOdDrill
+                })
+                // 时间口径文案：批次时间来自卡片报文，等卡片总览回来后再取
+                this.mapTime = ''
+                this.fetchTopicTime(key)
             }
+        },
+        // 轮询等卡片总览落地后取 meta.dataTime，只取一次，避免假数据
+        fetchTopicTime(key, retry = 0) {
+            const card = key === 'ship' ? 'vessels' : 'vehicles'
+            const time = dataTimeOf(key, card)
+            if (time) {
+                this.mapTime = this.formatMapTime(time)
+                return
+            }
+            if (retry >= 6 || this.activeTopic !== key) return
+            setTimeout(() => this.fetchTopicTime(key, retry + 1), 400)
+        },
+        // meta.dataTime 为 UTC ISO 串（带 Z/偏移），地图上要本地 时:分
+        formatMapTime(value) {
+            const raw = String(value)
+            if (raw.indexOf('Z') < 0 && raw.indexOf('+') < 0) {
+                const plain = raw.match(/(\d{2}):(\d{2})/)
+                if (plain) return `${plain[1]}:${plain[2]}`
+            }
+            const date = new Date(raw)
+            if (Number.isNaN(date.getTime())) return ''
+            const pad = number => String(number).padStart(2, '0')
+            return `${pad(date.getHours())}:${pad(date.getMinutes())}`
         },
         // 返回按钮 / 重复点击当前专题：退出专题恢复默认面板
         resetTopic() {
             this.activeTopic = ''
+            this.mapTime = ''
+            this.shipDetailVisible = false
+            this.shipDetailFeature = null
             clearHeavyMap()
+            clearTopicMap()
         },
         // 三个运力接口 × 4 个统计主体，全部返回后统一组装 tabData
         fetchTabData() {

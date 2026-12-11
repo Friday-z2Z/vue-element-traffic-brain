@@ -7,7 +7,7 @@
         @touchstart.stop
         @dblclick.stop
     >
-        <div class="vehicle-legend__title">{{ isHeavy ? '货运车辆' : '客运车辆' }}</div>
+        <div class="vehicle-legend__title">{{ legendTitle }}</div>
         <div class="vehicle-legend__items">
             <div v-for="item in visibleItems" :key="item.key" class="vehicle-legend__item">
                 <el-checkbox v-model="item.checked" @change="emitVisibility" />
@@ -33,6 +33,7 @@
 
 <script>
 import { getMapFeatures } from '@/api/screen/freight'
+import { getMapLayers } from '@/api/screen/freight-topic'
 import { pickData } from '../../../../utils'
 
 const HEAVY_ITEMS = [
@@ -43,6 +44,24 @@ const HEAVY_ITEMS = [
     { key: 'district', label: '区县底图', color: '#2D87FF', checked: true },
     { key: 'flow', label: '市域货运流向', color: '#F5A623', checked: true }
 ]
+
+// 专题 key → 后端图层字典 mapView（重载普货与涉港集卡在库里用的是 heavy/container）
+const MAP_VIEW_BY_TOPIC = {
+    danger: 'danger',
+    general: 'heavy',
+    port: 'container',
+    network: 'network',
+    ship: 'ship'
+}
+
+// 专题图例名称，与底部切换栏保持一致
+const TOPIC_TITLES = {
+    danger: '危险运输',
+    general: '货运车辆',
+    port: '涉港集卡',
+    network: '网络货运',
+    ship: '货运船舶'
+}
 
 const INITIAL_ITEMS = [
     { key: 'bus', label: '公交车', color: '#2D87FF', checked: false },
@@ -64,6 +83,8 @@ export default {
         return {
             items: INITIAL_ITEMS.map(item => ({ ...item })),
             heavyItems: HEAVY_ITEMS.map(item => ({ ...item })),
+            // 专题图例：由后端图层字典按 mapView 返回，接口不可用时退回空列表
+            layerItems: [],
             keyword: '',
             // 查询请求 loading：请求期间查询按钮转圈
             searching: false,
@@ -76,8 +97,17 @@ export default {
         isHeavy() {
             return this.activeTopic === 'general'
         },
+        isTopic() {
+            return Boolean(this.activeTopic && this.activeTopic !== 'general')
+        },
+        legendTitle() {
+            if (!this.activeTopic) return '客运车辆'
+            return TOPIC_TITLES[this.activeTopic] || '货运车辆'
+        },
         visibleItems() {
-            return this.isHeavy ? this.heavyItems : this.items
+            if (this.activeTopic === 'general') return this.heavyItems
+            if (this.activeTopic) return this.layerItems
+            return this.items
         },
         // 与工程在线一致：普通实例跟随左面板收起状态；全屏实例贴地图左缘
         legendStyle() {
@@ -89,17 +119,19 @@ export default {
     },
     watch: {
         activeTopic() {
+            this.loadLayers()
             this.$nextTick(() => this.emitVisibility())
         }
-    },
-    mounted() {
-        this.emitVisibility()
     },
     created() {
         if (this.$EventBus) {
             this.$EventBus.$on('screen-right-panel-collapse', this.onPanelCollapse)
             this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
         }
+    },
+    mounted() {
+        this.loadLayers()
+        this.emitVisibility()
     },
     beforeDestroy() {
         if (this.$EventBus) {
@@ -108,6 +140,29 @@ export default {
         }
     },
     methods: {
+        // 专题图例按后端图层字典生成；重载普货沿用一键追踪的固定图例
+        async loadLayers() {
+            if (!this.activeTopic || this.activeTopic === 'general') {
+                this.layerItems = []
+                return
+            }
+            const mapView = MAP_VIEW_BY_TOPIC[this.activeTopic] || this.activeTopic
+            const res = await getMapLayers({ mapView, page: 1, pageSize: 100 }).catch(() => null)
+            const data = pickData(res) || {}
+            const list = Array.isArray(data.list) ? data.list : []
+            this.layerItems = list
+                .filter(item => item && item.layer)
+                // 原型：in_legend=0 的层（流向）常开不进图例
+                .filter(item => item.inLegend === undefined || item.inLegend === null || Number(item.inLegend) !== 0)
+                .map(item => ({
+                    key: item.layer,
+                    label: item.layerName || item.layer,
+                    color: item.color || '#2D87FF',
+                    checked: Number(item.defaultVisible) !== 0,
+                    sortOrder: Number(item.sortOrder) || 0
+                }))
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+        },
         emitVisibility() {
             const visibility = {}
             this.visibleItems.forEach(item => {
@@ -124,11 +179,15 @@ export default {
             this.leftPanelCollapsed = Boolean(payload.leftCollapsed)
         },
         handleSearch() {
-            this.$emit('search', this.keyword.trim())
-            // TODO 地图点位查询预留：已接入货运地图要素接口（车辆在线视图），返回结果绘制到地图待联调
             const keyword = this.keyword.trim()
+            this.$emit('search', keyword)
+            if (!keyword) return
+            // 重载普货沿用一键追踪的车辆视图；其余专题按当前专题的图例名单逐层查
             this.searching = true
-            getMapFeatures({ mapView: 'vehicles', keyword, page: 1, pageSize: 100 })
+            const mapView = this.activeTopic && this.activeTopic !== 'general'
+                ? (MAP_VIEW_BY_TOPIC[this.activeTopic] || this.activeTopic)
+                : 'vehicles'
+            getMapFeatures({ mapView, keyword, page: 1, pageSize: 100 })
                 .then(res => pickData(res))
                 .then(list => {
                     this.$emit('search-result', list)

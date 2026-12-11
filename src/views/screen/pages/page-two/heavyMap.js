@@ -234,12 +234,12 @@ export async function loadHeavyMap(nextHandlers = {}) {
     try {
         await mapService.ready()
         const layerQueries = [
-            { mapView: 'vehicles', layer: 'loaded' },
-            { mapView: 'vehicles', layer: 'empty' },
-            { mapView: 'vehicles', layer: 'gray' },
-            { mapView: 'vehicles', layer: 'enterprise' },
-            { mapView: 'logistics', layer: 'district' },
-            { mapView: 'logistics', layer: 'flow' }
+            { mapView: 'heavy', layer: 'loaded' },
+            { mapView: 'heavy', layer: 'empty' },
+            { mapView: 'heavy', layer: 'gray' },
+            { mapView: 'heavy', layer: 'enterprise' },
+            { mapView: 'heavy', layer: 'district' },
+            { mapView: 'heavy', layer: 'flow' }
         ]
         const results = await Promise.all(layerQueries.map(query =>
             getMapFeatures({ ...query, page: 1, pageSize: 100 }).catch(() => null)
@@ -253,8 +253,49 @@ export async function loadHeavyMap(nextHandlers = {}) {
         })
         features = Object.keys(map).map(key => map[key]).filter(feature => normalizeKind(feature))
         render()
+        fitView()
     } catch (e) {
         console.warn('[重载普货] 地图要素加载失败', e)
+    }
+}
+
+/** 视野自适应：按当前可见点/面包围盒留边；流向线跨市，不参与计算 */
+function fitView() {
+    let minLng = Infinity
+    let minLat = Infinity
+    let maxLng = -Infinity
+    let maxLat = -Infinity
+    const push = (lng, lat) => {
+        if (!isFinite(lng) || !isFinite(lat)) return
+        minLng = Math.min(minLng, lng)
+        maxLng = Math.max(maxLng, lng)
+        minLat = Math.min(minLat, lat)
+        maxLat = Math.max(maxLat, lat)
+    }
+    features.forEach(feature => {
+        const kind = normalizeKind(feature)
+        if (!kind || visibility[kind] === false || kind === 'flow') return
+        if (feature.longitude !== undefined && feature.longitude !== null && feature.latitude !== undefined) {
+            push(Number(feature.longitude), Number(feature.latitude))
+        }
+        if (kind !== 'enterprise' && kind !== 'district') return
+        const raw = attr(feature, ['boundary', 'polygon', 'points', 'coordinates'], null)
+        if (!Array.isArray(raw)) return
+        raw.forEach(point => {
+            if (Array.isArray(point)) push(Number(point[0]), Number(point[1]))
+            else if (point) push(Number(point.lng !== undefined ? point.lng : point.longitude), Number(point.lat !== undefined ? point.lat : point.latitude))
+        })
+    })
+    if (!isFinite(minLng) || !isFinite(minLat)) return
+    const padLng = Math.max((maxLng - minLng) * 0.16, 0.04)
+    const padLat = Math.max((maxLat - minLat) * 0.12, 0.03)
+    try {
+        mapService.fitBounds(
+            { minLng: minLng - padLng, maxLng: maxLng + padLng, minLat: minLat - padLat, maxLat: maxLat + padLat },
+            { margins: [60, 300, 130, 320] }
+        )
+    } catch (e) {
+        console.warn('[重载普货] 视野自适应失败', e)
     }
 }
 
