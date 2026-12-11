@@ -1,4 +1,5 @@
-import { getMapFeatures, getMapLayers } from '@/api/screen/freight-topic'
+import { getMapLayers } from '@/api/screen/freight-topic'
+import { getMapFeatures } from '@/api/screen/freight'
 import { mapService } from '@/utils/map'
 import { pickData } from './utils'
 
@@ -74,6 +75,35 @@ function sizeRect(center, span) {
 
 function layerOf(code) {
     return layers.find(item => item.layer === code) || { layer: code, label: code, color: DEFAULT_COLOR, geometryType: 'point' }
+}
+
+/**
+ * 当前可见点/面的外包框（不含流向、通道这类跨市线条，避免视野被拉到外市）。
+ */
+function boundsOfVisible() {
+    let minLng = Infinity
+    let minLat = Infinity
+    let maxLng = -Infinity
+    let maxLat = -Infinity
+    features.forEach(feature => {
+        if (!feature || !feature.layer) return
+        if (visibility[feature.layer] === false) return
+        const geometryType = String(layerOf(feature.layer).geometryType || 'point').toLowerCase()
+        if (geometryType === 'line') return
+        const candidates = []
+        const center = lngLatOf(feature)
+        if (center) candidates.push(center)
+        if (geometryType === 'polygon') candidates.push(...pointsOf(feature))
+        candidates.forEach(point => {
+            if (!point) return
+            minLng = Math.min(minLng, point.lng)
+            maxLng = Math.max(maxLng, point.lng)
+            minLat = Math.min(minLat, point.lat)
+            maxLat = Math.max(maxLat, point.lat)
+        })
+    })
+    if (!isFinite(minLng) || !isFinite(minLat)) return null
+    return { minLng, minLat, maxLng, maxLat }
 }
 
 // ---------------- 信息卡（原型：逐字段 KV，车辆附轨迹查询、船舶附船舶详情） ----------------
@@ -343,6 +373,18 @@ export async function loadTopicMap(topic, options = {}) {
             return result
         }, {})
         render()
+        const bounds = boundsOfVisible()
+        if (bounds) {
+            const padLng = Math.max((bounds.maxLng - bounds.minLng) * 0.16, 0.04)
+            const padLat = Math.max((bounds.maxLat - bounds.minLat) * 0.12, 0.03)
+            const padded = {
+                minLng: bounds.minLng - padLng,
+                maxLng: bounds.maxLng + padLng,
+                minLat: bounds.minLat - padLat,
+                maxLat: bounds.maxLat + padLat
+            }
+            try { mapService.fitBounds(padded, { margins: [60, 300, 130, 320] }) } catch (e) { console.warn('[货运专题] 地图自适应视野失败', e) }
+        }
     } catch (e) {
         console.warn('[货运专题] 地图图层加载失败', e)
     }

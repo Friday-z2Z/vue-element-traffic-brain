@@ -232,8 +232,13 @@ export default {
         openTrackQuery(feature) {
             const track = this.$refs.trackQuery
             if (!track) return
-            const attributes = (feature && feature.attributes) || feature || {}
-            const plate = attributes.plateNo || attributes.plate || attributes.车牌号 || ''
+            // map/features 的 attributes 是 JSON 字符串，直接取字段会拿不到车牌
+            const raw = feature && feature.attributes
+            let attributes = raw || {}
+            if (typeof raw === 'string') {
+                try { attributes = JSON.parse(raw) || {} } catch (e) { attributes = {} }
+            }
+            const plate = attributes.plateNo || attributes.plate || attributes.车牌号 || (feature && feature.name) || ''
             if (plate && track.form) track.form.plateNo = plate
             if (typeof track.toggleTrigger === 'function' && !track.visible) track.toggleTrigger()
         },
