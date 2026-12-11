@@ -15,7 +15,7 @@
                 <template v-if="rows.length">
                     <div v-for="row in rows" :key="row.id" class="warning-list__row">
                         <span class="warning-list__plate">{{ row.plate }}</span>
-                        <span class="warning-list__company">{{ row.company }}</span>
+                        <span class="warning-list__company" :title="row.company">{{ row.company }}</span>
                         <span class="warning-list__type">{{ row.type }}</span>
                         <span class="warning-list__status">
                             <i :class="['warning-list__badge', statusClass[row.status]]">{{ row.status }}</i>

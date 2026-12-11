@@ -7,7 +7,7 @@ export function buildBarOption(rows, color = '#2F6BFF') {
     const values = rows.map(item => item.value)
     const max = Math.max(...values, 1)
     // 柱顶和数值标签需要留出空间，避免最大值贴住图表上沿被裁切。
-    const step = Math.ceil(max * 1.2 / 4)
+    const step = Math.ceil(max * 1.2 / 2)
     return {
         animationDuration: 600,
         tooltip: tooltip({
@@ -18,16 +18,16 @@ export function buildBarOption(rows, color = '#2F6BFF') {
                 return `${item.axisValue}<br />${item.marker}${item.value[2]} 次`
             }
         }),
-        grid: grid({ left: 2, right: 6, top: 24, bottom: 0 }),
+        grid: grid({ left: 6, right: 6, top: 24, bottom: 0 }),
         xAxis: categoryAxis(names, {
             axisLabel: axisLabel({ fontSize: 12, interval: 0 })
         }),
         yAxis: valueAxis({
             min: 0,
-            max: step * 4,
+            max: step * 2,
             interval: step,
-            // 迷你图高度不足，五个刻度标签会互相重叠；柱顶已标注数值，隐藏刻度只留网格线
-            axisLabel: { show: false },
+            // 图表高度较小时保留三个刻度，避免标签重叠。
+            axisLabel: axisLabel({ fontSize: 11, formatter: value => Number(value).toLocaleString('zh-CN') }),
             splitLine: splitLine('rgba(148, 180, 220, 0.3)')
         }),
         series: [
