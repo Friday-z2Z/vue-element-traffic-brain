@@ -6,7 +6,11 @@
     flex-direction: column;
     gap: 12px;
     pointer-events: auto;
-
+    &__extra-title {
+        font-weight: bold;
+        font-size: 16px;
+        color: #1B2438;
+    }
     // ── 统计卡行：3 卡 bg3 / 2 卡 bg2 ────────────────────────
     &__cards {
         flex: 0 0 auto;
@@ -217,6 +221,8 @@
 
     // ── 小标题行：蓝色小竖条 + 加粗文字 ──────────────────────
     &__subtitle {
+        position: relative;
+        height: 30px;
         flex: 0 0 auto;
         display: flex;
         align-items: center;
@@ -225,6 +231,9 @@
         font-size: 14px;
         font-weight: 700;
         color: $screen-title-color;
+        ::v-deep .el-divider__text {
+            background-color: rgba(235, 244, 255, 0.6);
+        }
     }
 
     &__subtitle-bullet {
@@ -233,6 +242,32 @@
         height: 13px;
         border-radius: 2px;
         background: $screen-blue;
+    }
+
+    // 图表系列切换下拉（chart.seriesFilter 检测到才渲染；点击不冒泡避免触发面板下钻）
+    &__filter {
+        flex: 0 0 auto;
+        width: 108px;
+        margin-left: auto;
+
+        ::v-deep .el-input__inner {
+            height: 26px;
+            line-height: 26px;
+            border-radius: 4px;
+        }
+
+        ::v-deep .el-input__icon {
+            line-height: 26px;
+        }
+
+        // el-divider 小标题行内绝对定位（标题居中，下拉靠右）
+        &--absolute {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-left: 0;
+        }
     }
 
     // ── 违规构成：彩色图标徽章 + 渐变进度条 + 数值 ───────────

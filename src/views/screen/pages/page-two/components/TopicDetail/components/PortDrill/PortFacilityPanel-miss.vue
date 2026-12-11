@@ -44,36 +44,45 @@
                 <div class="port-drill__head">
                     <h4>停车场列表</h4>
                     <span class="port-drill__info"><i class="el-icon-info" /></span>
-                    <span class="port-drill__total">共 {{ filteredParkingRows.length }} 条</span>
+                    <span class="port-drill__total">共 {{ parkingTotal }} 条</span>
                     <el-button size="mini" type="primary" plain @click="onParkingExport">导出</el-button>
                 </div>
+                <!-- 筛选行按表定义 filters 动态渲染（search→输入框，其余→下拉选项） -->
                 <div class="port-drill__filter">
-                    <span>停车场名称</span>
-                    <el-input v-model.trim="parkingKeyword" size="mini" clearable placeholder="请输入关键词" />
-                    <span>所在区县</span>
-                    <el-select v-model="parkingRegion" size="mini">
-                        <el-option label="全部区县" value="" />
-                        <el-option v-for="name in parkingRegionOptions" :key="name" :label="name" :value="name" />
-                    </el-select>
-                    <span>类型</span>
-                    <el-select v-model="parkingType" size="mini">
-                        <el-option label="全部类型" value="" />
-                        <el-option v-for="item in parkingTypeOptions" :key="item" :label="item" :value="item" />
-                    </el-select>
+                    <template v-for="def in parkingFilterDefs">
+                        <span :key="def.id + '-label'">{{ def.label }}</span>
+                        <el-input
+                            v-if="def.type === 'search'"
+                            :key="def.id + '-field'"
+                            v-model.trim="parkingSearchValues[def.id]"
+                            size="mini"
+                            clearable
+                            placeholder="请输入关键词"
+                            @change="loadParkingRows"
+                        />
+                        <el-select v-else :key="def.id + '-field'" v-model="parkingSelectValues[def.id]" size="mini" @change="loadParkingRows">
+                            <el-option
+                                v-for="opt in def.options || []"
+                                :key="opt.label || opt"
+                                :label="opt.label || opt"
+                                :value="opt.label || opt"
+                            />
+                        </el-select>
+                    </template>
                 </div>
                 <div class="port-drill__table">
-                    <div class="port-drill__tr is-head" :style="parkingGridStyle">
-                        <span v-for="col in parkingColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                    <div v-if="parkingTableColumns.length" class="port-drill__tr is-head" :style="gridColumns(parkingTableColumns.length)">
+                        <span v-for="(label, index) in parkingTableColumns" :key="index">{{ label }}</span>
                     </div>
                     <div class="port-drill__tbody">
-                        <div v-for="row in filteredParkingRows" :key="row.id" class="port-drill__tr is-clickable" :style="parkingGridStyle" @click="openDetail('parking', row)">
-                            <span v-for="col in parkingColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                                <i v-if="col.key === 'type'" :class="['port-drill__badge', row.type === '港内' ? 'is-blue' : 'is-gray']">{{ row.type }}</i>
-                                <template v-else>{{ row[col.key] }}</template>
+                        <div v-for="row in parkingRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridColumns(parkingTableColumns.length)" @click="openDetail('parking', row)">
+                            <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                                <i v-if="cellBadge(parkingTableColumns[index], cell)" :class="cellBadge(parkingTableColumns[index], cell)">{{ cell }}</i>
+                                <template v-else>{{ cell == null || cell === '' ? '-' : cell }}</template>
                             </span>
                         </div>
                     </div>
-                    <div v-if="!filteredParkingRows.length" class="port-drill__empty">暂无匹配数据</div>
+                    <div v-if="!parkingRows.length" class="port-drill__empty">暂无数据</div>
                 </div>
             </section>
         </div>
@@ -92,7 +101,7 @@
                     <div class="port-drill__head">
                         <h4>{{ yardCombo.title }}</h4>
                         <span class="port-drill__info"><i class="el-icon-info" /></span>
-                        <span class="port-drill__tag is-warn">易拥堵</span>
+                        <!-- TODO-miss 拥堵状态标签无对应接口字段，按「无数据显示空态」要求移除，待接口确认后恢复 -->
                         <span class="port-drill__tag is-info"><i class="el-icon-time" />月更新</span>
                     </div>
                     <div ref="yardComboChart" class="port-drill__chart port-drill__chart--sm" />
@@ -103,28 +112,44 @@
                 <div class="port-drill__head">
                     <h4>堆场列表</h4>
                     <span class="port-drill__info"><i class="el-icon-info" /></span>
-                    <span class="port-drill__total">共 {{ filteredYardRows.length }} 条</span>
+                    <span class="port-drill__total">共 {{ yardTotal }} 条</span>
                     <el-button size="mini" type="primary" plain @click="onYardExport">导出</el-button>
                 </div>
                 <div class="port-drill__filter">
-                    <span>堆场名称</span>
-                    <el-input v-model.trim="yardKeyword" size="mini" clearable placeholder="请输入关键词" />
-                    <span>所在区县</span>
-                    <el-select v-model="yardRegion" size="mini">
-                        <el-option label="全部区县" value="" />
-                        <el-option v-for="name in yardRegionOptions" :key="name" :label="name" :value="name" />
-                    </el-select>
+                    <template v-for="def in yardFilterDefs">
+                        <span :key="def.id + '-label'">{{ def.label }}</span>
+                        <el-input
+                            v-if="def.type === 'search'"
+                            :key="def.id + '-field'"
+                            v-model.trim="yardSearchValues[def.id]"
+                            size="mini"
+                            clearable
+                            placeholder="请输入关键词"
+                            @change="loadYardRows"
+                        />
+                        <el-select v-else :key="def.id + '-field'" v-model="yardSelectValues[def.id]" size="mini" @change="loadYardRows">
+                            <el-option
+                                v-for="opt in def.options || []"
+                                :key="opt.label || opt"
+                                :label="opt.label || opt"
+                                :value="opt.label || opt"
+                            />
+                        </el-select>
+                    </template>
                 </div>
                 <div class="port-drill__table">
-                    <div class="port-drill__tr is-head" :style="yardGridStyle">
-                        <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                    <div v-if="yardTableColumns.length" class="port-drill__tr is-head" :style="gridColumns(yardTableColumns.length)">
+                        <span v-for="(label, index) in yardTableColumns" :key="index">{{ label }}</span>
                     </div>
                     <div class="port-drill__tbody">
-                        <div v-for="row in filteredYardRows" :key="row.id" class="port-drill__tr is-clickable" :style="yardGridStyle" @click="openDetail('yard', row)">
-                            <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ row[col.key] }}</span>
+                        <div v-for="row in yardRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridColumns(yardTableColumns.length)" @click="openDetail('yard', row)">
+                            <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                                <i v-if="cellBadge(yardTableColumns[index], cell)" :class="cellBadge(yardTableColumns[index], cell)">{{ cell }}</i>
+                                <template v-else>{{ cell == null || cell === '' ? '-' : cell }}</template>
+                            </span>
                         </div>
                     </div>
-                    <div v-if="!filteredYardRows.length" class="port-drill__empty">暂无匹配数据</div>
+                    <div v-if="!yardRows.length" class="port-drill__empty">暂无数据</div>
                 </div>
             </section>
         </div>
@@ -134,32 +159,12 @@
 <script>
 import * as echarts from 'echarts'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { exportCsv, lightBarOption, lightComboOption, lightLineOption, mapCellsRow, uniqueValues } from './shared-miss'
-import { getContainerEnterpriseDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
+import { exportCsv, lightBarOption, lightComboOption, lightLineOption, cellBadge, gridColumns } from './shared-miss'
+import { getContainerEnterpriseDetail, getContainerCardRows, getContainerTableDefinition } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 
 // 3D 环图配色：接口饼图数据按顺序取色
 const PIE_COLORS = ['#2D7CFF', '#1B63D9', '#17C0BC', '#8B72E8', '#5AA0FF', '#2D87FF']
-
-// TODO-miss 停车场/堆场明细表列定义文档未给出，列序按原型口径映射，待后端确认表定义后调整
-const PARKING_CELLS = ['name', 'region', 'spaces', 'bookings', 'type']
-const YARD_CELLS = ['name', 'region', 'capacity', 'empty', 'bookings']
-
-const parkingColumns = [
-    { key: 'name', label: '停车场名称' },
-    { key: 'region', label: '所在区县' },
-    { key: 'spaces', label: '停车位数（个）', num: true },
-    { key: 'bookings', label: '今日预约量（单）', num: true },
-    { key: 'type', label: '类型' }
-]
-
-const yardColumns = [
-    { key: 'name', label: '堆场名称' },
-    { key: 'region', label: '所在区县' },
-    { key: 'capacity', label: '堆场能力（TEU）', num: true },
-    { key: 'empty', label: '空箱率', num: true },
-    { key: 'bookings', label: '今日预约量（单）', num: true }
-]
 
 // 涉港企业分析弹窗·配套设施分析页签：停车场（s3）/ 堆场（s4）子页签内容；
 // 列表行点击触发 detail 事件（父弹窗显隐切换详情视图，非二级弹窗）；
@@ -174,16 +179,21 @@ export default {
     data() {
         return {
             facilityTab: 'parking',
-            parkingKeyword: '',
-            parkingRegion: '',
-            parkingType: '',
-            yardKeyword: '',
-            yardRegion: '',
-            parkingColumns,
-            yardColumns,
-            // 停车场/堆场列表（rows 接口返回后覆盖）：表名从 s3/s4 分区 tables[].table 获取
+            // 明细表定义（definition 接口返回后覆盖）：表头列名 + 筛选定义，列序以接口为准不再硬编码
+            parkingTableColumns: [],
+            parkingFilterDefs: [],
+            parkingSearchValues: {},
+            parkingSelectValues: {},
+            yardTableColumns: [],
+            yardFilterDefs: [],
+            yardSearchValues: {},
+            yardSelectValues: {},
+            // 停车场/堆场列表（rows 接口返回后覆盖）：表名从 s3/s4 分区 tables[].table 获取；
+            // total 为筛选后命中的全量条数（接口口径），「共 N 条」取该值
             parkingRows: [],
             yardRows: [],
+            parkingTotal: 0,
+            yardTotal: 0,
             parkingTable: '',
             yardTable: '',
             // 区县分布柱图（s3/s4 接口返回后覆盖）
@@ -198,22 +208,6 @@ export default {
         }
     },
     computed: {
-        parkingGridStyle() {
-            return { gridTemplateColumns: '1.8fr 1fr 1.2fr 1.3fr 0.8fr' }
-        },
-        yardGridStyle() {
-            return { gridTemplateColumns: '1.6fr 1fr 1.3fr 0.9fr 1.3fr' }
-        },
-        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
-        parkingRegionOptions() {
-            return uniqueValues(this.parkingRows, 'region')
-        },
-        parkingTypeOptions() {
-            return uniqueValues(this.parkingRows, 'type')
-        },
-        yardRegionOptions() {
-            return uniqueValues(this.yardRows, 'region')
-        },
         parkingTypeTotal() {
             return this.parkingTypeGroups.reduce((sum, item) => sum + item.value, 0)
         },
@@ -223,17 +217,6 @@ export default {
                 ...item,
                 percent: total ? (item.value / total * 100).toFixed(1) : '0.0'
             }))
-        },
-        filteredParkingRows() {
-            return this.parkingRows.filter(row =>
-                (!this.parkingKeyword || row.name.includes(this.parkingKeyword)) &&
-                (!this.parkingRegion || row.region === this.parkingRegion) &&
-                (!this.parkingType || row.type === this.parkingType))
-        },
-        filteredYardRows() {
-            return this.yardRows.filter(row =>
-                (!this.yardKeyword || row.name.includes(this.yardKeyword)) &&
-                (!this.yardRegion || row.region === this.yardRegion))
         }
     },
     watch: {
@@ -243,7 +226,7 @@ export default {
         }
     },
     mounted() {
-        // 先按演示值绘制，停车场（s3）/ 堆场（s4）接口返回后重画
+        // 先按空数据绘制，停车场（s3）/ 堆场（s4）接口返回后重画
         this.fetchParking()
         this.fetchYard()
         this.draw()
@@ -257,37 +240,107 @@ export default {
             const table = type === 'parking' ? this.parkingTable : this.yardTable
             this.$emit('detail', { type, row, table })
         },
-        // 停车场列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // 模板内使用的共享工具（Vue2 模板需 methods 显式注册）
+        cellBadge, gridColumns,
+        // 明细表定义（5.1 通用接口）：表头列名 + 筛选定义动态渲染，列序以接口为准不再硬编码
+        loadParkingDefinition() {
+            if (!this.parkingTable) return
+            getContainerTableDefinition('enterprises', this.parkingTable, { dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') return
+                const def = (res && res.data) || {}
+                if (Array.isArray(def.columns) && def.columns.length) this.parkingTableColumns = def.columns
+                if (Array.isArray(def.filters)) {
+                    this.parkingFilterDefs = def.filters
+                    const searchValues = {}
+                    const selectValues = {}
+                    def.filters.forEach(item => {
+                        if (item.type === 'search') searchValues[item.id] = ''
+                        else selectValues[item.id] = ''
+                    })
+                    this.parkingSearchValues = searchValues
+                    this.parkingSelectValues = selectValues
+                }
+            }).catch(() => {}) // 失败保持空态（表头/筛选为空）
+        },
+        loadYardDefinition() {
+            if (!this.yardTable) return
+            getContainerTableDefinition('enterprises', this.yardTable, { dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') return
+                const def = (res && res.data) || {}
+                if (Array.isArray(def.columns) && def.columns.length) this.yardTableColumns = def.columns
+                if (Array.isArray(def.filters)) {
+                    this.yardFilterDefs = def.filters
+                    const searchValues = {}
+                    const selectValues = {}
+                    def.filters.forEach(item => {
+                        if (item.type === 'search') searchValues[item.id] = ''
+                        else selectValues[item.id] = ''
+                    })
+                    this.yardSearchValues = searchValues
+                    this.yardSelectValues = selectValues
+                }
+            }).catch(() => {}) // 失败保持空态（表头/筛选为空）
+        },
+        // filters 参数（JSON 字符串）：键为表定义 filters[].id，值必须字符串；选中「全部」开头选项或空值不传
+        buildFilters(filterDefs, selectValues) {
+            const filters = {}
+            filterDefs.forEach(def => {
+                const value = selectValues[def.id]
+                if (value && String(value).indexOf('全部') !== 0) filters[def.id] = String(value)
+            })
+            return Object.keys(filters).length ? JSON.stringify(filters) : ''
+        },
+        // keyword 参数：取首个 search 类型筛选的输入值
+        firstKeyword(filterDefs, searchValues) {
+            return filterDefs
+                .filter(def => def.type === 'search')
+                .map(def => searchValues[def.id])
+                .find(value => value)
+        },
+        // 停车场列表（rows 通用接口）：筛选走服务端（keyword + filters），单页上限 100 固定拉第一页
         loadParkingRows() {
             if (!this.parkingTable) return
-            getContainerCardRows('enterprises', this.parkingTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+            const params = { page: 1, pageSize: 100, dataVersion: this.dataVersion }
+            const keyword = this.firstKeyword(this.parkingFilterDefs, this.parkingSearchValues)
+            if (keyword) params.keyword = keyword
+            const filters = this.buildFilters(this.parkingFilterDefs, this.parkingSelectValues)
+            if (filters) params.filters = filters
+            getContainerCardRows('enterprises', this.parkingTable, params).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.parkingRows = []
+                    this.parkingTotal = 0
                     return
                 }
                 const data = (res && res.data) || {}
-                const list = Array.isArray(data.list) ? data.list : []
-                this.parkingRows = list.map(item => mapCellsRow(item, PARKING_CELLS))
+                // 行为 {id, cells} 原始结构，cells 按表定义 columns 列序
+                this.parkingRows = Array.isArray(data.list) ? data.list : []
+                this.parkingTotal = toNum(data.total, this.parkingRows.length)
             }).catch(() => {}) // 失败显示空态
         },
-        // 堆场列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // 堆场列表（rows 通用接口）：筛选走服务端（keyword + filters），单页上限 100 固定拉第一页
         loadYardRows() {
             if (!this.yardTable) return
-            getContainerCardRows('enterprises', this.yardTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+            const params = { page: 1, pageSize: 100, dataVersion: this.dataVersion }
+            const keyword = this.firstKeyword(this.yardFilterDefs, this.yardSearchValues)
+            if (keyword) params.keyword = keyword
+            const filters = this.buildFilters(this.yardFilterDefs, this.yardSelectValues)
+            if (filters) params.filters = filters
+            getContainerCardRows('enterprises', this.yardTable, params).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.yardRows = []
+                    this.yardTotal = 0
                     return
                 }
                 const data = (res && res.data) || {}
-                const list = Array.isArray(data.list) ? data.list : []
-                this.yardRows = list.map(item => mapCellsRow(item, YARD_CELLS))
+                this.yardRows = Array.isArray(data.list) ? data.list : []
+                this.yardTotal = toNum(data.total, this.yardRows.length)
             }).catch(() => {}) // 失败显示空态
         },
         onParkingExport() {
-            exportCsv('停车场列表', parkingColumns.map(col => col.label), this.filteredParkingRows.map(row => parkingColumns.map(col => row[col.key])))
+            exportCsv('停车场列表', this.parkingTableColumns, this.parkingRows.map(row => row.cells || []))
         },
         onYardExport() {
-            exportCsv('堆场列表', yardColumns.map(col => col.label), this.filteredYardRows.map(row => yardColumns.map(col => row[col.key])))
+            exportCsv('堆场列表', this.yardTableColumns, this.yardRows.map(row => row.cells || []))
         },
         dispose() {
             this.charts.forEach(chart => chart.dispose())
@@ -301,6 +354,7 @@ export default {
                     this.parkingDist = { ...this.parkingDist, values: [] }
                     this.parkingTypeGroups = []
                     this.parkingRows = []
+                    this.parkingTotal = 0
                     this.$nextTick(this.draw)
                     return
                 }
@@ -326,6 +380,7 @@ export default {
                 }
                 // 明细表名（t1…）从 s3 分区 tables[].table 获取
                 this.parkingTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadParkingDefinition()
                 this.loadParkingRows()
                 this.$nextTick(this.draw)
             }).catch(() => {}) // 失败显示空态
@@ -337,6 +392,7 @@ export default {
                     this.yardDist = { ...this.yardDist, values: [] }
                     this.yardCombo = { ...this.yardCombo, bars: [], line: [] }
                     this.yardRows = []
+                    this.yardTotal = 0
                     this.$nextTick(this.draw)
                     return
                 }
@@ -363,6 +419,7 @@ export default {
                 }
                 // 明细表名（t1…）从 s4 分区 tables[].table 获取
                 this.yardTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadYardDefinition()
                 this.loadYardRows()
                 this.$nextTick(this.draw)
             }).catch(() => {}) // 失败显示空态

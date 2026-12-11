@@ -27,24 +27,25 @@
                                         <el-option v-for="name in grainOptions" :key="name" :label="name" :value="name" />
                                     </el-select>
                                     <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                    <span class="port-drill__tag is-warn">易拥堵</span>
+                                    <!-- TODO-miss 拥堵状态标签无对应接口字段，按「无数据显示空态」要求移除，待接口确认后恢复 -->
                                     <span class="port-drill__tag is-info"><i class="el-icon-time" />月更新</span>
                                 </div>
                                 <div ref="volumeChart" class="port-drill__chart" />
                             </section>
                             <section class="port-drill__card">
                                 <div class="port-drill__head">
-                                    <h4>上月运力排名 TOP8（按运量）</h4>
+                                    <h4>{{ rankChart.title }}</h4>
                                     <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                    <span class="port-drill__tag is-warn">易拥堵</span>
                                 </div>
-                                <div class="port-drill__bars">
-                                    <div v-for="item in rankBars" :key="item.name + item.value" class="port-drill__bar">
+                                <!-- 运力排名（s1 charts 的 hbar 图表）：接口有数据渲染横条，无数据显示空态 -->
+                                <div v-if="rankChart.items.length" class="port-drill__bars">
+                                    <div v-for="(item, index) in rankChart.items" :key="index" class="port-drill__bar">
                                         <span class="port-drill__bar-name" :title="item.name">{{ item.name }}</span>
                                         <span class="port-drill__bar-track"><i class="is-blue" :style="{ width: item.width + '%' }" /></span>
                                         <strong class="port-drill__bar-value">{{ item.value }}</strong>
                                     </div>
                                 </div>
+                                <div v-else class="port-drill__empty">暂无数据</div>
                             </section>
                         </div>
 
@@ -52,42 +53,45 @@
                             <div class="port-drill__head">
                                 <h4>涉港集卡企业列表 TOP8</h4>
                                 <span class="port-drill__info"><i class="el-icon-info" /></span>
-                                <span class="port-drill__total">共 {{ filteredRows.length }} 条</span>
+                                <span class="port-drill__total">共 {{ total }} 条</span>
                                 <el-button size="mini" type="primary" plain @click="onExport">导出</el-button>
                             </div>
+                            <!-- 筛选行按表定义 filters 动态渲染（search→输入框，其余→下拉选项） -->
                             <div class="port-drill__filter">
-                                <span>企业名称</span>
-                                <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" />
-                                <!-- TODO-miss 原型此处重复出现两个「企业名称」输入框（按法定代表人口径实现），接口明细列无法定代表人，改按接口列提供「企业类型」筛选，待原型确认后修正 -->
-                                <span>企业类型</span>
-                                <el-select v-model="typeFilter" size="mini">
-                                    <el-option label="全部类型" value="" />
-                                    <el-option v-for="name in typeOptions" :key="name" :label="name" :value="name" />
-                                </el-select>
-                                <span>所在区县</span>
-                                <el-select v-model="regionFilter" size="mini">
-                                    <el-option label="全部区县" value="" />
-                                    <el-option v-for="name in regionOptions" :key="name" :label="name" :value="name" />
-                                </el-select>
-                                <span>状态</span>
-                                <el-select v-model="statusFilter" size="mini">
-                                    <el-option label="全部状态" value="" />
-                                    <el-option v-for="name in statusOptions" :key="name" :label="name" :value="name" />
-                                </el-select>
+                                <template v-for="def in filterDefs">
+                                    <span :key="def.id + '-label'">{{ def.label }}</span>
+                                    <el-input
+                                        v-if="def.type === 'search'"
+                                        :key="def.id + '-field'"
+                                        v-model.trim="searchValues[def.id]"
+                                        size="mini"
+                                        clearable
+                                        placeholder="请输入关键词"
+                                        @change="loadRows"
+                                    />
+                                    <el-select v-else :key="def.id + '-field'" v-model="selectValues[def.id]" size="mini" @change="loadRows">
+                                        <el-option
+                                            v-for="opt in def.options || []"
+                                            :key="opt.label || opt"
+                                            :label="opt.label || opt"
+                                            :value="opt.label || opt"
+                                        />
+                                    </el-select>
+                                </template>
                             </div>
                             <div class="port-drill__table">
-                                <div class="port-drill__tr is-head" :style="gridStyle">
-                                    <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
+                                <div v-if="tableColumns.length" class="port-drill__tr is-head" :style="gridColumns(tableColumns.length)">
+                                    <span v-for="(label, index) in tableColumns" :key="index">{{ label }}</span>
                                 </div>
                                 <div class="port-drill__tbody">
-                                    <div v-for="row in filteredRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridStyle" @click="openEnterpriseDetail(row)">
-                                        <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                                            <i v-if="col.key === 'status'" :class="['port-drill__badge', statusClass(row.status)]">{{ row.status }}</i>
-                                            <template v-else>{{ row[col.key] }}</template>
+                                    <div v-for="row in rows" :key="row.id" class="port-drill__tr is-clickable" :style="gridColumns(tableColumns.length)" @click="openEnterpriseDetail(row)">
+                                        <span v-for="(cell, index) in row.cells" :key="index" :class="{ 'port-drill__num': typeof cell === 'number' }">
+                                            <i v-if="cellBadge(tableColumns[index], cell)" :class="cellBadge(tableColumns[index], cell)">{{ cell }}</i>
+                                            <template v-else>{{ cell == null || cell === '' ? '-' : cell }}</template>
                                         </span>
                                     </div>
                                 </div>
-                                <div v-if="!filteredRows.length" class="port-drill__empty">暂无匹配数据</div>
+                                <div v-if="!rows.length" class="port-drill__empty">暂无数据</div>
                             </div>
                         </section>
                     </template>
@@ -99,7 +103,7 @@
                 <!-- 详情视图：当前记录面包屑 + 返回上级，内容按类型显隐 -->
                 <div v-else key="detail" class="port-drill__stack">
                     <div class="port-drill__detail-head">
-                        <span class="port-drill__crumb">当前记录：<strong :title="detail.record.name">{{ detail.record.name }}</strong> · 来自 涉港企业分析</span>
+                        <span class="port-drill__crumb">当前记录：<strong :title="detail.record.cells && detail.record.cells[0]">{{ detail.record.cells && detail.record.cells[0] }}</strong> · 来自 涉港企业分析</span>
                     </div>
                     <PortEnterpriseDetail v-if="detail.type === 'enterprise'" :record="detail.record" card="enterprises" :table="listTable" :data-version="dataVersion" />
                     <PortParkingDetail v-else-if="detail.type === 'parking'" :record="detail.record" card="enterprises" :table="detail.table" :data-version="dataVersion" />
@@ -113,36 +117,13 @@
 <script>
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
-import { exportCsv, lightLineOption, mapCellsRow, uniqueValues } from './shared-miss'
-import { getContainerEnterpriseDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
+import { exportCsv, lightLineOption, cellBadge, gridColumns } from './shared-miss'
+import { getContainerEnterpriseDetail, getContainerCardRows, getContainerTableDefinition } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortFacilityPanel from './PortFacilityPanel-miss'
 import PortEnterpriseDetail from './PortEnterpriseDetail-miss'
 import PortParkingDetail from './PortParkingDetail-miss'
 import PortYardDetail from './PortYardDetail-miss'
-
-// TODO-miss 上月运力排名无对应接口图表数据，以下横条为演示数据
-const enterpriseRank = [
-    { name: '宁波众联供应链有限公司', value: 42 },
-    { name: '宁波众联运输有限公司', value: 36 },
-    { name: '宁波众联供应链有限公司', value: 31 },
-    { name: '宁波捷通联运有限公司', value: 27 },
-    { name: '宁波宏远供应链有限公司', value: 24 },
-    { name: '宁波众联供应链有限公司', value: 21 },
-    { name: '宁波甬舟联运有限公司', value: 18 },
-    { name: '宁波安能运输有限公司', value: 15 }
-]
-
-// 企业明细列序 = 企业名称、所在区县、企业类型、车辆数、状态（接口文档 4.3 口径）
-const ENTERPRISE_CELLS = ['name', 'region', 'type', 'trucks', 'status']
-
-const columns = [
-    { key: 'name', label: '企业名称' },
-    { key: 'region', label: '所在区县' },
-    { key: 'type', label: '企业类型' },
-    { key: 'trucks', label: '车辆数（辆）', num: true },
-    { key: 'status', label: '状态' }
-]
 
 // 涉港集卡专题·涉港企业一级下钻弹窗（点击左侧「涉港企业」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗）；
@@ -166,16 +147,20 @@ export default {
             grainOptions: [],
             grainData: {},
             volumeChart: { title: '上月运量统计（可选时间）', labels: [], values: [], unit: '' },
+            // 运力排名横条（s1 charts 的 hbar 图表返回后覆盖）
+            rankChart: { title: '上月运力排名 TOP8（按运量）', items: [] },
             // 分析视图标题（main 接口返回后覆盖）
             mainTitle: '涉港企业分析',
-            keyword: '',
-            typeFilter: '',
-            regionFilter: '',
-            statusFilter: '',
-            // 企业列表（rows 接口返回后覆盖）：listTable 从 main 分区 tables[].table 获取
+            // 明细表定义（definition 接口返回后覆盖）：表头列名 + 筛选定义，列序以接口为准不再硬编码
+            tableColumns: [],
+            filterDefs: [],
+            searchValues: {},
+            selectValues: {},
+            // 企业列表（rows 接口返回后覆盖）：listTable 从 main 分区 tables[].table 获取；
+            // total 为筛选后命中的全量条数（接口口径），「共 N 条」取该值
             rows: [],
+            total: 0,
             listTable: '',
-            columns,
             // 详情视图：null 为分析视图，否则 { type, record, table? }
             detail: null,
             // 返回上级标记：控制 transition 方向（前推/回拉）
@@ -184,19 +169,6 @@ export default {
         }
     },
     computed: {
-        gridStyle() {
-            return { gridTemplateColumns: '2fr 1fr 1.3fr 1.1fr 1fr' }
-        },
-        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
-        typeOptions() {
-            return uniqueValues(this.rows, 'type')
-        },
-        regionOptions() {
-            return uniqueValues(this.rows, 'region')
-        },
-        statusOptions() {
-            return uniqueValues(this.rows, 'status')
-        },
         // 详情类型对应的弹窗标题
         dialogTitle() {
             if (!this.detail) return this.mainTitle
@@ -204,24 +176,12 @@ export default {
         },
         transitionName() {
             return this.backing ? 'port-drill-back' : 'port-drill-fwd'
-        },
-        // 排名横条宽度按数值占比
-        rankBars() {
-            const max = Math.max(...enterpriseRank.map(item => item.value))
-            return enterpriseRank.map(item => ({ ...item, width: Math.round(item.value / max * 100) }))
-        },
-        filteredRows() {
-            return this.rows.filter(row =>
-                (!this.keyword || row.name.includes(this.keyword)) &&
-                (!this.typeFilter || row.type === this.typeFilter) &&
-                (!this.regionFilter || row.region === this.regionFilter) &&
-                (!this.statusFilter || row.status === this.statusFilter))
         }
     },
     watch: {
         visible(value) {
             if (value) {
-                // 先按演示值绘制，main/s1 接口返回后重画
+                // 先按空数据绘制，main/s1 接口返回后重画
                 this.loadMain()
                 this.loadSection()
                 this.draw()
@@ -256,9 +216,8 @@ export default {
         onViewEnter() {
             if (!this.detail && this.activeSection === 's1') this.draw()
         },
-        statusClass(status) {
-            return status === '正常' ? 'is-green' : 'is-gray'
-        },
+        // 模板内使用的共享工具（Vue2 模板需 methods 显式注册）
+        cellBadge, gridColumns,
         // 页签切换：s1 企业分析 / 其余为配套设施分析（子组件自行请求 s3/s4）
         switchSection(section) {
             if (this.activeSection === section) return
@@ -268,45 +227,109 @@ export default {
                 this.$nextTick(this.draw)
             }
         },
-        // 涉港企业分析（main）：取页签定义与分析视图标题，并取明细表名拉取企业列表
+        // 涉港企业分析（main）：取页签定义与分析视图标题，并取明细表名拉取表定义与企业列表
         loadMain() {
             getContainerEnterpriseDetail({ dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') return
                 const data = (res && res.data) || {}
                 if (Array.isArray(data.tabs) && data.tabs.length) this.tabs = data.tabs
                 if (data.title) this.mainTitle = data.title
-                // 明细表名（t1…）从 main 分区 tables[].table 获取
-                this.listTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                // 明细表名（t1…）从 main 分区 tables[].table 获取；分区自带 columns/filters 时先行兜底渲染
+                const tableMeta = (Array.isArray(data.tables) && data.tables[0]) || {}
+                this.applyTableMeta(tableMeta)
+                this.listTable = tableMeta.table || ''
+                this.loadDefinition()
                 this.loadRows()
             }).catch(() => {}) // 失败保留默认页签
         },
-        // 企业列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
-        // TODO-miss 接口 total 可能超过单页上限（如企业 1245 家），总数展示/翻页待后端确认分页方案后调整
+        // 明细表内联定义兜底：detail 分区 tables[] 自带 columns/filters，表定义接口（5.1）失败/404 时保住表头与筛选，
+        // 接口成功返回后仍以接口为准覆盖；筛选值模型按定义初始化（search → 输入框，其余 → 下拉）
+        applyTableMeta(tableObj) {
+            const meta = tableObj || {}
+            if (!this.tableColumns.length && Array.isArray(meta.columns) && meta.columns.length) {
+                this.tableColumns = meta.columns
+            }
+            if (!this.filterDefs.length && Array.isArray(meta.filters) && meta.filters.length) {
+                this.filterDefs = meta.filters
+                const searchValues = {}
+                const selectValues = {}
+                meta.filters.forEach(item => {
+                    if (item.type === 'search') searchValues[item.id] = ''
+                    else selectValues[item.id] = ''
+                })
+                this.searchValues = searchValues
+                this.selectValues = selectValues
+            }
+        },
+        // 明细表定义（5.1 通用接口）：表头列名 + 筛选定义动态渲染，列序以接口为准不再硬编码
+        loadDefinition() {
+            if (!this.listTable) return
+            getContainerTableDefinition('enterprises', this.listTable, { dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') return
+                const def = (res && res.data) || {}
+                if (Array.isArray(def.columns) && def.columns.length) this.tableColumns = def.columns
+                if (Array.isArray(def.filters)) {
+                    this.filterDefs = def.filters
+                    // 筛选值模型按定义初始化（search → 输入框，其余 → 下拉）
+                    const searchValues = {}
+                    const selectValues = {}
+                    def.filters.forEach(item => {
+                        if (item.type === 'search') searchValues[item.id] = ''
+                        else selectValues[item.id] = ''
+                    })
+                    this.searchValues = searchValues
+                    this.selectValues = selectValues
+                }
+            }).catch(() => {}) // 失败保持空态（表头/筛选为空）
+        },
+        // filters 参数（JSON 字符串）：键为表定义 filters[].id，值必须字符串；选中「全部」开头选项或空值不传
+        buildFilters() {
+            const filters = {}
+            this.filterDefs.forEach(def => {
+                const value = this.selectValues[def.id]
+                if (value && String(value).indexOf('全部') !== 0) filters[def.id] = String(value)
+            })
+            return Object.keys(filters).length ? JSON.stringify(filters) : ''
+        },
+        // 企业列表（rows 通用接口）：筛选走服务端（keyword + filters），单页上限 100 固定拉第一页
         loadRows() {
             if (!this.listTable) return
-            getContainerCardRows('enterprises', this.listTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+            const params = { page: 1, pageSize: 100, dataVersion: this.dataVersion }
+            // keyword 为表级参数（全列字面子串匹配）：取首个 search 类型筛选的输入值
+            const keyword = this.filterDefs
+                .filter(def => def.type === 'search')
+                .map(def => this.searchValues[def.id])
+                .find(value => value)
+            if (keyword) params.keyword = keyword
+            const filters = this.buildFilters()
+            if (filters) params.filters = filters
+            getContainerCardRows('enterprises', this.listTable, params).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.rows = []
+                    this.total = 0
                     return
                 }
                 const data = (res && res.data) || {}
-                const list = Array.isArray(data.list) ? data.list : []
-                this.rows = list.map(item => mapCellsRow(item, ENTERPRISE_CELLS))
+                // 行为 {id, cells} 原始结构，cells 按表定义 columns 列序
+                this.rows = Array.isArray(data.list) ? data.list : []
+                this.total = toNum(data.total, this.rows.length)
             }).catch(() => {}) // 失败显示空态
         },
         // 企业分析（s1）：运量统计折线，grains 支持 近3个月/近6个月/全年12个月 粒度
         loadSection() {
             getContainerEnterpriseDetail({ section: this.activeSection, dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：折线置空
+                    // 无数据：折线与排名置空
                     this.grainData = {}
                     this.grainOptions = []
                     this.volumeChart = { title: this.volumeChart.title, labels: [], values: [], unit: '' }
+                    this.rankChart = { title: this.rankChart.title, items: [] }
                     this.$nextTick(this.draw)
                     return
                 }
                 const data = (res && res.data) || {}
-                const chart = (data.charts || [])[0] || {}
+                // 运量折线取 kind=trend 的图表，排名横条取 kind=hbar（顺序以接口下发为准）
+                const chart = (data.charts || []).find(item => item && item.kind === 'trend') || {}
                 const grains = chart.grains || {}
                 // 各粒度缓存：labels + values
                 const grainData = {}
@@ -334,6 +357,30 @@ export default {
                         unit: ''
                     }
                 }
+                // 运力排名横条（kind=hbar）：宽度按数值占比，无数据显示空态
+                const hbar = (data.charts || []).find(item => item && item.kind === 'hbar')
+                if (hbar && Array.isArray(hbar.x) && hbar.x.length) {
+                    const seriesData = ((hbar.series && hbar.series[0]) || {}).data
+                    const nums = hbar.x.map((name, index) => toNum(Array.isArray(seriesData) ? seriesData[index] : null, 0))
+                    const max = Math.max(...nums, 0)
+                    this.rankChart = {
+                        title: hbar.title || '上月运力排名 TOP8',
+                        items: hbar.x.map((name, index) => ({
+                            name,
+                            value: nums[index],
+                            width: max ? Math.round((nums[index] / max) * 100) : 0
+                        }))
+                    }
+                } else {
+                    this.rankChart = { title: this.rankChart.title, items: [] }
+                }
+                // s1 分区自带明细表定义：表头/筛选内联兜底（表定义接口 404 时保住表头），main 未取到表名时兜底拉取列表
+                const tableMeta = (Array.isArray(data.tables) && data.tables[0]) || {}
+                this.applyTableMeta(tableMeta)
+                if (!this.listTable && tableMeta.table) {
+                    this.listTable = tableMeta.table
+                    this.loadRows()
+                }
                 this.$nextTick(this.draw)
             }).catch(() => {}) // 失败显示空态
         },
@@ -345,7 +392,7 @@ export default {
             this.$nextTick(this.draw)
         },
         onExport() {
-            exportCsv('涉港集卡企业列表', columns.map(col => col.label), this.filteredRows.map(row => columns.map(col => row[col.key])))
+            exportCsv('涉港集卡企业列表', this.tableColumns, this.rows.map(row => row.cells || []))
         },
         dispose() {
             if (this.chart) {

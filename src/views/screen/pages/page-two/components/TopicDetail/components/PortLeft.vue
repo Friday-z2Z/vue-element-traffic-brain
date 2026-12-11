@@ -33,6 +33,21 @@
             </div>
             <div class="port-left__subtitle">
                 <i class="port-left__subtitle-bullet" />区县企业分布
+                <!-- chart.seriesFilter 检测到时渲染系列切换下拉（点击阻止冒泡，避免误触面板下钻） -->
+                <el-select
+                    v-if="enterpriseFilter"
+                    v-model="enterpriseFilterValue"
+                    size="mini"
+                    class="port-left__filter"
+                    @click.native.stop
+                >
+                    <el-option
+                        v-for="opt in enterpriseFilter.options"
+                        :key="optionLabel(opt)"
+                        :label="optionLabel(opt)"
+                        :value="optionLabel(opt)"
+                    />
+                </el-select>
             </div>
             <EnterpriseCylinderBar
                 class="port-left__chart"
@@ -77,6 +92,20 @@
             </div>
             <div class="port-left__subtitle">
                 <i class="port-left__subtitle-bullet" />区县车辆分布
+                <el-select
+                    v-if="vehicleFilter"
+                    v-model="vehicleFilterValue"
+                    size="mini"
+                    class="port-left__filter"
+                    @click.native.stop
+                >
+                    <el-option
+                        v-for="opt in vehicleFilter.options"
+                        :key="optionLabel(opt)"
+                        :label="optionLabel(opt)"
+                        :value="optionLabel(opt)"
+                    />
+                </el-select>
             </div>
             <EnterpriseCylinderBar
                 class="port-left__chart"
@@ -153,6 +182,7 @@ import PortEnterpriseDrill from './PortDrill/PortEnterpriseDrill-miss'
 import PortVehicleDrill from './PortDrill/PortVehicleDrill-miss'
 import PortStaffDrill from './PortDrill/PortStaffDrill-miss'
 import { getContainerEnterpriseOverview, getContainerVehicleOverview, getContainerPractitionerOverview } from '@/api/screen/port-container-miss'
+import { detectSeriesFilter, optionLabel, filterChartSeries } from './PortDrill/shared-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import truckIcon from '@/assets/page-two/icon-truck.png'
 import enterpriseIcon from '@/assets/page-two/enterprise-building.png'
@@ -182,8 +212,13 @@ export default {
             enterpriseCards: { truck: 0, forwarder: 0, agent: 0 },
             vehicleCards: { registered: 0, operating: 0, energy: 0 },
             staffCards: { total: 0, driver: 0, field: 0 },
-            enterpriseSeries: [{ name: '企业数', data: [], color: '#2D87FF' }],
-            vehicleSeries: [{ name: '车辆数', data: [], color: '#2D87FF' }],
+            // 区县柱图完整系列 + seriesFilter（检测到才渲染下拉，选中项无对应系列显示空态）
+            enterpriseSeriesList: [],
+            enterpriseFilter: null,
+            enterpriseFilterValue: '',
+            vehicleSeriesList: [],
+            vehicleFilter: null,
+            vehicleFilterValue: '',
             staffGroups: [],
             // 各模块总览 meta.dataVersion（连续下钻时原样回传给详情接口）
             enterpriseDataVersion: '',
@@ -196,6 +231,15 @@ export default {
         }
     },
     computed: {
+        // 区县柱图系列：seriesFilter 选中项命中同名系列，无命中显示空态
+        enterpriseSeries() {
+            const active = filterChartSeries(this.enterpriseSeriesList, this.enterpriseFilter, this.enterpriseFilterValue)
+            return [{ name: active.name || '企业数', data: active.data, color: '#2D87FF' }]
+        },
+        vehicleSeries() {
+            const active = filterChartSeries(this.vehicleSeriesList, this.vehicleFilter, this.vehicleFilterValue)
+            return [{ name: active.name || '车辆数', data: active.data, color: '#2D87FF' }]
+        },
         // 柱图纵轴按数据自适应：4 等分向上取整
         enterpriseAxis() {
             const counts = this.enterpriseSeries[0].data
@@ -225,6 +269,8 @@ export default {
         this.loadStaffOverview()
     },
     methods: {
+        // 模板内使用的共享工具（Vue2 模板需 methods 显式注册）
+        optionLabel,
         formatNumber(value) {
             return Number(value).toLocaleString('en-US')
         },
@@ -233,17 +279,20 @@ export default {
             const hit = (metrics || []).find(item => item.label === label)
             return hit ? hit.value : null
         },
-        // 区县分布柱图数据覆盖：chart.x → 横轴、series[0] → 柱值（缺失不覆盖）
+        // 区县分布柱图数据覆盖：chart.x → 横轴、series + seriesFilter → 系列下拉切换（缺失不覆盖）
         applyDistrictChart(chart, key) {
             const safe = chart || {}
             if (Array.isArray(safe.x) && safe.x.length) this.districtNames = safe.x
-            const first = (safe.series && safe.series[0]) || {}
-            if (!Array.isArray(first.data)) return
-            const counts = first.data.map(value => toNum(value, 0))
+            const filter = detectSeriesFilter(safe)
+            const series = Array.isArray(safe.series) ? safe.series : []
             if (key === 'enterprise') {
-                this.enterpriseSeries = [{ name: '企业数', data: counts, color: '#2D87FF' }]
+                this.enterpriseFilter = filter
+                this.enterpriseFilterValue = filter ? optionLabel(filter.options[0]) : ''
+                this.enterpriseSeriesList = series
             } else if (key === 'vehicle') {
-                this.vehicleSeries = [{ name: '车辆数', data: counts, color: '#2D87FF' }]
+                this.vehicleFilter = filter
+                this.vehicleFilterValue = filter ? optionLabel(filter.options[0]) : ''
+                this.vehicleSeriesList = series
             }
         },
         // 涉港企业总览：3 统计卡 + 区县企业分布柱图
@@ -252,12 +301,14 @@ export default {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     // 无数据：统计卡显示 0，图表置空
                     this.enterpriseCards = { truck: 0, forwarder: 0, agent: 0 }
-                    this.enterpriseSeries = [{ name: '企业数', data: [], color: '#2D87FF' }]
+                    this.enterpriseSeriesList = []
+                    this.enterpriseFilter = null
+                    this.enterpriseFilterValue = ''
                     return
                 }
                 const data = (res && res.data) || {}
                 this.enterpriseDataVersion = (res.meta && res.meta.dataVersion) || ''
-                const metrics = data.metrics || []
+                const metrics = data.metrics || data.kv || []
                 this.enterpriseCards = {
                     truck: toNum(this.findMetric(metrics, '集卡企业数'), 0),
                     forwarder: toNum(this.findMetric(metrics, '货代企业数'), 0),
@@ -271,12 +322,14 @@ export default {
             getContainerVehicleOverview().then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.vehicleCards = { registered: 0, operating: 0, energy: 0 }
-                    this.vehicleSeries = [{ name: '车辆数', data: [], color: '#2D87FF' }]
+                    this.vehicleSeriesList = []
+                    this.vehicleFilter = null
+                    this.vehicleFilterValue = ''
                     return
                 }
                 const data = (res && res.data) || {}
                 this.vehicleDataVersion = (res.meta && res.meta.dataVersion) || ''
-                const metrics = data.metrics || []
+                const metrics = data.metrics || data.kv || []
                 this.vehicleCards = {
                     registered: toNum(this.findMetric(metrics, '涉港集卡数'), 0),
                     operating: toNum(this.findMetric(metrics, '油车数'), 0),
@@ -295,13 +348,13 @@ export default {
                 }
                 const data = (res && res.data) || {}
                 this.staffDataVersion = (res.meta && res.meta.dataVersion) || ''
-                const metrics = data.metrics || []
+                const metrics = data.metrics || data.kv || []
                 this.staffCards = {
                     total: toNum(this.findMetric(metrics, '从业人员数'), 0),
                     driver: toNum(this.findMetric(metrics, '集卡驾驶员'), 0),
                     field: toNum(this.findMetric(metrics, '堆场作业人员'), 0)
                 }
-                // 从业人员构成：接口 data [{name, value}] 按顺序取配色
+                // 从业人员构成：接口 data [{name, value}] 按顺序取配色（单系列结构，不接入 seriesFilter 切换）
                 const chart = data.chart || {}
                 if (Array.isArray(chart.data) && chart.data.length) {
                     this.staffGroups = chart.data.map((item, index) => ({
