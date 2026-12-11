@@ -10,7 +10,7 @@
             <section class="warning-drill__card"><h4>近 7 日聚集预警（次）</h4><div v-if="detailCounts.length || !detailLoaded" ref="chart" class="warning-drill__chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
         </template>
         <section v-for="section in sections" :key="section.title" class="warning-drill__card">
-            <h4>{{ section.title }} <small v-if="!selected">{{ section.source }}</small><small v-if="!selected">共 {{ section.kind === 'warning' ? (total == null ? '-' : total) : visibleRows(section).length }} 条</small><button class="warning-drill__export" type="button" @click="exportRows(section)">导出</button></h4>
+            <h4>{{ section.title }} <small v-if="!selected">{{ section.source }}</small><FreightExportButton :count="section.kind === 'warning' ? (total == null ? '-' : total) : visibleRows(section).length" :columns="section.columns" :rows="visibleRows(section)" :filename="section.title" /></h4>
             <div v-if="!selected" class="warning-drill__filter">{{ section.filter }} <el-input v-model.trim="keywords[section.kind]" size="mini" clearable placeholder="筛选当前页" /></div>
             <div class="warning-drill__row warning-drill__row--head" :style="grid(section)"><span v-for="col in section.columns" :key="col">{{ col }}</span></div>
             <div v-for="(row, rowIndex) in visibleRows(section)" :key="rowIndex" class="warning-drill__row" :class="{ 'warning-drill__row--click': !selected }" :style="grid(section)" @click="!selected && openDetail(section.kind, row)"><span v-for="(cell, index) in row.slice(0, section.columns.length)" :key="index"><i v-if="section.badge === index" class="warning-drill__badge" :class="badgeClass(cell)">{{ cell }}</i><template v-else>{{ cell }}</template></span></div>
@@ -20,6 +20,7 @@
     </div>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import Empty from '@/components/Empty'
 import { getGatheringAlerts, getPortRecords } from '@/api/screen/freight'
 import { getBusinessYear, pickData } from '../../utils'
@@ -27,7 +28,7 @@ import { getBusinessYear, pickData } from '../../utils'
 const STATUS = { pending: '待处置', processing: '处理中', disposed: '已处置' }
 export default {
     name: 'PortWarning',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     data() { return { selected: null, kind: '', keywords: { warning: '', heat: '' }, chart: null, alerts: [], dailyCounts: [], detailCounts: [], heatZones: [], version: '', page: 1, pageSize: 20, total: null, detailLoaded: true } },
     computed: {
         isHeat() { return this.kind === 'heat' },
@@ -65,8 +66,7 @@ export default {
         back() { this.destroyChart(); this.selected = null; this.kind = ''; this.$emit('detail-change', '') },
         destroyChart() { if (this.chart) this.chart.dispose(); this.chart = null; window.removeEventListener('resize', this.resizeChart) },
         resizeChart() { if (this.chart) this.chart.resize() },
-        drawChart() { if (!this.$refs.chart || !this.detailCounts.length) return; this.chart = this.$Echarts.init(this.$refs.chart); window.addEventListener('resize', this.resizeChart); this.chart.setOption({ tooltip: { trigger: 'axis' }, grid: { left: 38, right: 12, top: 18, bottom: 30 }, xAxis: { type: 'category', data: this.detailCounts.map(r => r.date) }, yAxis: { type: 'value' }, series: [{ type: 'line', data: this.detailCounts.map(r => r.count) }] }) },
-        exportRows(section) { const csv = [section.columns, ...this.visibleRows(section).map(row => row.slice(0, section.columns.length))].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = section.title + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
+        drawChart() { if (!this.$refs.chart || !this.detailCounts.length) return; this.chart = this.$Echarts.init(this.$refs.chart); window.addEventListener('resize', this.resizeChart); this.chart.setOption({ tooltip: { trigger: 'axis' }, grid: { left: 38, right: 12, top: 18, bottom: 30 }, xAxis: { type: 'category', data: this.detailCounts.map(r => r.date) }, yAxis: { type: 'value' }, series: [{ type: 'line', data: this.detailCounts.map(r => r.count) }] }) }
     }
 }
 </script>

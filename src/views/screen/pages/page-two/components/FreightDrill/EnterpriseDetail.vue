@@ -10,7 +10,7 @@
             <div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
         </section>
         <section v-for="table in tables" :key="table.title">
-            <div class="heading"><h4>{{ table.title }} <small>共 {{ table.rows.length }} 条</small></h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div>
+            <div class="heading"><h4>{{ table.title }}</h4><FreightExportButton :count="table.rows.length" :columns="table.columns.map(col => col.label)" :rows="table.rows.map(row => table.columns.map(col => dash(row[col.key])))" :filename="table.title" /></div>
             <el-table :data="table.rows" size="mini">
                 <el-table-column v-for="column in table.columns" :key="column.key" :label="column.label" :prop="column.key" show-overflow-tooltip>
                     <template slot-scope="scope"><span v-if="column.badge" class="badge" :class="{ warn: pillWarn(scope.row[column.key]) }">{{ dash(scope.row[column.key]) }}</span><template v-else>{{ dash(scope.row[column.key]) }}</template></template>
@@ -20,6 +20,7 @@
     </div>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import request from '@/utils/request'
 import { getBusinessYear } from '../../utils'
 
@@ -33,6 +34,7 @@ const SAFETY_CODE_LABELS = { green: '绿码', yellow: '黄码', red: '红码' }
 
 export default {
     name: 'EnterpriseDetail',
+    components: { FreightExportButton },
     props: { row: { type: Object, required: true }},
     data() { return { profile: null, qualification: null, vehicles: [], vehiclesTotal: null, practitioners: [], practitionersTotal: null, creditGrade: null } },
     computed: {
@@ -156,11 +158,6 @@ export default {
                 const matched = ranking.find(item => item.name === name)
                 this.creditGrade = matched && matched.grade || null
             }).catch(() => { this.creditGrade = null })
-        },
-        exportTable(table) {
-            const csv = [table.columns.map(column => column.label), ...table.rows.map(row => table.columns.map(column => dash(row[column.key])))].map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(',')).join('\r\n')
-            const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
-            const link = document.createElement('a'); link.href = url; link.download = this.row.name + '-' + table.file + '.csv'; link.click(); URL.revokeObjectURL(url)
         }
     }
 }

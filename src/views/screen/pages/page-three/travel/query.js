@@ -622,17 +622,37 @@ function capacityRow(row, dimension) {
     }
 }
 
+function capacityPeriod(month, year) {
+    const raw = String(month == null ? '' : month)
+    const full = raw.match(/(\d{4})-(\d{1,2})/)
+    if (full) {
+        return {
+            year: Number(full[1]),
+            month: `${full[1]}-${String(full[2]).padStart(2, '0')}`
+        }
+    }
+    const only = raw.match(/^(0?[1-9]|1[0-2])$/)
+    const pickedYear = yearOf(year)
+    if (only && pickedYear) {
+        return {
+            year: pickedYear,
+            month: `${pickedYear}-${String(only[1]).padStart(2, '0')}`
+        }
+    }
+    return { year: pickedYear, month: undefined }
+}
+
 export async function loadCapacityDrillRows({ dimension, modeKey, modeName, district, status, year, month } = {}) {
     const subject = SUBJECT[dimension] || SUBJECT.staff
     const qualification = QUALIFICATION_CODE[status]
-    const monthText = month ? `${yearOf(year) || new Date().getFullYear()}-${String(month).padStart(2, '0')}` : undefined
+    const period = capacityPeriod(month, year)
     const rows = await fetchPages(getTravelCapacitySubjects, clean({
         subjectType: subject.subjectType,
         industryCode: industryCodeOf(modeKey, modeName),
         regionName: district,
         qualificationStatus: qualification,
-        year: yearOf(year),
-        month: monthText
+        year: period.year,
+        month: period.month
     })).catch(() => [])
     return rows.map(row => capacityRow(row, dimension))
 }

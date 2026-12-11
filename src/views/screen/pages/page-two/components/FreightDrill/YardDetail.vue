@@ -38,7 +38,7 @@
         <section class="yard-detail__card">
             <div class="yard-detail__card-head">
                 <div class="yard-detail__card-title">箱型与堆存结构</div>
-                <el-button size="mini" class="yard-detail__export">导出</el-button>
+                <FreightExportButton :columns="columns" :rows="boxes" filename="箱型与堆存结构" />
             </div>
             <div class="yard-detail__table">
                 <div class="yard-detail__row yard-detail__row--head" :style="gridStyleOf(columns.length)">
@@ -55,7 +55,7 @@
         <section class="yard-detail__card">
             <div class="yard-detail__card-head">
                 <div class="yard-detail__card-title">近 6 日进出港作业</div>
-                <el-button size="mini" class="yard-detail__export">导出</el-button>
+                <FreightExportButton :columns="operationsColumns" :rows="operations" filename="近六日进出港作业" />
             </div>
             <div class="yard-detail__table">
                 <div class="yard-detail__row yard-detail__row--head" :style="gridStyleOf(operationsColumns.length)">
@@ -71,6 +71,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { loadFacilityData, displayValue, displayTime, rate } from './facilityData'
@@ -78,7 +79,7 @@ import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/
 
 export default {
     name: 'YardDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     mixins: [EChartMixin],
     props: {
         // 堆场使用列表点击行：name/regionName/capacity(箱区容量 TEU)/reservation(今日预约)

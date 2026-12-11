@@ -38,7 +38,7 @@
         <section class="saturation-detail__card">
             <div class="saturation-detail__card-head">
                 <div class="saturation-detail__card-title">今日分时段饱和度</div>
-                <el-button size="mini" class="saturation-detail__export">导出</el-button>
+                <FreightExportButton :columns="periodColumns" :rows="periods" filename="今日分时段饱和度" />
             </div>
             <div class="saturation-detail__table">
                 <div class="saturation-detail__row saturation-detail__row--head" :style="gridStyleOf(periodColumns.length)">
@@ -58,7 +58,7 @@
         <section class="saturation-detail__card">
             <div class="saturation-detail__card-head">
                 <div class="saturation-detail__card-title">近 6 日利用率</div>
-                <el-button size="mini" class="saturation-detail__export">导出</el-button>
+                <FreightExportButton :columns="recentColumns" :rows="recents" filename="近六日利用率" />
             </div>
             <div class="saturation-detail__table">
                 <div class="saturation-detail__row saturation-detail__row--head" :style="gridStyleOf(recentColumns.length)">
@@ -74,6 +74,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { loadFacilityData, displayValue, rate } from './facilityData'
@@ -82,7 +83,7 @@ const LEVEL_COLORS = { 高: '#d84545', 中: '#e6822a', 低: '#14a06e' }
 
 export default {
     name: 'SaturationDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     mixins: [EChartMixin],
     props: {
         // 饱和度清单点击行派生：name/regionName/utilization/vacancy/level
