@@ -35,7 +35,7 @@
 
             <div class="bill-analysis__chart">
                 <BarChart v-if="currentRows.length" :rows="currentRows" />
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
         </div>
     </ScreenPanel>
@@ -68,7 +68,7 @@ export default {
     data() {
         return {
             truckIcon,
-            activeView: 'flow',
+            activeView: 'bill',
             viewOptions: [
                 { label: '电子提箱单', value: 'bill' },
                 { label: '流量流向', value: 'flow' }

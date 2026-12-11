@@ -60,45 +60,36 @@
 <script>
 import { ScreenDialog, ScreenModule } from '@/views/screen/components'
 import GeneralBarChart from './GeneralBarChart'
-
-const warningLabels = ['超速驾驶', '长时间驾驶', '未开启卫星定位', '违规上高速']
-const warningValues = [15, 6, 9, 4]
-
-const ROWS = [
-    { code: 'WY20261001', plate: '浙BNG745', company: '宁波众联运输有限公司', type: '超速驾驶', time: '10-10 14:20', status: '待处置' },
-    { code: 'WY20261002', plate: '浙BB37F2', company: '宁波天航供应链有限公司', type: '长时间驾驶', time: '10-11 14:20', status: '处置中' },
-    { code: 'WY20261003', plate: '浙BU0Z3X', company: '宁波安能联运有限公司', type: '未开启卫星定位', time: '10-12 14:20', status: '已办结' },
-    { code: 'WY20261004', plate: '浙BQ1TE4', company: '宁波金通货运有限公司', type: '违规上高速', time: '10-13 14:20', status: '待处置' },
-    { code: 'WY20261005', plate: '浙BY8N76', company: '宁波天航物流有限公司', type: '超速驾驶', time: '10-14 14:20', status: '处置中' },
-    { code: 'WY20261006', plate: '浙BX4465', company: '宁波天航供应链有限公司', type: '长时间驾驶', time: '10-15 14:20', status: '已办结' },
-    { code: 'WY20261007', plate: '浙BF4229', company: '宁波捷通货运有限公司', type: '未开启卫星定位', time: '10-16 14:20', status: '待处置' },
-    { code: 'WY20261008', plate: '浙BK7M21', company: '宁波宏远运输有限公司', type: '超速驾驶', time: '10-17 14:20', status: '待处置' }
-]
+import heavyDialogMixin from './heavyDialogMixin'
 
 export default {
     name: 'GeneralViolationDialog',
     components: { ScreenDialog, ScreenModule, GeneralBarChart },
+    mixins: [heavyDialogMixin],
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
-        return {
-            keyword: '',
-            status: '',
-            warningLabels,
-            warningValues,
-            rows: ROWS
-        }
+        return { keyword: '', status: '', card: 'operation-warnings' }
     },
     computed: {
         currentVisible: {
             get() { return this.visible },
             set(value) { this.$emit('update:visible', value) }
         },
+        warningAxes() {
+            return this.axes(['违规', '营运'], 0)
+        },
+        warningLabels() {
+            return this.warningAxes.labels
+        },
+        warningValues() {
+            return this.warningAxes.values
+        },
         filteredRows() {
             const keyword = this.keyword.trim()
             return this.rows.filter(row => {
-                const matchKeyword = !keyword || row.code.includes(keyword) || row.plate.includes(keyword)
+                const matchKeyword = !keyword || String(row.code).includes(keyword) || String(row.plate).includes(keyword)
                 const matchStatus = !this.status || row.status === this.status
                 return matchKeyword && matchStatus
             })

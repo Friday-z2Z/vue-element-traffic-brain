@@ -17,7 +17,7 @@
 
             <div class="port-transport__chart">
                 <BarChart v-if="rows.length" :rows="rows" color="#22C7A5" />
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
         </div>
     </ScreenPanel>

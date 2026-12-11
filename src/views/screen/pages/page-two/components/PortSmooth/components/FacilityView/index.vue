@@ -29,7 +29,7 @@
                         </li>
                     </ul>
                 </div>
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
         </ScreenModule>
 

@@ -16,6 +16,14 @@ export const DISTRICT_CENTER = {
     象山县: [121.869, 29.478]
 }
 
+// 场站接口 type 对应交通场站图层。驾培、维修暂无坐标点位。
+export const SMART_STATION_LAYER = {
+    parking: 'parking',
+    bus: 'stop',
+    rail: 'rail',
+    bike: 'bike'
+}
+
 const STATION_COLOR = {
     parking: '#22A06B',
     bus: '#2C87FF',
@@ -47,6 +55,7 @@ export function stationPoint(row, index = 0) {
         name: row.name,
         lng: Number(lng),
         lat: Number(lat),
+        stationType: row.type || '',
         color: STATION_COLOR[row.type] || '#2C87FF',
         iconShape: 'pin',
         tooltip: `<b>${row.name}</b><br/>${row.typeLabel || ''} · ${row.district || ''}`

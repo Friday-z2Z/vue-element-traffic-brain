@@ -1,7 +1,7 @@
 <template>
     <ScreenModule :title="data.districtTitle">
         <DistrictAnalysisChart v-if="data.districts.length" v-loading="loading" class="district-analysis__chart" :data="data" :categories="data.categories" />
-        <Empty v-else v-loading="loading" auto />
+        <Empty v-else v-loading="loading" icon-hide auto />
     </ScreenModule>
 </template>
 

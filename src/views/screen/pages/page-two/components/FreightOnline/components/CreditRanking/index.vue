@@ -25,7 +25,7 @@
                     </div>
                 </div>
             </el-scrollbar>
-            <Empty v-else auto />
+            <Empty v-else icon-hide auto />
         </div>
     </ScreenPanel>
 </template>
@@ -81,7 +81,7 @@ export default {
                     const data = pickData(res)
                     const ranking = (data && data.ranking) || []
                     this.rows = ranking.map((item, index) => ({
-                        rank: toNum(item.rank) || index + 1,
+                        rank: hasValue(item.rank) ? item.rank : '-',
                         name: hasValue(item.name) ? item.name : '-',
                         // score 保留数值用于条长计算；scoreText 为行内展示（缺失 '-'）
                         score: hasValue(item.score) ? toNum(item.score) : null,

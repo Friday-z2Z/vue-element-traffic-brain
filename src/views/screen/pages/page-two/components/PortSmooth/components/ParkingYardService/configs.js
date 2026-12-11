@@ -24,14 +24,15 @@ const YARD_LABELS = { container: '集装箱堆场', bulk: '散货堆场', danger
 function buildChartItems(distribution, colorList, labels = INDUSTRY_LABELS, dimension = 'industryCode') {
     const groups = distribution && distribution[dimension]
     if (!Array.isArray(groups) || !groups.length) return []
-    const total = groups.reduce((sum, item) => sum + toNum(item.total), 0)
+    const complete = groups.every(item => hasValue(item.total) && Number.isFinite(Number(item.total)))
+    const total = complete ? groups.reduce((sum, item) => sum + Number(item.total), 0) : null
     return groups.map((item, index) => {
         const value = toNum(item.total)
         return {
-            name: labels[item.dimension] || String(item.dimension),
+            name: hasValue(item.dimension) ? (labels[item.dimension] || String(item.dimension)) : '-',
             value: hasValue(item.total) ? value : '-',
             rawValue: value,
-            percent: total ? `${toRate((value / total) * 100).toFixed(1)}%` : '-',
+            percent: total && hasValue(item.total) ? `${toRate((value / total) * 100).toFixed(1)}%` : '-',
             color: colorList[index % colorList.length]
         }
     })

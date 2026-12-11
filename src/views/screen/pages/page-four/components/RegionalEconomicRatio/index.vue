@@ -39,16 +39,6 @@ export default {
         names: { type: Array, default: () => regionNames },
         series: { type: Array, default: () => regionSeries }
     },
-    computed: {
-        axisScale() {
-            const nums = []
-            ;(this.series || []).forEach(item => (item.data || []).forEach(value => {
-                if (typeof value === 'number') nums.push(value)
-            }))
-            if (!nums.length || Math.max.apply(null, nums) <= 800) return { max: 800, interval: 200 }
-            return {}
-        }
-    },
     watch: {
         names() {
             this.renderBarChart(this.getOption())
@@ -87,11 +77,12 @@ export default {
                     axisLine: axisLine(),
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
                 }),
-                yAxis: valueAxis(Object.assign({
+                yAxis: valueAxis({
                     min: 0,
+                    scale: true,
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine()
-                }, this.axisScale)),
+                }),
                 series
             }
         }

@@ -7,24 +7,42 @@
         @touchstart.stop
         @dblclick.stop
     >
-        <div class="vehicle-legend__title">客运车辆</div>
+        <div class="vehicle-legend__title">{{ isHeavy ? '货运车辆' : '客运车辆' }}</div>
         <div class="vehicle-legend__items">
-            <div v-for="item in items" :key="item.key" class="vehicle-legend__item">
-                <el-checkbox v-model="item.checked" />
-                <i class="vehicle-legend__dot" :style="{ backgroundColor: item.color }" />
+            <div v-for="item in visibleItems" :key="item.key" class="vehicle-legend__item">
+                <el-checkbox v-model="item.checked" @change="emitVisibility" />
+                <i
+                    :class="[
+                        'vehicle-legend__dot',
+                        { 'is-enterprise': item.key === 'enterprise', 'is-line': item.key === 'flow' }
+                    ]"
+                    :style="{ backgroundColor: item.color }"
+                />
                 <span class="vehicle-legend__label">{{ item.label }}</span>
             </div>
         </div>
         <div class="vehicle-legend__search">
-            <el-input v-model="keyword" size="mini" placeholder="请输入车牌号/企业名称" clearable />
-            <el-button type="primary" size="mini" :loading="searching" @click="handleSearch">查询</el-button>
+            <el-input v-model="keyword" size="mini" :placeholder="isHeavy ? '请输入车牌号/企业名' : '请输入车牌号/企业名称'" clearable />
+            <el-button type="primary" size="mini" :loading="searching" @click="handleSearch">{{ isHeavy ? '搜索' : '查询' }}</el-button>
         </div>
+        <el-button v-if="isHeavy" type="primary" size="mini" class="vehicle-legend__track" @click="$emit('track-query')">
+            一键追踪查询
+        </el-button>
     </div>
 </template>
 
 <script>
 import { getMapFeatures } from '@/api/screen/freight'
 import { pickData } from '../../../../utils'
+
+const HEAVY_ITEMS = [
+    { key: 'loaded', label: '在线重车', color: '#2D87FF', checked: true },
+    { key: 'empty', label: '在线空车', color: '#22C6F0', checked: true },
+    { key: 'gray', label: '灰色车辆', color: '#A8B4C8', checked: true },
+    { key: 'enterprise', label: '运输企业', color: '#F5A623', checked: true },
+    { key: 'district', label: '区县底图', color: '#2D87FF', checked: true },
+    { key: 'flow', label: '市域货运流向', color: '#F5A623', checked: true }
+]
 
 const INITIAL_ITEMS = [
     { key: 'bus', label: '公交车', color: '#2D87FF', checked: false },
@@ -39,9 +57,13 @@ const INITIAL_ITEMS = [
 
 export default {
     name: 'FreightVehicleLegend',
+    props: {
+        activeTopic: { type: String, default: '' }
+    },
     data() {
         return {
             items: INITIAL_ITEMS.map(item => ({ ...item })),
+            heavyItems: HEAVY_ITEMS.map(item => ({ ...item })),
             keyword: '',
             // 查询请求 loading：请求期间查询按钮转圈
             searching: false,
@@ -51,6 +73,12 @@ export default {
         }
     },
     computed: {
+        isHeavy() {
+            return this.activeTopic === 'general'
+        },
+        visibleItems() {
+            return this.isHeavy ? this.heavyItems : this.items
+        },
         // 与工程在线一致：普通实例跟随左面板收起状态；全屏实例贴地图左缘
         legendStyle() {
             const left = this.isMapFullscreen
@@ -58,6 +86,14 @@ export default {
                 : (this.leftPanelCollapsed ? 56 : (Number(this.sideWidth) || 500) + 56)
             return { left: `${left}px` }
         }
+    },
+    watch: {
+        activeTopic() {
+            this.$nextTick(() => this.emitVisibility())
+        }
+    },
+    mounted() {
+        this.emitVisibility()
     },
     created() {
         if (this.$EventBus) {
@@ -72,6 +108,13 @@ export default {
         }
     },
     methods: {
+        emitVisibility() {
+            const visibility = {}
+            this.visibleItems.forEach(item => {
+                visibility[item.key] = item.checked
+            })
+            this.$emit('legend-visibility', visibility)
+        },
         onMapFullscreen(active) {
             this.isMapFullscreen = Boolean(active)
         },

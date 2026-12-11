@@ -289,3 +289,34 @@ export function getMapFeatures(params) {
         params
     })
 }
+
+// ============ 重载普货专题（heavy） ============
+
+const getHeavy = (url, params) => request({ url, method: 'get', params, silent: true })
+
+// 专题总览
+export function getHeavyOverview(params) {
+    return getHeavy('/v1/freight/topics/heavy/overview', params)
+}
+
+// 卡片总览/下钻，card 见接口清单（enterprises/vehicles/practitioners/...）
+export function getHeavyCardOverview(card, params) {
+    return getHeavy(`/v1/freight/topics/heavy/cards/${card}/overview`, params)
+}
+
+export function getHeavyCardDetail(card, params) {
+    return getHeavy(`/v1/freight/topics/heavy/cards/${card}/detail`, params)
+}
+
+// 通用明细表/档案/档案子表
+export function getHeavyTableRows(card, table, params) {
+    return getHeavy(`/v1/freight/topics/heavy/cards/${card}/tables/${table}/rows`, params)
+}
+
+export function getHeavyTableRow(card, table, id, params) {
+    return getHeavy(`/v1/freight/topics/heavy/cards/${card}/tables/${table}/rows/${id}`, params)
+}
+
+export function getHeavyChildRows(card, table, id, child, params) {
+    return getHeavy(`/v1/freight/topics/heavy/cards/${card}/tables/${table}/rows/${id}/tables/${child}/rows`, params)
+}

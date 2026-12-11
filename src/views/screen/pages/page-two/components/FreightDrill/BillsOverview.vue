@@ -13,7 +13,8 @@
                         <div class="bills-overview__card-title">{{ panel.title }}</div>
                         <span v-for="tag in panel.tags" :key="tag" class="bills-overview__tag" :class="{ 'bills-overview__tag--day': tag === '日/月/年更新' }">{{ tag }}</span>
                     </div>
-                    <div :ref="panel.ref" class="bills-overview__chart" />
+                    <div v-if="!loaded || panelHasData(panel.ref)" :ref="panel.ref" class="bills-overview__chart" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
             </div>
 
@@ -24,7 +25,8 @@
                     <span class="bills-overview__tag">按单量</span>
                     <span class="bills-overview__tag">运输</span>
                 </div>
-                <div ref="topRef" class="bills-overview__chart bills-overview__chart--top" />
+                <div v-if="!loaded || panelHasData('topRef')" ref="topRef" class="bills-overview__chart bills-overview__chart--top" />
+                <Empty v-else icon-hide auto description="暂无数据" />
             </section>
 
             <section class="bills-overview__card">
@@ -57,7 +59,8 @@
                         <div class="bills-overview__card-title">{{ flow.title }}</div>
                         <span class="bills-overview__tag">卡口+卫星定位+易港通</span>
                     </div>
-                    <div :ref="flow.ref" class="bills-overview__chart bills-overview__chart--source" />
+                    <div v-if="!loaded || panelHasData(flow.ref)" :ref="flow.ref" class="bills-overview__chart bills-overview__chart--source" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
             </div>
         </div>
@@ -65,6 +68,7 @@
 </template>
 
 <script>
+import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getPortRecords } from '@/api/screen/freight'
 import { getBusinessYear } from '../../utils'
@@ -86,6 +90,7 @@ const BAR_STYLE = {
 
 export default {
     name: 'BillsOverview',
+    components: { Empty },
     props: {
         // 主面板带入的初始页签（bill 电子运单 / flows 流量流向）
         initialTab: {
@@ -110,7 +115,9 @@ export default {
             gateStats: [],
             prices: [],
             flows: [],
-            chartMap: {}
+            chartMap: {},
+            // 数据加载完成标记：完成后无数据的图表显示暂无数据占位
+            loaded: false
         }
     },
     computed: {
@@ -120,8 +127,8 @@ export default {
                 if (!item.recordDate) return
                 if (!byDate[item.recordDate]) byDate[item.recordDate] = { date: item.recordDate, inbound: 0, outbound: 0, count: 0, yoy: null }
                 const group = byDate[item.recordDate]
-                group.inbound += Number(item.inboundTrips || 0)
-                group.outbound += Number(item.outboundTrips || 0)
+                group.inbound = group.inbound == null || item.inboundTrips == null || item.inboundTrips === '' ? null : group.inbound + Number(item.inboundTrips)
+                group.outbound = group.outbound == null || item.outboundTrips == null || item.outboundTrips === '' ? null : group.outbound + Number(item.outboundTrips)
                 group.count++
                 group.yoy = item.yearOnYear == null ? null : Number(item.yearOnYear)
             })
@@ -197,10 +204,20 @@ export default {
                 this.flows = results[2].status === 'fulfilled' ? results[2].value.records : []
                 Object.values(this.chartMap).forEach(chart => chart.dispose())
                 this.chartMap = {}
+                this.loaded = true
                 this.$nextTick(() => this.ensureTabCharts(this.activeTab))
             } catch (err) {
                 console.warn('[甬港畅通] 运单分析查询失败', err)
+                this.loaded = true
             }
+        },
+        // 图表容器是否已有真实数据（无数据时容器由 Empty 占位替换）
+        panelHasData(refName) {
+            if (refName === 'stackRef') return this.gateSeries.length > 0
+            if (refName === 'priceRef') return this.prices.length > 0
+            if (refName === 'topRef') return this.topCompanies.length > 0
+            const flow = this.flowPanels.find(item => item.ref === refName)
+            return flow ? flow.names.length > 0 : false
         },
         // 行点击 → 上抛电子运单详情数据
         emitDetail(row) {
@@ -280,8 +297,8 @@ export default {
                         valueAxis({ axisLabel: axisLabel({ fontSize: 10 }), splitLine: { show: false }})
                     ],
                     series: [
-                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound / 10000) },
-                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound / 10000) },
+                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound == null ? null : item.inbound / 10000) },
+                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound == null ? null : item.outbound / 10000) },
                         { name: '同比', type: 'line', yAxisIndex: 1, symbol: 'circle', symbolSize: 6, itemStyle: { color: '#FF9D5C' }, lineStyle: { color: '#FF9D5C', width: 2 }, data: this.gateSeries.map(item => item.count === 1 ? item.yoy : null) }
                     ]
                 }, true)
@@ -292,7 +309,7 @@ export default {
                 animationDuration: 600,
                 tooltip: tooltip({ trigger: 'axis', formatter: params => `${params[0].axisValue}<br />${params[0].marker}集卡运价 ${params[0].value}` }),
                 grid: grid({ left: 2, right: 6, top: 20, bottom: 0 }),
-                xAxis: categoryAxis(this.prices.map(item => item.recordDate), { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
+                xAxis: categoryAxis(this.prices.map(item => item.recordDate), { axisLabel: axisLabel({ fontSize: 10, interval: 'auto', hideOverlap: true }) }),
                 yAxis: valueAxis({
                     axisLabel: axisLabel({ fontSize: 10 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')

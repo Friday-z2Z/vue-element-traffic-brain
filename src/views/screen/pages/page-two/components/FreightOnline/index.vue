@@ -67,8 +67,12 @@
         <GeneralQualificationDialog :visible.sync="generalQualificationVisible" />
         <GeneralViolationDialog :visible.sync="generalViolationVisible" />
         <GeneralDisposalDialog :visible.sync="generalDisposalVisible" />
-        <TrackQuery />
-        <VehicleLegend />
+        <TrackQuery ref="trackQuery" />
+        <VehicleLegend
+            :active-topic="activeTopic"
+            @track-query="openTrackQuery"
+            @legend-visibility="onHeavyLegendVisibility"
+        />
         <TransportSwitchBar
             :active-key="activeTopic"
             @select="handleTopicSelect"
@@ -102,6 +106,8 @@ import SupplyDemand from './components/SupplyDemand'
 import { topTabs, SUBJECT_TYPES, buildTabData } from './data'
 import { getCapacityOverview, getCapacityIndustries, getCapacityDistricts } from '@/api/screen/freight'
 import { getBusinessYear, toNum, formatNumberOrDash, hasValue, pickData } from '../../utils'
+import { loadHeavyTopic } from '../../heavyTopic'
+import { clearHeavyMap, loadHeavyMap, setHeavyVisibility } from '../../heavyMap'
 
 export default {
     name: 'FreightOnline',
@@ -173,7 +179,17 @@ export default {
     created() {
         this.fetchTabData()
     },
+    beforeDestroy() {
+        clearHeavyMap()
+    },
     methods: {
+        openTrackQuery() {
+            const track = this.$refs.trackQuery
+            if (track && typeof track.toggleTrigger === 'function' && !track.visible) track.toggleTrigger()
+        },
+        onHeavyLegendVisibility(visibility) {
+            if (this.activeTopic === 'general') setHeavyVisibility(visibility)
+        },
         openDrill(key) { this.drillTopic = SUBJECT_TYPES[key]; this.drillVisible = true },
         openGeneralDrill(key) {
             if (key === 'generalEnterpriseBase') this.generalBaseVisible = true
@@ -187,10 +203,17 @@ export default {
         // 底部货运方式切换栏点击：进入对应专题
         handleTopicSelect(key) {
             this.activeTopic = key
+            if (key === 'general') {
+                loadHeavyTopic(true)
+                loadHeavyMap({ onTrack: this.openTrackQuery })
+            } else {
+                clearHeavyMap()
+            }
         },
         // 返回按钮 / 重复点击当前专题：退出专题恢复默认面板
         resetTopic() {
             this.activeTopic = ''
+            clearHeavyMap()
         },
         // 三个运力接口 × 4 个统计主体，全部返回后统一组装 tabData
         fetchTabData() {

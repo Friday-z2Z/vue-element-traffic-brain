@@ -42,6 +42,7 @@ import {
     getShipRouteStatus,
     getShipVehicles
 } from '@/api/screen/travel'
+import { getTopicObjects } from '@/api/screen/travel-topics'
 
 const emptyTopicState = () => ({
     coach: {
@@ -153,21 +154,29 @@ export function loadTopicData(key, force = false) {
 
 async function loadTopicDataInternal(key) {
     if (key === 'coach') {
-        const [overview, subjects, safetyOverview, safetyCodes, lines, passengerOverview, reminders] = await Promise.all([
+        const [overview, subjects, safetyOverview, safetyCodes, lines, passengerOverview, reminders, vehicleObjects] = await Promise.all([
             safeRequest(() => getCoachOverview(), null),
             safeRequest(() => fetchAll(getCoachSubjects, {}), []),
             safeRequest(() => getCoachSafetyCodesOverview(), null),
             safeRequest(() => fetchAll(getCoachSafetyCodes, {}), []),
             safeRequest(() => fetchAll(getCoachLines, {}), []),
             safeRequest(() => getCoachPassengersOverview(), null),
-            safeRequest(() => getCoachReminders({ level: 'high' }), null)
+            safeRequest(() => getCoachReminders({ level: 'high' }), null),
+            safeRequest(() => fetchAll(getTopicObjects, { topic: 'coach', kind: 'vehicle' }), [])
         ])
-        const coachVehicles = subjects.filter(row => {
+        const subjectVehicles = subjects.filter(row => {
             const type = String(row.subjectType || row.type || '').toLowerCase()
             const lng = row.lng !== undefined ? row.lng : row.longitude
             const lat = row.lat !== undefined ? row.lat : row.latitude
             return type === 'vehicle' && lng !== undefined && lng !== null && lng !== '' && lat !== undefined && lat !== null && lat !== ''
         })
+        const objectVehicles = vehicleObjects.map(row => ({
+            ...row,
+            plateNo: row.plateNo || row.name,
+            vehicleType: row.vehicleType || 'scheduled',
+            status: row.status || row.operatingStatus || '在线'
+        }))
+        const coachVehicles = [...objectVehicles, ...subjectVehicles]
         Object.assign(topicState.coach, {
             overview: board(overview),
             subjects,
@@ -441,9 +450,9 @@ export function coachSubjectRows(dimension, mode = 'all') {
     }))
 }
 
-// 两客车辆定位接口尚未在清单中给出：优先取主体列表中带坐标的车辆，缺失时保持空数组占位。
+// 两客车辆点位只取接口返回的真实数据，无数据时保持空数组。
 export function coachVehiclePoints(vehicleType) {
-    return (topicState.coach.vehicles || [])
+    const mapped = (topicState.coach.vehicles || [])
         .filter(row => !vehicleType || (row.vehicleType || row.lineType) === vehicleType)
         .map((row, index) => {
             const lng = row.lng !== undefined ? row.lng : row.longitude
@@ -456,10 +465,11 @@ export function coachVehiclePoints(vehicleType) {
                 name,
                 lng: Number(lng),
                 lat: Number(lat),
-                status: row.status || row.operatingStatus || '运营中'
+                status: row.status || row.operatingStatus || '在线'
             }
         })
         .filter(row => row && !Number.isNaN(row.lng) && !Number.isNaN(row.lat))
+    return mapped
 }
 
 export function isCoachRunning(row) {

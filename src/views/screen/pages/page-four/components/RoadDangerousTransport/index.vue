@@ -30,6 +30,11 @@ export default {
                 { label: '押运员', value: '1,860', unit: '人', change: '3.9%', icon: guardIcon }
             ]
         }
+    },
+    computed: {
+        indicators() {
+            return this.shapedStats(this.baseIndicators)
+        }
     }
 }
 </script>

@@ -15,13 +15,21 @@
                     ref="currentPage"
                     :key="activeTab"
                     @legend-visibility="onLegendVisibility"
+                    @layer-change="onSmartLayer"
                 />
             </keep-alive>
         </div>
         <TaxiDialog :visible.sync="taxiVisible" :record="taxiRecord" :type="taxiType" />
         <BikeDialog :visible.sync="bikeVisible" :record="bikeRecord" :type="bikeType" />
         <BusDialog :visible.sync="busVisible" :record="busRecord" :type="busType" />
-        <CoachDialog :visible.sync="coachVisible" :record="coachRecord" :type="coachType" />
+        <CoachDialog
+            :visible.sync="coachVisible"
+            :record="coachRecord"
+            :type="coachType"
+            @locate="handleCoachLocate"
+            @track="handleCoachTrack"
+        />
+        <TrackQuery ref="trackQuery" :left-delta="20" />
     </div>
 </template>
 
@@ -30,7 +38,7 @@ import { ScreenSecondMenu } from '@/views/screen/components'
 import MapPageMixin from '../../mixins/mapPage'
 import { tabs, defaultTab } from './tabs'
 import { mapService } from '@/utils/map'
-import { SMART_MAP_GROUP, stationMapPoints } from './mapLocate'
+import { SMART_MAP_GROUP, stationMapPoints, SMART_STATION_LAYER } from './mapLocate'
 import { groupsFromVisibility, renderLegendPois, clearLegendPois } from './legendMap'
 import { loadAllStations, stationRowsFrom } from './travel/query'
 import { loadTopicData, onTopicChange, topicState } from './travel/topic'
@@ -38,13 +46,43 @@ import TaxiDialog from './dialogs/TaxiDialog'
 import BikeDialog from './dialogs/BikeDialog'
 import BusDialog from './dialogs/BusDialog'
 import CoachDialog from './dialogs/CoachDialog'
+import TrackQuery from '../page-two/components/TrackQuery'
 
 export default {
     name: 'PageThree',
-    components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog, CoachDialog },
+    components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog, CoachDialog, TrackQuery },
     mixins: [MapPageMixin],
     data() {
-        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike', busVisible: false, busRecord: null, busType: 'vehicle', coachVisible: false, coachRecord: null, coachType: 'coach' }
+        return {
+            activeTab: defaultTab,
+            mapPoints: [],
+            legendVisible: { bus: true },
+            smartLayers: {
+                'coach-site': false,
+                driving: true,
+                repair: true,
+                level1: false,
+                level2: false,
+                level3: false,
+                parking: true,
+                stop: true,
+                rail: true,
+                bike: true
+            },
+            smartKeyword: '',
+            taxiVisible: false,
+            taxiRecord: null,
+            taxiType: 'cruise',
+            bikeVisible: false,
+            bikeRecord: null,
+            bikeType: 'bike',
+            busVisible: false,
+            busRecord: null,
+            busType: 'vehicle',
+            coachVisible: false,
+            coachRecord: null,
+            coachType: 'coach'
+        }
     },
     computed: {
         menuOptions() {
@@ -93,6 +131,13 @@ export default {
                 page.resetTopic()
             }
         },
+        onSmartLayer(payload = {}) {
+            this.smartLayers = Object.assign({}, this.smartLayers, payload.layers || {})
+            this.smartKeyword = payload.keyword || ''
+            if (this.activeTab !== 'smart-travel') return
+            this.clearPageMap(SMART_MAP_GROUP)
+            this.renderPageMap()
+        },
         onLegendVisibility(visibility) {
             this.legendVisible = visibility || {}
             if (this.activeTab !== 'passenger-online' && this.activeTab !== 'passenger-perspective') return
@@ -127,6 +172,21 @@ export default {
                 this.busRecord = point
                 this.busVisible = true
             }
+        },
+        handleCoachLocate(point) {
+            if (!point || point.lng === undefined || point.lat === undefined) return
+            mapService.setCenter(point.lng, point.lat)
+            this.coachVisible = false
+        },
+        handleCoachTrack(payload) {
+            const track = this.$refs.trackQuery
+            const plateNo = payload && payload.plateNo
+            if (!track || !plateNo) return
+            this.coachVisible = false
+            this.$nextTick(() => {
+                track.form.plateNo = plateNo
+                track.handleSearch()
+            })
         },
         clearLegendPoints() {
             if (this._legendReadyHandler && this.$EventBus) {
@@ -173,10 +233,20 @@ export default {
             if (this.activeTab === tab) this.renderPageMap()
         },
         pageMapConfig() {
+            // 按图层勾选和查询关键字过滤场站点位
             if (this.activeTab !== 'smart-travel' || !this.mapPoints.length) return null
+            const keyword = (this.smartKeyword || '').trim()
+            const layers = this.smartLayers || {}
+            const points = this.mapPoints.filter(point => {
+                const layer = SMART_STATION_LAYER[point.stationType]
+                if (layer && layers[layer] === false) return false
+                if (keyword && String(point.name || '').indexOf(keyword) === -1) return false
+                return true
+            })
+            if (!points.length) return null
             return {
                 group: SMART_MAP_GROUP,
-                points: this.mapPoints,
+                points,
                 options: { iconSize: 26 }
             }
         }

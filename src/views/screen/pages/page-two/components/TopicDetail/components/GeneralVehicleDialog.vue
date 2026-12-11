@@ -84,61 +84,64 @@
 import { ScreenDialog, ScreenModule } from '@/views/screen/components'
 import GeneralBarChart from './GeneralBarChart'
 import GeneralFlatDonut from './GeneralFlatDonut'
-
-const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const monthValues = [300, 220, -100, 350, 280, 190, -90, 310, 250, 330, 150, 270]
-const yearLabels = ['2020', '2021', '2022', '2023', '2024']
-const yearValues = [620, 780, 560, 860, 720]
-const ageLabels = ['<3年', '3-5年', '5-8年', '8-10年', '>10年']
-const ageValues = [3200, 4400, 3100, 1500, 800]
-const tonLabels = ['18-25t', '25-30t', '30-35t', '35-40t', '>40t']
-const tonValues = [2850, 3400, 2950, 2150, 1250]
-
-const vehicleTotal = 12650
-const registerPie = [
-    { name: '宁波本地', value: 8960, percent: '70.8', color: '#2D7CFF' },
-    { name: '省内其他地市', value: 2240, percent: '17.7', color: '#1F5FD0' },
-    { name: '外省籍', value: 1450, percent: '11.5', color: '#0DA9A6' }
-]
-const ROWS = [
-    { plate: '浙BX04V1', company: '宁波众联运输有限公司', cargo: '大型设备', tons: '42吨', energy: '新能源', region: '宁波本地', age: '2年', status: '在途' },
-    { plate: '浙BV53X4', company: '宁波中远货运有限公司', cargo: '钢材', tons: '38吨', energy: '柴油', region: '宁波本地', age: '3年', status: '整备中' },
-    { plate: '浙BE07DT', company: '宁波顺通货运有限公司', cargo: '钢材', tons: '36吨', energy: '柴油', region: '省内其他地市', age: '4年', status: '在途' },
-    { plate: '浙BD51Y1', company: '宁波天航联运有限公司', cargo: '钢材', tons: '32吨', energy: '柴油', region: '外省籍', age: '5年', status: '停运' },
-    { plate: '浙BX9P60', company: '宁波顺通联运有限公司', cargo: '大型设备', tons: '40吨', energy: '新能源', region: '宁波本地', age: '6年', status: '在途' },
-    { plate: '浙BF7M6J', company: '宁波海港货运有限公司', cargo: '钢材', tons: '28吨', energy: '柴油', region: '宁波本地', age: '7年', status: '整备中' },
-    { plate: '浙BAQ4YH', company: '宁波甬舟物流有限公司', cargo: '水泥', tons: '45吨', energy: '柴油', region: '省内其他地市', age: '8年', status: '在途' },
-    { plate: '浙BR8K2L', company: '宁波宏远运输有限公司', cargo: '大型设备', tons: '35吨', energy: '新能源', region: '宁波本地', age: '9年', status: '在途' }
-]
+import heavyDialogMixin from './heavyDialogMixin'
 
 export default {
     name: 'GeneralVehicleDialog',
     components: { ScreenDialog, ScreenModule, GeneralBarChart, GeneralFlatDonut },
+    mixins: [heavyDialogMixin],
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
-        return {
-            keyword: '',
-            energy: '',
-            region: '',
-            monthLabels,
-            monthValues,
-            yearLabels,
-            yearValues,
-            ageLabels,
-            ageValues,
-            tonLabels,
-            tonValues,
-            vehicleTotal,
-            registerPie,
-            rows: ROWS
-        }
+        return { keyword: '', energy: '', region: '', card: 'vehicles' }
     },
     computed: {
         currentVisible: {
             get() { return this.visible },
             set(value) { this.$emit('update:visible', value) }
+        },
+        monthAxes() {
+            return this.axes(['月度', '近12'], 0)
+        },
+        monthLabels() {
+            return this.monthAxes.labels
+        },
+        monthValues() {
+            return this.monthAxes.values
+        },
+        yearAxes() {
+            return this.axes(['年度', '近5'], 1)
+        },
+        yearLabels() {
+            return this.yearAxes.labels
+        },
+        yearValues() {
+            return this.yearAxes.values
+        },
+        ageAxes() {
+            return this.axes(['车龄'], 2)
+        },
+        ageLabels() {
+            return this.ageAxes.labels
+        },
+        ageValues() {
+            return this.ageAxes.values
+        },
+        tonAxes() {
+            return this.axes(['吨位'], 3)
+        },
+        tonLabels() {
+            return this.tonAxes.labels
+        },
+        tonValues() {
+            return this.tonAxes.values
+        },
+        vehicleTotal() {
+            return this.overviewKv(['车辆数'])
+        },
+        registerPie() {
+            return this.pie(['注册地', '省份'], 0)
         },
         regions() {
             return Array.from(new Set(this.rows.map(row => row.region)))
@@ -146,7 +149,7 @@ export default {
         filteredRows() {
             const keyword = this.keyword.trim()
             return this.rows.filter(row => {
-                const matchKeyword = !keyword || row.plate.includes(keyword) || row.company.includes(keyword)
+                const matchKeyword = !keyword || String(row.plate).includes(keyword) || String(row.company).includes(keyword)
                 const matchEnergy = !this.energy || row.energy === this.energy
                 const matchRegion = !this.region || row.region === this.region
                 return matchKeyword && matchEnergy && matchRegion
@@ -155,7 +158,8 @@ export default {
     },
     methods: {
         formatNumber(value) {
-            return Number(value).toLocaleString('en-US')
+            const num = Number(value)
+            return Number.isNaN(num) ? (value === undefined || value === null ? '—' : value) : num.toLocaleString('en-US')
         },
         statusTone(row) {
             if (row.status === '停运') return 'is-stop'
