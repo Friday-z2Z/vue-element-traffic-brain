@@ -406,7 +406,7 @@ export default {
             return routes.map((item) => ({
                 name: item.routeName || '-',
                 status: STATUS_LABELS[item.status] || item.status || '-',
-                classes: num(item.trips) === null ? '—班' : `${item.trips}班`
+                classes: num(item.trips) === null ? '-班' : `${item.trips}班`
             }))
         },
         companyOptions() {
@@ -427,7 +427,7 @@ export default {
                     unit: passenger.unit || '人次',
                     extraLabel: '年累计',
                     extraValue: num(passenger.cumulativeInYear) === null ? '' : `${fmtNumber(passenger.cumulativeInYear)}${passenger.unit || '人次'}`,
-                    trend: passengerRatio === null ? '环比 —' : `环比 ${passengerRatio >= 0 ? '+' : ''}${passengerRatio.toFixed(2)}%`,
+                    trend: passengerRatio === null ? '环比 -' : `环比 ${passengerRatio >= 0 ? '+' : ''}${passengerRatio.toFixed(2)}%`,
                     up: passengerRatio === null ? true : passengerRatio >= 0
                 },
                 {
@@ -437,7 +437,7 @@ export default {
                     unit: vehicle.unit || '车次',
                     extraLabel: '滚装客船汽车渡运',
                     extraValue: '',
-                    trend: vehicleRatio === null ? '环比 —' : `环比 ${vehicleRatio >= 0 ? '+' : ''}${vehicleRatio.toFixed(2)}%`,
+                    trend: vehicleRatio === null ? '环比 -' : `环比 ${vehicleRatio >= 0 ? '+' : ''}${vehicleRatio.toFixed(2)}%`,
                     up: vehicleRatio === null ? true : vehicleRatio >= 0
                 }
             ]

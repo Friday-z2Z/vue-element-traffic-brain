@@ -55,9 +55,9 @@ import BudgetChart from './BudgetChart'
 import { budgetOverview, budgetProjects } from '@/api/workStyle'
 
 const emptyStats = () => [
-    { key: 'budget', value: '-', unit: '万元', label: '本年预算', chip: '预算项目 —' },
-    { key: 'spent', value: '-', unit: '万元', label: '累计支出', chip: '整体执行率 —' },
-    { key: 'warning', value: '-', unit: '个', label: '进度预警数', chip: '滞后 — · 正常 —' }
+    { key: 'budget', value: '-', unit: '万元', label: '本年预算', chip: '预算项目 -' },
+    { key: 'spent', value: '-', unit: '万元', label: '累计支出', chip: '整体执行率 -' },
+    { key: 'warning', value: '-', unit: '个', label: '进度预警数', chip: '滞后 - · 正常 -' }
 ]
 
 export default {
