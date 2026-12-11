@@ -161,50 +161,74 @@ import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import enterpriseIcon from '@/assets/page-two/enterprise-building.png'
 import regionIcon from '@/assets/page-two/region-location.png'
+import { chartAxes, chartOf, heavyState, kvValue, loadHeavyTopic, pieData } from '../../../heavyTopic'
 
-// 重载普货企业区县分布（演示数据，待接口接入后替换）
-const districtNames = ['海曙区', '鄞州区', '镇海区', '江北区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县']
-const districtCounts = [14, 8, 34, 20, 18, 7, 4, 3, 12, 12]
-
-// 车辆结构（演示数据，待接口接入后替换）
-const vehicleGroups = [
-    { name: '牵引车', value: 4200, ratioValue: 297, percent: '29.7', color: '#2D7CFF' },
-    { name: '重型自卸车', value: 3280, ratioValue: 180, percent: '18.0', color: '#8DB8F5' },
-    { name: '重型厢式货车', value: 2760, ratioValue: 168, percent: '16.8', color: '#22C4A3' },
-    { name: '罐式货车', value: 1410, ratioValue: 125, percent: '12.5', color: '#7C5CFF' },
-    { name: '其他重型货车', value: 1000, ratioValue: 156, percent: '15.6', color: '#4B93F5' }
-]
-
-// 从业人员（演示数据，待接口接入后替换）
-const staffTotal = 18600
-const licensedDriverCount = 16800
-const staffGroups = [
-    { name: '驾驶员从业资格证', value: 16800, ratioValue: 871, percent: '87.1', color: '#2D7CFF' },
-    { name: '其他岗位人员', value: 1800, ratioValue: 129, percent: '12.9', color: '#8DB8F5' }
-]
+const asNumber = (value, fallback = 0) => {
+    const num = Number(value)
+    return Number.isNaN(num) ? fallback : num
+}
 
 export default {
     name: 'FreightGeneralLeft',
     components: { ScreenPanel, Pie3DChart, EnterpriseCylinderBar },
     data() {
-        return {
-            enterpriseIcon,
-            regionIcon,
-            enterpriseTotal: 920,
-            districtNames,
-            districtSeries: [{ name: '企业数', data: districtCounts, color: '#2D87FF' }],
-            districtAxis: { max: 57, step: 14 },
-            vehicleTotal: 12650,
-            newEnergyRatio: '12',
-            vehicleGroups,
-            licensedDriverCount,
-            staffTotal,
-            staffGroups
+        return { enterpriseIcon, regionIcon }
+    },
+    computed: {
+        enterpriseCard() {
+            return heavyState.cards.enterprises
+        },
+        vehicleCard() {
+            return heavyState.cards.vehicles
+        },
+        staffCard() {
+            return heavyState.cards.practitioners
+        },
+        enterpriseTotal() {
+            return kvValue(this.enterpriseCard, ['企业数'], (heavyState.overview && heavyState.overview.subjectCounts && heavyState.overview.subjectCounts.enterprise) || '—')
+        },
+        districtAxes() {
+            return chartAxes(chartOf(this.enterpriseCard, ['区县', '分布']))
+        },
+        districtNames() {
+            return this.districtAxes.labels
+        },
+        districtSeries() {
+            const chart = chartOf(this.enterpriseCard, ['区县', '分布'])
+            const name = chart && chart.series && chart.series[0] && chart.series[0].name ? chart.series[0].name : '企业数'
+            return [{ name, data: this.districtAxes.values, color: '#2D87FF' }]
+        },
+        districtAxis() {
+            const max = Math.max(1, ...this.districtAxes.values.map(value => asNumber(value)))
+            const step = Math.max(1, Math.ceil(max / 4 / 5) * 5)
+            return { max: step * 4, step }
+        },
+        vehicleTotal() {
+            return kvValue(this.vehicleCard, ['车辆数'], (heavyState.overview && heavyState.overview.subjectCounts && heavyState.overview.subjectCounts.vehicle) || '—')
+        },
+        newEnergyRatio() {
+            return kvValue(this.vehicleCard, ['新能源'])
+        },
+        vehicleGroups() {
+            return pieData(chartOf(this.vehicleCard, ['车辆类型', '能源', '吨位'], 0))
+        },
+        staffTotal() {
+            return kvValue(this.staffCard, ['从业人员'], (heavyState.overview && heavyState.overview.subjectCounts && heavyState.overview.subjectCounts.practitioner) || '—')
+        },
+        licensedDriverCount() {
+            return kvValue(this.staffCard, ['持证', '驾驶员'])
+        },
+        staffGroups() {
+            return pieData(chartOf(this.staffCard, ['持证', '岗位', '资格证'], 0))
         }
+    },
+    mounted() {
+        loadHeavyTopic()
     },
     methods: {
         formatNumber(value) {
-            return Number(value).toLocaleString('en-US')
+            const num = Number(value)
+            return Number.isNaN(num) ? (value === undefined || value === null ? '—' : value) : num.toLocaleString('en-US')
         }
     }
 }

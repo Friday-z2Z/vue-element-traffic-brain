@@ -50,51 +50,33 @@
 <script>
 import { ScreenDialog, ScreenModule } from '@/views/screen/components'
 import GeneralFlatDonut from './GeneralFlatDonut'
-
-const staffTotal = 18600
-const agePie = [
-    { name: '25岁以下', value: 1400, color: '#8DB8F5' },
-    { name: '25-35岁', value: 6200, color: '#2D7CFF' },
-    { name: '35-45岁', value: 5900, color: '#14B8B3' },
-    { name: '45-55岁', value: 3600, color: '#7C5CFF' },
-    { name: '55岁以上', value: 1500, color: '#B7A7F8' }
-]
-
-const ROWS = [
-    { name: '王强', company: '宁波顺丰运输有限公司', certificate: '其他岗位人员', age: 24, hazardous: '否' },
-    { name: '李伟', company: '宁波天航运输有限公司', certificate: '驾驶员从业资格证', age: 28, hazardous: '否' },
-    { name: '张军', company: '宁波顺丰联运有限公司', certificate: '驾驶员从业资格证', age: 32, hazardous: '否' },
-    { name: '陈磊', company: '宁波中远运输有限公司', certificate: '其他岗位人员', age: 36, hazardous: '否' },
-    { name: '刘勇', company: '宁波众联货运有限公司', certificate: '驾驶员从业资格证', age: 40, hazardous: '是' },
-    { name: '杨海', company: '宁波众联供应链有限公司', certificate: '驾驶员从业资格证', age: 44, hazardous: '否' },
-    { name: '赵明', company: '宁波陆港供应链有限公司', certificate: '其他岗位人员', age: 48, hazardous: '否' },
-    { name: '周刚', company: '宁波安能货运有限公司', certificate: '驾驶员从业资格证', age: 52, hazardous: '否' }
-]
+import heavyDialogMixin from './heavyDialogMixin'
 
 export default {
     name: 'GeneralStaffDialog',
     components: { ScreenDialog, ScreenModule, GeneralFlatDonut },
+    mixins: [heavyDialogMixin],
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
-        return {
-            keyword: '',
-            hazardous: '',
-            staffTotal,
-            agePie,
-            rows: ROWS
-        }
+        return { keyword: '', hazardous: '', card: 'practitioners' }
     },
     computed: {
         currentVisible: {
             get() { return this.visible },
             set(value) { this.$emit('update:visible', value) }
         },
+        staffTotal() {
+            return this.overviewKv(['从业人员'])
+        },
+        agePie() {
+            return this.pie(['年龄'], 0)
+        },
         filteredRows() {
             const keyword = this.keyword.trim()
             return this.rows.filter(row => {
-                const matchKeyword = !keyword || row.name.includes(keyword) || row.company.includes(keyword)
+                const matchKeyword = !keyword || String(row.name).includes(keyword) || String(row.company).includes(keyword)
                 const matchHazardous = !this.hazardous || row.hazardous === this.hazardous
                 return matchKeyword && matchHazardous
             })
@@ -102,7 +84,8 @@ export default {
     },
     methods: {
         formatNumber(value) {
-            return Number(value).toLocaleString('en-US')
+            const num = Number(value)
+            return Number.isNaN(num) ? (value === undefined || value === null ? '—' : value) : num.toLocaleString('en-US')
         },
         exportCsv() {
             const header = ['姓名', '所属企业', '持证类型', '年龄', '是否从事危货运输']

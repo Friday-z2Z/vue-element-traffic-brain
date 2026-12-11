@@ -82,44 +82,40 @@
 <script>
 import { ScreenDialog, ScreenModule } from '@/views/screen/components'
 import GeneralBarChart from './GeneralBarChart'
-
-const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const monthValues = [18, 12, -5, 24, 16, 9, -4, 20, 14, 22, 8, 15]
-const yearLabels = ['2020', '2021', '2022', '2023', '2024']
-const yearValues = [48, 62, 36, 71, 56]
-
-const ROWS = [
-    { name: '宁波陆港联运有限公司', district: '海曙区', vehicles: 186, monthly: 12.6, status: '正常' },
-    { name: '宁波捷通供应链有限公司', district: '江北区', vehicles: 162, monthly: 11.4, status: '正常' },
-    { name: '宁波顺丰运输有限公司', district: '北仑区', vehicles: 148, monthly: 10.2, status: '正常' },
-    { name: '宁波捷通货运有限公司', district: '镇海区', vehicles: 126, monthly: 9.0, status: '正常' },
-    { name: '宁波中远运输有限公司', district: '鄞州区', vehicles: 108, monthly: 7.8, status: '正常' },
-    { name: '宁波天航供应链有限公司', district: '奉化区', vehicles: 96, monthly: 6.6, status: '正常' },
-    { name: '宁波天航联运有限公司', district: '象山县', vehicles: 82, monthly: 5.4, status: '整改中' },
-    { name: '宁波宏远货运有限公司', district: '余姚市', vehicles: 76, monthly: 4.8, status: '正常' }
-]
+import heavyDialogMixin from './heavyDialogMixin'
 
 export default {
     name: 'GeneralEnterpriseDialog',
     components: { ScreenDialog, ScreenModule, GeneralBarChart },
+    mixins: [heavyDialogMixin],
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
-        return {
-            keyword: '',
-            district: '',
-            monthLabels,
-            monthValues,
-            yearLabels,
-            yearValues,
-            rows: ROWS
-        }
+        return { keyword: '', district: '', card: 'enterprises' }
     },
     computed: {
         currentVisible: {
             get() { return this.visible },
             set(value) { this.$emit('update:visible', value) }
+        },
+        monthAxes() {
+            return this.axes(['月度', '近12'], 0)
+        },
+        monthLabels() {
+            return this.monthAxes.labels
+        },
+        monthValues() {
+            return this.monthAxes.values
+        },
+        yearAxes() {
+            return this.axes(['年度', '近5'], 1)
+        },
+        yearLabels() {
+            return this.yearAxes.labels
+        },
+        yearValues() {
+            return this.yearAxes.values
         },
         districts() {
             return Array.from(new Set(this.rows.map(row => row.district)))
@@ -127,7 +123,7 @@ export default {
         filteredRows() {
             const keyword = this.keyword.trim()
             return this.rows.filter(row => {
-                const matchKeyword = !keyword || row.name.includes(keyword)
+                const matchKeyword = !keyword || String(row.name).includes(keyword)
                 const matchDistrict = !this.district || row.district === this.district
                 return matchKeyword && matchDistrict
             })
@@ -143,7 +139,7 @@ export default {
                 row.name,
                 row.district,
                 row.vehicles,
-                row.monthly.toFixed(1),
+                Number(row.monthly || 0).toFixed(1),
                 row.status
             ])
             const csv = '\uFEFF' + [header, ...lines].map(line => line.join(',')).join('\n')
