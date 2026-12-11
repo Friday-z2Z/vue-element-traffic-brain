@@ -1,6 +1,6 @@
 <template>
     <ScreenPanel fill class="shared-bike-left">
-        <TopicQueryBar class="shared-bike-left__filters" :show-search="false" />
+        <TopicQueryLeftBar class="shared-bike-left__filters" :show-search="false" />
         <BasicAnalysis
             class="shared-bike-left__analysis"
             :active-key="activeKey"
@@ -16,14 +16,14 @@
 
 <script>
 import { ScreenPanel } from '@/views/screen/components'
-import TopicQueryBar from '../TopicQueryBar'
+import TopicQueryLeftBar from '../TopicQueryLeftBar'
 import BasicAnalysis from './BasicAnalysis'
 import DistributionAnalysis from './DistributionAnalysis'
 import MonitoringDistribution from './MonitoringDistribution'
 
 export default {
     name: 'SharedBikeLeft',
-    components: { ScreenPanel, TopicQueryBar, BasicAnalysis, DistributionAnalysis, MonitoringDistribution },
+    components: { ScreenPanel, TopicQueryLeftBar, BasicAnalysis, DistributionAnalysis, MonitoringDistribution },
     data() {
         return { activeKey: 'all' }
     },

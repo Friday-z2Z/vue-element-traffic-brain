@@ -9,7 +9,7 @@
                         <div class="fields"><div v-for="item in detailFields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
                     </section>
                     <section><h4>近 12 个月该类预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
-                    <section v-for="table in detailTables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip /></el-table></section>
+                    <section v-for="table in detailTables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><FreightExportButton :columns="table.columns" :rows="table.rows" :filename="table.title" /></div><el-table :data="table.rows" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip /></el-table></section>
                 </div>
             </template>
             <div v-else key="overview" class="scroll-body">
@@ -27,6 +27,7 @@
     </ScreenDialog>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
 import Empty from '@/components/Empty'
@@ -52,7 +53,7 @@ function monthlyTrend(rows) {
 }
 
 export default {
-    components: { ScreenDialog, Empty },
+    components: { FreightExportButton, ScreenDialog, Empty },
     props: { visible: Boolean },
     data() { return { selected: null, chart: null, loading: false, overview: null, clues: [] } },
     computed: {
@@ -175,8 +176,7 @@ export default {
                 this.chart = echarts.init(Array.isArray(el) ? el[0] : el)
                 this.chart.setOption(this.lineOption(trend.map(([month]) => month.slice(2)), trend.map(([, value]) => value)))
             })
-        },
-        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
+        }
     }
 }
 </script>

@@ -41,7 +41,7 @@
                         </section>
                     </div>
 
-                    <!-- TODO-miss 明细行数据无接口（文档仅提供表格列/筛选项定义），保留演示数据 -->
+                    <!-- 明细行对接 cards/vehicles/tables/{table}/rows 通用接口 -->
                     <section class="port-drill__card">
                         <div class="port-drill__head">
                             <h4>集卡车辆明细 TOP8</h4>
@@ -52,11 +52,10 @@
                         <div class="port-drill__filter">
                             <span>车牌</span>
                             <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" />
-                            <span>是否从事危险货物运输</span>
-                            <el-select v-model="dangerFilter" size="mini">
-                                <el-option label="全部" value="" />
-                                <el-option label="是" value="是" />
-                                <el-option label="否" value="否" />
+                            <span>运行状态</span>
+                            <el-select v-model="statusFilter" size="mini">
+                                <el-option label="全部状态" value="" />
+                                <el-option v-for="item in statusOptions" :key="item" :label="item" :value="item" />
                             </el-select>
                             <span>能源类型</span>
                             <el-select v-model="energyFilter" size="mini">
@@ -69,7 +68,7 @@
                                 <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredRows" :key="row.plate" class="port-drill__tr is-clickable" :style="gridStyle" @click="openVehicleDetail(row)">
+                                <div v-for="row in filteredRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridStyle" @click="openVehicleDetail(row)">
                                     <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">
                                         <i v-if="col.key === 'status'" :class="['port-drill__badge', statusClass(row.status)]">{{ row.status }}</i>
                                         <template v-else>{{ row[col.key] }}</template>
@@ -86,7 +85,7 @@
                     <div class="port-drill__detail-head">
                         <span class="port-drill__crumb">当前记录：<strong :title="detail.record.plate">{{ detail.record.plate }}</strong> · 来自 港城集卡车辆分析</span>
                     </div>
-                    <PortVehicleDetail :record="detail.record" />
+                    <PortVehicleDetail :record="detail.record" card="vehicles" :table="listTable" :data-version="dataVersion" />
                 </div>
             </transition>
         </div>
@@ -97,30 +96,20 @@
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { exportCsv, lightBarOption } from './shared-miss'
-import { getContainerVehicleDetail } from '@/api/screen/port-container-miss'
+import { exportCsv, lightBarOption, mapCellsRow, uniqueValues } from './shared-miss'
+import { getContainerVehicleDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortVehicleDetail from './PortVehicleDetail-miss'
 
-// TODO-miss 集卡车辆明细行数据无接口，以下列表为演示数据
-const vehicleRows = [
-    { plate: '浙BF6HP3', enterprise: '宁波众联运输有限公司', energy: '柴油', region: '浙江省内其他地市', age: '2年', danger: '否', status: '领驶中' },
-    { plate: '浙BS3MFB', enterprise: '宁波众联供应链有限公司', energy: '柴油', region: '外省籍', age: '3年', danger: '否', status: '在途' },
-    { plate: '浙BEK034', enterprise: '宁波捷通联运有限公司', energy: '柴油', region: '宁波本地', age: '4年', danger: '否', status: '停驶' },
-    { plate: '浙BJ7807', enterprise: '宁波宏远供应链有限公司', energy: '新能源', region: '浙江省内其他地市', age: '5年', danger: '是', status: '在途' },
-    { plate: '浙BY36E7', enterprise: '宁波众联供应链有限公司', energy: '柴油', region: '外省籍', age: '6年', danger: '否', status: '领驶中' },
-    { plate: '浙BA0C1X', enterprise: '宁波甬舟联运有限公司', energy: '柴油', region: '宁波本地', age: '7年', danger: '否', status: '在途' },
-    { plate: '浙BL4K45', enterprise: '宁波安能运输有限公司', energy: '柴油', region: '浙江省内其他地市', age: '8年', danger: '否', status: '停驶' },
-    { plate: '浙BD8904', enterprise: '宁波顺通运输有限公司', energy: '新能源', region: '宁波本地', age: '1年', danger: '是', status: '在途' }
-]
+// 车辆明细列序 = 车牌、所属企业、能源类型、车龄、运行状态（接口文档 4.3 口径，
+// 与原型列相比无「注册地 / 是否从事危险货物运输」，待后端确认表定义后调整）
+const VEHICLE_CELLS = ['plate', 'enterprise', 'energy', 'age', 'status']
 
 const columns = [
     { key: 'plate', label: '车牌' },
     { key: 'enterprise', label: '所属企业' },
     { key: 'energy', label: '能源类型' },
-    { key: 'region', label: '注册地' },
     { key: 'age', label: '车龄' },
-    { key: 'danger', label: '是否从事危险货物运输' },
     { key: 'status', label: '运行状态' }
 ]
 
@@ -129,7 +118,7 @@ const PIE_COLORS = ['#2D7CFF', '#1B4FA8', '#17C0BC', '#8B72E8', '#5AA0FF', '#2D8
 
 // 涉港集卡专题·集卡车辆一级下钻弹窗（点击左侧「集卡车辆」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗）；
-// 详情接口对接：车龄分布柱图 + 注册地分布饼图，明细行数据保留演示值
+// 详情接口对接：车龄分布柱图 + 注册地分布饼图，明细表名从 main 分区 tables[].table 获取后走 rows 通用接口
 export default {
     name: 'PortVehicleDrill',
     components: { ScreenDialog, Pie3DChart, PortVehicleDetail },
@@ -141,10 +130,12 @@ export default {
     data() {
         return {
             keyword: '',
-            dangerFilter: '',
+            statusFilter: '',
             energyFilter: '',
-            energyOptions: ['柴油', '新能源'],
             columns,
+            // 车辆列表（rows 接口返回后覆盖）：listTable 从 main 分区 tables[].table 获取
+            rows: [],
+            listTable: '',
             // 车龄分布柱图 / 注册地分布饼图（detail 接口返回后覆盖）
             ageChart: { title: '车龄分布', labels: [], values: [] },
             regionChartTitle: '注册地分布',
@@ -158,7 +149,14 @@ export default {
     },
     computed: {
         gridStyle() {
-            return { gridTemplateColumns: '1.1fr 2fr 0.9fr 1.6fr 0.7fr 1.9fr 1fr' }
+            return { gridTemplateColumns: '1.1fr 2.2fr 1fr 0.9fr 1.1fr' }
+        },
+        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
+        statusOptions() {
+            return uniqueValues(this.rows, 'status')
+        },
+        energyOptions() {
+            return uniqueValues(this.rows, 'energy')
         },
         // 详情视图对应的弹窗标题
         dialogTitle() {
@@ -179,9 +177,9 @@ export default {
             }))
         },
         filteredRows() {
-            return vehicleRows.filter(row =>
+            return this.rows.filter(row =>
                 (!this.keyword || row.plate.includes(this.keyword)) &&
-                (!this.dangerFilter || row.danger === this.dangerFilter) &&
+                (!this.statusFilter || row.status === this.statusFilter) &&
                 (!this.energyFilter || row.energy === this.energyFilter))
         }
     },
@@ -223,13 +221,14 @@ export default {
         statusClass(status) {
             return { 领驶中: 'is-blue', 在途: 'is-green', 停驶: 'is-gray' }[status] || 'is-gray'
         },
-        // 涉港集卡车辆分析（main）：车龄分布柱图 + 注册地分布饼图
+        // 涉港集卡车辆分析（main）：车龄分布柱图 + 注册地分布饼图，并取明细表名拉取车辆列表
         loadDetail() {
             getContainerVehicleDetail({ dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：柱图/饼图置空
+                    // 无数据：柱图/饼图置空、列表置空
                     this.ageChart = { ...this.ageChart, values: [] }
                     this.regionGroups = []
+                    this.rows = []
                     this.$nextTick(this.draw)
                     return
                 }
@@ -253,7 +252,24 @@ export default {
                         color: PIE_COLORS[index % PIE_COLORS.length]
                     }))
                 }
+                // 明细表名（t1…）从 main 分区 tables[].table 获取
+                this.listTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadRows()
                 this.$nextTick(this.draw)
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 车辆列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // TODO-miss 接口 total 可能超过单页上限，总数展示/翻页待后端确认分页方案后调整
+        loadRows() {
+            if (!this.listTable) return
+            getContainerCardRows('vehicles', this.listTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.rows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.rows = list.map(item => mapCellsRow(item, VEHICLE_CELLS))
             }).catch(() => {}) // 失败显示空态
         },
         onExport() {

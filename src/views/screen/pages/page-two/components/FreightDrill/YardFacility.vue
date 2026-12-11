@@ -16,8 +16,7 @@
         <section class="yard-facility__card">
             <div class="yard-facility__card-head">
                 <div class="yard-facility__card-title">堆场使用列表</div>
-                <span class="yard-facility__count">共 {{ filteredRows.length }} 条</span>
-                <el-button size="mini" class="yard-facility__export">导出</el-button>
+                <FreightExportButton :count="filteredRows.length" :columns="columns" :rows="filteredRows" filename="堆场使用列表" />
             </div>
             <div class="yard-facility__filters">
                 <span>堆场名称</span>
@@ -37,6 +36,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getFacilitySnapshots } from '@/api/screen/freight'
@@ -59,7 +59,7 @@ const BAR_STYLE = {
 
 export default {
     name: 'YardFacility',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     props: { regionCode: { type: String, default: '' }},
     data() {
         return {

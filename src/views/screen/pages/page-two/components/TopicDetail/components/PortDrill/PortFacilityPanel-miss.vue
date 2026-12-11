@@ -53,7 +53,7 @@
                     <span>所在区县</span>
                     <el-select v-model="parkingRegion" size="mini">
                         <el-option label="全部区县" value="" />
-                        <el-option v-for="name in districtLabels" :key="name" :label="name" :value="name" />
+                        <el-option v-for="name in parkingRegionOptions" :key="name" :label="name" :value="name" />
                     </el-select>
                     <span>类型</span>
                     <el-select v-model="parkingType" size="mini">
@@ -66,7 +66,7 @@
                         <span v-for="col in parkingColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                     </div>
                     <div class="port-drill__tbody">
-                        <div v-for="row in filteredParkingRows" :key="row.name" class="port-drill__tr is-clickable" :style="parkingGridStyle" @click="openDetail('parking', row)">
+                        <div v-for="row in filteredParkingRows" :key="row.id" class="port-drill__tr is-clickable" :style="parkingGridStyle" @click="openDetail('parking', row)">
                             <span v-for="col in parkingColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
                                 <i v-if="col.key === 'type'" :class="['port-drill__badge', row.type === '港内' ? 'is-blue' : 'is-gray']">{{ row.type }}</i>
                                 <template v-else>{{ row[col.key] }}</template>
@@ -112,7 +112,7 @@
                     <span>所在区县</span>
                     <el-select v-model="yardRegion" size="mini">
                         <el-option label="全部区县" value="" />
-                        <el-option v-for="name in districtLabels" :key="name" :label="name" :value="name" />
+                        <el-option v-for="name in yardRegionOptions" :key="name" :label="name" :value="name" />
                     </el-select>
                 </div>
                 <div class="port-drill__table">
@@ -120,7 +120,7 @@
                         <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                     </div>
                     <div class="port-drill__tbody">
-                        <div v-for="row in filteredYardRows" :key="row.name" class="port-drill__tr is-clickable" :style="yardGridStyle" @click="openDetail('yard', row)">
+                        <div v-for="row in filteredYardRows" :key="row.id" class="port-drill__tr is-clickable" :style="yardGridStyle" @click="openDetail('yard', row)">
                             <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ row[col.key] }}</span>
                         </div>
                     </div>
@@ -134,38 +134,16 @@
 <script>
 import * as echarts from 'echarts'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { exportCsv, lightBarOption, lightComboOption, lightLineOption } from './shared-miss'
-import { getContainerEnterpriseDetail } from '@/api/screen/port-container-miss'
+import { exportCsv, lightBarOption, lightComboOption, lightLineOption, mapCellsRow, uniqueValues } from './shared-miss'
+import { getContainerEnterpriseDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
-
-// 区县下拉选项
-const districtLabels = ['海曙区', '江北区', '北仑区', '镇海区', '鄞州区', '奉化区', '象山县', '宁海县', '余姚市', '慈溪市']
 
 // 3D 环图配色：接口饼图数据按顺序取色
 const PIE_COLORS = ['#2D7CFF', '#1B63D9', '#17C0BC', '#8B72E8', '#5AA0FF', '#2D87FF']
 
-// TODO-miss 停车场/堆场明细行数据无接口，以下列表为演示数据
-const parkingRows = [
-    { name: '北仑集运中心停车场', region: '北仑区', spaces: 375, bookings: 60, type: '港内' },
-    { name: '梅山保税停车场', region: '北仑区', spaces: 192, bookings: 115, type: '外部' },
-    { name: '大榭岛停车楼', region: '北仑区', spaces: 705, bookings: 170, type: '港内' },
-    { name: '镇海港区西停车场', region: '镇海区', spaces: 344, bookings: 225, type: '外部' },
-    { name: '穿山港区配套停车场', region: '北仑区', spaces: 237, bookings: 280, type: '港内' },
-    { name: '甬江集卡驿站', region: '江北区', spaces: 173, bookings: 335, type: '外部' },
-    { name: '甬港物流园停车场', region: '北仑区', spaces: 735, bookings: 390, type: '港内' },
-    { name: '北仑港区二号停车场', region: '北仑区', spaces: 286, bookings: 145, type: '外部' }
-]
-
-const yardRows = [
-    { name: '北仑二期堆场', region: '北仑区', capacity: 4937, empty: '39%', bookings: 120 },
-    { name: '北仑三期堆场', region: '北仑区', capacity: 4059, empty: '36%', bookings: 200 },
-    { name: '梅山国际堆场', region: '北仑区', capacity: 6421, empty: '33%', bookings: 280 },
-    { name: '大榭招商堆场', region: '北仑区', capacity: 4747, empty: '42%', bookings: 360 },
-    { name: '穿山港区堆场', region: '北仑区', capacity: 8252, empty: '40%', bookings: 440 },
-    { name: '甬舟联运堆场', region: '奉化区', capacity: 6062, empty: '43%', bookings: 520 },
-    { name: '临港工业堆场', region: '象山县', capacity: 5458, empty: '35%', bookings: 600 },
-    { name: '镇海集装箱堆场', region: '宁海县', capacity: 6324, empty: '33%', bookings: 680 }
-]
+// TODO-miss 停车场/堆场明细表列定义文档未给出，列序按原型口径映射，待后端确认表定义后调整
+const PARKING_CELLS = ['name', 'region', 'spaces', 'bookings', 'type']
+const YARD_CELLS = ['name', 'region', 'capacity', 'empty', 'bookings']
 
 const parkingColumns = [
     { key: 'name', label: '停车场名称' },
@@ -201,10 +179,13 @@ export default {
             parkingType: '',
             yardKeyword: '',
             yardRegion: '',
-            districtLabels,
-            parkingTypeOptions: ['港内', '外部'],
             parkingColumns,
             yardColumns,
+            // 停车场/堆场列表（rows 接口返回后覆盖）：表名从 s3/s4 分区 tables[].table 获取
+            parkingRows: [],
+            yardRows: [],
+            parkingTable: '',
+            yardTable: '',
             // 区县分布柱图（s3/s4 接口返回后覆盖）
             parkingDist: { title: '各区县停车场数量分布', labels: [], values: [] },
             yardDist: { title: '各区县堆场数量分布', labels: [], values: [] },
@@ -223,6 +204,16 @@ export default {
         yardGridStyle() {
             return { gridTemplateColumns: '1.6fr 1fr 1.3fr 0.9fr 1.3fr' }
         },
+        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
+        parkingRegionOptions() {
+            return uniqueValues(this.parkingRows, 'region')
+        },
+        parkingTypeOptions() {
+            return uniqueValues(this.parkingRows, 'type')
+        },
+        yardRegionOptions() {
+            return uniqueValues(this.yardRows, 'region')
+        },
         parkingTypeTotal() {
             return this.parkingTypeGroups.reduce((sum, item) => sum + item.value, 0)
         },
@@ -234,13 +225,13 @@ export default {
             }))
         },
         filteredParkingRows() {
-            return parkingRows.filter(row =>
+            return this.parkingRows.filter(row =>
                 (!this.parkingKeyword || row.name.includes(this.parkingKeyword)) &&
                 (!this.parkingRegion || row.region === this.parkingRegion) &&
                 (!this.parkingType || row.type === this.parkingType))
         },
         filteredYardRows() {
-            return yardRows.filter(row =>
+            return this.yardRows.filter(row =>
                 (!this.yardKeyword || row.name.includes(this.yardKeyword)) &&
                 (!this.yardRegion || row.region === this.yardRegion))
         }
@@ -261,8 +252,36 @@ export default {
         this.dispose()
     },
     methods: {
+        // 列表行点击：table 为 s3/s4 分区 tables[].table，父弹窗透传给档案接口
         openDetail(type, row) {
-            this.$emit('detail', { type, row })
+            const table = type === 'parking' ? this.parkingTable : this.yardTable
+            this.$emit('detail', { type, row, table })
+        },
+        // 停车场列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        loadParkingRows() {
+            if (!this.parkingTable) return
+            getContainerCardRows('enterprises', this.parkingTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.parkingRows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.parkingRows = list.map(item => mapCellsRow(item, PARKING_CELLS))
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 堆场列表（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        loadYardRows() {
+            if (!this.yardTable) return
+            getContainerCardRows('enterprises', this.yardTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.yardRows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.yardRows = list.map(item => mapCellsRow(item, YARD_CELLS))
+            }).catch(() => {}) // 失败显示空态
         },
         onParkingExport() {
             exportCsv('停车场列表', parkingColumns.map(col => col.label), this.filteredParkingRows.map(row => parkingColumns.map(col => row[col.key])))
@@ -274,13 +293,14 @@ export default {
             this.charts.forEach(chart => chart.dispose())
             this.charts = []
         },
-        // 停车场（s3）：区县分布柱图 + 类型构成饼图
+        // 停车场（s3）：区县分布柱图 + 类型构成饼图，并取明细表名拉取停车场列表
         fetchParking() {
             getContainerEnterpriseDetail({ section: 's3', dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：柱图置空、环图置空
+                    // 无数据：柱图置空、环图置空、列表置空
                     this.parkingDist = { ...this.parkingDist, values: [] }
                     this.parkingTypeGroups = []
+                    this.parkingRows = []
                     this.$nextTick(this.draw)
                     return
                 }
@@ -304,15 +324,19 @@ export default {
                         color: PIE_COLORS[index % PIE_COLORS.length]
                     }))
                 }
+                // 明细表名（t1…）从 s3 分区 tables[].table 获取
+                this.parkingTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadParkingRows()
                 this.$nextTick(this.draw)
             }).catch(() => {}) // 失败显示空态
         },
-        // 堆场（s4）：区县分布柱图 + 能力与预约柱线组合（单系列退化为折线）
+        // 堆场（s4）：区县分布柱图 + 能力与预约柱线组合（单系列退化为折线），并取明细表名拉取堆场列表
         fetchYard() {
             getContainerEnterpriseDetail({ section: 's4', dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.yardDist = { ...this.yardDist, values: [] }
                     this.yardCombo = { ...this.yardCombo, bars: [], line: [] }
+                    this.yardRows = []
                     this.$nextTick(this.draw)
                     return
                 }
@@ -337,6 +361,9 @@ export default {
                         line: Array.isArray((seriesList[1] || {}).data) ? seriesList[1].data.map(value => toNum(value, 0)) : []
                     }
                 }
+                // 明细表名（t1…）从 s4 分区 tables[].table 获取
+                this.yardTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadYardRows()
                 this.$nextTick(this.draw)
             }).catch(() => {}) // 失败显示空态
         },

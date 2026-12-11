@@ -216,14 +216,14 @@ function collectPoints(groups) {
     const points = []
     const seen = new Set()
     groups.forEach(group => {
-        const points = group === 'bus-vehicle'
+        const groupPoints = group === 'bus-vehicle'
             ? busVehiclePoints()
             : group === 'bus-station'
                 ? busStationPoints()
                 : group === 'shuttle' || group === 'chartered'
                     ? coachVehiclePoints(group === 'shuttle' ? 'scheduled' : 'charter')
                     : (POIS_BY_GROUP[group] || [])
-        points.forEach(point => {
+        groupPoints.forEach(point => {
             const key = `${point.lng},${point.lat}`
             if (seen.has(key)) return
             seen.add(key)

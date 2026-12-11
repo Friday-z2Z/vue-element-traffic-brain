@@ -29,7 +29,7 @@
                         </section>
                     </div>
 
-                    <!-- TODO-miss 明细行数据无接口（文档仅提供表格列/筛选项定义），保留演示数据 -->
+                    <!-- 明细行对接 cards/pickup-efficiency/tables/{table}/rows 通用接口 -->
                     <section class="port-drill__card">
                         <div class="port-drill__head">
                             <h4>提箱超时明细 TOP8</h4>
@@ -51,7 +51,7 @@
                                 <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredRows" :key="row.order" class="port-drill__tr is-clickable" :style="gridStyle" @click="openPickupDetail(row)">
+                                <div v-for="row in filteredRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridStyle" @click="openPickupDetail(row)">
                                     <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">
                                         <i v-if="col.key === 'status'" :class="['port-drill__badge', statusClass(row.status)]">{{ row.status }}</i>
                                         <template v-else>{{ row[col.key] }}</template>
@@ -68,7 +68,7 @@
                     <div class="port-drill__detail-head">
                         <span class="port-drill__crumb">当前记录：<strong :title="detail.record.order">{{ detail.record.order }}</strong> · 来自 提箱效率分析</span>
                     </div>
-                    <PortPickupDetail :record="detail.record" />
+                    <PortPickupDetail :record="detail.record" card="pickup-efficiency" :table="listTable" :data-version="dataVersion" />
                 </div>
             </transition>
         </div>
@@ -78,22 +78,13 @@
 <script>
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
-import { exportCsv, lightBarOption, lightLineOption } from './shared-miss'
-import { getContainerPickupDetail } from '@/api/screen/port-container-miss'
+import { exportCsv, lightBarOption, lightLineOption, mapCellsRow, uniqueValues } from './shared-miss'
+import { getContainerPickupDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortPickupDetail from './PortPickupDetail-miss'
 
-// TODO-miss 提箱超时明细行数据无接口（文档仅提供表格列/筛选项定义），以下列表为演示数据
-const orderRows = [
-    { order: 'TX20261101', enterprise: '宁波顺通运输有限公司', plate: '浙BD8904', book: '08:00', actual: '16:20', duration: '8.3h', status: '超时' },
-    { order: 'TX20261102', enterprise: '宁波宏远货运有限公司', plate: '浙BF6H03', book: '08:30', actual: '13:10', duration: '4.7h', status: '超时' },
-    { order: 'TX20261103', enterprise: '宁波众联供应链有限公司', plate: '浙BS3M8B', book: '09:00', actual: '12:40', duration: '3.7h', status: '正常' },
-    { order: 'TX20261104', enterprise: '宁波捷通联运有限公司', plate: '浙BEK034', book: '09:20', actual: '13:05', duration: '3.8h', status: '正常' },
-    { order: 'TX20261105', enterprise: '宁波宏远供应链有限公司', plate: '浙BJ7807', book: '10:00', actual: '15:30', duration: '5.5h', status: '超时' },
-    { order: 'TX20261106', enterprise: '宁波众联供应链有限公司', plate: '浙BY36E7', book: '10:30', actual: '14:20', duration: '3.8h', status: '正常' },
-    { order: 'TX20261107', enterprise: '宁波甬舟联运有限公司', plate: '浙BA0C1X', book: '11:00', actual: '14:50', duration: '3.8h', status: '正常' },
-    { order: 'TX20261108', enterprise: '宁波安能运输有限公司', plate: '浙BL4K45', book: '11:30', actual: '15:10', duration: '4.1h', status: '正常' }
-]
+// TODO-miss 提箱超时明细表列定义文档未给出，列序按原型口径映射，待后端确认表定义后调整
+const ORDER_CELLS = ['order', 'enterprise', 'plate', 'book', 'actual', 'duration', 'status']
 
 const columns = [
     { key: 'order', label: '提箱单号' },
@@ -107,7 +98,8 @@ const columns = [
 
 // 涉港集卡专题·提箱效率一级下钻弹窗（点击右侧「提箱效率」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗）；
-// 详情接口对接：时长分布柱图 + 平均提箱时长折线（无数据/请求失败显示空态），明细行数据保留演示值
+// 详情接口对接：时长分布柱图 + 平均提箱时长折线（无数据/请求失败显示空态），
+// 明细表名从 main 分区 tables[].table 获取后走 rows 通用接口
 export default {
     name: 'PortPickupDrill',
     components: { ScreenDialog, PortPickupDetail },
@@ -120,8 +112,10 @@ export default {
         return {
             keyword: '',
             statusFilter: '',
-            statusOptions: ['正常', '超时'],
             columns,
+            // 提箱超时列表（rows 接口返回后覆盖）：listTable 从 main 分区 tables[].table 获取
+            rows: [],
+            listTable: '',
             // 2 图表（detail 接口返回后覆盖，无数据/请求失败显示空态）：时长分布柱图 / 平均提箱时长折线
             durationChart: { title: '入港预约→提箱时长分布（单）', labels: [], values: [] },
             avgChart: { title: '近12个月平均提箱时长（小时）', labels: [], values: [] },
@@ -136,6 +130,10 @@ export default {
         gridStyle() {
             return { gridTemplateColumns: '1.1fr 1.9fr 1fr 0.9fr 0.9fr 0.7fr 0.8fr' }
         },
+        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
+        statusOptions() {
+            return uniqueValues(this.rows, 'status')
+        },
         // 详情视图对应的弹窗标题
         dialogTitle() {
             return this.detail ? '提箱超时详情' : '提箱效率分析'
@@ -144,7 +142,7 @@ export default {
             return this.backing ? 'port-drill-back' : 'port-drill-fwd'
         },
         filteredRows() {
-            return orderRows.filter(row =>
+            return this.rows.filter(row =>
                 (!this.keyword || row.order.includes(this.keyword)) &&
                 (!this.statusFilter || row.status === this.statusFilter))
         }
@@ -184,13 +182,14 @@ export default {
         statusClass(status) {
             return { 超时: 'is-red', 正常: 'is-green' }[status] || 'is-gray'
         },
-        // 提箱效率分析（main）：时长分布柱图 + 平均提箱时长折线
+        // 提箱效率分析（main）：时长分布柱图 + 平均提箱时长折线，并取明细表名拉取超时明细列表
         loadDetail() {
             getContainerPickupDetail({ dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：柱图/折线置空
+                    // 无数据：柱图/折线置空、列表置空
                     this.durationChart = { ...this.durationChart, values: [] }
                     this.avgChart = { ...this.avgChart, values: [] }
+                    this.rows = []
                     this.$nextTick(this.draw)
                     return
                 }
@@ -209,7 +208,24 @@ export default {
                         this.avgChart = { title: avgC.title || this.avgChart.title, labels: avgC.x, values: first.data.map(value => toNum(value, 0)) }
                     }
                 }
+                // 明细表名（t1…）从 main 分区 tables[].table 获取
+                this.listTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadRows()
                 this.$nextTick(this.draw)
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 提箱超时明细（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // TODO-miss 接口 total 可能超过单页上限，总数展示/翻页待后端确认分页方案后调整
+        loadRows() {
+            if (!this.listTable) return
+            getContainerCardRows('pickup-efficiency', this.listTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.rows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.rows = list.map(item => mapCellsRow(item, ORDER_CELLS))
             }).catch(() => {}) // 失败显示空态
         },
         onExport() {

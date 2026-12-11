@@ -127,41 +127,27 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除名称/区县/容量/预约取自点击行），待接口确认后替换；
-// 列表空箱率（如北仑三期 36%）与详情空箱率（48.0%）口径不一致，与原型保持一致，待接口统一
-const basic = {
-    code: 'NB-YD-8813',
-    onSite: 5736,
-    yardType: '自有堆场',
-    emptyRate: '48.0%',
-    address: '北仑区新碶街道127号',
-    operator: '镇海石化物流有限公司',
-    workTime: '06:00 - 23:00',
-    joinedAt: '2023-08-12',
-    updatedAt: '2026-11-11 08:00'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）；
+// TODO-miss 列表空箱率（堆场列表 cells）与详情空箱率（档案 kv）口径不一致，按原型保留，待接口统一
+const BASIC_LABELS = {
+    code: '堆场编码',
+    onSite: '当前在场',
+    yardType: '堆场类型',
+    emptyRate: '空箱率',
+    address: '详细地址',
+    operator: '运营单位',
+    workTime: '作业时间',
+    joinedAt: '接入时间',
+    updatedAt: '数据更新'
 }
 
-const yardTrend = [5780, 5320, 5310, 5560, 5540, 6020, 5990, 5480, 6560, 5850, 5800, 6210]
-
-const boxRows = [
-    { type: '20GP', count: 527, share: '34.7%', days: '4.2' },
-    { type: '40GP', count: 164, share: '33.2%', days: '2.9' },
-    { type: '40HQ', count: 1132, share: '13.4%', days: '3.4' },
-    { type: '45HQ', count: 769, share: '25.6%', days: '2.1' },
-    { type: '冷藏箱', count: 1736, share: '13.4%', days: '2.4' },
-    { type: '其他', count: 1373, share: '33.2%', days: '4.5' }
-]
-
-const dailyRows = [
-    { date: '2026-11-05', enter: 168, exit: 437, onSite: 5322, turnover: '80.9%' },
-    { date: '2026-11-06', enter: 403, exit: 314, onSite: 7837, turnover: '74.2%' },
-    { date: '2026-11-07', enter: 258, exit: 173, onSite: 3752, turnover: '61.3%' },
-    { date: '2026-11-08', enter: 132, exit: 226, onSite: 6266, turnover: '66.1%' },
-    { date: '2026-11-09', enter: 367, exit: 367, onSite: 2181, turnover: '53.2%' },
-    { date: '2026-11-10', enter: 222, exit: 138, onSite: 4695, turnover: '56.4%' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 箱型与堆存结构、a2 近 6 日进出场作业，顺序与档案 detail.tables 引用一一对应
+const BOX_CELLS = ['type', 'count', 'share', 'days']
+const YARD_DAILY_CELLS = ['date', 'enter', 'exit', 'onSite', 'turnover']
 
 const boxColumns = [
     { key: 'type', label: '箱型' },
@@ -178,24 +164,34 @@ const dailyColumns = [
     { key: 'turnover', label: '周转率', num: true }
 ]
 
+// TODO-miss 堆场使用趋势折线无对应接口数据，保留演示值
+const yardTrend = [5780, 5320, 5310, 5560, 5540, 6020, 5990, 5480, 6560, 5850, 5800, 6210]
+
 // 涉港企业分析弹窗·堆场详情视图（堆场列表行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortYardDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
+            basic: mapKv(null, BASIC_LABELS),
             boxColumns,
             dailyColumns,
-            boxRows,
-            dailyRows,
+            boxRows: [],
+            dailyRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'boxRows', keys: BOX_CELLS },
+                { target: 'dailyRows', keys: YARD_DAILY_CELLS }
+            ]
+        },
         boxGridStyle() {
             return { gridTemplateColumns: '1fr 1fr 1fr 1.2fr' }
         },
@@ -212,10 +208,10 @@ export default {
     },
     methods: {
         onBoxExport() {
-            exportCsv('箱型与堆存结构', boxColumns.map(col => col.label), boxRows.map(row => boxColumns.map(col => row[col.key])))
+            exportCsv('箱型与堆存结构', boxColumns.map(col => col.label), this.boxRows.map(row => boxColumns.map(col => row[col.key])))
         },
         onDailyExport() {
-            exportCsv('近6日进出场作业', dailyColumns.map(col => col.label), dailyRows.map(row => dailyColumns.map(col => row[col.key])))
+            exportCsv('近6日进出场作业', dailyColumns.map(col => col.label), this.dailyRows.map(row => dailyColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

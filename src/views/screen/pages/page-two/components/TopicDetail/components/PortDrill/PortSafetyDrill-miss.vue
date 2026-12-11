@@ -67,7 +67,7 @@
                         </div>
                     </section>
 
-                    <!-- TODO-miss 明细行数据无接口（文档仅提供表格列/筛选项定义），保留演示数据 -->
+                    <!-- 明细行对接 cards/safety-warnings/tables/{table}/rows 通用接口 -->
                     <section class="port-drill__card">
                         <div class="port-drill__head">
                             <h4>安全预警明细</h4>
@@ -94,7 +94,7 @@
                                 <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredRows" :key="row.type" class="port-drill__tr is-clickable" :style="gridStyle" @click="openSafetyDetail(row)">
+                                <div v-for="row in filteredRows" :key="row.id" class="port-drill__tr is-clickable" :style="gridStyle" @click="openSafetyDetail(row)">
                                     <span v-for="col in columns" :key="col.key" :class="{ 'port-drill__num': col.num }">
                                         <i v-if="col.key === 'status'" :class="['port-drill__badge', statusClass(row.status)]">{{ row.status }}</i>
                                         <template v-else>{{ row[col.key] }}</template>
@@ -111,7 +111,7 @@
                     <div class="port-drill__detail-head">
                         <span class="port-drill__crumb">当前记录：<strong :title="detail.record.type">{{ detail.record.type }}</strong> · 来自 安全预警监测分析</span>
                     </div>
-                    <PortSafetyDetail :record="detail.record" />
+                    <PortSafetyDetail :record="detail.record" card="safety-warnings" :table="listTable" :data-version="dataVersion" />
                 </div>
             </transition>
         </div>
@@ -121,22 +121,13 @@
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { exportCsv } from './shared-miss'
-import { getContainerSafetyDetail } from '@/api/screen/port-container-miss'
+import { exportCsv, mapCellsRow, uniqueValues } from './shared-miss'
+import { getContainerSafetyDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortSafetyDetail from './PortSafetyDetail-miss'
 
-// TODO-miss 预警明细行数据无接口（文档仅提供表格列/筛选项定义），以下列表为演示数据
-const detailRows = [
-    { type: '车辆年检到期/不达标', category: '经营资质预警', count: 96, share: '15.5%', enterprises: 34, status: '已逾期' },
-    { type: '营运证过期', category: '经营资质预警', count: 62, share: '10.0%', enterprises: 22, status: '处置中' },
-    { type: '经营许可证到期', category: '经营资质预警', count: 34, share: '5.5%', enterprises: 12, status: '处置中' },
-    { type: '企业备案核查', category: '经营资质预警', count: 22, share: '3.6%', enterprises: 8, status: '处置中' },
-    { type: '超速驾驶', category: '违规营运行为预警', count: 286, share: '46.3%', enterprises: 100, status: '已逾期' },
-    { type: '长时间驾驶', category: '违规营运行为预警', count: 130, share: '21.0%', enterprises: 46, status: '已逾期' },
-    { type: '未开启卫星定位', category: '违规营运行为预警', count: 46, share: '7.4%', enterprises: 16, status: '处置中' },
-    { type: '违规上高速', category: '违规营运行为预警', count: 42, share: '6.8%', enterprises: 14, status: '处置中' }
-]
+// TODO-miss 预警明细表列定义文档未给出，列序按原型口径映射，待后端确认表定义后调整
+const DETAIL_CELLS = ['type', 'category', 'count', 'share', 'enterprises', 'status']
 
 const columns = [
     { key: 'type', label: '预警类型' },
@@ -152,7 +143,8 @@ const PIE_COLORS = ['#2D7CFF', '#1B63D9', '#17C0BC', '#8B72E8', '#5AA0FF', '#2D8
 
 // 涉港集卡专题·安全预警监测一级下钻弹窗（点击右侧「安全预警监测」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗）；
-// 详情接口对接：资质/违规横条图 + 处置状态饼图（无数据/请求失败显示空态），明细行数据保留演示值
+// 详情接口对接：资质/违规横条图 + 处置状态饼图（无数据/请求失败显示空态），
+// 明细表名从 main 分区 tables[].table 获取后走 rows 通用接口
 export default {
     name: 'PortSafetyDrill',
     components: { ScreenDialog, Pie3DChart, PortSafetyDetail },
@@ -166,9 +158,10 @@ export default {
             keyword: '',
             categoryFilter: '',
             statusFilter: '',
-            categoryOptions: ['经营资质预警', '违规营运行为预警'],
-            statusOptions: ['已逾期', '处置中'],
             columns,
+            // 预警明细列表（rows 接口返回后覆盖）：listTable 从 main 分区 tables[].table 获取
+            rows: [],
+            listTable: '',
             // 3 图表（detail 接口返回后覆盖，无数据/请求失败显示空态）：资质横条 / 违规横条 / 处置状态饼图
             qualificationTitle: '经营资质预警构成（条）',
             qualificationRows: [],
@@ -185,6 +178,13 @@ export default {
     computed: {
         gridStyle() {
             return { gridTemplateColumns: '1.8fr 1.5fr 1.1fr 0.8fr 1fr 1fr' }
+        },
+        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
+        categoryOptions() {
+            return uniqueValues(this.rows, 'category')
+        },
+        statusOptions() {
+            return uniqueValues(this.rows, 'status')
         },
         // 详情视图对应的弹窗标题
         dialogTitle() {
@@ -214,7 +214,7 @@ export default {
             return this.violationRows.map(item => ({ ...item, width: max ? Math.round(item.value / max * 100) : 0 }))
         },
         filteredRows() {
-            return detailRows.filter(row =>
+            return this.rows.filter(row =>
                 (!this.keyword || row.type.includes(this.keyword)) &&
                 (!this.categoryFilter || row.category === this.categoryFilter) &&
                 (!this.statusFilter || row.status === this.statusFilter))
@@ -233,14 +233,15 @@ export default {
         }
     },
     methods: {
-        // 安全预警监测分析（main）：资质/违规横条图 + 处置状态饼图
+        // 安全预警监测分析（main）：资质/违规横条图 + 处置状态饼图，并取明细表名拉取预警列表
         loadDetail() {
             getContainerSafetyDetail({ dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：横条/饼图置空
+                    // 无数据：横条/饼图置空、列表置空
                     this.qualificationRows = []
                     this.violationRows = []
                     this.disposeGroups = []
+                    this.rows = []
                     return
                 }
                 const data = (res && res.data) || {}
@@ -268,6 +269,23 @@ export default {
                         color: PIE_COLORS[index % PIE_COLORS.length]
                     }))
                 }
+                // 明细表名（t1…）从 main 分区 tables[].table 获取
+                this.listTable = (Array.isArray(data.tables) && data.tables[0] && data.tables[0].table) || ''
+                this.loadRows()
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 预警明细（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // TODO-miss 接口 total 可能超过单页上限，总数展示/翻页待后端确认分页方案后调整
+        loadRows() {
+            if (!this.listTable) return
+            getContainerCardRows('safety-warnings', this.listTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.rows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.rows = list.map(item => mapCellsRow(item, DETAIL_CELLS))
             }).catch(() => {}) // 失败显示空态
         },
         // 预警明细行 → 预警类型详情

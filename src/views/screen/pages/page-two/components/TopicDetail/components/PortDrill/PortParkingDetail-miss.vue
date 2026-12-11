@@ -127,40 +127,26 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除名称/区县/泊位/预约取自点击行），待接口确认后替换
-const basic = {
-    code: 'NB-PK-4017',
-    parked: 293,
-    vacancyRate: '21.9%',
-    address: '北仑区新碶街道482号',
-    operator: '宁波顺圆运输有限公司',
-    openTime: '07:00 - 22:00',
-    booking: '易港通 App · 预约进场',
-    contact: '李立新 0574-8675019',
-    joinedAt: '2024-02-18'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    code: '停车场编码',
+    parked: '当前在停',
+    vacancyRate: '车位空置率',
+    address: '详细地址',
+    operator: '运营单位',
+    openTime: '开放时间',
+    booking: '预约方式',
+    contact: '联系人 / 电话',
+    joinedAt: '接入时间'
 }
 
-const parkingTrend = [255, 232, 245, 218, 228, 262, 277, 248, 252, 232, 258, 282]
-
-const periodRows = [
-    { slot: '06:00-08:00', enter: 89, exit: 89, parking: 129, occupancy: '34.4%' },
-    { slot: '08:00-10:00', enter: 93, exit: 60, parking: 162, occupancy: '43.2%' },
-    { slot: '10:00-12:00', enter: 97, exit: 64, parking: 195, occupancy: '52.0%' },
-    { slot: '14:00-16:00', enter: 86, exit: 54, parking: 227, occupancy: '60.5%' },
-    { slot: '16:00-18:00', enter: 78, exit: 45, parking: 260, occupancy: '69.3%' },
-    { slot: '18:00-20:00', enter: 65, exit: 32, parking: 293, occupancy: '78.1%' }
-]
-
-const dailyRows = [
-    { date: '2026-11-10', enter: 893, exit: 825, peak: '69.7%', turnover: '2.4' },
-    { date: '2026-11-09', enter: 591, exit: 562, peak: '82.7%', turnover: '1.6' },
-    { date: '2026-11-08', enter: 777, exit: 759, peak: '61.6%', turnover: '2.1' },
-    { date: '2026-11-07', enter: 475, exit: 443, peak: '74.6%', turnover: '1.3' },
-    { date: '2026-11-06', enter: 638, exit: 610, peak: '85.9%', turnover: '1.7' },
-    { date: '2026-11-05', enter: 823, exit: 809, peak: '64.9%', turnover: '2.2' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 今日分时段车位使用、a2 近 6 日进出与占用，顺序与档案 detail.tables 引用一一对应
+const PERIOD_CELLS = ['slot', 'enter', 'exit', 'parking', 'occupancy']
+const DAILY_CELLS = ['date', 'enter', 'exit', 'peak', 'turnover']
 
 const periodColumns = [
     { key: 'slot', label: '时段' },
@@ -178,24 +164,34 @@ const dailyColumns = [
     { key: 'turnover', label: '周转率', num: true }
 ]
 
+// TODO-miss 停车场使用趋势折线无对应接口数据，保留演示值
+const parkingTrend = [255, 232, 245, 218, 228, 262, 277, 248, 252, 232, 258, 282]
+
 // 涉港企业分析弹窗·停车场详情视图（停车场列表行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortParkingDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
+            basic: mapKv(null, BASIC_LABELS),
             periodColumns,
             dailyColumns,
-            periodRows,
-            dailyRows,
+            periodRows: [],
+            dailyRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'periodRows', keys: PERIOD_CELLS },
+                { target: 'dailyRows', keys: DAILY_CELLS }
+            ]
+        },
         periodGridStyle() {
             return { gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }
         },
@@ -212,10 +208,10 @@ export default {
     },
     methods: {
         onPeriodExport() {
-            exportCsv('今日分时段车位使用', periodColumns.map(col => col.label), periodRows.map(row => periodColumns.map(col => row[col.key])))
+            exportCsv('今日分时段车位使用', periodColumns.map(col => col.label), this.periodRows.map(row => periodColumns.map(col => row[col.key])))
         },
         onDailyExport() {
-            exportCsv('近6日进出与占用', dailyColumns.map(col => col.label), dailyRows.map(row => dailyColumns.map(col => row[col.key])))
+            exportCsv('近6日进出与占用', dailyColumns.map(col => col.label), this.dailyRows.map(row => dailyColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

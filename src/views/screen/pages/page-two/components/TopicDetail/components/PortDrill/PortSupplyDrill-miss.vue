@@ -62,7 +62,7 @@
                         </section>
                     </div>
 
-                    <!-- TODO-miss 明细行数据无接口（文档仅提供表格列/筛选项定义），保留演示数据 -->
+                    <!-- 线路明细对接 cards/supply-demand/tables/{table}/rows 通用接口 -->
                     <section class="port-drill__card">
                         <div class="port-drill__head">
                             <h4>主要线路运价明细 TOP8</h4>
@@ -84,9 +84,9 @@
                                 <span v-for="col in routeColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredRouteRows" :key="row.route" class="port-drill__tr is-clickable" :style="routeGridStyle" @click="openRouteDetail(row)">
+                                <div v-for="row in filteredRouteRows" :key="row.id" class="port-drill__tr is-clickable" :style="routeGridStyle" @click="openRouteDetail(row)">
                                     <span v-for="col in routeColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
-                                        <span v-if="col.key === 'delta'" :class="['port-drill__delta', row.up ? 'is-up' : 'is-down']">{{ row.up ? '▲' : '▼' }} {{ row.delta }}%</span>
+                                        <span v-if="col.key === 'delta'" class="port-drill__delta">{{ row.delta }}</span>
                                         <i v-else-if="col.key === 'market'" :class="['port-drill__badge', marketClass(row.market)]">{{ row.market }}</i>
                                         <template v-else>{{ row[col.key] }}</template>
                                     </span>
@@ -96,7 +96,7 @@
                         </div>
                     </section>
 
-                    <!-- TODO-miss 明细行数据无接口（文档仅提供表格列/筛选项定义），保留演示数据 -->
+                    <!-- 堆场明细对接 cards/supply-demand/tables/{table}/rows 通用接口 -->
                     <section class="port-drill__card">
                         <div class="port-drill__head">
                             <h4>堆场作业明细 TOP8</h4>
@@ -118,7 +118,7 @@
                                 <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">{{ col.label }}</span>
                             </div>
                             <div class="port-drill__tbody">
-                                <div v-for="row in filteredYardRows" :key="row.name" class="port-drill__tr is-clickable" :style="yardGridStyle" @click="openYardDetail(row)">
+                                <div v-for="row in filteredYardRows" :key="row.id" class="port-drill__tr is-clickable" :style="yardGridStyle" @click="openYardDetail(row)">
                                     <span v-for="col in yardColumns" :key="col.key" :class="{ 'port-drill__num': col.num }">
                                         <i v-if="col.key === 'status'" :class="['port-drill__badge', yardStatusClass(row.status)]">{{ row.status }}</i>
                                         <template v-else>{{ row[col.key] }}</template>
@@ -135,8 +135,8 @@
                     <div class="port-drill__detail-head">
                         <span class="port-drill__crumb">当前记录：<strong :title="detail.record.route || detail.record.name">{{ detail.record.route || detail.record.name }}</strong> · 来自 集卡供需运行分析</span>
                     </div>
-                    <PortRouteDetail v-if="detail.type === 'route'" :record="detail.record" />
-                    <PortYardWorkDetail v-else-if="detail.type === 'yard'" :record="detail.record" />
+                    <PortRouteDetail v-if="detail.type === 'route'" :record="detail.record" card="supply-demand" :table="routeTable" :data-version="dataVersion" />
+                    <PortYardWorkDetail v-else-if="detail.type === 'yard'" :record="detail.record" card="supply-demand" :table="yardTable" :data-version="dataVersion" />
                 </div>
             </transition>
         </div>
@@ -146,13 +146,13 @@
 <script>
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
-import { exportCsv, lightLineOption } from './shared-miss'
-import { getContainerSupplyDetail } from '@/api/screen/port-container-miss'
+import { exportCsv, lightLineOption, mapCellsRow, uniqueValues } from './shared-miss'
+import { getContainerSupplyDetail, getContainerCardRows } from '@/api/screen/port-container-miss'
 import { toNum } from '@/views/screen/pages/page-two/utils'
 import PortRouteDetail from './PortRouteDetail-miss'
 import PortYardWorkDetail from './PortYardWorkDetail-miss'
 
-// TODO-miss 分口岸运价指数 / 堆场空箱率数值接口已对接，明细行数据无接口，以下表格为演示数据
+// TODO-miss 分口岸运价指数 / 堆场空箱率数值接口已对接，以下横条为接口失败时的演示兜底值
 const portPriceRows = [
     { name: '北仑口岸', value: 112 },
     { name: '梅山口岸', value: 109 },
@@ -170,27 +170,10 @@ const yardEmptyRows = [
     { name: '镇海集装箱堆场', value: 22.7 }
 ]
 
-const routeRows = [
-    { route: '北仑—义乌', price: 4180, delta: 2.4, up: true, sample: 1286, market: '紧缺' },
-    { route: '北仑—杭州', price: 3260, delta: 1.2, up: false, sample: 2140, market: '宽松' },
-    { route: '北仑—金华', price: 3480, delta: 0.8, up: true, sample: 1072, market: '平稳' },
-    { route: '梅山—台州', price: 2860, delta: 0.6, up: false, sample: 864, market: '平稳' },
-    { route: '大榭—萧山', price: 2940, delta: 0.4, up: true, sample: 742, market: '平稳' },
-    { route: '镇海—诸暨', price: 2420, delta: 1.1, up: false, sample: 620, market: '紧缺' },
-    { route: '穿山—温州', price: 3680, delta: 1.6, up: true, sample: 538, market: '宽松' },
-    { route: '北仑—绍兴', price: 3080, delta: 0.5, up: true, sample: 512, market: '平稳' }
-]
-
-const yardRows = [
-    { name: '北仑一期堆场', region: '北仑区', boxes: 4820, empty: '41.2%', turnover: '4.2次/月', status: '空箱积压' },
-    { name: '梅山国际堆场', region: '北仑区', boxes: 3960, empty: '38.6%', turnover: '4.6次/月', status: '空箱积压' },
-    { name: '大榭招商堆场', region: '北仑区', boxes: 3240, empty: '34.8%', turnover: '5.1次/月', status: '正常' },
-    { name: '穿山港区堆场', region: '北仑区', boxes: 2860, empty: '29.4%', turnover: '5.4次/月', status: '正常' },
-    { name: '北仑三期堆场', region: '北仑区', boxes: 2140, empty: '26.1%', turnover: '5.8次/月', status: '正常' },
-    { name: '镇海集装箱堆场', region: '镇海区', boxes: 1620, empty: '22.7%', turnover: '6.1次/月', status: '正常' },
-    { name: '南仑联运堆场', region: '北仑区', boxes: 1280, empty: '24.3%', turnover: '5.6次/月', status: '顺畅' },
-    { name: '梅山联运堆场', region: '北仑区', boxes: 960, empty: '23.6%', turnover: '5.2次/月', status: '顺畅' }
-]
+// TODO-miss 供需明细表列定义文档未给出，列序按原型口径映射，待后端确认表定义后调整：
+// main 分区 tables 按顺序对应两张明细表（t1 线路运价明细、t2 堆场作业明细）
+const ROUTE_CELLS = ['route', 'price', 'delta', 'sample', 'market']
+const YARD_CELLS = ['name', 'region', 'boxes', 'empty', 'turnover', 'status']
 
 const routeColumns = [
     { key: 'route', label: '线路' },
@@ -212,7 +195,7 @@ const yardColumns = [
 // 涉港集卡专题·集卡供需运行一级下钻弹窗（点击右侧「集卡供需运行」模块打开）；
 // 弹窗内「分析视图 ↔ 详情视图」为显隐切换（transition 动画，非二级弹窗），
 // 线路明细行 → 线路运价详情、堆场明细行 → 堆场作业详情；
-// 详情接口对接：4 图表按文档固定顺序渲染，明细行数据保留演示值
+// 详情接口对接：4 图表按文档固定顺序渲染，明细表名从 main 分区 tables[].table 获取后走 rows 通用接口
 export default {
     name: 'PortSupplyDrill',
     components: { ScreenDialog, PortRouteDetail, PortYardWorkDetail },
@@ -227,10 +210,13 @@ export default {
             marketFilter: '',
             yardKeyword: '',
             yardStatusFilter: '',
-            marketOptions: ['紧缺', '宽松', '平稳'],
-            yardStatusOptions: ['空箱积压', '正常', '顺畅'],
             routeColumns,
             yardColumns,
+            // 线路/堆场列表（rows 接口返回后覆盖）：表名从 main 分区 tables[].table 按顺序获取
+            routeRows: [],
+            yardRows: [],
+            routeTable: '',
+            yardTable: '',
             // 4 图表（detail 接口返回后覆盖）：运价指数折线 / 分口岸横条 / 堆场空箱率横条 / 平均空箱率折线
             priceChart: { title: '近12个月集卡运价指数（2024年＝100）', labels: [], values: [] },
             emptyChart: { title: '近12个月港区堆场平均空箱率（%）', labels: [], values: [] },
@@ -252,6 +238,13 @@ export default {
         yardGridStyle() {
             return { gridTemplateColumns: '1.6fr 0.9fr 1.2fr 0.9fr 1fr 1fr' }
         },
+        // 筛选下拉选项按列表真实数据生成（表定义 filters 无查询接口，选项接口口径未知）
+        marketOptions() {
+            return uniqueValues(this.routeRows, 'market')
+        },
+        yardStatusOptions() {
+            return uniqueValues(this.yardRows, 'status')
+        },
         // 详情类型对应的弹窗标题
         dialogTitle() {
             if (!this.detail) return '集卡供需运行分析'
@@ -270,12 +263,12 @@ export default {
             return this.yardEmptyRows.map(item => ({ ...item, width: max ? Math.round(item.value / max * 100) : 0 }))
         },
         filteredRouteRows() {
-            return routeRows.filter(row =>
+            return this.routeRows.filter(row =>
                 (!this.routeKeyword || row.route.includes(this.routeKeyword)) &&
                 (!this.marketFilter || row.market === this.marketFilter))
         },
         filteredYardRows() {
-            return yardRows.filter(row =>
+            return this.yardRows.filter(row =>
                 (!this.yardKeyword || row.name.includes(this.yardKeyword)) &&
                 (!this.yardStatusFilter || row.status === this.yardStatusFilter))
         }
@@ -320,15 +313,17 @@ export default {
         marketClass(market) {
             return { 紧缺: 'is-red', 宽松: 'is-green', 平稳: 'is-gray' }[market] || 'is-gray'
         },
-        // 集卡供需运行分析（main）：4 图表按文档固定顺序渲染
+        // 集卡供需运行分析（main）：4 图表按文档固定顺序渲染，并取两张明细表名拉取列表
         loadDetail() {
             getContainerSupplyDetail({ dataVersion: this.dataVersion }).then(res => {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
-                    // 无数据：折线置空、横条置空
+                    // 无数据：折线置空、横条置空、列表置空
                     this.priceChart = { ...this.priceChart, values: [] }
                     this.emptyChart = { ...this.emptyChart, values: [] }
                     this.portPriceRows = []
                     this.yardEmptyRows = []
+                    this.routeRows = []
+                    this.yardRows = []
                     this.$nextTick(this.draw)
                     return
                 }
@@ -361,22 +356,47 @@ export default {
                         this.emptyChart = { title: emptyC.title || this.emptyChart.title, labels: emptyC.x, values: first.data.map(value => toNum(value, 0)) }
                     }
                 }
+                // 明细表名（t1…）从 main 分区 tables[].table 按顺序获取：t1 线路运价、t2 堆场作业
+                const tables = Array.isArray(data.tables) ? data.tables : []
+                this.routeTable = (tables[0] && tables[0].table) || ''
+                this.yardTable = (tables[1] && tables[1].table) || ''
+                this.loadRouteRows()
+                this.loadYardRows()
                 this.$nextTick(this.draw)
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 线路明细（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        // TODO-miss 接口 total 可能超过单页上限，总数展示/翻页待后端确认分页方案后调整
+        loadRouteRows() {
+            if (!this.routeTable) return
+            getContainerCardRows('supply-demand', this.routeTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.routeRows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.routeRows = list.map(item => mapCellsRow(item, ROUTE_CELLS))
+            }).catch(() => {}) // 失败显示空态
+        },
+        // 堆场明细（rows 通用接口）：单页上限 100，固定拉第一页 100 条后本地过滤
+        loadYardRows() {
+            if (!this.yardTable) return
+            getContainerCardRows('supply-demand', this.yardTable, { page: 1, pageSize: 100, dataVersion: this.dataVersion }).then(res => {
+                if (res && res.meta && res.meta.dataState === 'NO_DATA') {
+                    this.yardRows = []
+                    return
+                }
+                const data = (res && res.data) || {}
+                const list = Array.isArray(data.list) ? data.list : []
+                this.yardRows = list.map(item => mapCellsRow(item, YARD_CELLS))
             }).catch(() => {}) // 失败显示空态
         },
         yardStatusClass(status) {
             return { 空箱积压: 'is-orange', 正常: 'is-green', 顺畅: 'is-blue' }[status] || 'is-gray'
         },
         onRouteExport() {
-            // 环比列拼装涨跌箭头后导出
-            const exportRows = this.filteredRouteRows.map(row => [
-                row.route,
-                row.price,
-                (row.up ? '▲' : '▼') + ' ' + row.delta + '%',
-                row.sample,
-                row.market
-            ])
-            exportCsv('主要线路运价明细', routeColumns.map(col => col.label), exportRows)
+            exportCsv('主要线路运价明细', routeColumns.map(col => col.label), this.filteredRouteRows.map(row => routeColumns.map(col => row[col.key])))
         },
         onYardExport() {
             exportCsv('堆场作业明细', yardColumns.map(col => col.label), this.filteredYardRows.map(row => yardColumns.map(col => row[col.key])))

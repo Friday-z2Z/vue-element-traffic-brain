@@ -123,39 +123,30 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（除车牌号取自点击行），待接口确认后替换
-const basic = {
-    bookingNo: 'YY-258045',
-    yard: '梅山国际堆场',
-    period: '09:00-12:00',
-    arriveTime: '2026-11-02 08:26',
-    startTime: '2026-11-03 10:47',
-    finishTime: '2026-11-04 12:38'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    bookingNo: '预约单号',
+    yard: '堆场',
+    period: '预约时段',
+    arriveTime: '到场时间',
+    startTime: '开始作业',
+    finishTime: '提箱完成'
 }
 
-const recordStat = { totalHours: 4.9, overHours: 0.7, reason: '闸口拥堵', handle: '已减免' }
+const STAT_LABELS = {
+    totalHours: '总耗时',
+    overHours: '超时时长',
+    reason: '超时原因',
+    handle: '处理状态'
+}
 
-const hoursTrend = [2.1, 2.45, 2.55, 2.3, 2.4, 2.15, 2.3, 2.0, 2.1, 2.5, 2.25, 2.5]
-
-const overRows = [
-    { booking: 'YY34501', plate: '浙B-P69A4', yard: '北仑一期堆场', duration: '0.3 h', reason: '堆场排队' },
-    { booking: 'YY34502', plate: '浙B-M18J5', yard: '北仑三期堆场', duration: '1.3 h', reason: '闸口拥堵' },
-    { booking: 'YY34503', plate: '浙B-D90G4', yard: '梅山国际堆场', duration: '2.3 h', reason: '单证不全' },
-    { booking: 'YY34504', plate: '浙B-D5PE7', yard: '大榭招商堆场', duration: '0.7 h', reason: '堆场排队' },
-    { booking: 'YY34505', plate: '浙B-M84E5', yard: '穿山港区堆场', duration: '1.7 h', reason: '机械故障' },
-    { booking: 'YY34506', plate: '浙B-P20E8', yard: '镇海散货堆场', duration: '2.7 h', reason: '单证不全' }
-]
-
-const rateRows = [
-    { yard: '北仑一期堆场', total: 397, over: 38, rate: '9.6%' },
-    { yard: '北仑三期堆场', total: 345, over: 58, rate: '16.8%' },
-    { yard: '梅山国际堆场', total: 123, over: 6, rate: '4.9%' },
-    { yard: '大榭招商堆场', total: 71, over: 9, rate: '12.7%' },
-    { yard: '穿山港区堆场', total: 208, over: 39, rate: '18.8%' },
-    { yard: '镇海散货堆场', total: 157, over: 11, rate: '7.0%' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 超时明细、a2 分堆场超时率，顺序与档案 detail.tables 引用一一对应
+const OVER_CELLS = ['booking', 'plate', 'yard', 'duration', 'reason']
+const RATE_CELLS = ['yard', 'total', 'over', 'rate']
 
 const overColumns = [
     { key: 'booking', label: '预约单号' },
@@ -172,25 +163,35 @@ const rateColumns = [
     { key: 'rate', label: '超时率', num: true }
 ]
 
+// TODO-miss 近 12 个月平均提箱时长折线无对应接口数据，保留演示值
+const hoursTrend = [2.1, 2.45, 2.55, 2.3, 2.4, 2.15, 2.3, 2.0, 2.1, 2.5, 2.25, 2.5]
+
 // 提箱效率分析弹窗·提箱超时详情视图（提箱超时明细行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 统计卡/栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortPickupDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
-            recordStat,
+            basic: mapKv(null, BASIC_LABELS),
+            recordStat: mapKv(null, STAT_LABELS),
             overColumns,
             rateColumns,
-            overRows,
-            rateRows,
+            overRows: [],
+            rateRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS, recordStat: STAT_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'overRows', keys: OVER_CELLS },
+                { target: 'rateRows', keys: RATE_CELLS }
+            ]
+        },
         overGridStyle() {
             return { gridTemplateColumns: '1fr 1fr 1.3fr 0.9fr 1fr' }
         },
@@ -207,10 +208,10 @@ export default {
     },
     methods: {
         onOverExport() {
-            exportCsv('超时明细', overColumns.map(col => col.label), overRows.map(row => overColumns.map(col => row[col.key])))
+            exportCsv('超时明细', overColumns.map(col => col.label), this.overRows.map(row => overColumns.map(col => row[col.key])))
         },
         onRateExport() {
-            exportCsv('分堆场超时率', rateColumns.map(col => col.label), rateRows.map(row => rateColumns.map(col => row[col.key])))
+            exportCsv('分堆场超时率', rateColumns.map(col => col.label), this.rateRows.map(row => rateColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

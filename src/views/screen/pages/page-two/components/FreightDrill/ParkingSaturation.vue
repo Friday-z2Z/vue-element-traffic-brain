@@ -10,8 +10,7 @@
         <section class="parking-saturation__card">
             <div class="parking-saturation__card-head">
                 <div class="parking-saturation__card-title">停车场饱和度清单(今日)</div>
-                <span v-if="total !== null" class="parking-saturation__count">共 {{ total }} 条</span>
-                <el-button size="mini" class="parking-saturation__export">导出</el-button>
+                <FreightExportButton :count="total" :columns="columns" :rows="filteredRows" filename="停车场饱和度清单" />
             </div>
             <div class="parking-saturation__filters">
                 <span>停车场名称</span>
@@ -35,6 +34,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { tooltip } from '@/views/screen/utils/chartOption'
 import { getFacilitySnapshots, getPortRecords } from '@/api/screen/freight'
@@ -45,6 +45,7 @@ const LEVELS = ['高', '中', '低']
 
 export default {
     name: 'ParkingSaturation',
+    components: { FreightExportButton },
     mixins: [EChartMixin],
     props: {
         // /v1/freight/parking/overview 的 overview：utilizationRate / vacancyRate 为真实值

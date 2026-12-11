@@ -125,37 +125,21 @@
 
 <script>
 import * as echarts from 'echarts'
-import { exportCsv, lightLineOption, DETAIL_MONTH_LABELS } from './shared-miss'
+import { exportCsv, lightLineOption, mapKv, DETAIL_MONTH_LABELS } from './shared-miss'
+import archiveMixin from './archiveMixin-miss'
 
-// TODO-miss 演示数据：以下均为原型 mock（统计卡/类型档案取自点击行，车辆/企业清单为固定 mock），待接口确认后替换
-const basic = {
-    period: '2026-10-24 ～ 2026-10-30（近 7 天）',
-    vehicles: '54 辆',
-    region: '北仑区',
-    source: '安全监管·预警库（联网联控 + 卡口 + 浙运安）'
+// 档案 kv 标签 → 字段映射（5.2 接口 kv 按标签匹配覆盖，未匹配标签的字段显示空态）
+const BASIC_LABELS = {
+    period: '统计周期',
+    vehicles: '涉及车辆',
+    region: '主要发生区县',
+    source: '数据来源'
 }
 
-const trend = [4, 2, 2, 3, 2, 3, 4, 4, 2, 4, 3, 3]
-
-const vehicleRows = [
-    { plate: '浙B-H13C6', enterprise: '镇海石化物流有限公司', time: '2026-11-08 8:47', place: '江北区洪塘街道', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' },
-    { plate: '浙B-H30G4', enterprise: '宁波安能物流有限公司', time: '2026-11-04 9:56', place: '鄞州区邱隘镇', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' },
-    { plate: '浙B-H19J4', enterprise: '镇海石化物流有限公司', time: '2026-11-01 10:25', place: '镇海区蛟川街道', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' },
-    { plate: '浙B-F76C5', enterprise: '浙江甬运物流有限公司', time: '2026-11-07 11:47', place: '宁海县西店镇', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' },
-    { plate: '浙B-B79C8', enterprise: '宁波安运货运有限公司', time: '2026-11-03 12:25', place: '奉化区西坞街道', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' },
-    { plate: '浙B-H41J6', enterprise: '宁波众联供应链有限公司', time: '2026-11-10 13:47', place: '慈溪市观海卫镇', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' },
-    { plate: '浙B-P21E8', enterprise: '宁波众联供应链有限公司', time: '2026-11-02 14:16', place: '余姚市泗门镇', remark: '经营许可证到期，车辆营运证仍有效', status: '处置中' }
-]
-
-const enterpriseRows = [
-    { name: '慈溪市通达货运有限公司', vehicles: '1 辆', count: '2 条', rate: '91.8%', status: '已办结' },
-    { name: '镇海石化物流有限公司', vehicles: '1 辆', count: '11 条', rate: '77.3%', status: '整改中' },
-    { name: '宁波安能物流有限公司', vehicles: '3 辆', count: '4 条', rate: '62.8%', status: '已办结' },
-    { name: '镇海石化物流有限公司', vehicles: '3 辆', count: '3 条', rate: '88.1%', status: '已办结' },
-    { name: '浙江甬运物流有限公司', vehicles: '2 辆', count: '7 条', rate: '73.7%', status: '已办结' },
-    { name: '宁波安运货运有限公司', vehicles: '2 辆', count: '5 条', rate: '97.2%', status: '整改中' },
-    { name: '宁波众联供应链有限公司', vehicles: '2 辆', count: '9 条', rate: '82.7%', status: '已办结' }
-]
+// 档案子表列序按原型口径映射（接口文档未给出子表列定义）：
+// a1 涉及车辆清单、a2 涉及企业清单，顺序与档案 detail.tables 引用一一对应
+const VEHICLE_CELLS = ['plate', 'enterprise', 'time', 'place', 'remark', 'status']
+const ENTERPRISE_CELLS = ['name', 'vehicles', 'count', 'rate', 'status']
 
 const vehicleColumns = [
     { key: 'plate', label: '车牌' },
@@ -174,24 +158,34 @@ const enterpriseColumns = [
     { key: 'status', label: '状态' }
 ]
 
+// TODO-miss 近 12 个月预警趋势折线无对应接口数据，保留演示值
+const trend = [4, 2, 2, 3, 2, 3, 4, 4, 2, 4, 3, 3]
+
 // 安全预警监测分析弹窗·预警类型详情视图（预警明细行点击显隐切换，非二级弹窗）；
-// 数据为演示 mock，待接口确认后替换数据源
+// 档案数据走 5.2/5.3 通用接口（kv 栅格 + a1/a2 子表），无档案字段显示空态
 export default {
     name: 'PortSafetyDetail',
-    props: {
-        record: { type: Object, required: true }
-    },
+    mixins: [archiveMixin],
     data() {
         return {
-            basic,
+            basic: mapKv(null, BASIC_LABELS),
             vehicleColumns,
             enterpriseColumns,
-            vehicleRows,
-            enterpriseRows,
+            vehicleRows: [],
+            enterpriseRows: [],
             chart: null
         }
     },
     computed: {
+        kvMaps() {
+            return { basic: BASIC_LABELS }
+        },
+        childTables() {
+            return [
+                { target: 'vehicleRows', keys: VEHICLE_CELLS },
+                { target: 'enterpriseRows', keys: ENTERPRISE_CELLS }
+            ]
+        },
         vehicleGridStyle() {
             return { gridTemplateColumns: '1fr 1.6fr 1.2fr 1.2fr 2fr 0.9fr' }
         },
@@ -211,10 +205,10 @@ export default {
             return { 已办结: 'is-green', 整改中: 'is-orange' }[status] || 'is-gray'
         },
         onVehicleExport() {
-            exportCsv('涉及车辆清单', vehicleColumns.map(col => col.label), vehicleRows.map(row => vehicleColumns.map(col => row[col.key])))
+            exportCsv('涉及车辆清单', vehicleColumns.map(col => col.label), this.vehicleRows.map(row => vehicleColumns.map(col => row[col.key])))
         },
         onEnterpriseExport() {
-            exportCsv('涉及企业清单', enterpriseColumns.map(col => col.label), enterpriseRows.map(row => enterpriseColumns.map(col => row[col.key])))
+            exportCsv('涉及企业清单', enterpriseColumns.map(col => col.label), this.enterpriseRows.map(row => enterpriseColumns.map(col => row[col.key])))
         },
         dispose() {
             if (this.chart) {

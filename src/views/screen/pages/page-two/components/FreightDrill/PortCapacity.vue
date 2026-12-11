@@ -8,8 +8,8 @@
                 <div class="capacity__fields"><div v-for="item in detailFields" :key="item[0]" :class="{ 'capacity__field--wide': item[0] === '注册地址' }"><span>{{ item[0] }}</span><b>{{ item[1] }}</b></div></div>
             </section>
             <section class="capacity__card"><h4>近 5 年年业务量（万TEU）</h4><div ref="detailChart" class="capacity__chart" /></section>
-            <section class="capacity__card"><h4>年度业务量（万TEU） <button class="capacity__export" type="button" @click="exportRows('年度业务量', annualRows, ['年度', '业务量', '同比', '主要航线'])">导出</button></h4><div class="capacity__table"><div class="capacity__row capacity__row--four capacity__row--head"><span>年度</span><span>业务量</span><span>同比</span><span>主要航线</span></div><div v-for="row in annualRows" :key="row[0]" class="capacity__row capacity__row--four"><span v-for="(cell, i) in row" :key="i">{{ cell }}</span></div></div></section>
-            <section class="capacity__card"><h4>主要合作方 <button class="capacity__export" type="button" @click="exportRows('主要合作方', partners, ['合作方', '合作类型', '年箱量(TEU)', '合作年限'])">导出</button></h4><div class="capacity__table"><div class="capacity__row capacity__row--four capacity__row--head"><span>合作方</span><span>合作类型</span><span>年箱量(TEU)</span><span>合作年限</span></div><div v-for="row in partners" :key="row[0]" class="capacity__row capacity__row--four"><span v-for="(cell, i) in row" :key="i">{{ cell }}</span></div></div></section>
+            <section class="capacity__card"><h4>年度业务量（万TEU） <FreightExportButton :columns="['年度', '业务量', '同比', '主要航线']" :rows="annualRows" filename="年度业务量" /></h4><div class="capacity__table"><div class="capacity__row capacity__row--four capacity__row--head"><span>年度</span><span>业务量</span><span>同比</span><span>主要航线</span></div><div v-for="row in annualRows" :key="row[0]" class="capacity__row capacity__row--four"><span v-for="(cell, i) in row" :key="i">{{ cell }}</span></div></div></section>
+            <section class="capacity__card"><h4>主要合作方 <FreightExportButton :columns="['合作方', '合作类型', '年箱量(TEU)', '合作年限']" :rows="partners" filename="主要合作方" /></h4><div class="capacity__table"><div class="capacity__row capacity__row--four capacity__row--head"><span>合作方</span><span>合作类型</span><span>年箱量(TEU)</span><span>合作年限</span></div><div v-for="row in partners" :key="row[0]" class="capacity__row capacity__row--four"><span v-for="(cell, i) in row" :key="i">{{ cell }}</span></div></div></section>
         </template>
         <template v-else>
             <div class="capacity__tabs"><button v-for="item in ['整体运输能力', '效率分析']" :key="item" type="button" :class="{ active: tab === item }" @click="switchTab(item)">{{ item }}</button></div>
@@ -19,17 +19,19 @@
                 <section class="capacity__card"><h4>{{ tab === '整体运输能力' ? '企业区域分布' : '提箱时长分布（预约→提箱）' }} <small>易港通</small></h4><div ref="chart2" class="capacity__chart" /></section>
             </div>
             <section v-if="tab === '效率分析'" class="capacity__card"><h4>平均提箱时长月度趋势 <small>小时</small></h4><div ref="chart3" class="capacity__chart" /></section>
-            <section v-else class="capacity__card"><h4>货代/船代企业清单(TOP8) <small>易港通</small><small>共 {{ filtered.length }} 条</small><button class="capacity__export" type="button" @click="exportRows('货代船代企业清单', filtered.map(row => row.slice(0, 3)), ['企业名称', '类型', '年业务量'])">导出</button></h4><div class="capacity__filter">企业名称 <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" /></div><div class="capacity__table capacity__table--list"><div class="capacity__row capacity__row--head"><span>企业名称</span><span>类型</span><span>年业务量</span></div><div v-for="row in filtered" :key="row[3].id" class="capacity__row capacity__row--click" @click="openDetail(row)"><span>{{ row[0] }}</span><span>{{ row[1] }}</span><span>{{ row[2] }}</span></div><div v-if="!filtered.length" class="capacity__empty">暂无匹配企业</div></div></section>
+            <section v-else class="capacity__card"><h4>货代/船代企业清单(TOP8) <small>易港通</small><FreightExportButton :count="filtered.length" :columns="['企业名称', '类型', '年业务量']" :rows="filtered" filename="货代船代企业清单" /></h4><div class="capacity__filter">企业名称 <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" /></div><div class="capacity__table capacity__table--list"><div class="capacity__row capacity__row--head"><span>企业名称</span><span>类型</span><span>年业务量</span></div><div v-for="row in filtered" :key="row[3].id" class="capacity__row capacity__row--click" @click="openDetail(row)"><span>{{ row[0] }}</span><span>{{ row[1] }}</span><span>{{ row[2] }}</span></div><div v-if="!filtered.length" class="capacity__empty">暂无匹配企业</div></div></section>
         </template>
     </div>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import request from '@/utils/request'
 import { getPortRecords } from '@/api/screen/freight'
 import { getBusinessYear, pickData } from '../../utils'
 
 export default {
     name: 'PortCapacity',
+    components: { FreightExportButton },
     data() { return { tab: '整体运输能力', period: '日', keyword: '', selected: null, charts: [], capacity: {}, pickup: {}, agencies: [], efficiency: [], asOfDate: '', version: '', annual: [], partnerRecords: [] } },
     computed: {
         periods() { return this.tab === '整体运输能力' ? ['日'] : ['月'] },
@@ -103,7 +105,6 @@ export default {
             this.$nextTick(() => this.draw('detailChart', this.annualRows.map(r => r[0]), [{ name: '业务量', type: 'bar', data: this.annualRows.map(r => r[1]) }], '万TEU'))
         },
         back() { this.disposeCharts(); this.selected = null; this.$emit('detail-change', false); this.$nextTick(this.renderCharts) },
-        exportRows(name, rows, header) { const csv = [header, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) },
         draw(ref, labels, series, unit) {
             const el = this.$refs[ref]; if (!el) return
             const chart = this.$Echarts.init(el); this.charts.push(chart)

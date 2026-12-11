@@ -1,0 +1,396 @@
+// 运行状态弹窗：白卡 + 蓝竖条标题（与危险运输其他弹窗同款），
+// 四个胶囊页签（货运分析 / 托运方统计 / 运单分析 / 一单四状态）
+.danger-operation-dialog {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    // ── 胶囊页签 ────────────────────────────────────────────
+    &__tabs {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__tab {
+        padding: 6px 20px;
+        border: 1px solid #dbe8f8;
+        border-radius: 16px;
+        background: #fff;
+        color: #5b7295;
+        font-size: 14px;
+        cursor: pointer;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+            color: #2f7cf5;
+        }
+
+        &.is-active {
+            border-color: #2f7cf5;
+            background: #2f7cf5;
+            color: #fff;
+        }
+
+        // 一单四状态内的单据子页签（更小一号）
+        &--sub {
+            padding: 4px 14px;
+            font-size: 13px;
+        }
+    }
+
+    &__card {
+        padding: 14px 16px;
+        background: #fbfdff;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+        min-width: 0;
+
+        &--full {
+            grid-column: 1 / -1;
+        }
+    }
+
+    &__card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    &__card-title {
+        position: relative;
+        padding-left: 9px;
+        color: #2d4066;
+        font-weight: 600;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 3px;
+            bottom: 3px;
+            width: 3px;
+            border-radius: 2px;
+            background: #2f7cf5;
+        }
+    }
+
+    &__info {
+        color: #8fb4e8;
+        font-size: 14px;
+    }
+
+    &__count {
+        color: #8697ad;
+        font-size: 12px;
+        padding: 0 7px;
+        line-height: 16px;
+        background: rgba(47, 124, 245, 0.08);
+        border-radius: 8px;
+    }
+
+    &__export {
+        margin-left: auto;
+        padding: 3px 16px;
+        border: 1px solid #2f7cf5;
+        border-radius: 4px;
+        background: #fff;
+        color: #2f7cf5;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: rgba(47, 124, 245, 0.08);
+        }
+    }
+
+    // ── 统计卡区：一行四张浅蓝卡（车辆弹窗同款）────────────
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    &__stat {
+        padding: 12px 16px;
+        background: #f3f8fe;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+    }
+
+    &__stat-label {
+        display: block;
+        font-size: 13px;
+        color: #5b7295;
+    }
+
+    &__stat-value {
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #1f2d3d;
+
+        em {
+            margin-left: 3px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #8697ad;
+        }
+    }
+
+    // ── 图表 ────────────────────────────────────────────────
+    &__chart {
+        height: 210px;
+
+        &--tall {
+            height: 250px;
+        }
+    }
+
+    // ── 占比环图：左图右图例 ────────────────────────────────
+    &__pie {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 210px;
+    }
+
+    &__pie-wrap {
+        position: relative;
+        flex: 0 0 52%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__pie-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+
+        strong {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1;
+            color: #1b3a63;
+        }
+    }
+
+    &__pie-legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 13px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #2d4066;
+            white-space: nowrap;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    &__legend-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-percent {
+        margin-left: auto;
+        font-weight: 700;
+        color: #2f7cf5;
+    }
+
+    // ── 趟次排行：名称 + 渐变进度条 + 数值 ──────────────────
+    &__rank {
+        height: 210px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__rank-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__rank-name {
+        flex: 0 0 90px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        color: #5b7295;
+
+        // 托运方企业名较长
+        &--wide {
+            flex: 0 0 190px;
+        }
+    }
+
+    &__rank-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 9px;
+        border-radius: 5px;
+        background: rgba(148, 180, 220, 0.3);
+        overflow: hidden;
+
+        i {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 5px;
+            transform-origin: 0 50%;
+            background: linear-gradient(90deg, #bcd8ff 0%, #2d87ff 100%);
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    }
+
+    &__rank-value {
+        flex: 0 0 56px;
+        text-align: right;
+        font-size: 14px;
+        font-weight: 700;
+        color: #2d4066;
+    }
+
+    // ── 筛选行 / 表格 ───────────────────────────────────────
+    &__filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        color: #5b7295;
+        font-size: 12px;
+
+        .el-input {
+            width: 170px;
+        }
+    }
+
+    &__select {
+        width: 130px;
+    }
+
+    &__table {
+        max-height: 300px;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background: rgba(120, 150, 190, 0.4);
+            border-radius: 3px;
+        }
+    }
+
+    &__row {
+        display: grid;
+        gap: 8px;
+        align-items: center;
+        min-height: 38px;
+        padding: 0 14px;
+        color: #2d4066;
+        font-size: 13px;
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &:nth-child(even):not(.danger-operation-dialog__row--head) {
+            background: rgba(226, 238, 255, 0.45);
+        }
+
+        // 数值列右对齐
+        &--right span:not(:first-child) {
+            text-align: right;
+        }
+    }
+
+    &__row--head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        color: #5b7295;
+        font-weight: 600;
+        background: #eef4ff;
+    }
+
+    &__num {
+        font-weight: 600;
+    }
+
+    // 状态标签：完成绿 / 待处理与在途蓝 / 驳回与异常红 / 作废灰
+    &__status {
+        display: inline-block;
+        padding: 0 8px;
+        line-height: 20px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-style: normal;
+
+        &.is-ok {
+            color: #14a06e;
+            background: rgba(20, 160, 110, 0.12);
+        }
+
+        &.is-info {
+            color: #2d87ff;
+            background: rgba(45, 135, 255, 0.12);
+        }
+
+        &.is-err {
+            color: #e34d59;
+            background: rgba(227, 77, 89, 0.12);
+        }
+
+        &.is-off {
+            color: #8697ad;
+            background: rgba(134, 151, 173, 0.14);
+        }
+    }
+
+    &__empty {
+        padding: 20px 0;
+        color: #8697ad;
+        font-size: 13px;
+        text-align: center;
+    }
+}

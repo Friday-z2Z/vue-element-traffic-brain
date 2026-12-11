@@ -45,7 +45,7 @@
                         <div v-else class="freight-drill__chart-empty">暂无港内和外部停车位空置率数据</div>
                     </div>
                 </div>
-                <div class="freight-drill__heading"><i />{{ listTitle }}<span v-if="total !== null">共 {{ total }} 条</span><el-button v-if="rows.length" size="mini">导出</el-button></div>
+                <div class="freight-drill__heading"><i />{{ listTitle }}<FreightExportButton :count="total" :columns="columns.map(col => col.label)" :rows="rows.map(row => columns.map(col => display(row[col.key], col.key)))" :filename="listTitle" /></div>
                 <div v-if="keywordLabel" class="freight-drill__filters">
                     <span>{{ keywordLabel }}</span>
                     <el-input v-model.trim="parkingKeyword" size="mini" clearable placeholder="请输入关键词" @keyup.enter.native="searchParking" @clear="searchParking" />
@@ -69,6 +69,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import { ScreenDialog } from '@/views/screen/components'
 import Empty from '@/components/Empty'
 import BarChart from '../PortSmooth/components/BillAnalysis/BarChart'
@@ -128,7 +129,7 @@ const LABELS = { parking: '停车场', yard: '堆场', reserved: '待入场', ar
 
 export default {
     name: 'FreightDrill',
-    components: { CapacityDrill, ScreenDialog, Empty, BarChart, VacancyChart, ParkingDetail, BookingDetail, ParkingSaturation, SaturationDetail, YardFacility, YardDetail, YardDistrictDetail, YardRegionDetail, BillsOverview, WaybillDetail, PortCapacity, PortWarning },
+    components: { FreightExportButton, CapacityDrill, ScreenDialog, Empty, BarChart, VacancyChart, ParkingDetail, BookingDetail, ParkingSaturation, SaturationDetail, YardFacility, YardDetail, YardDistrictDetail, YardRegionDetail, BillsOverview, WaybillDetail, PortCapacity, PortWarning },
     props: {
         visible: Boolean,
         topic: { type: String, default: '' },

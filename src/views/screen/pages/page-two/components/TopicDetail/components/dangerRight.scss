@@ -7,6 +7,11 @@
     gap: 12px;
     pointer-events: auto;
 
+    // 「运行状态」模块可点击打开分析弹窗
+    &__panel-link {
+        cursor: pointer;
+    }
+
     // ── 统计卡行 ──────────────────────────────────────────────
     &__cards {
         flex: 0 0 auto;

@@ -22,7 +22,14 @@
         <TaxiDialog :visible.sync="taxiVisible" :record="taxiRecord" :type="taxiType" />
         <BikeDialog :visible.sync="bikeVisible" :record="bikeRecord" :type="bikeType" />
         <BusDialog :visible.sync="busVisible" :record="busRecord" :type="busType" />
-        <CoachDialog :visible.sync="coachVisible" :record="coachRecord" :type="coachType" />
+        <CoachDialog
+            :visible.sync="coachVisible"
+            :record="coachRecord"
+            :type="coachType"
+            @locate="handleCoachLocate"
+            @track="handleCoachTrack"
+        />
+        <TrackQuery ref="trackQuery" :left-delta="20" />
     </div>
 </template>
 
@@ -39,10 +46,11 @@ import TaxiDialog from './dialogs/TaxiDialog'
 import BikeDialog from './dialogs/BikeDialog'
 import BusDialog from './dialogs/BusDialog'
 import CoachDialog from './dialogs/CoachDialog'
+import TrackQuery from '../page-two/components/TrackQuery'
 
 export default {
     name: 'PageThree',
-    components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog, CoachDialog },
+    components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog, CoachDialog, TrackQuery },
     mixins: [MapPageMixin],
     data() {
         return {
@@ -164,6 +172,21 @@ export default {
                 this.busRecord = point
                 this.busVisible = true
             }
+        },
+        handleCoachLocate(point) {
+            if (!point || point.lng === undefined || point.lat === undefined) return
+            mapService.setCenter(point.lng, point.lat)
+            this.coachVisible = false
+        },
+        handleCoachTrack(payload) {
+            const track = this.$refs.trackQuery
+            const plateNo = payload && payload.plateNo
+            if (!track || !plateNo) return
+            this.coachVisible = false
+            this.$nextTick(() => {
+                track.form.plateNo = plateNo
+                track.handleSearch()
+            })
         },
         clearLegendPoints() {
             if (this._legendReadyHandler && this.$EventBus) {
