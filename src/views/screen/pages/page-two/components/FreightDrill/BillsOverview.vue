@@ -66,27 +66,8 @@
 
 <script>
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
-
-// 进口电子货运单情况分析弹窗（原 提箱单情况分析）：按新版原型渲染结构用假数据搭建
-// 电子运单页签 = 双图（集卡进出场量+同比 / 集卡运价动向）+ 企业会员完成能力排名 TOP8 + 电子运单申请列表
-const DATES = ['07-17', '07-18', '07-19', '07-21', '07-22', '07-25', '07-27', '07-30']
-const IN_VOLUMES = [3.4, 3.9, 3.2, 2.8, 2.4, 1.9, 1.6, 1.2]
-const OUT_VOLUMES = [2.1, 2.6, 2.3, 1.9, 1.5, 1.2, 1.0, 0.8]
-const YOY_LINE = [10.2, 12.5, 11.8, 9.8, 8.6, 7.4, 6.2, 5.4]
-const PRICE_DATES = ['07-17', '07-19', '07-21', '07-25', '07-27', '07-29', '07-30']
-const PRICE_VALUES = [109.4, 108.6, 110.2, 109.8, 111.3, 110.5, 110.9]
-const TOP_COMPANIES = [
-    ['宁波甬舟物流有限公司', 86],
-    ['宁波甬远运输有限公司', 72],
-    ['宁波东海海运有限公司', 64],
-    ['宁波兴运货运有限公司', 58],
-    ['宁波浩航供应链有限公司', 52],
-    ['宁波远洋物流有限公司', 46],
-    ['宁波甬嘉供应链有限公司', 40],
-    ['宁波镇海运输有限公司', 34]
-]
-// 流量流向页签数据见 data() 的 flowPanels（省内货源地 TOP7 / 省外流向 TOP6）
+import { getPortRecords } from '@/api/screen/freight'
+import { getBusinessYear } from '../../utils'
 
 const BAR_STYLE = {
     borderRadius: [3, 3, 0, 0],
@@ -125,39 +106,57 @@ export default {
             ],
             listColumns: ['运单号', '托运方', '承运企业', '车牌号', '货物名称', '货重(吨)'],
             waybillKeyword: '',
-            listRows: Array.from({ length: 13 }, (unused, index) => {
-                const random = seededRandom('waybill' + index)
-                const pick = list => list[Math.floor(random() * list.length)]
-                const platePool = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
-                let plate = '浙B'
-                for (let i = 0; i < 5; i++) plate += platePool[Math.floor(random() * platePool.length)]
-                return [
-                    `YD2024102${String(index + 1).padStart(4, '0')}`,
-                    pick(['北仑集司堆场', '梅山保税港区', '舟山港绿园堆场', '厚岁水泥泊位', '嘉化建材市场', '宁海模具产业园', '象山乌沙山泊位', '镇海炼化泊位', '大榭招商码头', '穿山港区堆场', '甬江港区仓库', '奉化港区堆场', '慈溪物流园']),
-                    pick(['余姚物流集团', '甬绍物流公司', '中通物流公司', '华顺物流公司', '诚达货运公司', '甬舟联运公司', '北仑集运公司', '镇海石化运输公司']),
-                    plate,
-                    pick(['袋装水泥', '原料制品', '袋装油品', '模具设备', '冷冻水产', '钢材卷板', '化工原料', '纸箱日用品']),
-                    (12 + random() * 30).toFixed(1)
-                ]
-            }),
-            flowPanels: [
-                {
-                    ref: 'sourceRef',
-                    title: '省内货源地 TOP7',
-                    names: ['杭州', '绍兴', '台州', '金华', '嘉兴', '温州', '湖州'],
-                    values: [186, 128, 96, 88, 64, 52, 38]
-                },
-                {
-                    ref: 'outsideRef',
-                    title: '省外流向 TOP6',
-                    names: ['上海', '江苏', '安徽', '山东', '福建', '江西'],
-                    values: [152, 72, 46, 32, 24, 18]
-                }
-            ],
+            waybills: [],
+            gateStats: [],
+            prices: [],
+            flows: [],
             chartMap: {}
         }
     },
     computed: {
+        gateSeries() {
+            const byDate = {}
+            this.gateStats.forEach(item => {
+                if (!item.recordDate) return
+                if (!byDate[item.recordDate]) byDate[item.recordDate] = { date: item.recordDate, inbound: 0, outbound: 0, count: 0, yoy: null }
+                const group = byDate[item.recordDate]
+                group.inbound += Number(item.inboundTrips || 0)
+                group.outbound += Number(item.outboundTrips || 0)
+                group.count++
+                group.yoy = item.yearOnYear == null ? null : Number(item.yearOnYear)
+            })
+            return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date))
+        },
+        listRows() {
+            return this.waybills.map(item => {
+                const row = [item.recordCode || '-', item.shipperName || '-', item.carrierName || '-', item.plateNo || '-', item.cargoName || '-', item.cargoWeight == null ? '-' : item.cargoWeight]
+                row.record = item
+                return row
+            })
+        },
+        flowPanels() {
+            const rank = (direction, provinceField, locationField, sameProvince, limit) => {
+                const groups = {}
+                this.flows.forEach(item => {
+                    const province = item[provinceField]
+                    const location = item[locationField]
+                    if (item.direction !== direction || !province || (province === '33') !== sameProvince || !location || item.trips == null) return
+                    groups[location] = (groups[location] || 0) + Number(item.trips)
+                })
+                return Object.entries(groups).sort((a, b) => b[1] - a[1]).slice(0, limit)
+            }
+            const source = rank('inbound', 'originProvinceCode', 'origin', true, 7)
+            const outside = rank('outbound', 'destinationProvinceCode', 'destination', false, 6)
+            return [
+                { ref: 'sourceRef', title: '省内货源地 TOP7', names: source.map(x => x[0]), values: source.map(x => Number((x[1] / 10000).toFixed(2))) },
+                { ref: 'outsideRef', title: '省外流向 TOP6', names: outside.map(x => x[0]), values: outside.map(x => Number((x[1] / 10000).toFixed(2))) }
+            ]
+        },
+        topCompanies() {
+            const counts = {}
+            this.waybills.forEach(item => { if (item.status === 'completed' && item.carrierName) counts[item.carrierName] = (counts[item.carrierName] || 0) + 1 })
+            return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8)
+        },
         filteredListRows() {
             if (!this.waybillKeyword) return this.listRows
             return this.listRows.filter(row => String(row[0]).includes(this.waybillKeyword))
@@ -175,15 +174,37 @@ export default {
     },
     mounted() {
         this.$nextTick(() => this.ensureTabCharts(this.activeTab))
+        this.loadData()
     },
     beforeDestroy() {
         Object.values(this.chartMap).forEach(chart => chart.dispose())
         this.chartMap = {}
     },
     methods: {
+        async loadData() {
+            try {
+                const filters = { year: getBusinessYear() }
+                const bills = await getPortRecords('/v1/freight/port/waybills', filters)
+                this.waybills = bills.records.map(row => ({ ...row, dataVersion: bills.meta && bills.meta.dataVersion, asOfDate: bills.meta && bills.meta.asOfDate }))
+                if (bills.meta && bills.meta.dataVersion) filters.dataVersion = bills.meta.dataVersion
+                const results = await Promise.allSettled([
+                    getPortRecords('/v1/freight/port/gate-statistics', filters),
+                    getPortRecords('/v1/freight/port/container-prices', filters),
+                    getPortRecords('/v1/freight/port/flow-records', filters)
+                ])
+                this.gateStats = results[0].status === 'fulfilled' ? results[0].value.records.sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate))) : []
+                this.prices = results[1].status === 'fulfilled' ? results[1].value.records.sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate))) : []
+                this.flows = results[2].status === 'fulfilled' ? results[2].value.records : []
+                Object.values(this.chartMap).forEach(chart => chart.dispose())
+                this.chartMap = {}
+                this.$nextTick(() => this.ensureTabCharts(this.activeTab))
+            } catch (err) {
+                console.warn('[甬港畅通] 运单分析查询失败', err)
+            }
+        },
         // 行点击 → 上抛电子运单详情数据
         emitDetail(row) {
-            this.$emit('detail', { waybillNo: row[0], shipper: row[1], carrier: row[2], plate: row[3], goods: row[4], weight: row[5] })
+            this.$emit('detail', row.record)
         },
         gridStyleOf(count) {
             return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
@@ -218,7 +239,6 @@ export default {
                 tooltip: tooltip({ axisPointer: { type: 'shadow' }, formatter: params => `${params[0].marker}${params[0].name} ${params[0].value} 万趟` }),
                 grid: grid({ left: 2, right: 36, top: 10, bottom: 0, containLabel: true }),
                 xAxis: valueAxis({
-                    max: 200,
                     axisLabel: axisLabel({ fontSize: 10 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }),
@@ -254,15 +274,15 @@ export default {
                     legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#5b7295', fontSize: 11 }},
                     tooltip: tooltip({ axisPointer: { type: 'shadow' }}),
                     grid: grid({ left: 2, right: 2, top: 30, bottom: 0 }),
-                    xAxis: categoryAxis(DATES, { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
+                    xAxis: categoryAxis(this.gateSeries.map(item => item.date), { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
                     yAxis: [
-                        valueAxis({ max: 6, axisLabel: axisLabel({ fontSize: 10 }), splitLine: splitLine('rgba(148, 180, 220, 0.3)') }),
-                        valueAxis({ max: 15, axisLabel: axisLabel({ fontSize: 10 }), splitLine: { show: false }})
+                        valueAxis({ axisLabel: axisLabel({ fontSize: 10 }), splitLine: splitLine('rgba(148, 180, 220, 0.3)') }),
+                        valueAxis({ axisLabel: axisLabel({ fontSize: 10 }), splitLine: { show: false }})
                     ],
                     series: [
-                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: IN_VOLUMES },
-                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: OUT_VOLUMES },
-                        { name: '同比', type: 'line', yAxisIndex: 1, symbol: 'circle', symbolSize: 6, itemStyle: { color: '#FF9D5C' }, lineStyle: { color: '#FF9D5C', width: 2 }, data: YOY_LINE }
+                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound / 10000) },
+                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound / 10000) },
+                        { name: '同比', type: 'line', yAxisIndex: 1, symbol: 'circle', symbolSize: 6, itemStyle: { color: '#FF9D5C' }, lineStyle: { color: '#FF9D5C', width: 2 }, data: this.gateSeries.map(item => item.count === 1 ? item.yoy : null) }
                     ]
                 }, true)
                 return
@@ -272,17 +292,15 @@ export default {
                 animationDuration: 600,
                 tooltip: tooltip({ trigger: 'axis', formatter: params => `${params[0].axisValue}<br />${params[0].marker}集卡运价 ${params[0].value}` }),
                 grid: grid({ left: 2, right: 6, top: 20, bottom: 0 }),
-                xAxis: categoryAxis(PRICE_DATES, { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
+                xAxis: categoryAxis(this.prices.map(item => item.recordDate), { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
                 yAxis: valueAxis({
-                    min: 100,
-                    max: 135,
                     axisLabel: axisLabel({ fontSize: 10 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }),
                 series: [{
                     name: '集卡运价',
                     type: 'line',
-                    data: PRICE_VALUES,
+                    data: this.prices.map(item => item.price),
                     smooth: false,
                     symbol: 'emptyCircle',
                     symbolSize: 6,
@@ -293,13 +311,13 @@ export default {
         },
         renderTopChart(chart) {
             // 横向条形：企业会员完成能力排名 TOP8（倒序让第一名在最上）
-            const names = TOP_COMPANIES.map(item => item[0]).reverse()
-            const values = TOP_COMPANIES.map(item => item[1]).reverse()
+            const names = this.topCompanies.map(item => item[0]).reverse()
+            const values = this.topCompanies.map(item => item[1]).reverse()
             chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({ axisPointer: { type: 'shadow' }, formatter: params => `${params[0].marker}${params[0].name} ${params[0].value} 单` }),
                 grid: grid({ left: 2, right: 30, top: 8, bottom: 0, containLabel: true }),
-                xAxis: valueAxis({ max: 100, axisLabel: { show: false }, splitLine: { show: false }}),
+                xAxis: valueAxis({ axisLabel: { show: false }, splitLine: { show: false }}),
                 yAxis: categoryAxis(names, { axisLabel: axisLabel({ fontSize: 11 }) }),
                 series: [{
                     name: '完成单量',

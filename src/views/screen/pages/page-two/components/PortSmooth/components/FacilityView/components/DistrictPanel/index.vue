@@ -17,6 +17,7 @@
                         <svg viewBox="0 0 44 44" class="district-panel__gauge-svg">
                             <circle class="district-panel__gauge-track" cx="22" cy="22" r="18" />
                             <circle
+                                v-if="config.gauge != null"
                                 class="district-panel__gauge-bar"
                                 cx="22"
                                 cy="22"

@@ -30,6 +30,79 @@ export function getYardsOverview(params) {
     })
 }
 
+// 读取同一发布版本的全部设施快照，避免总览接口仅返回前十条。
+export async function getFacilitySnapshots(type, filters) {
+    const url = type === 'parking' ? '/v1/freight/parking/records' : '/v1/freight/yards/records'
+    const records = []
+    let page = 1
+    let total = 0
+    let dataVersion = filters.dataVersion || null
+    do {
+        const params = { ...filters, page, pageSize: 100 }
+        if (dataVersion) params.dataVersion = dataVersion
+        const response = await request({ url, method: 'get', params })
+        if (!response || !response.data || (response.meta && response.meta.dataState === 'NO_DATA')) return []
+        const actualVersion = response.meta && response.meta.dataVersion
+        if (dataVersion && actualVersion !== dataVersion) throw new Error('设施记录发布版本发生变化')
+        dataVersion = actualVersion
+        const batch = response.data.list || []
+        records.push(...batch.map(row => ({ ...row, dataVersion: response.meta && response.meta.dataVersion, asOfDate: response.meta && response.meta.asOfDate })))
+        total = response.data.total || 0
+        if (!batch.length && records.length < total) throw new Error('设施记录分页不完整')
+        if (!dataVersion && records.length < total) throw new Error('设施记录缺少发布版本')
+        page++
+    } while (records.length < total)
+    return records
+}
+
+export async function getReservationRecords(filters) {
+    const records = []
+    let page = 1
+    let total = 0
+    let version = filters.dataVersion || null
+    do {
+        const params = { ...filters, page, pageSize: 100 }
+        if (version) params.dataVersion = version
+        const response = await request({ url: '/v1/freight/reservations/records', method: 'get', params })
+        if (!response || !response.data || (response.meta && response.meta.dataState === 'NO_DATA')) return []
+        const actualVersion = response.meta && response.meta.dataVersion
+        if (version && actualVersion !== version) throw new Error('预约记录发布版本发生变化')
+        version = actualVersion
+        const batch = response.data.list || []
+        records.push(...batch)
+        total = response.data.total || 0
+        if (!batch.length && records.length < total) throw new Error('预约记录分页不完整')
+        if (!version && records.length < total) throw new Error('预约记录缺少发布版本')
+        page++
+    } while (records.length < total)
+    return records
+}
+
+export async function getPortRecords(url, filters) {
+    const records = []
+    let page = 1
+    let total = 0
+    let version = filters.dataVersion || null
+    let meta = null
+    do {
+        const params = { ...filters, page, pageSize: 100 }
+        if (version) params.dataVersion = version
+        const response = await request({ url, method: 'get', params })
+        if (!response || !response.data || (response.meta && response.meta.dataState === 'NO_DATA')) return { records: [], meta: response && response.meta }
+        meta = response.meta
+        const actual = meta && meta.dataVersion
+        if (version && actual !== version) throw new Error('港口记录发布版本发生变化')
+        version = actual
+        const batch = response.data.list || []
+        records.push(...batch)
+        total = response.data.total || 0
+        if (!batch.length && records.length < total) throw new Error('港口记录分页不完整')
+        if (!version && records.length < total) throw new Error('港口记录缺少发布版本')
+        page++
+    } while (records.length < total)
+    return { records, meta }
+}
+
 // 停车场、堆场预约统计查询
 export function getReservationsOverview(params) {
     return request({

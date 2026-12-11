@@ -73,30 +73,21 @@
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
+import { getReservationRecords } from '@/api/screen/freight'
+import { dailyReservations, reservationKpis, reservationPeriods } from './reservationStats'
 
-// 停车场/堆场预约详情二级页：接口未就绪，用入场行派生的确定性假数据搭建页面（原型 PDRILLS.bookingPark / bookingYard）
-const PERIODS = ['06:00-08:00', '08:00-10:00', '10:00-12:00', '14:00-16:00', '16:00-18:00', '18:00-20:00']
-const BOOK_SLOTS = ['06:00-09:00', '08:00-11:00', '10:00-13:00', '14:00-17:00', '16:00-19:00', '19:00-22:00']
-const PERIOD_SHARES = [9, 22, 26, 18, 15, 10]
-const BOX_TYPES = ['45HQ', '40HQ', '40GP', '20GP']
-const CHANNELS = ['扫码预约', '易港通 App', '港区调度', '企业代约']
-const PLATE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
-// 状态色：ok 绿（已入场/已完成）、warn 橙（待入场）、bad 红（已取消）
-const STATUS_POOL = [
-    { text: '已入场', className: 'booking-detail__status booking-detail__status--ok' },
-    { text: '已入场', className: 'booking-detail__status booking-detail__status--ok' },
-    { text: '已完成', className: 'booking-detail__status booking-detail__status--ok' },
-    { text: '待入场', className: 'booking-detail__status booking-detail__status--warn' },
-    { text: '已入场', className: 'booking-detail__status booking-detail__status--ok' },
-    { text: '已取消', className: 'booking-detail__status booking-detail__status--bad' }
-]
+const STATUS = { reserved: '待入场', arrived: '已入场', cancelled: '已取消', completed: '已完成' }
+const showTime = value => {
+    if (!value) return '-'
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+}
 
 export default {
     name: 'BookingDetail',
     mixins: [EChartMixin],
     props: {
-        // 预约列表点击行：name / regionName 为真实接口值，其余为假数据
+        // 预约列表点击行。
         row: {
             type: Object,
             required: true
@@ -108,92 +99,78 @@ export default {
         }
     },
     data() {
-        const random = seededRandom(this.row.recordCode || this.row.id || this.row.name)
-        const pick = list => list[Math.floor(random() * list.length)]
-        // 今日预约 180~420 单，已入场约 85%~92%（履约率）
-        const total = 180 + Math.floor(random() * 240)
-        const arrived = Math.round(total * (0.85 + random() * 0.07))
-        const cancelled = Math.floor(random() * 12)
-        const waiting = Math.max(0, total - arrived - cancelled)
-        const rate = total ? (arrived / total * 100).toFixed(1) + '%' : '-'
-        const plateOf = () => {
-            let plate = '浙B'
-            for (let i = 0; i < 5; i++) plate += PLATE_CHARS[Math.floor(random() * PLATE_CHARS.length)]
-            return plate
-        }
-        // 该场预约记录：6 条，预约单号顺序递增，到场时间随日期递增
-        const seqStart = 147000 + Math.floor(random() * 900)
-        const records = []
-        for (let i = 0; i < 6; i++) {
-            const date = new Date(2026, 10, 1 + i)
-            const dateLabel = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-            const time = `${String(Math.floor(random() * 10) + 8).padStart(2, '0')}:${String(Math.floor(random() * 60)).padStart(2, '0')}`
-            const status = STATUS_POOL[Math.floor(random() * STATUS_POOL.length)]
-            const cells = [`YY${seqStart + i}`, plateOf(), BOOK_SLOTS[Math.floor(random() * BOOK_SLOTS.length)]]
-            if (this.type === 'yard') cells.push(BOX_TYPES[Math.floor(random() * BOX_TYPES.length)])
-            cells.push(`${dateLabel} ${time}`, status)
-            records.push(cells)
-        }
-        // 分时段预约与履约：按时段占比拆分今日预约量
-        const periods = PERIODS.map((slot, index) => {
-            const count = Math.max(1, Math.round(total * PERIOD_SHARES[index] / 100))
-            const got = Math.round(count * (0.82 + random() * 0.14))
-            return [slot, count.toLocaleString(), got.toLocaleString(), (got / count * 100).toFixed(1) + '%', Math.floor(random() * 36) + 6 + ' 分钟']
-        })
         return {
-            kpis: [
-                { label: '今日预约', value: total.toLocaleString(), unit: ' 单' },
-                { label: '已入场', value: arrived.toLocaleString(), unit: ' 单' },
-                { label: '待入场', value: waiting.toLocaleString(), unit: ' 单' },
-                { label: '预约履约率', value: rate, unit: '' }
-            ],
-            kvList: [
-                // data() 初始化早于 computed，typeLabel 尚不可用，此处直接判断 type
-                { label: `${this.type === 'yard' ? '堆场' : '停车场'}名称`, value: this.row.name || '-' },
-                { label: '停车场编码', value: `NB-PK-${4000 + Math.floor(random() * 1000)}` },
-                { label: '所在区县', value: this.row.regionName || '-' },
-                { label: '今日预约', value: `${total.toLocaleString()} 单` },
-                { label: '已入场', value: `${arrived.toLocaleString()} 单` },
-                { label: '待入场', value: `${waiting.toLocaleString()} 单` },
-                { label: '已取消', value: `${cancelled} 单` },
-                { label: '履约率', value: rate },
-                { label: '平均场内等待', value: Math.floor(random() * 30) + 8 + ' 分钟' },
-                { label: '预约通道', value: pick(CHANNELS) },
-                { label: '数据来源', value: '易港通 · 停车场闸口' },
-                { label: '更新时间', value: '2026-11-11 09:00' }
-            ],
+            items: null,
             recordColumns: this.type === 'yard'
                 ? ['预约单号', '车牌号', '预约时段', '箱型', '到场时间', '状态']
                 : ['预约单号', '车牌号', '预约时段', '到场时间', '状态'],
-            records,
-            periodColumns: ['时段', '预约单', '已到场', '履约率', '平均等待'],
-            periods
+            periodColumns: ['时段', '预约单', '已到场', '履约率', '平均等待']
         }
     },
     computed: {
-        typeLabel() {
-            return this.type === 'yard' ? '堆场' : '停车场'
-        }
+        typeLabel() { return this.type === 'yard' ? '堆场' : '停车场' },
+        daily() { return dailyReservations(this.items, this.row.recordDate) },
+        kpis() { return reservationKpis(this.items, this.daily) },
+        kvList() {
+            const cancelled = this.items === null ? '-' : this.daily.filter(item => item.status === 'cancelled').length
+            const waits = this.daily.filter(item => item.waitingMinutes != null).map(item => Number(item.waitingMinutes))
+            return [
+                { label: `${this.typeLabel}名称`, value: this.row.name || '-' },
+                { label: '设施ID', value: this.row.facilityId || '-' },
+                { label: '所在区县', value: this.row.regionName || '-' },
+                { label: '当日预约', value: this.kpis[0].value },
+                { label: '已入场', value: this.kpis[1].value },
+                { label: '待入场', value: this.kpis[2].value },
+                { label: '已取消', value: cancelled },
+                { label: '履约率', value: this.kpis[3].value },
+                { label: '平均场内等待', value: waits.length ? (waits.reduce((a, b) => a + b, 0) / waits.length).toFixed(1) + ' 分钟' : '-' },
+                { label: '预约通道', value: this.row.channel || '-' },
+                { label: '数据来源', value: '易港通 · 预约进场记录' },
+                { label: '统计日期', value: this.row.recordDate || '-' }
+            ]
+        },
+        records() {
+            return (this.items || []).slice().sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).map(item => {
+                const cells = [item.recordCode || '-', item.plateNo || '-', item.slot || '-']
+                if (this.type === 'yard') cells.push(item.boxType || '-')
+                cells.push(showTime(item.arrivedAt), { text: STATUS[item.status] || '-', className: 'booking-detail__status' })
+                return cells
+            })
+        },
+        periods() { return reservationPeriods(this.daily) }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadRecords()
     },
     methods: {
+        async loadRecords() {
+            try {
+                const date = new Date(this.row.recordDate + 'T00:00:00Z')
+                if (Number.isNaN(date.getTime()) || !this.row.facilityId) return
+                const from = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 11, 1))
+                const to = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1))
+                this.items = await getReservationRecords({ facilityId: this.row.facilityId, type: this.type, dateFrom: from.toISOString().slice(0, 10), dateTo: to.toISOString().slice(0, 10), dataVersion: this.row.dataVersion })
+                this.renderChart()
+            } catch (err) {
+                this.items = null
+                console.warn('[甬港畅通] 预约明细查询失败', err)
+            }
+        },
         gridStyleOf(count) {
             return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
         },
         renderChart() {
             if (!this.chart) return
-            const random = seededRandom((this.row.recordCode || this.row.name) + 'book')
-            const months = []
-            const base = new Date()
-            for (let i = 11; i >= 0; i--) {
-                const date = new Date(base.getFullYear(), base.getMonth() - i, 1)
-                months.push(`${String(date.getFullYear()).slice(2)}-${String(date.getMonth() + 1).padStart(2, '0')}`)
-            }
-            // 月度预约量在今日预约量 8~12 倍区间波动，整体缓升
-            const daily = 180 + Math.floor(seededRandom(this.row.name)() * 240)
-            const values = months.map((month, index) => Math.round(daily * (8 + random() * 4) * (0.9 + index * 0.02)))
+            const counts = {}
+            ;(this.items || []).forEach(item => {
+                if (item.recordDate) {
+                    const month = String(item.recordDate).slice(0, 7)
+                    counts[month] = (counts[month] || 0) + 1
+                }
+            })
+            const months = Object.keys(counts).sort()
+            const values = months.map(month => counts[month])
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({

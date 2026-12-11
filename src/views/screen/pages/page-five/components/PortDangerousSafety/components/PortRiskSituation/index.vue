@@ -42,8 +42,8 @@
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import { riskStats } from './data'
-import { getPortRisksOverview, getEmergencyRisks } from '@/api/screen/emergency'
-import { RISK_TYPE_LABELS, RISK_TYPE_COLORS, RISK_TYPE_FALLBACK_COLOR, formatValue } from '../../../../constants'
+import { getPortRisksOverview } from '@/api/screen/emergency'
+import { RISK_TYPE_LABELS, RISK_TYPE_COLORS, RISK_TYPE_OTHER_COLOR, formatValue } from '../../../../constants'
 
 export default {
     name: 'PortRiskSituation',
@@ -83,41 +83,42 @@ export default {
     },
     methods: {
         fetchData() {
+            // 统计卡：/port/risks/overview 的三个企业/危险源指标
             getPortRisksOverview().then(res => {
                 const data = res.data || {}
                 this.statValues = {
-                    company: '',
-                    source: '',
+                    company: formatValue(data.highRiskEnterpriseCount),
+                    source: formatValue(data.majorHazardCount),
                     transport: formatValue(data.dangerousGoodsEnterpriseCount)
                 }
             }).catch(() => {})
-            getEmergencyRisks({ domain: 'port', page: 1, pageSize: 100 }).then(res => {
-                const list = (res.data && res.data.list) || []
-                this.riskTypes = this.groupByType(list)
+            // 重大风险类型分布：level=high 过滤后取 distribution.type，weather/water/device 归并为「其他」
+            getPortRisksOverview({ level: 'high' }).then(res => {
+                const data = res.data || {}
+                this.riskTypes = this.mapRiskDistribution(data)
             }).catch(() => {})
         },
-        groupByType(list) {
-            const counter = {}
-            const order = []
-            list.forEach(item => {
-                const key = item.type || 'other'
-                if (!counter[key]) {
-                    counter[key] = 0
-                    order.push(key)
-                }
-                counter[key] += 1
+        mapRiskDistribution(data) {
+            const typeDist = (data.distribution && data.distribution.type) || {}
+            const otherValue = ['weather', 'water', 'device'].reduce((sum, key) => sum + (Number(typeDist[key]) || 0), 0)
+            const entries = ['tank', 'fall', 'yard', 'warehouse'].map(key => ({
+                key,
+                name: RISK_TYPE_LABELS[key] || key,
+                value: Number(typeDist[key]) || 0,
+                color: RISK_TYPE_COLORS[key]
+            }))
+            entries.push({
+                key: 'other',
+                name: RISK_TYPE_LABELS.other,
+                value: otherValue,
+                color: RISK_TYPE_OTHER_COLOR
             })
-            const sum = order.reduce((acc, key) => acc + counter[key], 0)
-            return order.map(key => {
-                const value = counter[key]
-                return {
-                    key,
-                    name: RISK_TYPE_LABELS[key] || key,
-                    value,
-                    percent: sum ? Math.round((value / sum) * 100) : 0,
-                    color: RISK_TYPE_COLORS[key] || RISK_TYPE_FALLBACK_COLOR
-                }
-            })
+            const list = entries.filter(item => item.value > 0)
+            const sum = list.reduce((acc, item) => acc + item.value, 0)
+            return list.map(item => ({
+                ...item,
+                percent: sum ? Math.round((item.value / sum) * 100) : 0
+            }))
         }
     }
 }

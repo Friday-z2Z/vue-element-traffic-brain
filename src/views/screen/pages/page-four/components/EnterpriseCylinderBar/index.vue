@@ -129,24 +129,29 @@ const createRenderItem = (palette, offset, showLabel, getBase) => (params, api) 
         enterFrom: growFrom,
         enterAnimation: { duration: 700, delay }
     }
+    const below = value < 0
     const children = [
         { type: 'enterpriseCubeFront', shape, style: { fill: palette.front }, ...anim },
         { type: 'enterpriseCubeRight', shape, style: { fill: palette.right }, ...anim },
-        { type: 'enterpriseCubeTop', shape, style: { fill: palette.top }, ...anim }
+        // 顶盖画在柱体顶端（正值=数值端，负值=零轴端）：俯视视角下只有顶盖可见
+        { type: 'enterpriseCubeTop', shape: { ...shape, y: below ? basePoint[1] : location[1] }, style: { fill: palette.top }, ...anim }
     ]
     if (showLabel) {
+        // 负值柱的数值标签放在柱体末端（零轴）下方，正值柱放在顶部上方
+        const below = value < 0
+        const labelGap = OBLIQUE * 2 + 6
         children.push({
             type: 'text',
             style: {
                 x,
-                y: location[1] - OBLIQUE * 2 - 6,
+                y: location[1] + (below ? labelGap : -labelGap),
                 text: `${value}`,
                 fill: '#3a4a6b',
                 font: '600 12px "Microsoft YaHei", sans-serif',
                 align: 'center',
-                verticalAlign: 'bottom'
+                verticalAlign: below ? 'top' : 'bottom'
             },
-            enterFrom: { style: { opacity: 0 }, y: location[1] - OBLIQUE * 2 + 10 },
+            enterFrom: { style: { opacity: 0 }, y: location[1] + (below ? labelGap : -labelGap + 10) },
             enterAnimation: { duration: 700, delay: delay + 80 }
         })
     }
@@ -169,6 +174,12 @@ export default {
             type: Number,
             default: 800
         },
+        // 纵轴下限：变化量等含负值的数据传负数（默认 0 保持原行为）；
+        // 叠加含负值折线（如环比增速）时也传此值
+        min: {
+            type: Number,
+            default: 0
+        },
         interval: {
             type: Number,
             default: 200
@@ -190,11 +201,6 @@ export default {
         line: {
             type: Object,
             default: null
-        },
-        // 数值轴下限：叠加含负值折线时传入（如 -5），默认从 0 起
-        min: {
-            type: Number,
-            default: 0
         },
         // 同比单独走右侧百分比轴，避免和数量级差太大时贴在底部
         rateAxis: {
@@ -224,13 +230,13 @@ export default {
         interval() {
             this.renderChart(true)
         },
+        min() {
+            this.renderChart(true)
+        },
         stack() {
             this.renderChart(true)
         },
         line() {
-            this.renderChart(true)
-        },
-        min() {
             this.renderChart(true)
         },
         rateAxis() {

@@ -54,7 +54,7 @@ export default {
                 const list = (res.data && res.data.list) || []
                 this.safetyEvents = list.map(item => ({
                     key: item.id,
-                    location: item.location || item.name || '',
+                    location: item.enterpriseName || item.location || item.name || '',
                     type: WARNING_TYPE_LABELS[item.type] || item.type || '',
                     time: formatTimeHM(item.triggeredAt),
                     status: item.status === 'pending' ? 'warning' : item.status,

@@ -1,19 +1,17 @@
 <template>
     <ScreenModule hide-icon title="业务量统计分析" fill class="postal-business-analysis">
         <template #extra>
-            <DrillMore title="业务量统计分析" subtitle="业务结构与快递主体" :tabs="drillTabs">
-                <ScreenSegmenter
-                    v-model="activeMetric"
-                    variant="flat"
-                    size="small"
-                    track-bg="#fff"
-                    track-border="1px solid #bcdaff"
-                    track-radius="4px"
-                    track-padding="2px"
-                    item-radius="3px"
-                    :options="metricOptions"
-                />
-            </DrillMore>
+            <ScreenSegmenter
+                v-model="activeMetric"
+                variant="flat"
+                size="small"
+                track-bg="#fff"
+                track-border="1px solid #bcdaff"
+                track-radius="4px"
+                track-padding="2px"
+                item-radius="3px"
+                :options="metricOptions"
+            />
         </template>
         <div class="postal-business-analysis__body">
             <PiePanel
@@ -37,18 +35,15 @@
 <script>
 import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
-import DrillMore from '../industryWidgets/DrillMore'
 import PiePanel from './PiePanel'
 import BarPanel from './BarPanel'
 import { metricOptions, dataByMetric } from './data'
-import { drillTabs } from '../PostalVolumeStats/data'
 
 export default {
     name: 'PostalBusinessAnalysis',
     components: {
         ScreenModule,
         ScreenSegmenter,
-        DrillMore,
         PiePanel,
         BarPanel
     },
@@ -56,7 +51,6 @@ export default {
     data() {
         return {
             metricOptions,
-            drillTabs,
             activeMetric: 'express'
         }
     },

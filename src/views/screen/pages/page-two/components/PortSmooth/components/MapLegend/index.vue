@@ -155,6 +155,7 @@ export default {
                 do {
                     const response = await getMapFeatures({ mapView: 'port', keyword, page, pageSize: 100 })
                     const data = pickData(response)
+                    if (!data && response && response.meta && response.meta.dataState === 'NO_DATA') break
                     if (!data || !Array.isArray(data.list)) throw new Error('地图要素数据格式无效')
                     rows.push(...data.list)
                     total = Number(data.total) || 0

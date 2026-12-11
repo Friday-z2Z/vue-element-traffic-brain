@@ -1,5 +1,5 @@
 import { getCurrentYear } from '@/views/screen/utils/date'
-import { buildCoreMetrics, buildEconomy, emptyBundle, loadEnterprises, loadIndustryPage, rowsForPanel, rowsForTitle, toPageCode } from './load'
+import { buildCoreMetrics, buildEconomy, emptyBundle, loadEnterprises, loadIndustryPage, rowsForTitle, toPageCode } from './load'
 
 export default {
     data() {
@@ -20,8 +20,7 @@ export default {
         }
     },
     methods: {
-        panelRows(title, panelCode) {
-            if (panelCode) return rowsForPanel(this.industryBundle, panelCode)
+        panelRows(title) {
             return rowsForTitle(this.industryBundle, title)
         },
         loadIndustry(pageCode) {

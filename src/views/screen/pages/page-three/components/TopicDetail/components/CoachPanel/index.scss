@@ -1,0 +1,553 @@
+// 两客车专题下钻面板样式
+// 布局：左右列各三个独立 ScreenPanel（fill + grow 权重分配列高，无滚动条）
+.coach-panel-root {
+    display: flex;
+    flex-direction: column;
+    // 精确占满详情列高度（不随内容撑高），避免外层出现滚动条
+    flex: 1 1 0;
+    min-height: 0;
+    gap: 12px;
+}
+
+.coach-panel {
+    // 面板列高权重由模板 grow prop 控制；固定内容块不压缩，图表区弹性伸缩
+    &__date {
+        width: 110px;
+    }
+
+    &__select {
+        width: 84px;
+    }
+
+    &__info {
+        font-size: 16px;
+        color: #2d87ff;
+    }
+
+    // ScreenPanel body 无自带子元素间距：补内容行间距；超高内容在面板内裁剪（不出滚动条）
+    ::v-deep .screen-panel-body {
+        gap: 8px;
+        overflow: hidden;
+    }
+
+    // ── 运力规模总览（样式对齐共享单车-基础分析）──
+    // 顶部蓝色渐变大卡：单卡 3 列
+    &__overview {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #2f7ff5 0%, #2d6de8 55%, #2b5fd6 100%);
+        box-shadow: 0 6px 16px -10px rgba(43, 124, 243, 0.7);
+    }
+
+    &__overview-item {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+
+        & + & {
+            border-left: 1px solid rgba(255, 255, 255, 0.24);
+        }
+    }
+
+    &__overview-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+    }
+
+    &__overview-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #ffffff;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__overview-label {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.86);
+        white-space: nowrap;
+    }
+
+    // 班车 / 包车组行：白色圆角卡 + 彩色标签块 + 居中统计列
+    &__group {
+        @include screen-section-card(10px, 6px 10px);
+        flex: 1 1 0;
+        flex-direction: row;
+        align-items: center;
+        min-height: 54px;
+    }
+
+    &__group-label {
+        flex: 0 0 45px;
+        width: 45px;
+        height: 42px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border-radius: 8px;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
+
+        i {
+            font-size: 18px;
+        }
+
+        &.is-blue {
+            background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
+        }
+
+        &.is-orange {
+            background: linear-gradient(180deg, #ffb13d 0%, #f28c28 100%);
+        }
+    }
+
+    &__group-stats {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+
+        .coach-panel__stat {
+            flex: 1 1 0;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        // 相邻统计列分隔线；不能写 & + &（嵌套上下文里 & 含两层复合，
+        // 会展开成 stat + group-stats 的错误兄弟关系导致永不匹配）
+        .coach-panel__stat + .coach-panel__stat {
+            border-left: 1px solid $screen-card-border;
+        }
+    }
+
+    &__stat-label {
+        font-size: 12px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__stat-value {
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+
+        &.is-blue {
+            color: $screen-blue;
+        }
+
+        &.is-orange {
+            color: #f28c28;
+        }
+    }
+
+    // ── 饼图行（安全码分析 / 两客车预警分析共用）──
+    &__safety-type {
+        flex: 0 0 auto;
+    }
+
+    &__pie-row {
+        flex: 1 1 auto;
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__chart {
+        position: relative;
+        flex: 0 0 50%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__chart-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, calc(-50% - 12px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        pointer-events: none;
+
+        strong {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1;
+            color: #334b78;
+        }
+
+        span {
+            font-size: 13px;
+            color: #8aa0c0;
+            white-space: nowrap;
+        }
+    }
+
+    &__legend-scroll {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+
+        @include screen-el-scrollbar-view;
+
+        @include screen-el-scrollbar-thumb;
+    }
+
+    &__legend {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: $screen-text-muted;
+            white-space: nowrap;
+        }
+
+        i {
+            flex: 0 0 auto;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        em {
+            flex: 1 1 auto;
+            text-align: right;
+            font-style: normal;
+            font-weight: 700;
+            color: #22304c;
+            min-width: 34px;
+        }
+    }
+
+    &__legend-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__legend-percent {
+        flex: 0 0 auto;
+        min-width: 38px;
+        text-align: right;
+        color: #8aa0c0;
+    }
+
+    // ── 区县市运力分析：顶部图例 + 轨道背景分段堆叠条（按原型，不用 ECharts）──
+    &__legend-inline {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 12px;
+        color: $screen-text-muted;
+
+        span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        i {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+
+            &.is-bus {
+                background: #2d87ff;
+            }
+
+            &.is-charter {
+                background: #3ed0c0;
+            }
+        }
+    }
+
+    &__district {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+    }
+
+    &__district-name {
+        flex: 0 0 auto;
+        width: 48px;
+        font-size: 12px;
+        color: $screen-text-muted;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__district-track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 12px;
+        display: flex;
+        overflow: hidden;
+        background: rgba(45, 135, 255, 0.08);
+        border-radius: 6px;
+
+        i {
+            height: 100%;
+
+            &.is-bus {
+                background: #2d87ff;
+            }
+
+            &.is-charter {
+                background: #3ed0c0;
+            }
+        }
+    }
+
+    &__district-total {
+        flex: 0 0 auto;
+        min-width: 26px;
+        text-align: right;
+        font-size: 13px;
+        font-style: normal;
+        font-weight: 700;
+        color: #334b78;
+    }
+
+    // ── 线路分析：带彩色图标块的统计卡 + 里程分布柱图 ──
+    &__line-stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    &__line-stat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        padding: 10px 14px;
+        background-image: url('~@/assets/page-three/bg-quality-stat.png');
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 100% 100%;
+    }
+
+    &__line-stat-icon {
+        flex: 0 0 auto;
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        color: #ffffff;
+        border-radius: 10px;
+
+        .is-green & {
+            background: linear-gradient(180deg, #34c69f 0%, #22a988 100%);
+        }
+
+        .is-blue & {
+            background: linear-gradient(180deg, #3f8bff 0%, #2d6bff 100%);
+        }
+    }
+
+    &__line-stat-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__line-stat-label {
+        font-size: 12px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__line-stat-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: #22304c;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 500;
+            color: $screen-text-muted;
+        }
+    }
+
+    // 备案趟次按里程分布：模块壳透明化（对照原型，标题与图表直接贴面板底色）
+    // 嵌套 .coach-panel 提升特异性，确保覆盖 ScreenModule 自身的壳样式
+    .coach-panel__mileage-module {
+        padding: 0;
+        background: transparent;
+        border: none;
+    }
+
+    // 柱图 / 折线图拉伸吸收模块剩余高度（Erd resize 兜底）
+    &__axis-chart {
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 80px;
+    }
+
+    // ── 客运量统计卡：白底圆角描边 ──
+    &__stats--volume {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    &__volume {
+        box-sizing: border-box;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+        background: linear-gradient( 180deg, #EEF4FF 0%, #E2ECFF 100%);
+        border: 1px solid #6DBFFF;
+        border-radius: 8px;
+    }
+
+    &__volume.is-red &__volume-value {
+        color: #ef4f6d;
+    }
+
+    &__volume-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__volume-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 500;
+        }
+    }
+
+    &__volume-trend {
+        font-size: 12px;
+        color: #26b5a2;
+
+        &.is-down {
+            color: #ef4f6d;
+        }
+    }
+
+    // 底部：地图版运行车辆按钮 + 说明文字
+    &__map-run {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__map-btn {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2d87ff;
+        background: #ffffff;
+        border: 1px solid #2d87ff;
+        border-radius: 15px;
+        cursor: pointer;
+
+        i {
+            font-size: 14px;
+        }
+
+        &:hover {
+            background: rgba(45, 135, 255, 0.06);
+        }
+    }
+
+    &__map-hint {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #8aa0c0;
+    }
+}
