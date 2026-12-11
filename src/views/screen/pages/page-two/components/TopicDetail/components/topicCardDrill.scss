@@ -1,0 +1,246 @@
+.topic-card-drill {
+    padding: 4px 2px 8px;
+    max-height: 640px;
+    overflow-y: auto;
+
+    &__tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    &__tab {
+        padding: 4px 14px;
+        border: 1px solid #d7e7fa;
+        border-radius: 14px;
+        background: #f5f9ff;
+        color: #5b7295;
+        font-size: 12px;
+        cursor: pointer;
+
+        &.is-active {
+            border-color: #2d87ff;
+            background: #2d87ff;
+            color: #fff;
+        }
+    }
+
+    &__empty {
+        padding: 24px 0;
+        color: #93a6c1;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    &__stats {
+        margin-bottom: 10px;
+    }
+
+    &__stats-title {
+        margin-bottom: 6px;
+        color: #3f5674;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    &__stats-row {
+        display: flex;
+        gap: 10px;
+    }
+
+    &__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 8px 12px;
+        border: 1px solid #e4eefa;
+        border-radius: 6px;
+        background: #f7fbff;
+
+        span {
+            display: block;
+            color: #7a8fae;
+            font-size: 11px;
+        }
+
+        strong {
+            display: block;
+            margin-top: 2px;
+            color: #1b3a63;
+            font-size: 18px;
+            font-weight: 700;
+
+            em {
+                margin-left: 2px;
+                font-size: 11px;
+                font-style: normal;
+                font-weight: 400;
+                color: #7a8fae;
+            }
+        }
+    }
+
+    &__charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+
+        &.is-single {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    &__module {
+        height: 240px;
+    }
+
+    &__chart {
+        height: calc(100% - 8px);
+    }
+
+    &__pie {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: calc(100% - 8px);
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        overflow-y: auto;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 22px;
+            color: #4a5b7d;
+            font-size: 11px;
+
+            i {
+                flex: 0 0 8px;
+                width: 8px;
+                height: 8px;
+                border-radius: 2px;
+            }
+
+            span {
+                flex: 1 1 auto;
+                min-width: 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            b {
+                flex: 0 0 auto;
+                color: #2d87ff;
+                font-weight: 700;
+            }
+        }
+    }
+
+    &__table-module {
+        height: 330px;
+        margin-top: 12px;
+    }
+
+    &__total {
+        color: #7a8fae;
+        font-size: 12px;
+    }
+
+    &__filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    &__filter {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    &__filter-label {
+        color: #5b7295;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    &__filter-input {
+        width: 160px;
+    }
+
+    &__filter-select {
+        width: 140px;
+    }
+
+    &__table {
+        cursor: pointer;
+    }
+
+    &__pager {
+        margin-top: 6px;
+        text-align: right;
+    }
+}
+
+.topic-card-archive {
+    max-height: 600px;
+    overflow-y: auto;
+
+    &__fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 20px;
+        margin-bottom: 10px;
+    }
+
+    &__field {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+        padding-bottom: 4px;
+        border-bottom: 1px dashed #e8f1fb;
+        font-size: 12px;
+
+        span {
+            flex: 0 0 96px;
+            color: #7a8fae;
+        }
+
+        b {
+            flex: 1 1 auto;
+            min-width: 0;
+            color: #1b3a64;
+            font-weight: 600;
+            word-break: break-all;
+        }
+    }
+
+    &__module {
+        height: 220px;
+    }
+
+    &__module--table {
+        height: 200px;
+        margin-top: 12px;
+    }
+
+    &__chart {
+        height: calc(100% - 8px);
+    }
+
+    &__empty {
+        padding: 16px 0;
+        color: #93a6c1;
+        font-size: 12px;
+        text-align: center;
+    }
+}
