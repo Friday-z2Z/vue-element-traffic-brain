@@ -31,17 +31,26 @@
 
 <script>
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
+import { clearValues } from '../../industry/present'
 import IndustryDrill from '../IndustryDrill'
 import { addedValueRatio, drillTabs, revenueRatio } from './data'
 
 export default {
     name: 'RevenueAddedValueRatio',
     components: { Pie3DChart, IndustryDrill },
+    props: {
+        groups: { type: Array, default: null }
+    },
     data() {
         return {
-            groups: [revenueRatio, addedValueRatio],
             drillVisible: false,
             drillTabs
+        }
+    },
+    computed: {
+        viewGroups() {
+            if (Array.isArray(this.groups) && this.groups.length) return this.groups
+            return clearValues([revenueRatio, addedValueRatio])
         }
     },
     methods: {

@@ -153,6 +153,12 @@ function textOf(panel) {
     return `${(panel && panel.title) || ''}${(panel && panel.sourceAnchor) || ''}`.replace(/\s/g, '')
 }
 
+export function rowsForPanel(bundle, panelCode) {
+    if (!bundle || !panelCode) return []
+    const list = bundle.indicators && bundle.indicators[panelCode]
+    return Array.isArray(list) ? list.slice() : []
+}
+
 export function rowsForTitle(bundle, title) {
     const key = String(title || '').replace(/\s/g, '')
     if (!bundle || !key) return []
