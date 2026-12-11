@@ -35,7 +35,7 @@
                     <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
             </div>
-            <div class="table-heading"><h4>{{ headingTitle }} <small>共 {{ total == null ? '-' : total }} 条</small></h4><el-button v-if="filteredRows.length" size="mini" type="primary" plain @click="exportRows">导出</el-button></div>
+            <div class="table-heading"><h4>{{ headingTitle }}</h4><FreightExportButton :count="total == null ? '-' : total" :columns="listColumns.map(col => col.label)" :rows="filteredRows.map(row => listColumns.map(col => dash(row[col.key])))" :filename="headingTitle" /></div>
             <div class="filters">
                 <label v-for="filter in activeFilters" :key="filter.key">{{ filter.label }}
                     <el-input v-if="filter.type === 'search'" v-model.trim="filterValues[filter.key]" size="mini" clearable :placeholder="filter.placeholder" @keyup.enter.native="applyFilters" @clear="applyFilters" />
@@ -55,6 +55,7 @@
     </div>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import * as echarts from 'echarts'
 import request from '@/utils/request'
 import Empty from '@/components/Empty'
@@ -167,7 +168,7 @@ const SUBJECTS = {
 
 export default {
     name: 'CapacityDrill',
-    components: { EnterpriseDetail, VehicleDetail, ShipDetail, PersonDetail, Empty },
+    components: { FreightExportButton, EnterpriseDetail, VehicleDetail, ShipDetail, PersonDetail, Empty },
     props: { topic: { type: String, required: true }},
     data() { return { rows: [], total: null, page: 1, pageSize: 20, selected: null, enterpriseNames: {}, statsItems: [], statsTotal: null, pieItems: [], barItems: [], barTotal: null, charts: [], regionOptions: [], filterValues: {}, loading: false } },
     computed: {
@@ -292,12 +293,6 @@ export default {
         changePage(page) { this.page = page; this.loadList() },
         openDetail(row) { this.selected = row; this.disposeCharts(); this.$emit('detail-change', true) },
         backToList() { this.selected = null; this.$emit('detail-change', false) },
-        exportRows() {
-            const escape = value => '"' + String(value == null ? '' : value).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'
-            const csv = [this.listColumns.map(col => col.label), ...this.filteredRows.map(row => this.listColumns.map(col => dash(row[col.key])))].map(row => row.map(escape).join(',')).join('\r\n')
-            const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
-            const link = document.createElement('a'); link.href = url; link.download = this.headingTitle + '.csv'; link.click(); URL.revokeObjectURL(url)
-        },
         disposeCharts() { this.charts.forEach(chart => chart.dispose()); this.charts = [] },
         drawCharts() {
             this.$nextTick(() => {

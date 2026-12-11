@@ -38,7 +38,7 @@
         <section class="parking-detail__card">
             <div class="parking-detail__card-head">
                 <div class="parking-detail__card-title">今日分时段车位使用</div>
-                <el-button size="mini" class="parking-detail__export">导出</el-button>
+                <FreightExportButton :columns="slotsColumns" :rows="slotsRows" filename="今日分时段车位使用" />
             </div>
             <div class="parking-detail__table">
                 <div class="parking-detail__row parking-detail__row--head" :style="gridStyle(slotsColumns)">
@@ -68,13 +68,14 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { loadFacilityData, displayValue, displayTime, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 export default {
     name: 'ParkingDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     mixins: [EChartMixin],
     props: {
         // 停车场明细列表点击行：name / regionName / capacity / reservationCount 为真实接口值

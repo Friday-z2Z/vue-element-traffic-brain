@@ -6,7 +6,7 @@
                 <template v-if="selected">
                     <section><h4>区县供需运行 <small>货运市场监测 + 货运预警线索 日更新</small></h4><div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div><div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div></section>
                     <section><h4>近 12 个月该区县预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
-                    <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" height="240" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '状态'" class="badge" :class="{ warn: scope.row[i] === '重点关注' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
+                    <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><FreightExportButton :columns="table.columns" :rows="table.rows" :filename="table.title" /></div><el-table :data="table.rows" height="240" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '状态'" class="badge" :class="{ warn: scope.row[i] === '重点关注' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
                 </template>
                 <template v-else>
                     <div class="stats"><div v-for="item in overviewStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
@@ -19,6 +19,7 @@
     </ScreenDialog>
 </template>
 <script>
+import FreightExportButton from './FreightExportButton'
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
 import Empty from '@/components/Empty'
@@ -38,7 +39,7 @@ function monthlyTrend(rows) {
 }
 
 export default {
-    components: { ScreenDialog, Empty },
+    components: { FreightExportButton, ScreenDialog, Empty },
     props: { visible: Boolean },
     data() { return { selected: null, chart: null, loading: false, supply: null, overview: null, clues: [] } },
     computed: {
@@ -164,8 +165,7 @@ export default {
                 this.chart.setOption({ grid: { left: 90, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rows.map(row => row.name || '-') }, series: [{ type: 'bar', barMaxWidth: 12, data: this.rows.map(row => hasValue(row.dailyVolume) ? row.dailyVolume : null), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
                 this.chart.on('click', params => { const row = this.rows[params.dataIndex]; if (row) this.openDetail(row) })
             })
-        },
-        exportTable(table) { const csv = [table.columns, ...table.rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = (this.selected ? this.selected.name + '-' : '') + table.title + '.csv'; link.click(); URL.revokeObjectURL(url) }
+        }
     }
 }
 </script>

@@ -32,8 +32,7 @@
             <section class="bills-overview__card">
                 <div class="bills-overview__card-head">
                     <div class="bills-overview__card-title">电子运单申请列表</div>
-                    <span class="bills-overview__count">共 {{ filteredListRows.length }} 条</span>
-                    <el-button size="mini" class="bills-overview__export">导出</el-button>
+                    <FreightExportButton :count="filteredListRows.length" :columns="listColumns" :rows="filteredListRows" filename="电子运单申请列表" />
                 </div>
                 <div class="bills-overview__filters">
                     <span>运单号</span>
@@ -68,6 +67,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getPortRecords } from '@/api/screen/freight'
@@ -90,7 +90,7 @@ const BAR_STYLE = {
 
 export default {
     name: 'BillsOverview',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     props: {
         // 主面板带入的初始页签（bill 电子运单 / flows 流量流向）
         initialTab: {

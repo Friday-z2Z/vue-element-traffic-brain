@@ -38,7 +38,7 @@
         <section class="booking-detail__card">
             <div class="booking-detail__card-head">
                 <div class="booking-detail__card-title">该场预约记录</div>
-                <el-button size="mini" class="booking-detail__export">导出</el-button>
+                <FreightExportButton :columns="recordColumns" :rows="records" filename="该场预约记录" />
             </div>
             <div class="booking-detail__table">
                 <div class="booking-detail__row booking-detail__row--head" :style="gridStyleOf(recordColumns.length)">
@@ -58,7 +58,7 @@
         <section class="booking-detail__card">
             <div class="booking-detail__card-head">
                 <div class="booking-detail__card-title">分时段预约与履约</div>
-                <el-button size="mini" class="booking-detail__export">导出</el-button>
+                <FreightExportButton :columns="periodColumns" :rows="periods" filename="分时段预约与履约" />
             </div>
             <div class="booking-detail__table">
                 <div class="booking-detail__row booking-detail__row--head" :style="gridStyleOf(periodColumns.length)">
@@ -74,6 +74,7 @@
 </template>
 
 <script>
+import FreightExportButton from './FreightExportButton'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
@@ -89,7 +90,7 @@ const showTime = value => {
 
 export default {
     name: 'BookingDetail',
-    components: { Empty },
+    components: { FreightExportButton, Empty },
     mixins: [EChartMixin],
     props: {
         // 预约列表点击行。
