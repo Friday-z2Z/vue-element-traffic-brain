@@ -23,10 +23,10 @@ import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/
 
 const TIMES = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
 
-// 线路客流（演示数据，待接口接入后替换）
+// 线路客流接口暂未提供，保留等长零值占位
 const FLOW_DATA = {
-    time: [300, 270, 330, 300, 340, 400, 380, 350, 340],
-    shift: [280, 300, 320, 360, 340, 420, 390, 360, 350]
+    time: TIMES.map(() => 0),
+    shift: TIMES.map(() => 0)
 }
 
 const LINE_COLOR = '#2D7CFF'

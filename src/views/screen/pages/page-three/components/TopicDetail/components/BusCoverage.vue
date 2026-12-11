@@ -19,8 +19,9 @@
 import cardBgImg from '@/assets/page-three/bus-coverage-card.png'
 import vehicleIcon from '@/assets/page-three/bus-coverage-vehicle.png'
 import densityIcon from '@/assets/page-three/bus-coverage-density.png'
+import { indicatorValue } from '../../../travel/topic'
 
-// 覆盖度分析指标（演示数值，待接口接入后替换）
+// 覆盖度分析指标（展示配置，数值由接口提供）
 const ITEMS = [
     { label: '万人公共交通车辆保有量', value: '21.4', unit: '辆/万人', icon: vehicleIcon },
     { label: '公共汽电车线路网密度', value: '3.2', unit: '公里/平方公里', icon: densityIcon }
@@ -29,7 +30,15 @@ const ITEMS = [
 export default {
     name: 'BusCoverage',
     data() {
-        return { cardBgImg, items: ITEMS }
+        return { cardBgImg }
+    },
+    computed: {
+        items() {
+            return ITEMS.map(item => {
+                const value = indicatorValue([item.label])
+                return { ...item, value: value.value, unit: value.unit || item.unit }
+            })
+        }
     }
 }
 </script>

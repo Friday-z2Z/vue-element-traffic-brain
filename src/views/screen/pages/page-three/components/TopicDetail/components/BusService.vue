@@ -23,8 +23,9 @@
 
 <script>
 import cardBgImg from '@/assets/page-three/bus-service-card.png'
+import { indicatorValue } from '../../../travel/topic'
 
-// 服务水平分析指标（演示数值，待接口接入后替换）
+// 服务水平分析指标（展示配置，数值由接口提供）
 const ITEMS = [
     { label: '首末班车正点率', value: '96.8', unit: '%' }
 ]
@@ -32,7 +33,15 @@ const ITEMS = [
 export default {
     name: 'BusService',
     data() {
-        return { cardBgImg, items: ITEMS }
+        return { cardBgImg }
+    },
+    computed: {
+        items() {
+            return ITEMS.map(item => {
+                const value = indicatorValue([item.label, 'onTimeRate', 'punctualityRate'])
+                return { ...item, value: value.value, unit: value.unit || item.unit }
+            })
+        }
     }
 }
 </script>

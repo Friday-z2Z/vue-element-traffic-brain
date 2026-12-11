@@ -1,4 +1,5 @@
 import { mapService } from '@/utils/map'
+import { busStationPoints, busVehiclePoints, coachVehiclePoints } from './travel/topic'
 
 const LEGEND_GROUP = 'page-three-legend'
 const POI_ICON_SIZE = 28
@@ -215,7 +216,14 @@ function collectPoints(groups) {
     const points = []
     const seen = new Set()
     groups.forEach(group => {
-        (POIS_BY_GROUP[group] || []).forEach(point => {
+        const points = group === 'bus-vehicle'
+            ? busVehiclePoints()
+            : group === 'bus-station'
+                ? busStationPoints()
+                : group === 'shuttle' || group === 'chartered'
+                    ? coachVehiclePoints(group === 'shuttle' ? 'scheduled' : 'charter')
+                    : (POIS_BY_GROUP[group] || [])
+        points.forEach(point => {
             const key = `${point.lng},${point.lat}`
             if (seen.has(key)) return
             seen.add(key)

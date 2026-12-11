@@ -53,8 +53,9 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import { indicatorValue } from '../../../travel/topic'
 
-// 首末班车正点率（演示数值，待接口接入后替换）
+// 首末班车正点率（展示配置，数值由接口提供）
 const ITEMS = [
     { label: '首车', depart: '100', arrive: '100', tone: 'blue' },
     { label: '末车', depart: '96', arrive: '100', tone: 'purple' }
@@ -63,8 +64,14 @@ const ITEMS = [
 export default {
     name: 'BusPunctuality',
     components: { ScreenModule },
-    data() {
-        return { items: ITEMS }
+    computed: {
+        items() {
+            return ITEMS.map(item => ({
+                ...item,
+                depart: indicatorValue([`${item.label}发车正点率`, `${item.label}正点率`, 'onTimeRate']).value,
+                arrive: indicatorValue([`${item.label}到达正点率`, 'onTimeRate']).value
+            }))
+        }
     }
 }
 </script>

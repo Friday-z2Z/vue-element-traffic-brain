@@ -23,9 +23,9 @@ import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/
 
 const TIMES = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
 
-// 站点分时段客流（演示数据，待接口接入后替换）
-const boarding = [300, 270, 320, 340, 310, 400, 380, 350, 340]
-const alighting = [260, 300, 280, 310, 350, 320, 360, 330, 310]
+// 站点客流接口暂未提供，保留等长零值占位
+const boarding = TIMES.map(() => 0)
+const alighting = TIMES.map(() => 0)
 
 const THICKNESS = 10
 

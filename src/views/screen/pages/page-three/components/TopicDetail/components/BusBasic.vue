@@ -167,8 +167,9 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { buildLineFlowOption } from './BusLineFlow'
 import busIconImg from '@/assets/page-three/图标.png'
 import cardBgImg from '@/assets/page-three/背景.png'
+import { countSubjects, display, topicState } from '../../../travel/topic'
 
-// 运力分段器演示数值（待接口接入后替换）
+// 运力分段器展示配置（数值由接口提供）
 const TABS = [
     { key: 'enterprise', label: '企业数', value: '4', unit: '家' },
     { key: 'vehicle', label: '车辆数', value: '1000', unit: '辆' },
@@ -232,37 +233,100 @@ export default {
             busIconImg,
             cardBgImg,
             activeTab: 'enterprise',
-            staffCards: STAFF_CARDS,
-            lineCards: LINE_CARDS,
-            linePieData: LINE_PIE_DATA,
             lineDimension: 'area'
         }
     },
     computed: {
+        busData() {
+            return topicState.bus
+        },
+        tabValues() {
+            const overview = this.busData.overview || {}
+            return {
+                enterprise: display(overview.enterpriseCount),
+                vehicle: display(overview.vehicleCount),
+                staff: display(countSubjects('practitioner') || overview.practitionerCount),
+                line: display(overview.lineCount)
+            }
+        },
+        staffCards() {
+            const staff = this.busData.subjects.filter(row => (row.subjectType || row.type) === 'practitioner')
+            const driver = staff.filter(row => ['driver', '驾驶员'].indexOf(row.staffType || row.position || row.role) >= 0)
+            return STAFF_CARDS.map((item, index) => ({
+                ...item,
+                value: display((index === 0 ? driver : staff.filter(row => ['driver', '驾驶员'].indexOf(row.staffType || row.position || row.role) < 0)).length)
+            }))
+        },
+        enterpriseCards() {
+            const enterprises = this.busData.subjects.filter(row => (row.subjectType || row.type) === 'enterprise').slice(0, CARDS.length)
+            return CARDS.map((item, index) => {
+                const row = enterprises[index]
+                return row
+                    ? {
+                        ...item,
+                        name: row.name || row.enterpriseName || item.name,
+                        district: row.districtName || row.regionName || row.district || item.district,
+                        value: display(row.vehicleCount !== undefined ? row.vehicleCount : row.count)
+                    }
+                    : { ...item, value: '0' }
+            })
+        },
+        vehicleCards() {
+            const vehicles = this.busData.subjects.filter(row => (row.subjectType || row.type) === 'vehicle')
+            const isNewEnergy = row => ['new_energy', 'newEnergy', 'electric', '新能源', '纯电'].indexOf(row.energyType || row.energy || row.fuelType) >= 0
+            return VEHICLE_CARDS.map((item, index) => ({
+                ...item,
+                value: index === 0 ? vehicles.filter(isNewEnergy).length : vehicles.filter(row => !isNewEnergy(row)).length
+            }))
+        },
+        lineCards() {
+            const overview = this.busData.overview || {}
+            return LINE_CARDS.map((item, index) => ({
+                ...item,
+                value: display([
+                    overview.stationCount,
+                    overview.lineMileage,
+                    overview.lineCount,
+                    undefined
+                ][index])
+            }))
+        },
+        linePieData() {
+            const lines = this.busData.lines || []
+            return LINE_PIE_DATA.map((item, index) => {
+                const code = ['urban', 'city', '城市公交', 'rural', '农村', 'mountain', '山区'][index]
+                const value = lines.filter(row => String(row.lineType || row.type || '').toLowerCase() === String(code).toLowerCase()).length
+                return { ...item, value, percent: '0.0' }
+            })
+        },
         segmenterOptions() {
             return TABS.map(tab => ({
                 value: tab.key,
                 label: '',
                 icon: 'custom',
                 displayLabel: tab.label,
-                displayValue: tab.value,
+                displayValue: this.tabValues[tab.key],
                 unit: tab.unit
             }))
         },
         activeCards() {
-            return this.activeTab === 'vehicle' ? VEHICLE_CARDS : CARDS
+            return this.activeTab === 'vehicle' ? this.vehicleCards : this.enterpriseCards
         },
         activePieData() {
-            return this.activeTab === 'vehicle' ? VEHICLE_PIE_DATA : PIE_DATA
+            if (this.activeTab === 'vehicle') return this.vehicleCards.map((item, index) => ({ ...VEHICLE_PIE_DATA[index], value: item.value, percent: '0.0' }))
+            return this.enterpriseCards.map((item, index) => ({ ...PIE_DATA[index], value: Number(String(item.value).replace(/,/g, '')) || 0, percent: '0.0' }))
         },
         activePieUnit() {
             return this.activeTab === 'vehicle' ? '辆' : '个'
         },
         activeCenterTotal() {
-            return this.activeTab === 'vehicle' ? '1,000' : '30,000'
+            return display(this.activePieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0))
         },
         activeCenterLabel() {
             return this.activeTab === 'vehicle' ? '合计' : '客位数/个'
+        },
+        staffFlowData() {
+            return STAFF_FLOW_DATA.map(() => 0)
         }
     },
     watch: {
@@ -285,7 +349,7 @@ export default {
         },
         renderStaffChart() {
             if (this.chart) {
-                this.chart.setOption(buildLineFlowOption('time', STAFF_FLOW_DATA, '从业人员', '人'), true)
+                this.chart.setOption(buildLineFlowOption('time', this.staffFlowData, '从业人员', '人'), true)
             }
         }
     }

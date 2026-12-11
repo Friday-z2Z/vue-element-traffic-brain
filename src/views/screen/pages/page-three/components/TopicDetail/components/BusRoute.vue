@@ -2,7 +2,7 @@
     <div class="bus-route">
         <!-- 线路查询 -->
         <div class="bus-route__query">
-            <span class="bus-route__line">187路</span>
+            <span class="bus-route__line">{{ routeName }}</span>
             <el-input
                 v-model="keyword"
                 placeholder="请输入公交车线路查询"
@@ -46,10 +46,10 @@
             </div>
         </div>
 
-        <!-- 线路运行指标：公共模块（菱形标题 + 187路标签 + 低效标签），高度自适应内容 -->
+        <!-- 线路运行指标：公共模块（菱形标题 + 线路标签 + 低效标签），高度自适应内容 -->
         <ScreenModule title="线路运行指标">
             <template #title-after>
-                <em class="bus-route__head-line">187路</em>
+                <em class="bus-route__head-line">{{ routeName }}</em>
             </template>
             <template #extra>
                 <span class="bus-route__head-tag">低效</span>
@@ -73,8 +73,8 @@
             </div>
 
             <p class="bus-route__note">
-                低效判定：百公里人次 <b>&lt; 3500</b> 或 满载率 <b>&lt; 50%</b>，187
-                路百公里人次 <b>3200</b>，标记为<b>低效线路</b>。
+                低效判定：百公里人次 <b>&lt; 3500</b> 或 满载率 <b>&lt; 50%</b>，{{ routeName }}
+                百公里人次 <b>{{ hundredKmValue }}</b>，标记为<b>低效线路</b>。
             </p>
         </ScreenModule>
     </div>
@@ -90,8 +90,9 @@ import personIcon from '@/assets/page-three/bus-metric-person.png'
 import pieIcon from '@/assets/page-three/bus-metric-pie.png'
 import busFrameIcon from '@/assets/page-three/bus-metric-bus.png'
 import checkIcon from '@/assets/page-three/bus-metric-check.png'
+import { display, indicatorValue, topicState } from '../../../travel/topic'
 
-// 线路概览统计（演示数值，待接口接入后替换）
+// 线路概览统计（展示配置，数值由接口提供）
 const OVERVIEW = [
     { label: '站点总数', value: '20', unit: '个', tone: 'blue' },
     { label: '配车总数', value: '10', unit: '辆', tone: 'blue' },
@@ -119,9 +120,34 @@ export default {
             keyword: '',
             grain: 'month',
             period: 'all',
-            date: '2026-09-30',
-            overview: OVERVIEW,
-            metrics: METRICS
+            date: '2026-09-30'
+        }
+    },
+    computed: {
+        currentLine() {
+            return (topicState.bus.lines || [])[0] || {}
+        },
+        routeName() {
+            return this.currentLine.name || this.currentLine.lineName || this.currentLine.routeName || '—'
+        },
+        overview() {
+            const line = this.currentLine
+            const values = [
+                line.stationCount,
+                line.vehicleCount,
+                line.mileage !== undefined ? line.mileage : line.lineMileage,
+                line.lineTypeLabel || line.lineType || line.type
+            ]
+            return OVERVIEW.map((item, index) => ({ ...item, value: display(values[index]) }))
+        },
+        metrics() {
+            return METRICS.map(item => {
+                const value = indicatorValue([item.label])
+                return { ...item, value: value.value, unit: value.unit || item.unit }
+            })
+        },
+        hundredKmValue() {
+            return indicatorValue(['百公里人次']).value
         }
     }
 }

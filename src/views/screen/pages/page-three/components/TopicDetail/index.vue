@@ -101,6 +101,7 @@ import BusService from './components/BusService'
 import BusRight from './components/BusRight'
 import riskTabInactive from '@/assets/page-four/risk-tab-inactive.png'
 import riskTabActive from '@/assets/page-four/risk-tab-active.png'
+import { loadTopicData } from '../../travel/topic'
 
 // 基础分析四组数据：点击对应统计项后第二个模块切换
 const stationValuesByKey = {
@@ -157,7 +158,18 @@ export default {
             return stationValuesByKey[this.activeBasicKey] || stationValuesByKey.station
         }
     },
+    watch: {
+        topicKey() {
+            this.loadTopicData()
+        }
+    },
+    created() {
+        this.loadTopicData()
+    },
     methods: {
+        loadTopicData() {
+            if (this.topicKey === 'coach' || this.topicKey === 'bus') loadTopicData(this.topicKey, true)
+        },
         handleBasicSelect(key) {
             this.activeBasicKey = key
         }

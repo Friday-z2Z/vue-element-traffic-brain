@@ -40,6 +40,7 @@
 <script>
 import { Segmenter } from '@/components'
 import { ScreenDialog } from '@/views/screen/components'
+import { display, loadBusDetail, loadBusSubjectDetail } from '../travel/topic'
 
 const TABS = [
     { label: '车辆信息', value: 'vehicle' },
@@ -48,31 +49,46 @@ const TABS = [
 ]
 
 const cell = (label, value, extra = {}) => ({ label, value, ...extra })
+const pick = (data, fields, fallback = '—') => {
+    for (let index = 0; index < fields.length; index++) {
+        const value = data && data[fields[index]]
+        if (value !== undefined && value !== null && value !== '') return display(value)
+    }
+    return fallback
+}
 
-// 弹窗详情演示数据，待接口接入后替换
-const ROWS = {
-    vehicle: [
-        { left: cell('车牌号', '浙B·D75326'), right: cell('所属线路', '753路') },
-        { left: cell('行驶方向', 'XXXXXXX'), right: cell('能源类型', '新能源') },
-        { left: cell('行驶速度', '38 km/h'), right: cell('经纬度', '121.612, 29.903') },
-        { left: cell('运营状态', '运营中', { tag: true, tone: 'blue' }), right: cell('发车时间', '06:30') },
-        { left: cell('当前站点', 'XXX'), right: cell('下一站距离', '距离XX站X米') },
-        { left: cell('下一站', 'XXXXXXXX'), right: cell('历史轨迹', '查看', { action: true, key: 'track' }) },
-        { left: cell('营运公司', 'XXXXXXXX'), right: cell('视频监控', '查看', { action: true, key: 'video' }) },
-        { left: cell('线路类别', '城市公交'), right: cell('数据更新时间', '2026-05-20 14:32') }
-    ],
-    company: [
-        { left: cell('业户名称', '宁波市公共交通集团有限公司'), right: cell('业户类型', '客运企业') },
-        { left: cell('经营许可证号', 'XXXXXXXXXX'), right: cell('经营范围', '城市公共汽车客运') },
-        { left: cell('证件有效期', 'XXXXXXXXXX'), right: cell('所属区域', '宁波市') },
-        { left: cell('注册地址', 'XXXXXXXX'), right: cell('联系电话', '0574-XXXXXXXX') },
-        { left: cell('经营状态', '正常', { tag: true, tone: 'blue' }), right: cell('许可证有效期', '2026-12-31') }
-    ],
-    staff: [
-        { left: cell('姓名', 'XXX'), right: cell('性别', '男') },
-        { left: cell('从业资格证号', 'XXXXXXXXXX'), right: cell('准驾车型', 'A1') },
-        { left: cell('驾龄', '15年'), right: cell('联系电话', '138XXXXXXXX') },
-        { left: cell('在岗状态', '在岗', { tag: true, tone: 'blue' }), right: cell('健康状况', '健康') }
+function vehicleRows(data) {
+    const lng = data && (data.lng !== undefined ? data.lng : data.longitude)
+    const lat = data && (data.lat !== undefined ? data.lat : data.latitude)
+    const location = lng !== undefined && lng !== null && lat !== undefined && lat !== null ? `${lng}, ${lat}` : '—'
+    return [
+        { left: cell('车牌号', pick(data, ['plateNo', 'vehicleNo', 'name'])), right: cell('所属线路', pick(data, ['routeName', 'lineName', 'route'])) },
+        { left: cell('行驶方向', pick(data, ['direction'])), right: cell('能源类型', pick(data, ['energyType', 'energy'])) },
+        { left: cell('行驶速度', data && data.speed ? `${display(data.speed)} km/h` : '—'), right: cell('经纬度', location) },
+        { left: cell('运营状态', pick(data, ['onlineStatus', 'status', 'operatingStatus']), { tag: true, tone: 'blue' }), right: cell('发车时间', pick(data, ['departTime', 'firstDepartTime'])) },
+        { left: cell('当前站点', pick(data, ['currentStation', 'stationName'])), right: cell('下一站距离', pick(data, ['nextDistance'])) },
+        { left: cell('下一站', pick(data, ['nextStation'])), right: cell('历史轨迹', '查看', { action: true, key: 'track' }) },
+        { left: cell('营运公司', pick(data, ['companyName', 'enterpriseName'])), right: cell('视频监控', '查看', { action: true, key: 'video' }) },
+        { left: cell('线路类别', pick(data, ['lineType', 'routeType'])), right: cell('数据更新时间', pick(data, ['updateTime', 'dataTime'])) }
+    ]
+}
+
+function companyRows(data) {
+    return [
+        { left: cell('业户名称', pick(data, ['name', 'enterpriseName', 'companyName'])), right: cell('业户类型', pick(data, ['subjectType', 'enterpriseType'])) },
+        { left: cell('经营许可证号', pick(data, ['licenseNo', 'certificateNo'])), right: cell('经营范围', pick(data, ['businessScope', 'scope'])) },
+        { left: cell('证件有效期', pick(data, ['licenseValidUntil', 'validUntil'])), right: cell('所属区域', pick(data, ['districtName', 'regionName', 'district'])) },
+        { left: cell('注册地址', pick(data, ['address', 'registeredAddress'])), right: cell('联系电话', pick(data, ['phone', 'contactPhone'])) },
+        { left: cell('经营状态', pick(data, ['status', 'operatingStatus']), { tag: true, tone: 'blue' }), right: cell('许可证有效期', pick(data, ['licenseValidUntil', 'validUntil'])) }
+    ]
+}
+
+function staffRows(data) {
+    return [
+        { left: cell('姓名', pick(data, ['name', 'driverName'])), right: cell('性别', pick(data, ['gender'])) },
+        { left: cell('从业资格证号', pick(data, ['qualificationNo', 'certificateNo'])), right: cell('准驾车型', pick(data, ['licenseType'])) },
+        { left: cell('驾龄', pick(data, ['drivingYears'])), right: cell('联系电话', pick(data, ['phone', 'driverPhone'])) },
+        { left: cell('在岗状态', pick(data, ['status', 'workingStatus']), { tag: true, tone: 'blue' }), right: cell('健康状况', pick(data, ['healthStatus'])) }
     ]
 }
 
@@ -85,7 +101,7 @@ export default {
         type: { type: String, default: 'vehicle' }
     },
     data() {
-        return { activeTab: 'vehicle', tabs: TABS }
+        return { activeTab: 'vehicle', tabs: TABS, detail: null, subjectDetail: null }
     },
     computed: {
         currentVisible: {
@@ -93,20 +109,42 @@ export default {
             set(value) { this.$emit('update:visible', value) }
         },
         dialogTitle() {
-            return (this.record && this.record.routeName) || '753路'
+            return pick(this.record, ['routeName', 'lineName', 'name', 'plateNo'], '—')
         },
         rows() {
-            return ROWS[this.activeTab] || ROWS.vehicle
+            const data = this.detail || this.record || {}
+            if (this.activeTab === 'company') return companyRows(this.subjectDetail)
+            if (this.activeTab === 'staff') return staffRows(this.subjectDetail)
+            return vehicleRows(data)
         }
     },
     watch: {
         visible(value) {
-            if (value) this.activeTab = 'vehicle'
+            if (value) {
+                this.activeTab = 'vehicle'
+                this.detail = null
+                this.subjectDetail = null
+                this.loadDetail()
+            }
+        },
+        activeTab() {
+            this.loadDetail()
         }
     },
     methods: {
+        async loadDetail() {
+            const record = this.record || {}
+            if (this.activeTab === 'vehicle') {
+                this.detail = await loadBusDetail(this.type, record.id || record.vehicleId || record.code)
+                return
+            }
+            const id = this.activeTab === 'company'
+                ? record.enterpriseId || record.companyId
+                : record.driverId || record.practitionerId || record.staffId
+            this.subjectDetail = await loadBusSubjectDetail(id)
+        },
         handleAction(item) {
-            this.$emit('action', { key: item.key, record: this.record })
+            this.$emit('action', { key: item.key, record: this.record, detail: this.detail || this.subjectDetail })
         }
     }
 }
