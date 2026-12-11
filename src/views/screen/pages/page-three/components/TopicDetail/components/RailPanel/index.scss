@@ -1,0 +1,816 @@
+// 轨道交通专题下钻面板样式
+// 布局参考两客车/客运船舶：左列独立 ScreenPanel（fill + grow 权重分配列高），右列单面板 + 模块
+.rail-panel-root {
+    display: flex;
+    flex-direction: column;
+    // 精确占满详情列高度（不随内容撑高），避免外层出现滚动条
+    flex: 1 1 0;
+    min-height: 0;
+    gap: 12px;
+}
+
+.rail-panel {
+    ::v-deep .screen-panel-toolbar-left {
+        width: 100%;
+    }
+    &__date {
+        width: 110px;
+    }
+
+    &__select {
+        width: 84px;
+    }
+
+    &__select--line {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    &__input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    &__mini-select {
+        width: 96px;
+
+        &--line {
+            width: 82px;
+        }
+
+        &--type {
+            width: 118px;
+        }
+    }
+
+    // ScreenPanel body 无自带子元素间距：补内容行间距；超高内容在面板内裁剪（不出滚动条）
+    ::v-deep .screen-panel-body {
+        gap: 8px;
+        overflow: hidden;
+    }
+
+    .is-ellipsis {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // ── 基础分析：4 卡 tab（激活卡蓝色渐变）──
+    &__stats {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__stat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 6px 4px;
+        background: #ffffff;
+        border: 1px solid #b8d4f1;
+        border-radius: 8px;
+        cursor: pointer;
+
+        &.is-active {
+            background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
+            border-color: transparent;
+        }
+    }
+
+    &__stat-label {
+        font-size: 12px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__stat.is-active &__stat-label {
+        color: rgba(255, 255, 255, 0.86);
+    }
+
+    &__stat-value {
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #22304c;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__stat.is-active &__stat-value {
+        color: #ffffff;
+
+        em {
+            color: rgba(255, 255, 255, 0.86);
+        }
+    }
+
+    // 分支容器
+    &__tab-body {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    &__tab-body--flex {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    // 双统计卡（企业数 / 列车数 / 从业人员分支）
+    &__duo {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__duo-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border: 1px solid #6dbfff;
+        border-radius: 8px;
+
+        &.is-blue {
+            background: linear-gradient(180deg, #eef4ff 0%, #e2ecff 100%);
+        }
+
+        &.is-green {
+            background: linear-gradient(180deg, #eaf9f1 0%, #dff3e9 100%);
+            border-color: #7edcb4;
+        }
+    }
+
+    // 列车数分支双卡：首卡虚线描边浅蓝底、次卡白底实线描边（对照 UI 稿）
+    &__duo--train &__duo-card {
+        background: #ffffff;
+
+        &:first-child {
+            background: linear-gradient(180deg, #eef4ff 0%, #e2ecff 100%);
+            border-style: dashed;
+        }
+    }
+
+    &__duo-icon {
+        flex: 0 0 28px;
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        color: #ffffff;
+        font-size: 14px;
+
+        &.is-blue {
+            background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
+        }
+
+        &.is-green {
+            background: linear-gradient(180deg, #34c69f 0%, #22a988 100%);
+        }
+    }
+
+    &__duo-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__duo-label {
+        font-size: 12px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__duo-value {
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #22304c;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+    }
+
+    // 列车数分支：环图 + 图例
+    &__pie-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__chart {
+        position: relative;
+        flex: 1 1 auto;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__legend {
+        flex: 0 0 42%;
+        min-width: 0;
+        max-height: 100%;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        // 图例行沿环图高度均匀铺满（对照 UI 稿）
+        justify-content: space-between;
+        gap: 4px;
+        margin: 0;
+        padding: 2px 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: $screen-text-muted;
+            white-space: nowrap;
+        }
+
+        i {
+            flex: 0 0 auto;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        em {
+            flex: 1 1 auto;
+            text-align: right;
+            font-style: normal;
+            font-weight: 700;
+            color: #22304c;
+        }
+    }
+
+    &__legend-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__legend-percent {
+        flex: 0 0 auto;
+        min-width: 44px;
+        text-align: right;
+        color: #8aa0c0;
+    }
+
+    // 线路条数分支：六卡网格（2 列 3 行）
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    // 线路数分支六卡：白底蓝描边大卡，首卡虚线（对照 UI 稿）
+    &__grid-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border: 1px solid #6dbfff;
+        border-radius: 10px;
+
+        &:first-child {
+            border-style: dashed;
+        }
+    }
+
+    &__grid-icon {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        color: #ffffff;
+        font-size: 18px;
+
+        &.is-blue {
+            background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
+        }
+
+        &.is-green {
+            background: linear-gradient(180deg, #34c69f 0%, #22a988 100%);
+        }
+
+        &.is-cyan {
+            background: linear-gradient(180deg, #3ed0c0 0%, #22b3a3 100%);
+        }
+
+        &.is-orange {
+            background: linear-gradient(180deg, #ffb13d 0%, #f28c28 100%);
+        }
+
+        &.is-purple {
+            background: linear-gradient(180deg, #8f7bff 0%, #7b61ff 100%);
+        }
+
+        &.is-red {
+            background: linear-gradient(180deg, #ff8a8a 0%, #ef5f6d 100%);
+        }
+    }
+
+    &__grid-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__grid-label {
+        font-size: 14px;
+        color: #334b78;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__grid-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #22304c;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+    }
+
+    // ── 运行指标分析 ──
+    // 三页签：参考风险预警面板的按钮 tab（切图背景）
+    &__metric-tabs {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__metric-tab {
+        height: 32px;
+        padding: 0;
+        border: 0;
+        background: url('~@/assets/page-four/risk-tab-inactive.png') no-repeat center / 100% 100%;
+        color: $screen-text-body;
+        font-size: 13px;
+        cursor: pointer;
+
+        &.is-active {
+            background-image: url('~@/assets/page-four/risk-tab-active.png');
+            color: #fff;
+            font-weight: 700;
+        }
+    }
+
+    // 指标大卡：白色圆角 + 蓝色描边光晕底图（bg-rail-metric-stat.png）
+    &__metric-stat {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: url('~@/assets/page-three/bg-rail-metric-stat.png') no-repeat center / 100% 100%;
+    }
+
+    &__metric-icon {
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-size: 16px;
+        color: #ffffff;
+        background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
+    }
+
+    &__metric-main {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__metric-label {
+        font-size: 12px;
+        color: $screen-text-muted;
+        white-space: nowrap;
+    }
+
+    &__metric-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #2d87ff;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 500;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__metric-deltas {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 12px;
+        font-size: 12px;
+        color: #26b5a2;
+
+        b {
+            font-weight: 700;
+        }
+
+        .is-down {
+            color: #ef4f6d;
+        }
+    }
+
+    // ── 右列：双页签（对照 UI：圆角矩形，未激活白底灰蓝字，激活蓝底白字带光晕）──
+    &__mode-tabs {
+        flex: 1 1 auto;
+        display: flex;
+        gap: 10px;
+    }
+
+    &__mode-tab {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 34px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #6b7fa8;
+        // 未选中：白色半透明渐变 + 内高光弱投影
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.55) 100%);
+        box-shadow: inset 0px 1px 0px 0px #ffffff, 0px 1px 2px 0px rgba(40, 80, 150, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        border-radius: 7px;
+        cursor: pointer;
+
+        // 选中：蓝色渐变 + 内高光 + 底部蓝色光晕与 2px 底边
+        &.is-active {
+            color: #ffffff;
+            background: linear-gradient(180deg, #6a9dff 0%, #2d87ff 100%);
+            box-shadow: inset 0px 1px 0px 0px rgba(255, 255, 255, 0.45), 0px 8px 16px -8px rgba(45, 135, 255, 0.72), 0px 2px 0px 0px #2d87ff;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    }
+
+    &__filters {
+        flex: 0 0 auto;
+
+        // 右列筛选控件统一白底圆角（对照 UI 图；含 select / 日期 / 站点输入内部 input）
+        ::v-deep .el-input__inner {
+            background: #ffffff;
+            font-weight: 400;
+            border-color: #dce7f5;
+            border-radius: 10px;
+            color: #334b78;
+
+            &::placeholder {
+                color: #a5b8d6;
+            }
+        }
+    }
+
+    // 站点名称前缀标签（对照 UI：深色粗体大字 + 白底输入框）
+    &__station-label {
+        flex: 0 0 auto;
+        font-size: 18px;
+        font-weight: 700;
+        color: #22304c;
+        white-space: nowrap;
+    }
+
+    // 月 / 全天 / 日期三控件均分整行（对照 UI 图）
+    &__select--fill,
+    &__date--fill {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    // 右列分支容器
+    &__right-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    // 双卡 / 三卡统计（渐变底）
+    &__stats--line {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__stats--station {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    &__big-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 10px;
+        border-radius: 8px;
+
+        &.is-blue {
+            background: linear-gradient(135deg, #2f7ff5 0%, #2d6de8 55%, #2b5fd6 100%);
+            box-shadow: 0 6px 16px -10px rgba(43, 124, 243, 0.7);
+        }
+
+        &.is-orange {
+            background: linear-gradient(135deg, #ffb13d 0%, #f28c28 100%);
+            box-shadow: 0 6px 16px -10px rgba(242, 140, 40, 0.7);
+        }
+    }
+
+    &__big-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #ffffff;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+        }
+    }
+
+    &__big-label {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.86);
+        white-space: nowrap;
+    }
+
+    // 内嵌模块高度分配
+    &__module--trend {
+        flex: 0.75 1 0;
+        min-height: 0;
+    }
+
+    &__module--table {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    &__module--access {
+        flex: 1.3 1 0;
+        min-height: 0;
+    }
+
+    // 柱图 / 折线图拉伸吸收剩余高度（Erd resize 兜底）
+    &__axis-chart {
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 70px;
+    }
+
+    &__axis-chart--metric {
+        // 组件根为 height:100%：flex-basis 必须为 0 才按剩余空间分配，
+        // 用 auto 会以 height:100% 作基准导致面板溢出、底部坐标轴被裁
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    // 表格（并站并线 / 客流OD / 接驳效率）：行高均分铺满模块，居中对齐
+    &__table {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        font-size: 12px;
+        background: rgba(255, 255, 255, 0.4);
+        border-radius: 8px;
+        padding: 3px;
+    }
+
+    &__row {
+        flex: 1 1 0;
+        min-height: 24px;
+        display: grid;
+        gap: 6px;
+        padding: 3px 10px;
+        color: #334b78;
+        border-radius: 4px;
+        align-items: center;
+        text-align: center;
+
+        &:not(&--head):nth-child(even) {
+            background: rgba(45, 135, 255, 0.07);
+        }
+
+        &:not(&--head):hover {
+            background: rgba(45, 135, 255, 0.14);
+        }
+
+        &:not(&--head) + & {
+            border-top: 1px solid rgba(45, 135, 255, 0.09);
+        }
+    }
+
+    &__row--head {
+        font-weight: 600;
+        color: #2d87ff;
+        background: rgba(45, 135, 255, 0.14);
+    }
+
+    &__table--interchange &__row {
+        grid-template-columns: 1.1fr 0.8fr 0.5fr 1.2fr;
+
+        // 并站数量列强调
+        span:nth-child(3) {
+            font-weight: 700;
+            color: #2d87ff;
+        }
+    }
+
+    &__table--od &__row {
+        grid-template-columns: 1fr 1fr 0.6fr;
+
+        // 客运量列强调
+        span:last-child {
+            font-weight: 700;
+            color: #22304c;
+        }
+    }
+
+    &__table--access &__row {
+        grid-template-columns: 1.5fr 1.1fr 0.5fr 0.7fr;
+    }
+
+    .is-red {
+        color: #ef4f6d;
+        font-weight: 600;
+    }
+
+    // 接驳效率 4 小卡：2×2 白底蓝描边大卡，首卡虚线（对照 UI 稿）
+    &__access-cards {
+        flex: 0 0 auto;
+        display: grid;
+        margin: 8px 0;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    &__access-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        background: #ffffff;
+        border: 1px solid #6dbfff;
+        border-radius: 10px;
+
+        &:first-child {
+            border-style: dashed;
+        }
+    }
+
+    &__access-icon {
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        color: #ffffff;
+        font-size: 16px;
+
+        &.is-blue {
+            background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
+        }
+
+        &.is-green {
+            background: linear-gradient(180deg, #34c69f 0%, #22a988 100%);
+        }
+
+        &.is-cyan {
+            background: linear-gradient(180deg, #3ed0c0 0%, #22b3a3 100%);
+        }
+
+        &.is-orange {
+            background: linear-gradient(180deg, #ffb13d 0%, #f28c28 100%);
+        }
+
+        &.is-purple {
+            background: linear-gradient(180deg, #8f7bff 0%, #7b61ff 100%);
+        }
+    }
+
+    &__access-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    &__access-label {
+        font-size: 14px;
+        color: #334b78;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__access-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #2d87ff;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: $screen-text-muted;
+        }
+    }
+
+    // 地图圈选按钮（对照 UI 稿：蓝字浅蓝底描边）
+    &__map-pick {
+        flex: 0 0 auto;
+        height: 28px;
+        padding: 0 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #2d87ff;
+        background: #e8f1ff;
+        border: 1px solid #6dbfff;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover {
+            background: #dbe9fd;
+        }
+    }
+
+    // 接驳效率表：表头深色字、站点名称加粗（对照 UI 稿）
+    &__table--access &__row--head {
+        color: #334b78;
+    }
+
+    &__table--access &__row:not(&__row--head) span:first-child {
+        font-weight: 600;
+        color: #22304c;
+    }
+}

@@ -28,6 +28,7 @@ import {
     WARNING_TYPE_TO_KEY,
     bizTypeFull,
     bizTypeLabel,
+    codeTypeLabel,
     fullDistrict,
     normalizeDistrict,
     resolveBizType
@@ -209,6 +210,27 @@ export function toRiskRows(list) {
     return (list || []).map(toRiskRow).filter(Boolean)
 }
 
+/**
+ * 行政处罚明细（/v1/enterprise/penalties）→ 预警详情「处罚明细」列表
+ *
+ * 接口字段：penaltyNo 文号 / penalizedAt 处罚时间 / authority 处罚机关 /
+ * reason 违法事由 / amount 罚款金额（单位：元，meta.units 已声明）。
+ * 面板模板金额单位固定为「万元」，这里换算并保留两位小数。
+ */
+export function toPenaltyRecords(list) {
+    return (list || []).map(dto => {
+        const yuan = Number(dto.amount)
+        return {
+            id: String(dto.id || dto.penaltyNo || ''),
+            date: formatDate(dto.penalizedAt),
+            desc: dto.reason || '',
+            amount: isNaN(yuan) ? '' : Number((yuan / 10000).toFixed(2)),
+            org: dto.authority || '',
+            docNo: dto.penaltyNo || ''
+        }
+    })
+}
+
 /** 预警行 → 处置清单行（靶向处置表格） */
 export function toDisposalRow(row) {
     const typeMeta = riskTypeMap[row.type] || riskTypeMap.qual
@@ -259,13 +281,18 @@ export function toRiskProfile(dto) {
     return {
         creditCode: dto.unifiedCreditCode || '',
         codeColor: CODE_COLOR_LABEL[dto.codeColor] || '',
+        // 赋码类型：profiles.codeType 已给真实码体系（portSafety / dangerousTransport…），
+        // 转成中文码名，未命中留空由组件显示「—」
+        codeType: codeTypeLabel(dto.codeType),
         status: dto.operatingStatus || '',
         risk: Number(dto.riskScore) || 0,
         legal: dto.legalRepresentative || '—',
         capital: capital > 0 ? Number((capital / 10000).toFixed(1)) : '',
         staff: dto.employeeCount !== null && dto.employeeCount !== undefined ? dto.employeeCount : '',
         year: yearText(dto.establishedDate),
-        addr: dto.address || ''
+        addr: dto.address || '',
+        // 注册地址（原型 2026-12-11 企业基础档案新增字段）
+        registeredAddr: dto.registeredAddress || ''
     }
 }
 
@@ -442,7 +469,40 @@ function adviceOf(codeColor) {
  * @param {Array}  payload.warnings   该企业的预警列表
  * @param {Array}  payload.disposals  该企业的处置记录列表
  */
-export function toProfileDetail({ row, profile, codes, warnings, disposals } = {}) {
+/**
+ * 关联主体清单（/v1/enterprise/relations）→ 画像抽屉「关联主体」标签
+ *
+ * 接口是逐条关系记录（relationType + relatedEnterpriseName），
+ * 抽屉按原型显示聚合条数，这里按关系类型归并计数；
+ * 母子公司两个方向（parent / subsidiary）合并为一组，按关联企业去重。
+ */
+export function toRelatedSummary(list) {
+    const rows = list || []
+    if (!rows.length) return []
+
+    let legal = 0
+    let addr = 0
+    const groups = {}
+
+    rows.forEach(dto => {
+        const type = dto.relationType || ''
+        if (type === 'sameLegalRepresentative') legal += 1
+        else if (type === 'sameAddress') addr += 1
+        else if (type === 'parent' || type === 'subsidiary') {
+            const key = String(dto.relatedEnterpriseId || dto.id || '')
+            if (key && !groups[key]) groups[key] = true
+        }
+    })
+
+    const groupCount = Object.keys(groups).length
+    const out = []
+    if (legal) out.push({ key: 'legal', text: `同法定代表人 ${legal} 家` })
+    if (addr) out.push({ key: 'addr', text: `同注册地址 ${addr} 家` })
+    if (groupCount) out.push({ key: 'group', text: `母子公司 ${groupCount} 组` })
+    return out
+}
+
+export function toProfileDetail({ row, profile, codes, warnings, disposals, relations } = {}) {
     const base = row || {}
     const info = profile || {}
     const codeKey = info.codeColor || ''
@@ -563,7 +623,8 @@ export function toProfileDetail({ row, profile, codes, warnings, disposals } = {
         violations,
         timeline,
         // 关联主体接口未提供，按空态展示
-        related: [],
+        // 关联主体：relations 接口按关系类型归并成「同法定代表人 N 家」等标签
+        related: toRelatedSummary(relations),
         codeHistory,
         // 监管建议：后端已补 profiles.advice，优先直读；缺失才退回按码色的静态口径
         advice: info.advice || adviceOf(codeColor),
@@ -721,3 +782,55 @@ export function toWarningTypeParam(typeKey) {
 }
 
 export { LEVEL_LABEL }
+
+/**
+ * 反馈情况分析（2026-12-10 新接口 disposals/feedback-analysis）
+ *
+ * 口径（接口 definition）：按预警去重，期末前最近一次派单匹配其后首次 feedback；
+ * 含跨期未反馈派单；完成率 = feedbackCount / dispatchedCount × 100；
+ * 时效单位小时，转天 ÷ 24（后端约定）；零分母或无有效耗时显示「—」。
+ *
+ * @param {Object} data { overview, units[] }
+ * @returns {Object|null} 与 toFeedbackModel 同构 { stats, rows }；无数据返回 null
+ */
+export function toFeedbackAnalysisModel(data) {
+    if (!data) return null
+    const ov = data.overview || {}
+    const unitList = Array.isArray(data.units) ? data.units : []
+    if (ov.dispatchedCount == null && ov.feedbackCount == null && !unitList.length) return null
+
+    const toDays = hours => {
+        if (hours == null || isNaN(Number(hours))) return null
+        return Number((Number(hours) / 24).toFixed(1))
+    }
+    const avgDays = toDays(ov.averageFeedbackHours)
+
+    const rows = unitList.map(unit => {
+        const days = toDays(unit.averageFeedbackHours)
+        return {
+            unit: unit.responsibleUnit || '未指派单位',
+            count: Number(unit.dispatchedCount) || 0,
+            rate: unit.completionRate != null ? `${Number(unit.completionRate).toFixed(1)}%` : '—',
+            days: days === null ? '—' : days,
+            _days: days
+        }
+    })
+
+    return {
+        stats: [
+            {
+                key: 'count',
+                label: '反馈数',
+                value: ov.feedbackCount != null ? `${Number(ov.feedbackCount) || 0}条` : '—'
+            },
+            {
+                key: 'rate',
+                label: '完成率',
+                value: ov.completionRate != null ? `${Number(ov.completionRate).toFixed(1)}%` : '—'
+            },
+            { key: 'days', label: '反馈时效', value: avgDays === null ? '—' : `${avgDays}天` }
+        ],
+        // units 自带 rank，按服务端排名输出
+        rows
+    }
+}

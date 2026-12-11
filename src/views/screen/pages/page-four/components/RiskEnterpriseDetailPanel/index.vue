@@ -20,13 +20,23 @@
                     </div>
                 </ScreenModule>
 
-                <ScreenModule title="企业基础档案" gap="8px">
+                <ScreenModule v-if="row.showArchive" title="企业基础档案" gap="8px">
                     <div class="risk-detail__code"><span>统一代码：</span><strong>{{ row.code }}</strong></div>
                     <div class="risk-detail__basic-table">
-                        <div class="risk-detail__basic-label">企业类型</div>
-                        <div class="risk-detail__basic-value">{{ row.type }}</div>
+                        <div class="risk-detail__basic-label">法定代表人</div>
+                        <div class="risk-detail__basic-value">{{ row.legalPerson }}</div>
                         <div class="risk-detail__basic-label">注册地</div>
                         <div class="risk-detail__basic-value">{{ row.district }}</div>
+                        <div class="risk-detail__basic-label">企业类型</div>
+                        <div class="risk-detail__basic-value">{{ row.type }}</div>
+                        <div class="risk-detail__basic-label">成立年份</div>
+                        <div class="risk-detail__basic-value">{{ row.foundYear }}</div>
+                        <div class="risk-detail__basic-label">注册资本</div>
+                        <div class="risk-detail__basic-value">{{ row.capitalText }}</div>
+                        <div class="risk-detail__basic-label">从业人数</div>
+                        <div class="risk-detail__basic-value">{{ row.staffText }}</div>
+                        <div class="risk-detail__basic-label">注册地址</div>
+                        <div class="risk-detail__basic-value risk-detail__basic-value--wide">{{ row.registeredAddr }}</div>
                     </div>
                 </ScreenModule>
 
@@ -131,9 +141,6 @@
 
             </div>
         </el-scrollbar>
-        <div class="risk-detail__rule">
-            判别规则：以港口危货、危运企业经营过程中被红码且未转码的持续天数统计，停留越久等级越高。
-        </div>
     </div>
 </template>
 
@@ -183,11 +190,20 @@ export default {
                 logo: (src.bizName || src.name || '').slice(0, 2),
                 tag: levelMeta.label || '',
                 warningType: typeMeta.label || '',
+                // 原型口径：企业基础档案块只在 红码 / 处罚次数 两个类型展示，经营资质不展示
+                showArchive: src.type === 'red' || src.type === 'punish',
                 status: src.status || '',
                 // 风险分：warnings 不带分，档案接口有 riskScore（toRiskProfile.risk）
                 score: profile.risk || src.score || '',
                 // 统一代码优先取档案接口（unifiedCreditCode），预警行本身不带
                 code: profile.creditCode || src.creditCode || '',
+                // 企业基础档案（原型 2026-12-11）：法定代表人/成立年份/注册资本/从业人数/注册地址
+                // 均来自档案接口 toRiskProfile，接口没有的显示「—」不编数
+                legalPerson: profile.legal || '—',
+                foundYear: profile.year ? `${profile.year} 年` : '—',
+                capitalText: profile.capital ? `${profile.capital} 万元` : '—',
+                staffText: profile.staff !== '' && profile.staff !== undefined ? `${profile.staff} 人` : '—',
+                registeredAddr: profile.registeredAddr || '—',
                 type: src.bizName || '',
                 district: src.district || '',
                 desc: src.title || '',
@@ -201,12 +217,15 @@ export default {
                 expireDate: src.validTo || ex.validTo || '',
                 // 红码卡：当前码色用中文码名（红码/黄码），企业类型沿用业务类型
                 currentColor: src.codeName || '',
+                // 赋码类型：warnings 不带码体系，取档案接口 profiles.codeType（toRiskProfile 已转中文）
+                codeType: profile.codeType || '',
                 redType: src.bizName || '',
                 penaltyCount: src.monthCount || '',
                 penaltyMonthCount: src.monthCount || '',
                 // 处罚阈值：接口 threshold → toRiskRow.threshold
                 penaltyThreshold: src.threshold || src.penaltyThreshold || '',
-                penaltyRecords: src.records || [],
+                // 处罚明细：独立 penalties 接口按 warningId 取（loadRiskDetailExtra.penalties）
+                penaltyRecords: ex.penalties || src.records || [],
                 time: src.time || ''
             }
         },

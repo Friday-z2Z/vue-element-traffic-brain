@@ -27,7 +27,7 @@ export default {
             innerKey: '',
             tabs: [
                 { key: 'danger', label: '危险运输' },
-                { key: 'general', label: '载普货' },
+                { key: 'general', label: '重载普货' },
                 { key: 'port', label: '涉港集卡' },
                 { key: 'network', label: '网络货运' },
                 { key: 'ship', label: '货运船舶' }
