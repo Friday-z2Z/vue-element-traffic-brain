@@ -552,10 +552,14 @@ export async function loadRepairEnterprises(year) {
     }
 }
 
-export async function loadRepairEvaluation(month) {
+export async function loadRepairEvaluation(params) {
+    // 信用评价(credit)与服务质量评价(quality)共用同一数据集，
+    // 必须按 evaluationType 拆分口径，否则饼图/趋势会把两类评价混在一起。
+    const options = typeof params === 'string' ? { month: params } : (params || {})
     const board = pickBoard(await getRepairEvaluationsOverview(clean({
-        year: yearOf(month),
-        month: monthOf(month)
+        year: yearOf(options.month),
+        month: monthOf(options.month),
+        evaluationType: options.evaluationType
     })).catch(() => null))
     const grades = dist(board, 'grade').map(item => ({
         name: gradeLabel(item.dimension),

@@ -13,7 +13,7 @@
                     class="repair-evaluation__tabs"
                 />
                 <ScreenFilterBar v-if="viewType === 'credit'">
-                    <ScreenDatePicker v-model="period" type="month" :clearable="false" :editable="false" class="repair-evaluation__period" />
+                    <ScreenDatePicker v-model="period" type="month" :clearable="false" :editable="false" allow-empty placeholder="全部月份" class="repair-evaluation__period" />
                 </ScreenFilterBar>
                 <el-tooltip
                     v-else
@@ -49,7 +49,6 @@
 import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
-import { getCurrentMonth } from '@/views/screen/utils/date'
 import { loadRepairEvaluation } from '../../../../travel/query'
 
 export default {
@@ -60,7 +59,10 @@ export default {
             data: [],
             serviceTrend: [],
             serviceLabels: [],
-            period: getCurrentMonth(),
+            // 默认月份留空，首屏按返回数据自动对齐到最近有评价记录的月份；
+            // 固定用“当前月”会在评价快照停在上月时得到空饼图。
+            period: '',
+            aligning: false,
             viewType: 'credit',
             viewOptions: [
                 { value: 'credit', label: '信用评价' },
@@ -70,16 +72,41 @@ export default {
     },
     watch: {
         period() {
-            this.load()
+            // 程序自动对齐到数据月份时不再触发重复请求
+            if (this.aligning) return
+            this.loadCredit()
+        },
+        viewType(value) {
+            if (value === 'credit') this.loadCredit()
+            else this.loadQuality()
         }
     },
     created() {
-        this.load()
+        this.loadCredit()
+        this.loadQuality()
     },
     methods: {
-        async load() {
-            const result = await loadRepairEvaluation(this.period).catch(() => null)
+        async loadCredit() {
+            const result = await loadRepairEvaluation({
+                month: this.period,
+                evaluationType: 'credit'
+            }).catch(() => null)
             this.data = result ? result.grades : []
+            if (!this.period && this.data.length) {
+                // 把默认月份对齐到最近一批有信用评价记录的月份
+                const latest = (result.labels || []).filter(Boolean).sort().pop()
+                if (latest) {
+                    this.aligning = true
+                    this.period = latest
+                    this.$nextTick(() => {
+                        this.aligning = false
+                    })
+                }
+            }
+        },
+        async loadQuality() {
+            // 服务质量评价看趋势，不按月过滤，统计整个发布批次年度
+            const result = await loadRepairEvaluation({ evaluationType: 'quality' }).catch(() => null)
             this.serviceTrend = result ? result.trend : []
             this.serviceLabels = result ? result.labels : []
         }

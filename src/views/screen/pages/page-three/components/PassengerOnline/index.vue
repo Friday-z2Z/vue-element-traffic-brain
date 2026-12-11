@@ -157,6 +157,8 @@ export default {
                 events: []
             },
             enterpriseWarningNote: '近七天',
+            // 近七天无客运预警时自动回退近三十天，并在文案里注明口径变化
+            fallbackNote: '',
             registrationNote,
             warningVisible: false,
             warningQuery: {},
@@ -221,9 +223,19 @@ export default {
             const period = this.period
             const data = await loadWarnings(period).catch(() => null)
             if (this.period !== period || !data) return
+            const isEmpty = data.total === '-' || Number(data.total) === 0
+            if (isEmpty && period === 'week') {
+                // 近七天窗口内暂无客运预警：回退展示近三十天，周期选择器随之切换保持口径一致
+                this.fallbackNote = '近七天暂无客运预警'
+                this.period = 'month'
+                return
+            }
             const companyCount = data.rankings.length
             const warningSum = data.rankings.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
-            const periodLabel = period === 'month' ? '近三十天' : '近七天'
+            const periodLabel = this.fallbackNote
+                ? `${this.fallbackNote} · 已展示近三十天`
+                : (period === 'month' ? '近三十天' : '近七天')
+            this.fallbackNote = ''
             this.enterpriseWarningNote = companyCount
                 ? `共${companyCount}家企业 · 合计${warningSum.toLocaleString('zh-CN')}起 · ${periodLabel}`
                 : periodLabel

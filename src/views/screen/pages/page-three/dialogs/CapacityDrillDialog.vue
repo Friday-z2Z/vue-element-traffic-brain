@@ -111,6 +111,8 @@ export default {
             detailVisible: false,
             active: null,
             preset: {},
+            // 区县下钻时明细未按区县入库的回退提示
+            scopeNote: '',
             rows: [],
             loadToken: 0,
             applyQueued: false
@@ -135,6 +137,7 @@ export default {
             if (this.preset.district) parts.push(this.preset.district)
             if (this.preset.kind) parts.push(kindLabel(this.preset.kind))
             if (this.preset.modeName && !this.preset.kind) parts.push(this.preset.modeName)
+            if (this.scopeNote) parts.push(this.scopeNote)
             const scope = parts.length ? parts.join(' · ') : '当前数源'
             return `统计口径：${scope} · 数据随上方数源与筛选条件联动`
         },
@@ -215,7 +218,8 @@ export default {
         },
         async loadRows() {
             const token = ++this.loadToken
-            const rows = await loadCapacityDrillRows({
+            this.scopeNote = ''
+            const query = {
                 dimension: this.dimension,
                 modeKey: this.mode,
                 modeName: this.preset.modeName,
@@ -223,7 +227,19 @@ export default {
                 status: this.status,
                 year: this.query && this.query.year,
                 month: this.preset.month
-            })
+            }
+            let rows = await loadCapacityDrillRows(query)
+            // 从业人员/备案车辆/线路明细目前只落了市级归属（宁波市），
+            // 区县下钻会命中 0 条：回退全市明细并在口径文案里注明。
+            if (!rows.length && this.preset.district && this.dimension !== 'company') {
+                const fallback = await loadCapacityDrillRows({ ...query, district: '' })
+                if (token !== this.loadToken) return
+                if (fallback.length) {
+                    const label = (this.dimensions.find(item => item.value === this.dimension) || {}).label || ''
+                    this.scopeNote = `${this.preset.district}的${label}明细暂未按区县入库，已回退全市`
+                    rows = fallback
+                }
+            }
             if (token !== this.loadToken) return
             this.rows = rows
         },
