@@ -17,8 +17,8 @@
         <template v-else-if="topicKey === 'port'">
             <PortLeft v-if="side === 'left'" class="topic-detail__body" />
             <PortRight v-else class="topic-detail__body" />
-        <!-- 重载普货专题：左右各三模块 -->
         </template>
+        <!-- 重载普货专题：左右各三模块 -->
         <template v-else-if="topicKey === 'general'">
             <GeneralLeft v-if="side === 'left'" class="topic-detail__body" @drill="$emit('drill', $event)" />
             <GeneralRight v-else class="topic-detail__body" @drill="$emit('drill', $event)" />

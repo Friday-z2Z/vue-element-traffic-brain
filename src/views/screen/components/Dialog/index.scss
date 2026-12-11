@@ -34,21 +34,15 @@
     }
 
     // 限制整框高度，确保弹窗始终落在视口内（内容过长时由 body 内部滚动）。
-    // 注意：父级高度为 auto 时 max-height:100% 不生效，这里用 flex-shrink 传导限高
+    // 注意：父级高度为 auto 时 max-height:100% 不生效，这里用 flex-shrink 传导限高；
+    // 外层边框盒：再套一层，与内框留出间隙，同样左上/右下切角；仅描边、内部透明
     &__frame {
+        position: relative;
         display: flex;
         flex-direction: column;
         min-height: 0;
         max-height: 100%;
         flex: 0 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    // 外层边框盒：再套一层，与内框留出间隙，同样左上/右下切角；仅描边、内部透明
-    &__frame {
-        position: relative;
         padding: 10px; // 外框与内框之间的间隙（透明，不铺背景）
         clip-path: polygon(var(--chamfer-frame) 0,
                 100% 0,
