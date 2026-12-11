@@ -1,0 +1,24 @@
+// 互联网租赁自行车专题右侧大面板：运行分析
+.shared-bike-right {
+    min-height: 0;
+
+    &__filters {
+        --topic-granularity-width: 110px;
+        margin-bottom: 12px;
+    }
+
+    &__order {
+        flex: 0 0 auto;
+    }
+
+    &__mileage {
+        flex: 0 0 auto;
+        margin-top: 12px;
+    }
+
+    &__district {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-top: 12px;
+    }
+}

@@ -1,0 +1,366 @@
+// 巡游出租车专题·左侧背景：筛选条件 / 基础运力分析 / 驾驶员 三段布局
+.cruise-taxi-left {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    // 地图透传模式下重新开启左列交互
+    pointer-events: auto;
+
+    // ── 顶部筛选行：地市 / 企业 / 日期类型 / 时间 ──────────────
+    &__filters {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__select {
+        width: 108px;
+
+        ::v-deep .el-input__inner {
+            height: 32px;
+            line-height: 32px;
+            border-color: $screen-card-border-strong;
+            background: rgba(255, 255, 255, 0.92);
+            color: $screen-text-dark;
+            font-size: 12px;
+        }
+
+        // 日/周/月下拉略窄
+        &--date-type {
+            width: 72px;
+        }
+    }
+
+    // 时间筛选吃掉筛选行剩余宽度，整体不超过 100%
+    &__date {
+        flex: 1 1 auto;
+        min-width: 0;
+
+        // 覆盖 Element 默认的 220px 定宽，宽度随容器拉伸
+        &.el-date-editor.el-input {
+            width: 100%;
+        }
+
+        ::v-deep .el-input__inner {
+            width: 100%;
+            height: 32px;
+            line-height: 32px;
+            border-color: $screen-card-border-strong;
+            background: rgba(255, 255, 255, 0.92);
+            color: $screen-text-dark;
+            font-size: 12px;
+        }
+    }
+
+    // ── 模块标题右侧统一口径文案 ──────────────────────────────
+    &__head-note {
+        font-size: 14px;
+        font-weight: 500;
+        color: #5b7295;
+        white-space: nowrap;
+
+        strong {
+            margin: 0 2px;
+            font-size: 18px;
+            font-weight: 700;
+            color: $screen-blue;
+        }
+    }
+
+    // 企业总数数字可点击，打开企业列表弹窗
+    &__total-link {
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    // ── 基础运力分析 ──────────────────────────────────────────
+    &__capacity {
+        flex: 0 0 auto;
+    }
+
+    &__pie {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__chart-wrap {
+        position: relative;
+        flex: 0 0 48%;
+        height: 158px;
+        min-width: 0;
+    }
+
+    // 饼图中心数值：Pie3DChart 透视基线上移，中心点同步上移 20px
+    &__center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, calc(-50% - 20px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        pointer-events: none;
+
+        strong {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1;
+            color: $screen-value-color;
+        }
+
+        span {
+            font-size: 12px;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: $screen-title-color;
+            white-space: nowrap;
+        }
+
+        em {
+            margin-left: auto;
+            font-style: normal;
+            font-weight: 700;
+            color: $screen-value-color;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    &__legend-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-percent {
+        flex: 0 0 40px;
+        text-align: right;
+        font-weight: 700;
+        color: $screen-blue;
+    }
+
+    // 出车数（实时）子标题行：与上方饼图、下方卡片都留出间距
+    &__trip-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    &__trip-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: $screen-title-color;
+    }
+
+    // 标题左侧蓝色小竖条图标
+    &__trip-bullet {
+        flex: 0 0 auto;
+        width: 4px;
+        height: 14px;
+        border-radius: 2px;
+        background: $screen-blue;
+    }
+
+    &__trip-total {
+        font-size: 15px;
+        font-weight: 700;
+        color: $screen-blue;
+        white-space: nowrap;
+    }
+
+    // 出车数四卡：2×2 网格，实线描边卡片
+    &__trip-grid {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    &__trip-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid #9db9e8;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.6);
+        box-shadow: 0 2px 6px rgba(47, 107, 255, 0.08);
+    }
+
+    &__trip-img {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 36px;
+        object-fit: contain;
+    }
+
+    &__trip-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    &__trip-label {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+    }
+
+    &__trip-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #5b7295;
+        }
+    }
+
+    // ── 驾驶员：企业排名列表（样式参考企业预警数量分析） ──────
+    &__drivers {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    &__scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+
+        @include screen-el-scrollbar-view($fill: true);
+
+        @include screen-el-scrollbar-thumb;
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__row {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 24px;
+    }
+
+    &__rank {
+        flex: 0 0 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        background: linear-gradient(180deg, #8db8ff 0%, #4b93f5 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    &__row.is-orange &__rank {
+        background: linear-gradient(180deg, #ffb351 0%, #ff8a3d 100%);
+    }
+
+    &__row.is-red &__rank {
+        background: linear-gradient(180deg, #ff8a6b 0%, #ff4d3d 100%);
+    }
+
+    &__row.is-green &__rank {
+        background: linear-gradient(180deg, #2fd9a5 0%, #00b578 100%);
+    }
+
+    &__name {
+        flex: 0 0 96px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        color: #5b7295;
+    }
+
+    &__track {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 9px;
+        border-radius: 5px;
+        background: rgba(148, 180, 220, 0.3);
+        overflow: hidden;
+
+        i {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 5px;
+            transform-origin: 0 50%;
+            background: linear-gradient(90deg, #bcd8ff 0%, #2d87ff 100%);
+            // 入场从 0 缩放长到目标值（合成器线程执行；逐行错峰由行内 transition-delay 控制）
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    }
+
+    // 条形颜色跟随名次色调（橙 / 红 / 绿 / 蓝），与原型一致
+    &__row.is-orange &__track i {
+        background: linear-gradient(90deg, #ffd2a0 0%, #ff8a3d 100%);
+    }
+
+    &__row.is-red &__track i {
+        background: linear-gradient(90deg, #ffc2a8 0%, #ff4d3d 100%);
+    }
+
+    &__row.is-green &__track i {
+        background: linear-gradient(90deg, #a8f0d8 0%, #00b578 100%);
+    }
+}
