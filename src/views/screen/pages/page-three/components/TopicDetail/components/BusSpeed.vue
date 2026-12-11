@@ -19,21 +19,16 @@
 
 <script>
 import { ScreenModule } from '@/views/screen/components'
+import { topicState } from '../../../travel/topic'
 
 const TIMES = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
 
-// 各站点分时段运行速度（演示数据，待接口接入后替换）
-const ROWS = [
-    { name: '站点1', speeds: [10, 30, 40, 30, 40, 30, 10, 20, 40] },
-    { name: '站点2', speeds: [10, 40, 40, 50, 40, 40, 10, 20, 40] },
-    { name: '站点3', speeds: [10, 40, 40, 40, 40, 40, 10, 20, 40] },
-    { name: '站点4', speeds: [10, 40, 40, 50, 40, 40, 10, 20, 40] },
-    { name: '站点5', speeds: [10, 30, 40, 30, 40, 30, 10, 20, 40] },
-    { name: '站点6', speeds: [10, 40, 40, 40, 40, 40, 10, 20, 40] }
-]
+// 站点名称取站点接口；分时段速度暂无接口，先保留等长零值占位
+const PLACEHOLDER_ROWS = ['站点1', '站点2', '站点3', '站点4', '站点5', '站点6']
 
 // 速度档位色阶：低速红 → 高速青
 const SPEED_COLORS = {
+    0: '#e6edf7',
     10: '#f4635c',
     20: '#ffc069',
     30: '#ffa94d',
@@ -45,7 +40,16 @@ export default {
     name: 'BusSpeed',
     components: { ScreenModule },
     data() {
-        return { times: TIMES, rows: ROWS }
+        return { times: TIMES }
+    },
+    computed: {
+        rows() {
+            const stations = (topicState.bus.stations || []).slice(0, PLACEHOLDER_ROWS.length)
+            const names = stations.length
+                ? stations.map((row, index) => row.name || row.stationName || `站点${index + 1}`)
+                : PLACEHOLDER_ROWS
+            return names.map(name => ({ name, speeds: TIMES.map(() => 0) }))
+        }
     },
     methods: {
         cellColor(speed) {

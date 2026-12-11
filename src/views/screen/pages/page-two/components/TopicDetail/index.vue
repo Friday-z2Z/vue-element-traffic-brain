@@ -13,6 +13,11 @@
             <DangerLeft v-if="side === 'left'" class="topic-detail__body" />
             <DangerRight v-else class="topic-detail__body" />
         </template>
+        <!-- 重载普货专题：左右各三模块 -->
+        <template v-else-if="topicKey === 'general'">
+            <GeneralLeft v-if="side === 'left'" class="topic-detail__body" @drill="$emit('drill', $event)" />
+            <GeneralRight v-else class="topic-detail__body" @drill="$emit('drill', $event)" />
+        </template>
         <!-- 专题内容占位：尚无下钻面板的专题 -->
         <div v-else class="topic-detail__placeholder">专题内容建设中</div>
     </div>
@@ -22,13 +27,15 @@
 import backIcon from '@/assets/page-one/back.png'
 import DangerLeft from './components/DangerLeft'
 import DangerRight from './components/DangerRight'
+import GeneralLeft from './components/GeneralLeft'
+import GeneralRight from './components/GeneralRight'
 
 // 货运车船在线专题详情：底部货运方式切换栏选中后左右两侧替换为专题内容，
 // 左上角返回按钮退出专题（交互逻辑与人享其行·客运车船在线一致）；
-// 危险运输专题左侧为三模块 mock 骨架，其余专题暂为占位文案，待各专题原型确认后填充
+// 危险运输为三模块 mock 骨架；重载普货左右各三模块（右侧先完成经营资质监管）
 export default {
     name: 'FreightTopicDetail',
-    components: { DangerLeft, DangerRight },
+    components: { DangerLeft, DangerRight, GeneralLeft, GeneralRight },
     props: {
         topicKey: { type: String, default: '' },
         side: { type: String, default: 'left' }

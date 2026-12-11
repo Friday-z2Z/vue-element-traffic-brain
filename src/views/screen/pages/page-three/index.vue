@@ -20,6 +20,8 @@
         </div>
         <TaxiDialog :visible.sync="taxiVisible" :record="taxiRecord" :type="taxiType" />
         <BikeDialog :visible.sync="bikeVisible" :record="bikeRecord" :type="bikeType" />
+        <BusDialog :visible.sync="busVisible" :record="busRecord" :type="busType" />
+        <CoachDialog :visible.sync="coachVisible" :record="coachRecord" :type="coachType" />
     </div>
 </template>
 
@@ -31,15 +33,18 @@ import { mapService } from '@/utils/map'
 import { SMART_MAP_GROUP, stationMapPoints } from './mapLocate'
 import { groupsFromVisibility, renderLegendPois, clearLegendPois } from './legendMap'
 import { loadAllStations, stationRowsFrom } from './travel/query'
+import { loadTopicData, onTopicChange, topicState } from './travel/topic'
 import TaxiDialog from './dialogs/TaxiDialog'
 import BikeDialog from './dialogs/BikeDialog'
+import BusDialog from './dialogs/BusDialog'
+import CoachDialog from './dialogs/CoachDialog'
 
 export default {
     name: 'PageThree',
-    components: { ScreenSecondMenu, TaxiDialog, BikeDialog },
+    components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog, CoachDialog },
     mixins: [MapPageMixin],
     data() {
-        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike' }
+        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike', busVisible: false, busRecord: null, busType: 'vehicle', coachVisible: false, coachRecord: null, coachType: 'coach' }
     },
     computed: {
         menuOptions() {
@@ -55,6 +60,11 @@ export default {
         }
     },
     mounted() {
+        loadTopicData('bus')
+        this._offTopicChange = onTopicChange(() => {
+            if (this._mapPageDestroyed) return
+            if (this.activeTab === 'passenger-online' || this.activeTab === 'passenger-perspective') this.renderLegendPoints()
+        })
         this.refreshMap()
     },
     activated() {
@@ -64,6 +74,8 @@ export default {
         this.clearLegendPoints()
     },
     beforeDestroy() {
+        if (this._offTopicChange) this._offTopicChange()
+        this._offTopicChange = null
         this.clearLegendPoints()
     },
     methods: {
@@ -83,7 +95,7 @@ export default {
         },
         onLegendVisibility(visibility) {
             this.legendVisible = visibility || {}
-            if (this.activeTab !== 'passenger-online') return
+            if (this.activeTab !== 'passenger-online' && this.activeTab !== 'passenger-perspective') return
             this.renderLegendPoints()
         },
         onLegendPoiClick(point) {
@@ -98,6 +110,22 @@ export default {
                 this.bikeType = point.group === 'e-bike' ? 'e-bike' : 'bike'
                 this.bikeRecord = {}
                 this.bikeVisible = true
+                return
+            }
+            if (['coach', 'shuttle', 'chartered'].includes(point.group)) {
+                this.coachType = point.group === 'chartered' ? 'charter' : 'scheduled'
+                this.coachRecord = point
+                this.coachVisible = true
+                return
+            }
+            const isBusPoi = ['bus', 'bus-vehicle', 'bus-station'].includes(point.group) ||
+                (typeof point.code === 'string' && point.code.indexOf('bus-') === 0)
+            if (isBusPoi) {
+                this.busType = point.group === 'bus-station' ? 'station' : 'vehicle'
+                if (this.busType === 'station') topicState.bus.activeStation = point
+                else topicState.bus.activeVehicle = point
+                this.busRecord = point
+                this.busVisible = true
             }
         },
         clearLegendPoints() {
@@ -116,7 +144,7 @@ export default {
             if (!mapService.isReady()) {
                 this._legendReadyHandler = () => {
                     this._legendReadyHandler = null
-                    if (this.activeTab === 'passenger-online' && !this._mapPageDestroyed) {
+                    if ((this.activeTab === 'passenger-online' || this.activeTab === 'passenger-perspective') && !this._mapPageDestroyed) {
                         renderLegendPois(groups, this.onLegendPoiClick)
                     }
                 }
@@ -135,10 +163,9 @@ export default {
                     const rows = await loadAllStations()
                     if (this.activeTab !== tab) return
                     this.mapPoints = stationMapPoints(stationRowsFrom(rows))
-                } else if (tab === 'passenger-online') {
+                } else if (tab === 'passenger-online' || tab === 'passenger-perspective') {
                     this.renderLegendPoints()
                 }
-                // 客运透视镜不撒点位：前面已清空，这里保持无点位
             } catch (e) {
                 this.mapPoints = []
                 this.clearLegendPoints()

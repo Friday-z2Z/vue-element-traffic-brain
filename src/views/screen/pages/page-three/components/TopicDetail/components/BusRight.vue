@@ -20,6 +20,7 @@
                 <BusRoute />
                 <BusSpeed />
                 <BusPunctuality />
+                <BusLineFlow class="bus-right__flow" />
                 <BusOds />
             </template>
             <template v-else-if="activeTab === 'station'">
@@ -38,6 +39,7 @@ import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
 import BusRoute from './BusRoute'
 import BusSpeed from './BusSpeed'
 import BusPunctuality from './BusPunctuality'
+import BusLineFlow from './BusLineFlow'
 import BusOds from './BusOds'
 import BusStation from './BusStation'
 import BusStationFlow from './BusStationFlow'
@@ -52,7 +54,7 @@ const TABS = [
 
 export default {
     name: 'BusRight',
-    components: { ScreenPanel, ScreenSegmenter, BusRoute, BusSpeed, BusPunctuality, BusOds, BusStation, BusStationFlow, BusRouteFlow, BusConnection },
+    components: { ScreenPanel, ScreenSegmenter, BusRoute, BusSpeed, BusPunctuality, BusLineFlow, BusOds, BusStation, BusStationFlow, BusRouteFlow, BusConnection },
     data() {
         return { activeTab: 'route' }
     },

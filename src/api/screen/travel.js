@@ -94,3 +94,93 @@ export function getHolidayFlowsOverview(params) {
 export function getHolidayRecords(params) {
     return get('/v1/travel/passenger/holiday-records', params)
 }
+
+// 两客车专题（班线客运 + 旅游包车）
+export function getCoachOverview(params) {
+    return get('/v1/travel/coach/overview', params)
+}
+
+export function getCoachSubjects(params) {
+    return get('/v1/travel/coach/subjects', params)
+}
+
+export function getCoachSubject(id, params) {
+    return get(`/v1/travel/coach/subjects/${id}`, params)
+}
+
+export function getCoachSafetyCodesOverview(params) {
+    return get('/v1/travel/coach/safety-codes/overview', params)
+}
+
+export function getCoachSafetyCodes(params) {
+    return get('/v1/travel/coach/safety-codes', params)
+}
+
+export function getCoachSafetyCode(id, params) {
+    return get(`/v1/travel/coach/safety-codes/${id}`, params)
+}
+
+export function getCoachLines(params) {
+    return get('/v1/travel/coach/lines', params)
+}
+
+export function getCoachLine(id, params) {
+    return get(`/v1/travel/coach/lines/${id}`, params)
+}
+
+export function getCoachPassengersOverview(params) {
+    return get('/v1/travel/coach/passengers/overview', params)
+}
+
+export function getCoachReminders(params) {
+    return get('/v1/travel/coach/reminders', params)
+}
+
+// 公交专题
+export function getBusTopicOverview(params) {
+    return get('/v1/travel/bus/overview', params)
+}
+
+export function getBusSubjects(params) {
+    return get('/v1/travel/bus/subjects', params)
+}
+
+export function getBusSubject(id, params) {
+    return get(`/v1/travel/bus/subjects/${id}`, params)
+}
+
+export function getBusIndicatorsOverview(params) {
+    return get('/v1/travel/bus/indicators/overview', params)
+}
+
+export function getBusIndicators(params) {
+    return get('/v1/travel/bus/indicators', params)
+}
+
+export function getBusLines(params) {
+    return get('/v1/travel/bus/lines', params)
+}
+
+export function getBusLine(id, params) {
+    return get(`/v1/travel/bus/lines/${id}`, params)
+}
+
+export function getBusStations(params) {
+    return get('/v1/travel/bus/stations', params)
+}
+
+export function getBusStation(id, params) {
+    return get(`/v1/travel/bus/stations/${id}`, params)
+}
+
+export function getBusVehicles(params) {
+    return get('/v1/travel/bus/vehicles', params)
+}
+
+export function getBusVehicle(id, params) {
+    return get(`/v1/travel/bus/vehicles/${id}`, params)
+}
+
+export function getBusVehiclesOverview(params) {
+    return get('/v1/travel/bus/vehicles/overview', params)
+}

@@ -28,6 +28,7 @@ import busIcon from '@/assets/page-three/bus-metric-bus.png'
 import pieIcon from '@/assets/page-three/bus-metric-pie.png'
 import checkIcon from '@/assets/page-three/bus-metric-check.png'
 import warningIcon from '@/assets/page-three/bus-metric-warning.png'
+import { indicatorValue } from '../../../travel/topic'
 
 // 运行效率分析统计项（左右、上下按 Frame 0~8 顺序取图）；颜色：蓝 / 绿 / 紫
 const ITEMS = [
@@ -45,7 +46,15 @@ const ITEMS = [
 export default {
     name: 'BusMetric',
     data() {
-        return { cardBgImg, items: ITEMS }
+        return { cardBgImg }
+    },
+    computed: {
+        items() {
+            return ITEMS.map(item => {
+                const value = indicatorValue([item.label])
+                return { ...item, value: value.value, unit: value.unit || item.unit }
+            })
+        }
     }
 }
 </script>

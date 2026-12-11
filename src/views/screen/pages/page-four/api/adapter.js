@@ -290,7 +290,9 @@ export function toRiskProfile(dto) {
         capital: capital > 0 ? Number((capital / 10000).toFixed(1)) : '',
         staff: dto.employeeCount !== null && dto.employeeCount !== undefined ? dto.employeeCount : '',
         year: yearText(dto.establishedDate),
-        addr: dto.address || ''
+        addr: dto.address || '',
+        // 注册地址（原型 2026-12-11 企业基础档案新增字段）
+        registeredAddr: dto.registeredAddress || ''
     }
 }
 

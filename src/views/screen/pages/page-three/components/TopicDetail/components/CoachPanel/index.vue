@@ -53,7 +53,7 @@
                         <Pie3DChart :data="safetyTypes" :distance="105" unit="" />
                         <div class="coach-panel__chart-center">
                             <strong>{{ safetyRate }}</strong>
-                            <span>蓝码率</span>
+                            <span>{{ safetyRateLabel }}</span>
                         </div>
                     </div>
                     <ul class="coach-panel__legend">
@@ -211,18 +211,46 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import {
-    capacityBigStats,
-    coachCards,
-    safetyRate,
-    safetyTypes,
-    districtBars,
-    lineStats,
-    mileageBars,
-    coachWarningTotal,
-    coachWarningTypes,
-    volumeStats,
-    volumeTrend
+    capacityBigStats as capacityStatsShape,
+    coachCards as coachCardShape,
+    safetyTypes as safetyTypeShape,
+    districtBars as districtShape,
+    lineStats as lineStatShape,
+    mileageBars as mileageShape,
+    coachWarningTypes as warningShape,
+    volumeStats as volumeStatShape,
+    volumeTrend as volumeTrendShape
 } from './data'
+import { display, distributionOf, listOf, loadTopicData, numeric, topicState } from '../../../../travel/topic'
+
+const CODE_COLOR = {
+    blue: '#22C4A3',
+    green: '#22C4A3',
+    yellow: '#FFAF63',
+    orange: '#F5A623',
+    red: '#EF4F6D'
+}
+const CODE_LABEL = { blue: '绿码', green: '绿码', yellow: '黄码', orange: '橙码', red: '红码' }
+
+function findRow(rows, values) {
+    const keys = values.filter(value => value !== undefined && value !== null && value !== '').map(value => String(value).toLowerCase())
+    return (rows || []).find(row => [row.lineType, row.name, row.label, row.code, row.regionCode, row.regionName, row.district]
+        .some(value => keys.indexOf(String(value || '').toLowerCase()) >= 0))
+}
+
+function rowValue(row, fields, fallback = '—') {
+    if (!row) return fallback
+    for (let index = 0; index < fields.length; index++) {
+        if (row[fields[index]] !== undefined && row[fields[index]] !== null && row[fields[index]] !== '') {
+            return display(row[fields[index]])
+        }
+    }
+    return fallback
+}
+
+function sumField(rows, field) {
+    return (rows || []).reduce((sum, row) => sum + numeric(row[field]), 0)
+}
 
 export default {
     name: 'CoachPanel',
@@ -233,17 +261,6 @@ export default {
     },
     data() {
         return {
-            capacityBigStats,
-            coachCards,
-            safetyRate,
-            safetyTypes,
-            districtBars,
-            lineStats,
-            mileageBars,
-            coachWarningTotal,
-            coachWarningTypes,
-            volumeStats,
-            volumeTrend,
             capacityPeriod: 'month',
             capacityMonth: '2026-07',
             safetyTarget: 'driver',
@@ -270,6 +287,138 @@ export default {
         }
     },
     computed: {
+        coachData() {
+            return topicState.coach
+        },
+        capacityBigStats() {
+            const data = this.coachData.overview || {}
+            const fields = {
+                staff: ['practitionerCount', 'staffCount'],
+                vehicles: ['vehicleCount'],
+                company: ['enterpriseCount', 'companyCount']
+            }
+            return capacityStatsShape.map(item => ({ ...item, value: display(data[fields[item.key][0]]) }))
+        },
+        coachCards() {
+            const distribution = distributionOf(this.coachData.overview, 'lineType')
+            return coachCardShape.map(card => {
+                const row = findRow(distribution, [card.key === 'bus' ? 'scheduled' : 'charter', card.key, card.name])
+                return {
+                    ...card,
+                    items: card.items.map(item => ({
+                        ...item,
+                        value: rowValue(row, item.label.indexOf('从业人员') >= 0
+                            ? ['practitionerCount', 'staffCount']
+                            : item.label.indexOf('车辆') >= 0
+                                ? ['vehicleCount']
+                                : item.label.indexOf('公司') >= 0
+                                    ? ['enterpriseCount', 'companyCount']
+                                    : ['routeCount', 'filingTrips', 'serviceTrips', 'count', 'value'])
+                    }))
+                }
+            })
+        },
+        safetyRateLabel() {
+            return '绿码率'
+        },
+        safetyRate() {
+            const rate = this.coachData.safetyOverview && this.coachData.safetyOverview.blueRate
+            return rate === null || rate === undefined ? '—' : `${numeric(rate)}%`
+        },
+        safetyTypes() {
+            const distribution = distributionOf(this.coachData.safetyOverview, 'code')
+            if (!distribution.length) {
+                return safetyTypeShape.map(item => ({ ...item, value: 0, percent: '0%' }))
+            }
+            const total = distribution.reduce((sum, row) => sum + numeric(row.count !== undefined ? row.count : row.value), 0) || 1
+            return distribution.map((row, index) => {
+                const code = row.code || row.safetyCode || row.name
+                const value = numeric(row.count !== undefined ? row.count : row.value)
+                return {
+                    name: CODE_LABEL[code] || row.name || code,
+                    value,
+                    percent: `${((value / total) * 100).toFixed(1)}%`,
+                    color: CODE_COLOR[code] || safetyTypeShape[index % safetyTypeShape.length].color
+                }
+            })
+        },
+        districtBars() {
+            const distribution = distributionOf(this.coachData.overview, 'regionCode')
+            const districts = districtShape.districts.map(name => {
+                const row = findRow(distribution, [name])
+                return {
+                    scheduled: numeric(row && (row.scheduledCount !== undefined ? row.scheduledCount : row.busCount !== undefined ? row.busCount : row.count)),
+                    charter: numeric(row && (row.charterCount !== undefined ? row.charterCount : row.count))
+                }
+            })
+            return {
+                districts: districtShape.districts,
+                bus: districts.map(item => item.scheduled),
+                charter: districts.map(item => item.charter),
+                totals: districts.map(item => item.scheduled + item.charter)
+            }
+        },
+        lineStats() {
+            const lines = this.coachData.lines || []
+            const charter = lines.filter(row => ['charter', '包车', '旅游包车'].indexOf(row.lineType || row.type) >= 0)
+            const scheduled = lines.filter(row => ['scheduled', 'bus', '班车', '班线客运'].indexOf(row.lineType || row.type) >= 0)
+            return lineStatShape.map(item => ({
+                ...item,
+                value: display(item.key === 'charter'
+                    ? sumField(charter, 'filingTrips')
+                    : sumField(scheduled, 'serviceTrips'))
+            }))
+        },
+        mileageBars() {
+            return { ...mileageShape, values: mileageShape.values.map(() => 0) }
+        },
+        coachWarningTotal() {
+            const reminders = this.coachData.reminders || {}
+            const overview = reminders.overview || {}
+            return overview.pendingCount !== undefined
+                ? numeric(overview.pendingCount)
+                : listOf(reminders, 'details').length
+        },
+        coachWarningTypes() {
+            const details = listOf(this.coachData.reminders, 'details')
+            if (!details.length) return warningShape.map(item => ({ ...item, value: 0 }))
+            const groups = {}
+            details.forEach(row => {
+                const name = row.warningType || row.type || row.title || row.name || '其他预警'
+                groups[name] = (groups[name] || 0) + 1
+            })
+            return Object.keys(groups).map((name, index) => ({
+                name,
+                value: groups[name],
+                color: warningShape[index % warningShape.length].color
+            }))
+        },
+        volumeStats() {
+            const data = this.coachData.passengerOverview || {}
+            return volumeStatShape.map(item => ({
+                ...item,
+                value: item.key === 'yearTotal' ? display(data.passengerVolume) : '0',
+                trend: '—'
+            }))
+        },
+        volumeTrend() {
+            const trend = (this.coachData.passengerOverview || {}).trend
+            const rows = Array.isArray(trend) ? trend : listOf(trend, 'list')
+            if (!rows.length) {
+                return { labels: volumeTrendShape.labels, bus: volumeTrendShape.bus.map(() => 0), charter: volumeTrendShape.charter.map(() => 0) }
+            }
+            return {
+                labels: rows.map(row => row.label || row.period || row.month || ''),
+                bus: rows.map(row => numeric(row.passengerVolume !== undefined ? row.passengerVolume : row.value)),
+                charter: rows.map(() => 0)
+            }
+        },
+        volumeAxis() {
+            const values = [...this.volumeTrend.bus, ...this.volumeTrend.charter].map(value => numeric(value))
+            const max = Math.max(2, ...values)
+            const interval = Math.max(0.5, Number((max / 4).toFixed(2)))
+            return { max: Number((interval * Math.ceil(max / interval)).toFixed(2)), interval }
+        },
         // 区县市运力堆叠条：按合计最大值归一分段宽度
         districtRows() {
             const { districts, bus, charter, totals } = this.districtBars
@@ -283,10 +432,16 @@ export default {
         },
         // 备案趟次按里程分布（伪 3D 立方柱，蓝系）
         mileageSeries() {
-            return [{ name: '备案趟次', color: '#2D87FF', topColor: '#5A9DFF', data: mileageBars.values }]
+            return [{ name: '备案趟次', color: '#2D87FF', topColor: '#5A9DFF', data: this.mileageBars.values }]
+        }
+    },
+    watch: {
+        volumeTrend() {
+            if (this._volume) this.renderVolumeChart()
         }
     },
     mounted() {
+        loadTopicData('coach')
         this.$nextTick(() => {
             this.initOwnChart(this.$refs.volumeChart, 'volume', () => this.renderVolumeChart())
         })
@@ -352,15 +507,15 @@ export default {
                 },
                 grid: grid({ left: 8, right: 8, top: 26, bottom: 0 }),
                 tooltip: tooltip({ trigger: 'axis' }),
-                xAxis: categoryAxis(volumeTrend.labels, {
+                xAxis: categoryAxis(this.volumeTrend.labels, {
                     axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
                 }),
-                yAxis: valueAxis({ max: 2, interval: 0.5, axisLabel: { color: '#4a5b7d', fontSize: 10 }}),
+                yAxis: valueAxis({ max: this.volumeAxis.max, interval: this.volumeAxis.interval, axisLabel: { color: '#4a5b7d', fontSize: 10 }}),
                 series: [
                     {
                         name: '班车',
                         type: 'line',
-                        data: volumeTrend.bus,
+                        data: this.volumeTrend.bus,
                         smooth: true,
                         symbol: 'emptyCircle',
                         lineStyle: { width: 2, color: '#2D87FF' },
@@ -376,7 +531,7 @@ export default {
                             }
                         }
                     },
-                    { name: '包车', type: 'line', data: volumeTrend.charter, smooth: true, symbol: 'emptyCircle', lineStyle: { width: 2, color: '#3ED0C0' }, itemStyle: { color: '#3ED0C0' }}
+                    { name: '包车', type: 'line', data: this.volumeTrend.charter, smooth: true, symbol: 'emptyCircle', lineStyle: { width: 2, color: '#3ED0C0' }, itemStyle: { color: '#3ED0C0' }}
                 ]
             }, true)
         }
