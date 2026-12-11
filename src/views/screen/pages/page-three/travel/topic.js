@@ -20,8 +20,29 @@ import {
     getCoachSafetyCodes,
     getCoachSafetyCodesOverview,
     getCoachSubject,
-    getCoachSubjects
+    getCoachSubjects,
+    getRailCapacity,
+    getRailEnterprise,
+    getRailEnterprises,
+    getRailLineFlow,
+    getRailOd,
+    getRailOperation,
+    getRailRouteStops,
+    getRailStationFlow,
+    getRailStationProfile,
+    getRailTransferPoints,
+    getRailTransferStations,
+    getShipCapacity,
+    getShipEnterprise,
+    getShipEnterprises,
+    getShipFlowOverview,
+    getShipRoute,
+    getShipRouteRanking,
+    getShipRoutes,
+    getShipRouteStatus,
+    getShipVehicles
 } from '@/api/screen/travel'
+import { getTopicObjects } from '@/api/screen/travel-topics'
 
 const emptyTopicState = () => ({
     coach: {
@@ -46,6 +67,23 @@ const emptyTopicState = () => ({
         vehiclesOverview: null,
         activeStation: null,
         activeVehicle: null
+    },
+    rail: {
+        capacity: null,
+        operation: null,
+        lines: [],
+        transferStations: [],
+        od: [],
+        enterprises: []
+    },
+    ship: {
+        capacity: null,
+        enterprises: [],
+        routes: [],
+        routeStatus: null,
+        flowOverview: null,
+        ranking: [],
+        vehicles: []
     }
 })
 
@@ -116,18 +154,33 @@ export function loadTopicData(key, force = false) {
 
 async function loadTopicDataInternal(key) {
     if (key === 'coach') {
-        const [overview, subjects, safetyOverview, safetyCodes, lines, passengerOverview, reminders] = await Promise.all([
+        const [overview, subjects, safetyOverview, safetyCodes, lines, passengerOverview, reminders, vehicleObjects] = await Promise.all([
             safeRequest(() => getCoachOverview(), null),
             safeRequest(() => fetchAll(getCoachSubjects, {}), []),
             safeRequest(() => getCoachSafetyCodesOverview(), null),
             safeRequest(() => fetchAll(getCoachSafetyCodes, {}), []),
             safeRequest(() => fetchAll(getCoachLines, {}), []),
             safeRequest(() => getCoachPassengersOverview(), null),
-            safeRequest(() => getCoachReminders({ level: 'high' }), null)
+            safeRequest(() => getCoachReminders({ level: 'high' }), null),
+            safeRequest(() => fetchAll(getTopicObjects, { topic: 'coach', kind: 'vehicle' }), [])
         ])
+        const subjectVehicles = subjects.filter(row => {
+            const type = String(row.subjectType || row.type || '').toLowerCase()
+            const lng = row.lng !== undefined ? row.lng : row.longitude
+            const lat = row.lat !== undefined ? row.lat : row.latitude
+            return type === 'vehicle' && lng !== undefined && lng !== null && lng !== '' && lat !== undefined && lat !== null && lat !== ''
+        })
+        const objectVehicles = vehicleObjects.map(row => ({
+            ...row,
+            plateNo: row.plateNo || row.name,
+            vehicleType: row.vehicleType || 'scheduled',
+            status: row.status || row.operatingStatus || '在线'
+        }))
+        const coachVehicles = [...objectVehicles, ...subjectVehicles]
         Object.assign(topicState.coach, {
             overview: board(overview),
             subjects,
+            vehicles: coachVehicles,
             safetyOverview: board(safetyOverview),
             safetyCodes,
             lines,
@@ -155,9 +208,89 @@ async function loadTopicDataInternal(key) {
             vehicles,
             vehiclesOverview: board(vehiclesOverview)
         })
+    } else if (key === 'rail') {
+        const [capacity, operation, transferStations, od, enterprises] = await Promise.all([
+            safeRequest(() => getRailCapacity(), null),
+            safeRequest(() => getRailOperation(), null),
+            safeRequest(() => getRailTransferStations(), []),
+            safeRequest(() => getRailOd(), []),
+            safeRequest(() => fetchAll(getRailEnterprises, {}), [])
+        ])
+        Object.assign(topicState.rail, {
+            capacity: board(capacity),
+            operation: board(operation),
+            transferStations: Array.isArray(transferStations) ? transferStations : [],
+            od: Array.isArray(od) ? od : [],
+            enterprises
+        })
+    } else if (key === 'ship') {
+        const [capacity, enterprises, routes, routeStatus, flowOverview, ranking, vehicles] = await Promise.all([
+            safeRequest(() => getShipCapacity(), null),
+            safeRequest(() => fetchAll(getShipEnterprises, {}), []),
+            safeRequest(() => getShipRoutes(), []),
+            safeRequest(() => getShipRouteStatus(), null),
+            safeRequest(() => getShipFlowOverview({ grain: 'day' }), null),
+            safeRequest(() => getShipRouteRanking(), []),
+            safeRequest(() => getShipVehicles(), [])
+        ])
+        Object.assign(topicState.ship, {
+            capacity: board(capacity),
+            enterprises,
+            routes: Array.isArray(routes) ? routes : [],
+            routeStatus: board(routeStatus),
+            flowOverview: board(flowOverview),
+            ranking: Array.isArray(ranking) ? ranking : [],
+            vehicles: Array.isArray(vehicles) ? vehicles : []
+        })
     }
     loaded[key] = true
     notify()
+}
+
+// ── 轨道交通：按线路/站点/日期动态取数 ──
+export async function loadRailLineFlow(routeId, params) {
+    if (!routeId) return null
+    return board(await safeRequest(() => getRailLineFlow(routeId, params)))
+}
+
+export async function loadRailStationFlow(stationId, params) {
+    if (!stationId) return null
+    return board(await safeRequest(() => getRailStationFlow(stationId, params)))
+}
+
+export async function loadRailStationProfile(stationId) {
+    if (!stationId) return null
+    return board(await safeRequest(() => getRailStationProfile(stationId)))
+}
+
+export async function loadRailTransferPoints(stationId, params) {
+    if (!stationId) return null
+    return board(await safeRequest(() => getRailTransferPoints(stationId, params)))
+}
+
+export async function loadRailRouteStops(routeId) {
+    if (!routeId) return []
+    return fetchAll((params) => getRailRouteStops(routeId, params), {}).catch(() => [])
+}
+
+export async function loadRailEnterpriseDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getRailEnterprise(id)))
+}
+
+// ── 客运船舶：按企业与日期动态取数 ──
+export async function loadShipEnterpriseDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getShipEnterprise(id)))
+}
+
+export async function loadShipRouteDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getShipRoute(id)))
+}
+
+export async function loadShipFlowOverview(params) {
+    return board(await safeRequest(() => getShipFlowOverview(params)))
 }
 
 export async function loadBusDetail(type, id) {
@@ -187,7 +320,7 @@ export async function loadCoachLineDetail(id) {
     return board(await safeRequest(() => getCoachLine(id)))
 }
 
-export function display(value, fallback = '—') {
+export function display(value, fallback = '-') {
     if (value === null || value === undefined || value === '') return fallback
     const num = Number(value)
     if (!Number.isNaN(num) && typeof value !== 'boolean') {
@@ -220,7 +353,7 @@ export function countSubjects(subjectType) {
 
 const normalize = value => String(value || '').replace(/\s|%|（.*?）|\(.*?\)/g, '').toLowerCase()
 
-export function indicatorValue(labels, fallback = '—') {
+export function indicatorValue(labels, fallback = '-') {
     const keys = labels.map(normalize).filter(Boolean)
     const rows = topicState.bus.indicators || []
     const row = rows.find(item => {
@@ -306,24 +439,50 @@ export function coachSubjectRows(dimension, mode = 'all') {
         ...row,
         index: index + 1,
         id: row.id || row.subjectId || row.lineId || row.vehicleId || row.code,
-        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '—',
-        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '—',
-        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '—',
-        district: row.districtName || row.regionName || row.district || row.regionCode || '—',
-        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '—',
-        status: row.status || row.operatingStatus || '—',
-        safetyCode: row.safetyCode || row.safetyCodeLabel || '—',
+        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '-',
+        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '-',
+        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '-',
+        district: row.districtName || row.regionName || row.district || row.regionCode || '-',
+        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '-',
+        status: row.status || row.operatingStatus || '-',
+        safetyCode: row.safetyCode || row.safetyCodeLabel || '-',
         mode: coachModeOf(row)
     }))
 }
 
-// 两客车辆定位接口尚未在清单中给出，保留空数组占位，后续补接口时在此接入。
+// 两客车辆点位只取接口返回的真实数据，无数据时保持空数组。
 export function coachVehiclePoints(vehicleType) {
-    return (topicState.coach.vehicles || [])
+    const mapped = (topicState.coach.vehicles || [])
         .filter(row => !vehicleType || (row.vehicleType || row.lineType) === vehicleType)
-        .map((row, index) => ({
-            ...row,
-            code: `coach-${row.id || row.vehicleId || index}`,
-            name: row.plateNo || row.vehicleNo || row.name || `两客车${index + 1}`
-        }))
+        .map((row, index) => {
+            const lng = row.lng !== undefined ? row.lng : row.longitude
+            const lat = row.lat !== undefined ? row.lat : row.latitude
+            if (lng === undefined || lng === null || lng === '' || lat === undefined || lat === null || lat === '') return null
+            const name = row.plateNo || row.vehicleNo || row.name || `两客车${index + 1}`
+            return {
+                ...row,
+                code: `coach-${row.id || row.vehicleId || index}`,
+                name,
+                lng: Number(lng),
+                lat: Number(lat),
+                status: row.status || row.operatingStatus || '在线'
+            }
+        })
+        .filter(row => row && !Number.isNaN(row.lng) && !Number.isNaN(row.lat))
+    return mapped
+}
+
+export function isCoachRunning(row) {
+    const status = String((row && (row.status || row.operatingStatus)) || '').toLowerCase()
+    return !['停运', '离线', '注销', 'offline', 'stopped', 'disabled'].some(word => status.indexOf(word) >= 0)
+}
+
+export function coachVehiclesInBounds(bounds) {
+    if (!bounds) return []
+    const { minLng, maxLng, minLat, maxLat } = bounds
+    return coachVehiclePoints().filter(row =>
+        isCoachRunning(row) &&
+        row.lng >= minLng && row.lng <= maxLng &&
+        row.lat >= minLat && row.lat <= maxLat
+    )
 }

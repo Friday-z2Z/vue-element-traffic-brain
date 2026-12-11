@@ -56,7 +56,7 @@ export default {
     data() {
         return {
             options: [],
-            info: { route: '—', direction: '', count: 0 },
+            info: { route: '-', direction: '', count: 0 },
             rows: [],
             route: '',
             keyword: ''

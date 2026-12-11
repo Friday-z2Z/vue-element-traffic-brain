@@ -239,7 +239,7 @@ export default {
     methods: {
         // null 显示为「—」，0 正常显示
         formatNumber(value) {
-            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '-' : Number(value).toLocaleString('en-US')
         },
         // §6 订单量：总量 total + 分时段/按日趋势 trend
         async fetchOrders() {

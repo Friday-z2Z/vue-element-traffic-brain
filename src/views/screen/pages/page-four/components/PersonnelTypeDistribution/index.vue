@@ -64,17 +64,17 @@ export default {
     },
     methods: {
         percentText(item) {
-            if (item.percent == null || item.percent === '') return '—'
+            if (item.percent == null || item.percent === '') return '-'
             const num = Number(item.percent)
-            if (Number.isNaN(num)) return '—'
+            if (Number.isNaN(num)) return '-'
             return `${num.toFixed(1)}%`
         },
         pieSlices() {
             const slices = this.types.map(item => ({
                 name: item.name,
-                value: Number(item.value),
+                value: Number(String(item.value).replace(/,/g, '')),
                 itemStyle: { color: item.color }
-            })).filter(item => !Number.isNaN(item.value))
+            })).filter(item => !Number.isNaN(item.value) && item.value > 0)
             const sum = slices.reduce((total, item) => total + item.value, 0)
             if (slices.length && sum) return slices
             return [{

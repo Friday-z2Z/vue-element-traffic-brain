@@ -147,7 +147,7 @@ export const mapStructureRow = (item = {}) => ({
     height: item.slopeHeight != null ? formatNumber(item.slopeHeight) : '',
     grade: item.conditionGrade || '',
     gradeTone: conditionGradeTone(item.conditionGrade),
-    focus: item.keyStructure == null ? '—' : (item.keyStructure === 'yes' ? '重点' : '—'),
+    focus: item.keyStructure == null ? '-' : (item.keyStructure === 'yes' ? '重点' : '-'),
     monitor: item.monitoringMethod || '',
     built: item.builtOn || ''
 })

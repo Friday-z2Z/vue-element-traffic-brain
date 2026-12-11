@@ -51,7 +51,7 @@ export default {
             type: String,
             default: 'screen'
         },
-        // —— flat 皮肤轨道样式（与 RegionFilters 一致时传入）——
+        // -— flat 皮肤轨道样式（与 RegionFilters 一致时传入）——
         trackBg: { type: String, default: '' },
         trackBorder: { type: String, default: '' },
         trackRadius: { type: String, default: '' },

@@ -24,13 +24,13 @@ export default {
         // 该码类企业数（接口）
         count: {
             type: [String, Number],
-            default: '—'
+            default: '-'
         }
     },
     computed: {
         current() {
             return {
-                label: this.label || '—',
+                label: this.label || '-',
                 count: this.count
             }
         }

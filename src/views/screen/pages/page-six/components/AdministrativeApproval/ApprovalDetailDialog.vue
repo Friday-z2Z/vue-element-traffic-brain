@@ -54,7 +54,7 @@ export default {
     props: {
         visible: { type: Boolean, default: false },
         filters: { type: Object, default: () => ({}) },
-        approvalCount: { type: [String, Number], default: '—' }
+        approvalCount: { type: [String, Number], default: '-' }
     },
     data() {
         return {
@@ -103,7 +103,7 @@ export default {
                 const res = await approvalCases({ ...this.filters, page: this.page, pageSize: this.pageSize, sortBy: 'decisionDate', sortDirection: 'desc' })
                 if (id !== this.requestId) return
                 this.total = res.data.total
-                this.rows = (res.data.list || []).map(x => ({ id: x.id, key: x.id, dataVersion: res.meta && res.meta.dataVersion, documentNo: x.decisionDocumentNo || '—', applicant: x.counterpartyName || '—', category: x.licenseCategory || '—', permitNo: x.licenseNo || '—', decisionDate: x.decisionDate || '—', validUntil: x.validTo || '—' }))
+                this.rows = (res.data.list || []).map(x => ({ id: x.id, key: x.id, dataVersion: res.meta && res.meta.dataVersion, documentNo: x.decisionDocumentNo || '-', applicant: x.counterpartyName || '-', category: x.licenseCategory || '-', permitNo: x.licenseNo || '-', decisionDate: x.decisionDate || '-', validUntil: x.validTo || '-' }))
             } catch (e) { if (id === this.requestId) { this.rows = []; this.total = 0; this.loadError = true; this.$message.error('审批明细加载失败') } } finally { if (id === this.requestId) this.loading = false }
         },
         handleDetailClick(row) {

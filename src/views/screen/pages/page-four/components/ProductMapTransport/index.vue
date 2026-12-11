@@ -29,9 +29,17 @@
                     v-if="module.selfContained"
                     v-bind="moduleBind(module)"
                 />
-                <ScreenModule v-else hide-icon :title="module.title || ''" fill>
-                    <template v-if="module.extra" #extra>
-                        <span class="product-map-transport__extra">{{ module.extra }}</span>
+                <ScreenModule v-if="!module.selfContained" hide-icon :title="module.title || ''" fill>
+                    <template v-if="module.extra || moduleHasDrill(module)" #extra>
+                        <DrillMore
+                            v-if="moduleHasDrill(module)"
+                            :title="module.title"
+                            :subtitle="drillSubtitle(module)"
+                            :tabs="module.drillTabs"
+                        >
+                            <span v-if="module.extra" class="product-map-transport__extra">{{ module.extra }}</span>
+                        </DrillMore>
+                        <span v-if="!moduleHasDrill(module)" class="product-map-transport__extra">{{ module.extra }}</span>
                     </template>
                     <component
                         :is="module.component || TabPlaceholder"
@@ -46,6 +54,7 @@
 <script>
 import { ScreenModule } from '@/views/screen/components'
 import CoreBusinessMetrics from '../CoreBusinessMetrics'
+import DrillMore from '../industryWidgets/DrillMore'
 import TabPlaceholder from '../TabPlaceholder'
 import { transportConfigs, defaultTransportConfig } from './config'
 import industryPage from '../../industry/mixin'
@@ -57,6 +66,7 @@ export default {
     components: {
         ScreenModule,
         CoreBusinessMetrics,
+        DrillMore,
         TabPlaceholder
     },
     mixins: [industryPage],
@@ -97,8 +107,18 @@ export default {
     methods: {
         moduleBind(module) {
             const props = Object.assign({}, module.props || (module.title ? { title: module.title } : {}))
-            props.records = this.panelRows(module.title)
+            props.records = this.panelRows(module.title, module.panelCode)
+            if (Array.isArray(module.chartTitles) && module.chartTitles.length) {
+                props.chartRecords = module.chartTitles.reduce((rows, title) => rows.concat(this.panelRows(title)), [])
+            }
             return props
+        },
+        moduleHasDrill(module) {
+            return Array.isArray(module.drillTabs) && module.drillTabs.length > 0
+        },
+        drillSubtitle(module) {
+            const first = module.drillTabs && module.drillTabs[0]
+            return (first && first.label) || ''
         }
     }
 }

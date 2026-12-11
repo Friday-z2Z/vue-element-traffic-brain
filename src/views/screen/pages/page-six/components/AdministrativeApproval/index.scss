@@ -30,6 +30,17 @@
         }
     }
 
+    // 日期框：全局 .screen-layout-container .el-date-editor.el-input 规则（14px 字号 + 12/30 内边距）
+    // 特异性更高，会盖掉上面 __select 的字号/内边距，「2026-12」就会在 84px 内被截断；
+    // 这里加权重写，保证按月文本完整显示
+    &__select.screen-date-picker.el-date-editor {
+        ::v-deep .el-input__inner {
+            padding-left: 10px;
+            padding-right: 24px;
+            font-size: 12px;
+        }
+    }
+
     &__stat {
         height: 64px;
         box-sizing: border-box;

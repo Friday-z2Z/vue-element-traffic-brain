@@ -9,7 +9,7 @@
         <!-- 遮罩只盖内容区，模块标题与日期筛选保持可见 -->
         <div v-loading="loading" class="capacity-overview__loading" @click="$emit('drill')">
             <div v-if="months.length" ref="chart" class="capacity-overview__chart" />
-            <Empty v-else auto />
+            <Empty v-else icon-hide auto />
         </div>
     </ScreenModule>
 </template>
@@ -22,7 +22,7 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
 import { getCapacityOverview } from '@/api/screen/freight'
-import { toNum, formatPeriodLabel, pickData } from '../../../../utils'
+import { toNum, hasValue, formatPeriodLabel, pickData } from '../../../../utils'
 
 export default {
     name: 'CapacityOverview',
@@ -62,9 +62,9 @@ export default {
                         return
                     }
                     this.months = trend.map(item => formatPeriodLabel(item.month))
-                    this.normal = trend.map(item => toNum(item.normalCount))
-                    this.expired = trend.map(item => toNum(item.expiredCount))
-                    this.added = trend.map(item => toNum(item.newCount))
+                    this.normal = trend.map(item => hasValue(item.normalCount) ? toNum(item.normalCount, null) : null)
+                    this.expired = trend.map(item => hasValue(item.expiredCount) ? toNum(item.expiredCount, null) : null)
+                    this.added = trend.map(item => hasValue(item.newCount) ? toNum(item.newCount, null) : null)
                     this.ensureChart()
                 })
                 .catch(err => {
@@ -95,8 +95,8 @@ export default {
             const { months, normal, expired, added } = this
             if (replay) this.chart.clear()
             // 纵轴上限按数据自适应，避免写死导致截断
-            const stackMax = Math.max(...normal.map((value, index) => value + expired[index]), 1)
-            const lineMax = Math.max(...added, 1)
+            const stackMax = Math.max(...normal.map((value, index) => (value == null ? 0 : value) + (expired[index] == null ? 0 : expired[index])), 1)
+            const lineMax = Math.max(...added.filter(value => value != null), 1)
             const stackStep = Math.ceil(stackMax / 4)
             const lineStep = Math.ceil(lineMax / 4)
 
@@ -117,7 +117,7 @@ export default {
                             .filter(p => p.seriesName !== '顶面')
                             .map(p => {
                                 const value = Array.isArray(p.value) ? p.value[2] : p.value
-                                return `${p.marker}${p.seriesName}：${value}`
+                                return `${p.marker}${p.seriesName}：${value == null ? '-' : value}`
                             })
                         return rows.length ? `${params[0].axisValue}<br />${rows.join('<br />')}` : ''
                     }
@@ -160,15 +160,15 @@ export default {
                     }),
                     bar3DSeries({
                         name: '顶面',
-                        data: normal.map(() => 160),
-                        base: normal.map((value, index) => value + expired[index]),
+                        data: normal.map((value, index) => value == null || expired[index] == null ? null : 160),
+                        base: normal.map((value, index) => value == null || expired[index] == null ? null : value + expired[index]),
                         color: '#FFC17A',
                         barWidth: 22,
                         solid: true,
                         // 堆叠柱只在最顶端显示一次合计，段内不再标数值
                         label: {
                             color: '#1b3a63',
-                            formatter: (raw, top, index) => normal[index] + expired[index]
+                            formatter: (raw, top, index) => normal[index] == null || expired[index] == null ? '-' : normal[index] + expired[index]
                         },
                         z: 4,
                         seriesTooltip: { show: false }

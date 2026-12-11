@@ -261,6 +261,7 @@ export default {
     components: { Empty },
     props: {
         leftOffset: { type: [Number, String], default: null },
+        leftDelta: { type: Number, default: 0 },
         topOffset: { type: [Number, String], default: 64 }
     },
     data() {
@@ -291,7 +292,7 @@ export default {
             if (this.isMapFullscreen) return '16px'
             if (this.leftOffset != null) return toSize(this.leftOffset)
             const width = Number(this.sideWidth) || 500
-            return (this.leftPanelCollapsed ? 36 : width + 36) + 'px'
+            return (this.leftPanelCollapsed ? 36 : width + 36) + this.leftDelta + 'px'
         },
         topStyle() {
             if (this.isMapFullscreen) return '16px'

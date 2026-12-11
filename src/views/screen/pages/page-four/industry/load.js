@@ -175,20 +175,20 @@ function numberOrNull(value) {
 
 function countText(value) {
     const num = numberOrNull(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return num.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
 }
 
 // 总览金额字段单位是 CNY，卡片按万元展示。
 function moneyText(value) {
     const num = numberOrNull(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return (num / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
 function changeOf(value) {
     const num = numberOrNull(value)
-    if (num === null) return { change: '—', tone: 'flat', yoy: null }
+    if (num === null) return { change: '-', tone: 'flat', yoy: null }
     return {
         change: `${num > 0 ? '+' : ''}${num.toFixed(1)}%`,
         tone: num < 0 ? 'down' : 'up',
@@ -216,7 +216,7 @@ export function buildCoreMetrics(overview) {
         { key: 'added', icon: addedIcon, label: '增加值', value: moneyText(summary.addedValue), unit: '万元', raw: numberOrNull(summary.addedValue), ...changeOf(yearOnYear.addedValue) },
         { key: 'income', icon: incomeIcon, label: '营业收入', value: moneyText(summary.revenue), unit: '万元', raw: numberOrNull(summary.revenue), ...changeOf(yearOnYear.revenue) },
         { key: 'profit', icon: profitIcon, label: '营业利润', value: moneyText(summary.profit), unit: '万元', raw: numberOrNull(summary.profit), ...changeOf(yearOnYear.profit) },
-        { key: 'rate', icon: rateIcon, label: '营业利润率', value: profitRate === null ? '—' : profitRate.toFixed(2), unit: '%', raw: profitRate, ...changeOf(yearOnYear.profitRate) }
+        { key: 'rate', icon: rateIcon, label: '营业利润率', value: profitRate === null ? '-' : profitRate.toFixed(2), unit: '%', raw: profitRate, ...changeOf(yearOnYear.profitRate) }
     ]
     return cards
 }
@@ -283,15 +283,25 @@ function rateCard(key, label, value) {
     }
 }
 
+function indicatorYear(row) {
+    const label = String((row && row.periodLabel) || '')
+    if (!/^\d{4}$/.test(label)) return ''
+    if (row.timeGrain && row.timeGrain !== 'year') return ''
+    return label
+}
+
 export function buildEconomy(bundle) {
     const summary = (bundle && bundle.overview && bundle.overview.overview) || {}
     const chartRows = rowsForTitle(bundle, '企业经济分析').concat(rowsForTitle(bundle, '经济运行指标'))
-    const countRows = chartRows.filter(row => /企业/.test(row.metricName || '') && row.periodLabel)
-    const source = countRows.length ? countRows : chartRows.filter(row => row.periodLabel)
+    const yearRows = chartRows.filter(row => indicatorYear(row))
+    const countRows = yearRows.filter(row => /企业/.test(row.metricName || ''))
+    const source = countRows.length ? countRows : yearRows
     const names = []
     source.forEach(row => {
-        if (names.indexOf(row.periodLabel) === -1) names.push(row.periodLabel)
+        const year = indicatorYear(row)
+        if (year && names.indexOf(year) === -1) names.push(year)
     })
+    names.sort()
     const profitRate = rateText(summary.profit, summary.revenue)
     const debtRate = rateText(summary.liabilities, summary.totalAssets)
     return {
@@ -308,7 +318,7 @@ export function buildEconomy(bundle) {
                 color: '#2F6BFF',
                 topColor: '#2F6BFF',
                 data: names.map(name => {
-                    const hit = source.find(row => row.periodLabel === name)
+                    const hit = source.find(row => indicatorYear(row) === name)
                     return hit ? numberOrNull(hit.value) : null
                 })
             }] : []
@@ -328,8 +338,8 @@ export function buildEconomy(bundle) {
         ],
         efficiency: [
             { key: 'staff', label: '从业人员', value: countText(summary.employeeCount), unit: '人', icon: efficiencyStaffIcon },
-            { key: 'reward', label: '劳动报酬', value: '—', unit: '万元', icon: rewardIcon },
-            { key: 'salary', label: '人均月薪', value: '—', unit: '元', icon: salaryIcon }
+            { key: 'reward', label: '劳动报酬', value: '-', unit: '万元', icon: rewardIcon },
+            { key: 'salary', label: '人均月薪', value: '-', unit: '元', icon: salaryIcon }
         ]
     }
 }

@@ -182,13 +182,13 @@ export default {
         },
         steps() {
             const row = this.row || {}
-            return [{ label: '受理', date: row.acceptedOn || '—' }, ...(row.workflowStage ? [{ label: row.workflowStage, date: '—' }] : []), ...(row.completedOn ? [{ label: '办结', date: row.completedOn }] : [])]
+            return [{ label: '受理', date: row.acceptedOn || '-' }, ...(row.workflowStage ? [{ label: row.workflowStage, date: '-' }] : []), ...(row.completedOn ? [{ label: '办结', date: row.completedOn }] : [])]
         },
         detail() {
             const row = this.row || {}
-            const value = key => row[key] == null || row[key] === '' ? '—' : row[key]
+            const value = key => row[key] == null || row[key] === '' ? '-' : row[key]
             return {
-                documentNo: value('decisionDocumentNo'), applicant: value('counterpartyName'), creditCode: value('unifiedCreditCode'), legalPerson: value('legalRepresentative'), idNumber: value('identityNumberMasked'), category: value('licenseCategory'), approvalType: value('approvalType'), documentName: value('decisionDocumentName'), certificateName: value('certificateName'), permitNo: value('licenseNo'), decisionDate: value('decisionDate'), status: ({ accepted: '已受理', processing: '办理中', completed: '已办结' })[row.status] || '—', validStart: value('validFrom'), validUntil: value('validTo'), authority: value('licensingAuthority'), dataSource: value('sourceOrganization'), licenseContent: value('licenseContent'), handlingOpinion: value('handlingOpinion')
+                documentNo: value('decisionDocumentNo'), applicant: value('counterpartyName'), creditCode: value('unifiedCreditCode'), legalPerson: value('legalRepresentative'), idNumber: value('identityNumberMasked'), category: value('licenseCategory'), approvalType: value('approvalType'), documentName: value('decisionDocumentName'), certificateName: value('certificateName'), permitNo: value('licenseNo'), decisionDate: value('decisionDate'), status: ({ accepted: '已受理', processing: '办理中', completed: '已办结' })[row.status] || '-', validStart: value('validFrom'), validUntil: value('validTo'), authority: value('licensingAuthority'), dataSource: value('sourceOrganization'), licenseContent: value('licenseContent'), handlingOpinion: value('handlingOpinion')
             }
         }
     }

@@ -114,6 +114,8 @@
         // 面板变宽（占半屏）时环形图与图例均匀铺开，图例不会被拉散
         justify-content: space-around;
         gap: 8px;
+        // 兜底：图例异常超高时裁剪在本模块内，不再叠到「报送量趋势」上
+        overflow: hidden;
     }
 
     &__share-chart {

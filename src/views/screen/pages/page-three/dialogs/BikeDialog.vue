@@ -31,7 +31,7 @@ const DEFAULT_RECORDS = {
         vehicleNo: 'BK202748',
         platform: '喵走',
         vehicleType: '单车',
-        battery: '—',
+        battery: '-',
         status: '正常',
         usageCount: '72 次',
         location: '镇海区江东北路5号',

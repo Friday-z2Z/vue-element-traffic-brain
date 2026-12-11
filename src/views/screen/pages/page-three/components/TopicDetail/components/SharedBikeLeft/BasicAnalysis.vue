@@ -84,14 +84,14 @@ const singleBikeItems = [
     { label: '从业人员', value: '1,200', unit: '人' },
     { label: '备案车辆', value: '950', unit: '辆' },
     { label: '营运公司', value: '6', unit: '家' },
-    { label: '班车线路数', value: '250', unit: '条' }
+    { label: '活跃车辆', value: '250', unit: '条' }
 ]
 
 const electricBikeItems = [
     { label: '从业人员', value: '800', unit: '人' },
     { label: '备案车辆', value: '650', unit: '辆' },
     { label: '营运公司', value: '4', unit: '家' },
-    { label: '包车趟次数', value: '800', unit: '趟' }
+    { label: '活跃车辆', value: '800', unit: '趟' }
 ]
 
 export default {

@@ -185,7 +185,7 @@ export default {
     },
     methods: {
         formatNumber(value) {
-            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '-' : Number(value).toLocaleString('en-US')
         },
         // §2 基本信息 + §3 panel=profile 档案指标
         async fetchCompanyProfile() {

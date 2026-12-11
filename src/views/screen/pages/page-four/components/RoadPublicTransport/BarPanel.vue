@@ -86,8 +86,7 @@ export default {
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 150,
-                    interval: 30,
+                    scale: true,
                     axisLabel: axisLabel({ fontSize: 12 }),
                     splitLine: splitLine()
                 }),

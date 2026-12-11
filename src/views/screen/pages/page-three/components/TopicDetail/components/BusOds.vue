@@ -25,11 +25,11 @@ import { topicState } from '../../../travel/topic'
 
 // OD 接口暂未提供，站点名取站点接口，客流量为零值占位
 const EMPTY_ROWS = [
-    { from: '—', to: '—', count: 0 },
-    { from: '—', to: '—', count: 0 },
-    { from: '—', to: '—', count: 0 },
-    { from: '—', to: '—', count: 0 },
-    { from: '—', to: '—', count: 0 }
+    { from: '-', to: '-', count: 0 },
+    { from: '-', to: '-', count: 0 },
+    { from: '-', to: '-', count: 0 },
+    { from: '-', to: '-', count: 0 },
+    { from: '-', to: '-', count: 0 }
 ]
 
 export default {
@@ -40,7 +40,7 @@ export default {
     },
     computed: {
         rows() {
-            const stations = (topicState.bus.stations || []).map(row => row.name || row.stationName || '—')
+            const stations = (topicState.bus.stations || []).map(row => row.name || row.stationName || '-')
             if (stations.length < 2) return this.emptyRows
             return this.emptyRows.map((item, index) => ({
                 ...item,

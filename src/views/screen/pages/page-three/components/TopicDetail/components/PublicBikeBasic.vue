@@ -39,7 +39,7 @@ export default {
     data() {
         return {
             bgImage,
-            stats: STAT_DEFS.map(item => ({ ...item, value: '—' })),
+            stats: STAT_DEFS.map(item => ({ ...item, value: '-' })),
             activeKey: 'station'
         }
     },
@@ -63,7 +63,7 @@ export default {
                 const list = (res && res.data && res.data.list) || []
                 this.stats = STAT_DEFS.map(item => {
                     const value = pickValue(list, item.series)
-                    return { ...item, value: value === null ? '—' : Number(value).toLocaleString('en-US') }
+                    return { ...item, value: value === null ? '-' : Number(value).toLocaleString('en-US') }
                 })
             } catch (e) {
                 // 请求失败保持空值

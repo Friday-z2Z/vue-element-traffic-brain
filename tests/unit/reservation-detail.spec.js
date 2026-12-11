@@ -11,10 +11,16 @@ describe('预约详情统计', () => {
         const daily = dailyReservations(items, '2026-12-10')
         const kpis = reservationKpis(items, daily)
         expect(kpis.map(item => item.value)).toEqual([2, 1, 1, '50.0%'])
-        expect(reservationPeriods(daily)).toEqual([['08:00-10:00', 2, 1, '50.0%', '10.0 分钟']])
+        expect(reservationPeriods(daily)).toEqual([['08:00-10:00', 2, 1, '50.0%', '-']])
     })
 
     it('加载失败时不把缺失统计显示成零', () => {
         expect(reservationKpis(null, []).map(item => item.value)).toEqual(['-', '-', '-', '-'])
+    })
+
+    it('缺少状态时不把派生统计显示为零，真实零值仍保留', () => {
+        const rows = [{ recordDate: '2026-12-10', slot: '08:00-10:00', waitingMinutes: 0 }]
+        expect(reservationKpis(rows, rows).map(item => item.value)).toEqual([1, '-', '-', '-'])
+        expect(reservationPeriods(rows)).toEqual([['08:00-10:00', 1, '-', '-', '0.0 分钟']])
     })
 })

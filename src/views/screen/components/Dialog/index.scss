@@ -24,6 +24,7 @@
     // 弹性纵列：把视口限高逐层传导给 frame → box → body（body 内部滚动）
     &__card {
         position: relative;
+        // 弹性列容器：内容超高时逐级 flex 收缩（card→frame→box），由 body 内部滚动
         display: flex;
         flex-direction: column;
         max-width: 100%;
@@ -33,17 +34,15 @@
     }
 
     // 限制整框高度，确保弹窗始终落在视口内（内容过长时由 body 内部滚动）。
-    // 注意：父级高度为 auto 时 max-height:100% 不生效，这里用 flex-shrink 传导限高
-    &__frame {
-        flex: 0 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
+    // 注意：父级高度为 auto 时 max-height:100% 不生效，这里用 flex-shrink 传导限高；
     // 外层边框盒：再套一层，与内框留出间隙，同样左上/右下切角；仅描边、内部透明
     &__frame {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: 100%;
+        flex: 0 1 auto;
         padding: 10px; // 外框与内框之间的间隙（透明，不铺背景）
         clip-path: polygon(var(--chamfer-frame) 0,
                 100% 0,
@@ -153,6 +152,15 @@
         font-size: 13px;
         line-height: 1.4;
         color: #8697ad;
+    }
+
+    // 头部右侧扩展区（如返回上级按钮）：与关闭按钮同高对齐，紧贴其左侧
+    &__extra {
+        position: absolute;
+        top: 18px;
+        right: 56px;
+        display: flex;
+        align-items: center;
     }
 
     // 关闭按钮：小圆角矩形（非圆形）

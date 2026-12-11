@@ -8,7 +8,7 @@ function numberOrNull(value) {
 
 function formatCount(value) {
     const num = numberOrNull(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
@@ -26,7 +26,7 @@ function sharePercent(row, total) {
 
 function changeText(value) {
     const num = numberOrNull(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return `${num > 0 ? '+' : ''}${num.toFixed(1)}%`
 }
 
@@ -76,14 +76,14 @@ const KEEP_AS_IS = {
 }
 
 function clearedNumber(node, key, parent) {
-    if (key === 'change' || key === 'trend') return '—'
-    if (key === 'percent') return typeof node === 'number' ? 0 : '—'
+    if (key === 'change' || key === 'trend') return '-'
+    if (key === 'percent') return typeof node === 'number' ? 0 : '-'
     if (key === 'progress') return 0
-    if (key === 'enterprise' || key === 'company') return '—'
+    if (key === 'enterprise' || key === 'company') return '-'
     if (typeof node === 'number') return 0
     if (typeof node === 'string' && /\d/.test(node)) {
         const unit = parent && parent.unit
-        if (unit === '%' || /%$/.test(node) || /pt$/.test(node)) return '—'
+        if (unit === '%' || /%$/.test(node) || /pt$/.test(node)) return '-'
         return '0'
     }
     return node
@@ -186,7 +186,7 @@ export function typeModelFrom(rows, shellTypes) {
         return num === null ? sum : sum + num
     }, 0)
     const types = rows.map((row, index) => {
-        const name = axisOf(row) || '—'
+        const name = axisOf(row) || '-'
         const known = (shellTypes || []).find(item => item.name === name) || shellTypes[index] || {}
         const percent = sharePercent(row, total)
         return {
@@ -196,7 +196,7 @@ export function typeModelFrom(rows, shellTypes) {
             color: known.color || PIE_COLORS[index % PIE_COLORS.length]
         }
     })
-    return { total: total ? formatCount(total) : '—', types }
+    return { total: total ? formatCount(total) : '-', types }
 }
 
 export function pieGroupsFrom(rows) {
@@ -215,16 +215,16 @@ export function pieGroupsFrom(rows) {
         const label = /增加值/.test(metric) ? '增加值' : (/营收|收入/.test(metric) ? '营收' : metric.replace(/占比$/, ''))
         return {
             label,
-            total: total ? formatCount(total) : '—',
+            total: total ? formatCount(total) : '-',
             unit: (list.find(row => row.valueUnit) || {}).valueUnit || '',
             pie: list.map((row, index) => {
                 const share = sharePercent(row, total)
                 const value = share !== null ? share : (numberOrNull(row.value) || 0)
                 return {
-                    name: axisOf(row) || '—',
+                    name: axisOf(row) || '-',
                     value,
                     color: PIE_COLORS[index % PIE_COLORS.length],
-                    percent: share === null ? '—' : `${Number(share).toFixed(1)}%`
+                    percent: share === null ? '-' : `${Number(share).toFixed(1)}%`
                 }
             })
         }
@@ -239,8 +239,57 @@ export function chartModelFrom(rows, shellNames, shellSeries) {
     return packed
 }
 
+function periodYear(row) {
+    const matched = String(row.periodLabel || '').match(/^(19|20)\d{2}/)
+    return matched ? matched[0] : ''
+}
+
+function isRateSeries(name) {
+    return /同比|增速/.test(name || '')
+}
+
+export function yearChartFrom(rows, shellSeries) {
+    if (!rows || !rows.length) return null
+    const years = []
+    rows.forEach(row => {
+        const year = periodYear(row)
+        if (year && years.indexOf(year) === -1) years.push(year)
+    })
+    years.sort()
+    if (!years.length) return null
+    const list = shellSeries || []
+    const valueIndex = list.findIndex(item => !isRateSeries(item.name))
+    const series = list.map((item, index) => {
+        const rate = isRateSeries(item.name)
+        const data = years.map(year => {
+            const group = rows.filter(row => periodYear(row) === year)
+            if (!group.length) return null
+            if (rate) {
+                const hit = group.filter(row => numberOrNull(row.yearOnYear) !== null)
+                return hit.length ? numberOrNull(hit[hit.length - 1].yearOnYear) : null
+            }
+            const named = group.filter(row => {
+                const metric = row.metricName || ''
+                return metric && (metric.indexOf(item.name) !== -1 || item.name.indexOf(metric) !== -1)
+            })
+            const source = named.length ? named : (index === valueIndex ? group : [])
+            if (!source.length) return null
+            const nums = source.map(row => numberOrNull(row.value)).filter(value => value !== null)
+            if (!nums.length) return null
+            if (nums.length === 1) return nums[0]
+            const kind = source[source.length - 1].aggregationKind
+            if (kind === 'stock' || kind === 'cumulative') return nums[nums.length - 1]
+            return Number(nums.reduce((sum, value) => sum + value, 0).toFixed(2))
+        })
+        return Object.assign({}, item, { data })
+    })
+    const hasNumber = series.some(item => (item.data || []).some(value => typeof value === 'number'))
+    if (!hasNumber) return null
+    return { names: years, series }
+}
+
 function usableText(value) {
-    if (value === null || value === undefined || value === '' || value === '—') return false
+    if (value === null || value === undefined || value === '' || value === '-') return false
     const num = Number(String(value).replace(/,/g, ''))
     if (Number.isNaN(num)) return true
     return num !== 0

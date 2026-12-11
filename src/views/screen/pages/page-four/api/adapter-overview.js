@@ -41,7 +41,7 @@ const num = value => {
 
 const format = value => num(value).toLocaleString('en-US')
 
-const EMPTY = '—'
+const EMPTY = '-'
 
 /** 码色 → 组件 tone（组件的 tone 命名沿用原型：黄码叫 orange） */
 const TONE = {
@@ -255,7 +255,12 @@ export function toScale(distribution, overview, profileList, capitalBuckets) {
             key: String(bucket.dimension || bucket.label || index),
             label: String(bucket.label || bucket.dimension || ''),
             value: num(bucket.total)
-        })).filter(item => item.label)
+        })).filter(item =>
+            item.label &&
+            // 原型只有五个注册资本档位；后端会附带 unknown 演示档位，0 家时剔除
+            // （避免空轨道整行露出，看着像一根突出的满宽条）
+            !(item.key === 'unknown' && !item.value)
+        )
     }
     if (!capitalScales || !capitalScales.length) {
         // 前端口径兜底：接口未提供分档维度时按档案清单分档统计
@@ -434,7 +439,7 @@ export function toCodingOptions(distribution, overview, profileList) {
         label: rule.label,
         value: rule.value,
         // 该码体系接口没给到家数时保留「—」，不编造 0 家
-        count: countByCode[rule.value] === undefined ? '—' : `${countByCode[rule.value]}家`
+        count: countByCode[rule.value] === undefined ? '-' : `${countByCode[rule.value]}家`
     }))
 }
 
@@ -612,7 +617,7 @@ export function toRedYellowDistricts(distribution, overview, profileList, region
         archiveCount[key] = (archiveCount[key] || 0) + 1
     })
 
-    return groups
+    const rows = groups
         .map(item => {
             const dim = String(item.dimension || '')
             const name = normalizeDistrict(regionMap[dim] || dim)
@@ -622,14 +627,21 @@ export function toRedYellowDistricts(distribution, overview, profileList, region
                 ? Math.round(((num(shares.red) + num(shares.yellow)) / 100) * total)
                 : 0
             const fallback = archiveCount[name] || 0
-            return {
-                key: name,
-                label: fullDistrict(name),
-                value: direct || byShare || fallback
-            }
+            return { key: name, label: fullDistrict(name), value: direct || byShare || fallback }
         })
-        .filter(item => item.label)
-        .sort((a, b) => b.value - a.value)
+        .filter(item => item.key)
+        // 同名区县合并（分组里 code 与名称并存时会重复），避免列表 key 重复
+        .reduce((acc, item) => {
+            const hit = acc.find(row => row.key === item.key)
+            if (hit) {
+                hit.value += item.value
+            } else {
+                acc.push(item)
+            }
+            return acc
+        }, [])
+
+    return rows.sort((a, b) => b.value - a.value)
 }
 
 /**

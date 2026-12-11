@@ -70,49 +70,33 @@
 <script>
 import { ScreenDialog, ScreenModule } from '@/views/screen/components'
 import GeneralFlatDonut from './GeneralFlatDonut'
-
-const disposalTotal = 396
-const disposalPie = [
-    { name: '已办结', value: 326, percent: '82.3', color: '#2D7CFF' },
-    { name: '处置中', value: 48, percent: '12.1', color: '#1F5FD0' },
-    { name: '待处置', value: 22, percent: '5.6', color: '#14B8B3' }
-]
-
-const ROWS = [
-    { code: 'CZ20261001', type: '经营资质', plate: '浙BT4XY3', owner: '王强', deadline: '2026-10-18', status: '待处置' },
-    { code: 'CZ20261002', type: '违规营运', plate: '浙BTC855', owner: '李伟', deadline: '2026-10-19', status: '处置中' },
-    { code: 'CZ20261003', type: '经营资质', plate: '浙BR1D2F', owner: '张军', deadline: '2026-10-20', status: '已办结' },
-    { code: 'CZ20261004', type: '违规营运', plate: '浙BZK67C', owner: '陈磊', deadline: '2026-10-21', status: '待处置' },
-    { code: 'CZ20261005', type: '经营资质', plate: '浙BZ6470', owner: '刘勇', deadline: '2026-10-22', status: '处置中' },
-    { code: 'CZ20261006', type: '违规营运', plate: '浙BE8250', owner: '杨涛', deadline: '2026-10-23', status: '已办结' },
-    { code: 'CZ20261007', type: '经营资质', plate: '浙BN272E', owner: '赵明', deadline: '2026-10-24', status: '待处置' },
-    { code: 'CZ20261008', type: '违规营运', plate: '浙BK8D15', owner: '周刚', deadline: '2026-10-25', status: '待处置' }
-]
+import heavyDialogMixin from './heavyDialogMixin'
 
 export default {
     name: 'GeneralDisposalDialog',
     components: { ScreenDialog, ScreenModule, GeneralFlatDonut },
+    mixins: [heavyDialogMixin],
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
-        return {
-            keyword: '',
-            status: '',
-            disposalTotal,
-            disposalPie,
-            rows: ROWS
-        }
+        return { keyword: '', status: '', card: 'disposals' }
     },
     computed: {
         currentVisible: {
             get() { return this.visible },
             set(value) { this.$emit('update:visible', value) }
         },
+        disposalTotal() {
+            return this.disposalPie.reduce((sum, item) => sum + (Number(item.value) || 0), 0) || '—'
+        },
+        disposalPie() {
+            return this.pie(['处置', '状态'], 0)
+        },
         filteredRows() {
             const keyword = this.keyword.trim()
             return this.rows.filter(row => {
-                const matchKeyword = !keyword || row.code.includes(keyword) || row.plate.includes(keyword)
+                const matchKeyword = !keyword || String(row.code).includes(keyword) || String(row.plate).includes(keyword)
                 const matchStatus = !this.status || row.status === this.status
                 return matchKeyword && matchStatus
             })
@@ -120,7 +104,8 @@ export default {
     },
     methods: {
         formatNumber(value) {
-            return Number(value).toLocaleString('en-US')
+            const num = Number(value)
+            return Number.isNaN(num) ? (value === undefined || value === null ? '—' : value) : num.toLocaleString('en-US')
         },
         statusTone(row) {
             if (row.status === '已办结') return 'is-done'

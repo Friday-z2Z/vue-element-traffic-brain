@@ -286,7 +286,7 @@ export function toRiskProfile(dto) {
         codeType: codeTypeLabel(dto.codeType),
         status: dto.operatingStatus || '',
         risk: Number(dto.riskScore) || 0,
-        legal: dto.legalRepresentative || '—',
+        legal: dto.legalRepresentative || '-',
         capital: capital > 0 ? Number((capital / 10000).toFixed(1)) : '',
         staff: dto.employeeCount !== null && dto.employeeCount !== undefined ? dto.employeeCount : '',
         year: yearText(dto.establishedDate),
@@ -364,6 +364,20 @@ export function toDistrictRows(distribution, overview, regionMap = {}) {
             }
         })
         .filter(item => item.name)
+        // 后端分组可能把同一区县拆成多条（code 与名称并存等），按名称合并累加，避免列表 key 重复
+        .reduce((acc, item) => {
+            const hit = acc.find(row => row.name === item.name)
+            if (hit) {
+                hit.warnings += item.warnings
+                hit.enterprises += item.enterprises
+                hit.closed += item.closed
+                hit.total += item.total
+                if (item.industry != null) hit.industry = item.industry
+            } else {
+                acc.push(item)
+            }
+            return acc
+        }, [])
         .sort((a, b) => b.warnings - a.warnings)
 }
 
@@ -421,7 +435,7 @@ export function toEnterpriseRankRows(enterpriseRankings, distribution, enterpris
 
 /* ------------------------------------------------------------------ 企业画像 */
 
-const EMPTY = '—'
+const EMPTY = '-'
 
 /** 注册资本：接口单位 CNY，画像按「万」展示 */
 function capitalText(value) {
@@ -553,7 +567,7 @@ export function toProfileDetail({ row, profile, codes, warnings, disposals, rela
             return (tb ? tb.getTime() : 0) - (ta ? ta.getTime() : 0)
         })
         .map((item, index) => {
-            const label = CODE_COLOR_LABEL[item.codeColor] || '—'
+            const label = CODE_COLOR_LABEL[item.codeColor] || '-'
             return {
                 key: String(item.id || index),
                 date: formatDate(item.assignedAt).slice(0, 7),
@@ -686,7 +700,7 @@ export function toFeedbackModel(disposalList, overview) {
                 unit: acc.unit,
                 count: acc.count,
                 rate: acc.count ? `${((acc.closed / acc.count) * 100).toFixed(1)}%` : '0%',
-                days: days === null ? '—' : days,
+                days: days === null ? '-' : days,
                 _days: days
             }
         })
@@ -703,7 +717,7 @@ export function toFeedbackModel(disposalList, overview) {
         stats: [
             { key: 'count', label: '反馈数', value: `${total}条` },
             { key: 'rate', label: '完成率', value: list.length ? `${((closedTotal / list.length) * 100).toFixed(1)}%` : '0%' },
-            { key: 'days', label: '反馈时效', value: avgDays === null ? '—' : `${avgDays}天` }
+            { key: 'days', label: '反馈时效', value: avgDays === null ? '-' : `${avgDays}天` }
         ],
         rows
     }
@@ -810,8 +824,8 @@ export function toFeedbackAnalysisModel(data) {
         return {
             unit: unit.responsibleUnit || '未指派单位',
             count: Number(unit.dispatchedCount) || 0,
-            rate: unit.completionRate != null ? `${Number(unit.completionRate).toFixed(1)}%` : '—',
-            days: days === null ? '—' : days,
+            rate: unit.completionRate != null ? `${Number(unit.completionRate).toFixed(1)}%` : '-',
+            days: days === null ? '-' : days,
             _days: days
         }
     })
@@ -821,14 +835,14 @@ export function toFeedbackAnalysisModel(data) {
             {
                 key: 'count',
                 label: '反馈数',
-                value: ov.feedbackCount != null ? `${Number(ov.feedbackCount) || 0}条` : '—'
+                value: ov.feedbackCount != null ? `${Number(ov.feedbackCount) || 0}条` : '-'
             },
             {
                 key: 'rate',
                 label: '完成率',
-                value: ov.completionRate != null ? `${Number(ov.completionRate).toFixed(1)}%` : '—'
+                value: ov.completionRate != null ? `${Number(ov.completionRate).toFixed(1)}%` : '-'
             },
-            { key: 'days', label: '反馈时效', value: avgDays === null ? '—' : `${avgDays}天` }
+            { key: 'days', label: '反馈时效', value: avgDays === null ? '-' : `${avgDays}天` }
         ],
         // units 自带 rank，按服务端排名输出
         rows
