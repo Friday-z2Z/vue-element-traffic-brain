@@ -20,6 +20,7 @@
         </div>
         <TaxiDialog :visible.sync="taxiVisible" :record="taxiRecord" :type="taxiType" />
         <BikeDialog :visible.sync="bikeVisible" :record="bikeRecord" :type="bikeType" />
+        <BusDialog :visible.sync="busVisible" :record="busRecord" :type="busType" />
     </div>
 </template>
 
@@ -33,13 +34,14 @@ import { groupsFromVisibility, renderLegendPois, clearLegendPois } from './legen
 import { loadAllStations, stationRowsFrom } from './travel/query'
 import TaxiDialog from './dialogs/TaxiDialog'
 import BikeDialog from './dialogs/BikeDialog'
+import BusDialog from './dialogs/BusDialog'
 
 export default {
     name: 'PageThree',
-    components: { ScreenSecondMenu, TaxiDialog, BikeDialog },
+    components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog },
     mixins: [MapPageMixin],
     data() {
-        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike' }
+        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike', busVisible: false, busRecord: null, busType: 'vehicle' }
     },
     computed: {
         menuOptions() {
@@ -98,6 +100,14 @@ export default {
                 this.bikeType = point.group === 'e-bike' ? 'e-bike' : 'bike'
                 this.bikeRecord = {}
                 this.bikeVisible = true
+                return
+            }
+            const isBusPoi = ['bus', 'bus-vehicle', 'bus-station'].includes(point.group) ||
+                (typeof point.code === 'string' && point.code.indexOf('bus-') === 0)
+            if (isBusPoi) {
+                this.busType = 'vehicle'
+                this.busRecord = point
+                this.busVisible = true
             }
         },
         clearLegendPoints() {
