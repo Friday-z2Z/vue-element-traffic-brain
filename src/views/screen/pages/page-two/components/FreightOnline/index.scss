@@ -12,6 +12,22 @@
     ::v-deep .freight-online__supply {
         flex: 0 0 300px;
     }
+
+    // 地图时间口径：贴地图底部居中，仅专题模式有值时才渲染
+    &__map-time {
+        position: absolute;
+        left: 50%;
+        bottom: 96px;
+        transform: translateX(-50%);
+        padding: 4px 12px;
+        border-radius: 12px;
+        background: rgba(9, 30, 64, 0.62);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 12px;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 5;
+    }
 }
 
 .freight-online {
