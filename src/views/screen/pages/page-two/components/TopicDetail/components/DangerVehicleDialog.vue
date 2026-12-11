@@ -147,14 +147,15 @@
                         <div class="danger-vehicle-dialog__card-title">{{ usageTitle }}</div>
                         <i class="el-icon-info danger-vehicle-dialog__info" />
                     </div>
-                    <EnterpriseCylinderBar
-                        class="danger-vehicle-dialog__chart"
-                        :names="usageNames"
-                        :series="usageSeries"
-                        :max="1500"
-                        :interval="500"
-                        :show-legend="false"
-                    />
+                    <div class="danger-vehicle-dialog__chart">
+                        <EnterpriseCylinderBar
+                            :names="usageNames"
+                            :series="usageSeries"
+                            :max="1500"
+                            :interval="500"
+                            :show-legend="false"
+                        />
+                    </div>
                 </section>
 
                 <section class="danger-vehicle-dialog__card danger-vehicle-dialog__card--full">
