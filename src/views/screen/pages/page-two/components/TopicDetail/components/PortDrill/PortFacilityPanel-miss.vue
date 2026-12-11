@@ -103,6 +103,10 @@
                         <span class="port-drill__info"><i class="el-icon-info" /></span>
                         <!-- TODO-miss 拥堵状态标签无对应接口字段，按「无数据显示空态」要求移除，待接口确认后恢复 -->
                         <span class="port-drill__tag is-info"><i class="el-icon-time" />月更新</span>
+                        <!-- 粒度切换（近3个月/近6个月/全年12个月）：grains 数据一次请求后客户端缓存切换 -->
+                        <el-select v-if="yardGrainOptions.length" v-model="yardGrain" size="mini" class="port-drill__grain" @change="onYardGrain">
+                            <el-option v-for="item in yardGrainOptions" :key="item" :label="item" :value="item" />
+                        </el-select>
                     </div>
                     <div ref="yardComboChart" class="port-drill__chart port-drill__chart--sm" />
                 </section>
@@ -202,8 +206,12 @@ export default {
             // 停车场类型构成饼图（s3）
             parkingTypeTitle: '停车场类型构成',
             parkingTypeGroups: [],
-            // 堆场能力与预约柱线组合（s4）：单系列时 bars 有值 line 为空，退化为折线
+            // 堆场能力与预约柱线组合（s4）：grains 粒度（近3个月/近6个月/全年12个月）一次请求后客户端缓存切换；
+            // 粒度内柱线双系列，单系列退化为折线
             yardCombo: { title: '堆场能力与预约统计（可选时间）', labels: [], bars: [], line: [] },
+            yardGrain: '全年12个月',
+            yardGrainData: {},
+            yardGrainOptions: [],
             charts: []
         }
     },
@@ -342,6 +350,13 @@ export default {
         onYardExport() {
             exportCsv('堆场列表', this.yardTableColumns, this.yardRows.map(row => row.cells || []))
         },
+        // 粒度切换：从客户端缓存取对应粒度数据并重画，不重新请求
+        onYardGrain() {
+            const current = this.yardGrainData[this.yardGrain]
+            if (!current) return
+            this.yardCombo = { ...this.yardCombo, labels: current.labels, bars: current.bars, line: current.line }
+            this.$nextTick(this.draw)
+        },
         dispose() {
             this.charts.forEach(chart => chart.dispose())
             this.charts = []
@@ -391,6 +406,8 @@ export default {
                 if (res && res.meta && res.meta.dataState === 'NO_DATA') {
                     this.yardDist = { ...this.yardDist, values: [] }
                     this.yardCombo = { ...this.yardCombo, bars: [], line: [] }
+                    this.yardGrainData = {}
+                    this.yardGrainOptions = []
                     this.yardRows = []
                     this.yardTotal = 0
                     this.$nextTick(this.draw)
@@ -407,14 +424,34 @@ export default {
                         values: Array.isArray(first.data) ? first.data.map(value => toNum(value, 0)) : []
                     }
                 }
+                // 能力与预约统计（kind=trend）：数据在 grains 粒度结构内（近3个月/近6个月/全年12个月），
+                // 粒度内 kind=mix 柱线双系列：柱=总堆场能力、线=预约量（type: line）
                 const trendChart = charts.find(item => item.kind !== 'bar' && item.kind !== 'pie')
-                if (trendChart && Array.isArray(trendChart.x)) {
-                    const seriesList = trendChart.series || []
-                    this.yardCombo = {
-                        title: trendChart.title || this.yardCombo.title,
-                        labels: trendChart.x,
-                        bars: Array.isArray((seriesList[0] || {}).data) ? seriesList[0].data.map(value => toNum(value, 0)) : [],
-                        line: Array.isArray((seriesList[1] || {}).data) ? seriesList[1].data.map(value => toNum(value, 0)) : []
+                if (trendChart) {
+                    const grains = trendChart.grains || {}
+                    const grainData = {}
+                    Object.keys(grains).forEach(key => {
+                        const grain = grains[key] || {}
+                        const seriesList = grain.series || []
+                        const barSeries = seriesList.find(item => item && item.type !== 'line') || {}
+                        const lineSeries = seriesList.find(item => item && item.type === 'line') || {}
+                        grainData[key] = {
+                            labels: Array.isArray(grain.x) ? grain.x : [],
+                            bars: Array.isArray(barSeries.data) ? barSeries.data.map(value => toNum(value, 0)) : [],
+                            line: Array.isArray(lineSeries.data) ? lineSeries.data.map(value => toNum(value, 0)) : []
+                        }
+                    })
+                    this.yardGrainData = grainData
+                    this.yardGrainOptions = Object.keys(grains)
+                    if (!grainData[this.yardGrain]) this.yardGrain = this.yardGrainOptions[0] || ''
+                    const current = grainData[this.yardGrain]
+                    if (current) {
+                        this.yardCombo = {
+                            title: trendChart.title || this.yardCombo.title,
+                            labels: current.labels,
+                            bars: current.bars,
+                            line: current.line
+                        }
                     }
                 }
                 // 明细表名（t1…）从 s4 分区 tables[].table 获取
