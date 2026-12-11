@@ -1,0 +1,326 @@
+// 船舶运输专题·右侧：统计卡 + 折线 / 3D 环图 / 一致率滑轨 三段布局
+.ship-right {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: auto;
+
+    // ── 统计卡行 ──────────────────────────────────────────────
+    &__cards {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    &__card {
+        box-sizing: border-box;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 8px;
+        min-width: 0;
+        // 2 卡行背景
+        background: url('~@/assets/page-two/bg2.png') no-repeat center / 100% 100%;
+    }
+
+    // 渐变方形底块 + 内嵌图标（图片图标或 Element 字体图标）
+    &__card-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #4d95ff 0%, #2f6fe0 100%);
+        box-shadow: 0 3px 8px -2px rgba(43, 124, 243, 0.55);
+
+        // 浅蓝渐变底块（危险品种类/日均货运量）
+        &.is-sky {
+            background: linear-gradient(168deg, #4db6ff 0%, #1c91ea 100%);
+            box-shadow: 0 3px 8px -2px rgba(28, 145, 234, 0.55);
+        }
+
+        img {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
+
+        i {
+            font-size: 18px;
+            color: #fff;
+        }
+
+        &.is-purple {
+            background: linear-gradient(180deg, #a58bff 0%, #8a5cf6 100%);
+            box-shadow: 0 3px 8px -2px rgba(138, 92, 246, 0.55);
+        }
+    }
+
+    &__card-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__card-label {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__card-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #5b7295;
+        }
+
+        // 与浅蓝图标同色系（危险品种类/日均货运量）
+        &.is-sky {
+            color: #2c87ff;
+        }
+    }
+
+    // ── 折线图：单位 + 图例说明行 ─────────────────────────────
+    &__chart-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 2px;
+    }
+
+    &__chart-unit {
+        font-size: 12px;
+        color: #7b8ca8;
+    }
+
+    &__chart-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: #7b8ca8;
+
+        &::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #2d7cff;
+        }
+    }
+
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    // ── 流向占比环图 ─────────────────────────────────────────
+    &__pie {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__pie-wrap {
+        position: relative;
+        flex: 0 0 46%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__pie-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, calc(-50% - 20px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        pointer-events: none;
+
+        strong {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1;
+            color: $screen-value-color;
+        }
+
+        span {
+            font-size: 12px;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__pie-legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: $screen-title-color;
+            white-space: nowrap;
+        }
+    }
+
+    // 5 项图例：收紧行距与字号，避免超出面板
+    &__pie-legend.is-dense {
+        gap: 8px;
+
+        li {
+            font-size: 12px;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    &__legend-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-percent {
+        margin-left: auto;
+        flex: 0 0 44px;
+        text-align: right;
+        font-weight: 700;
+        color: #22304c;
+    }
+
+    // ── 一致率滑轨：frame 切图 + 名称 + 滑轨 + 百分比 ─────────
+    &__con-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        // 行间留出间距
+        gap: 8px;
+        justify-content: space-between;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__con-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        border-radius: 6px;
+        // 每行浅蓝底色
+        background: #ebf3fe;
+    }
+
+    &__con-icon {
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+    }
+
+    &__con-name {
+        flex: 0 0 152px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        color: #5b7295;
+    }
+
+    &__con-track {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 8px;
+        border-radius: 5px;
+        // 未填充部分用白色与行底色区分
+        background: #fff;
+        overflow: hidden;
+    }
+
+    // 进度条填充：宽度即一致率数值，100% 时铺满轨道
+    &__con-fill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        border-radius: 5px;
+        transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    // 空心圆滑块：白底 + 行配色描边，落在填充末端
+    &__con-knob {
+        position: absolute;
+        top: 50%;
+        width: 13px;
+        height: 13px;
+        box-sizing: border-box;
+        border: 3px solid #2d7cff;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(36, 60, 96, 0.25);
+        transform: translate(-50%, -50%);
+        transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &__con-value {
+        flex: 0 0 52px;
+        text-align: right;
+        font-size: 14px;
+        font-weight: 700;
+        color: #22304c;
+    }
+}
+
+// 可点击下钻的面板：手型 + 悬浮投影提示
+.ship-right > .screen-panel.is-drillable {
+    cursor: pointer;
+    transition: box-shadow 0.2s ease;
+
+    &:hover {
+        box-shadow: 0 8px 22px rgba(24, 76, 156, 0.18);
+    }
+}
