@@ -20,7 +20,27 @@ import {
     getCoachSafetyCodes,
     getCoachSafetyCodesOverview,
     getCoachSubject,
-    getCoachSubjects
+    getCoachSubjects,
+    getRailCapacity,
+    getRailEnterprise,
+    getRailEnterprises,
+    getRailLineFlow,
+    getRailOd,
+    getRailOperation,
+    getRailRouteStops,
+    getRailStationFlow,
+    getRailStationProfile,
+    getRailTransferPoints,
+    getRailTransferStations,
+    getShipCapacity,
+    getShipEnterprise,
+    getShipEnterprises,
+    getShipFlowOverview,
+    getShipRoute,
+    getShipRouteRanking,
+    getShipRoutes,
+    getShipRouteStatus,
+    getShipVehicles
 } from '@/api/screen/travel'
 
 const emptyTopicState = () => ({
@@ -46,6 +66,23 @@ const emptyTopicState = () => ({
         vehiclesOverview: null,
         activeStation: null,
         activeVehicle: null
+    },
+    rail: {
+        capacity: null,
+        operation: null,
+        lines: [],
+        transferStations: [],
+        od: [],
+        enterprises: []
+    },
+    ship: {
+        capacity: null,
+        enterprises: [],
+        routes: [],
+        routeStatus: null,
+        flowOverview: null,
+        ranking: [],
+        vehicles: []
     }
 })
 
@@ -155,9 +192,89 @@ async function loadTopicDataInternal(key) {
             vehicles,
             vehiclesOverview: board(vehiclesOverview)
         })
+    } else if (key === 'rail') {
+        const [capacity, operation, transferStations, od, enterprises] = await Promise.all([
+            safeRequest(() => getRailCapacity(), null),
+            safeRequest(() => getRailOperation(), null),
+            safeRequest(() => getRailTransferStations(), []),
+            safeRequest(() => getRailOd(), []),
+            safeRequest(() => fetchAll(getRailEnterprises, {}), [])
+        ])
+        Object.assign(topicState.rail, {
+            capacity: board(capacity),
+            operation: board(operation),
+            transferStations: Array.isArray(transferStations) ? transferStations : [],
+            od: Array.isArray(od) ? od : [],
+            enterprises
+        })
+    } else if (key === 'ship') {
+        const [capacity, enterprises, routes, routeStatus, flowOverview, ranking, vehicles] = await Promise.all([
+            safeRequest(() => getShipCapacity(), null),
+            safeRequest(() => fetchAll(getShipEnterprises, {}), []),
+            safeRequest(() => getShipRoutes(), []),
+            safeRequest(() => getShipRouteStatus(), null),
+            safeRequest(() => getShipFlowOverview({ grain: 'day' }), null),
+            safeRequest(() => getShipRouteRanking(), []),
+            safeRequest(() => getShipVehicles(), [])
+        ])
+        Object.assign(topicState.ship, {
+            capacity: board(capacity),
+            enterprises,
+            routes: Array.isArray(routes) ? routes : [],
+            routeStatus: board(routeStatus),
+            flowOverview: board(flowOverview),
+            ranking: Array.isArray(ranking) ? ranking : [],
+            vehicles: Array.isArray(vehicles) ? vehicles : []
+        })
     }
     loaded[key] = true
     notify()
+}
+
+// ── 轨道交通：按线路/站点/日期动态取数 ──
+export async function loadRailLineFlow(routeId, params) {
+    if (!routeId) return null
+    return board(await safeRequest(() => getRailLineFlow(routeId, params)))
+}
+
+export async function loadRailStationFlow(stationId, params) {
+    if (!stationId) return null
+    return board(await safeRequest(() => getRailStationFlow(stationId, params)))
+}
+
+export async function loadRailStationProfile(stationId) {
+    if (!stationId) return null
+    return board(await safeRequest(() => getRailStationProfile(stationId)))
+}
+
+export async function loadRailTransferPoints(stationId, params) {
+    if (!stationId) return null
+    return board(await safeRequest(() => getRailTransferPoints(stationId, params)))
+}
+
+export async function loadRailRouteStops(routeId) {
+    if (!routeId) return []
+    return fetchAll((params) => getRailRouteStops(routeId, params), {}).catch(() => [])
+}
+
+export async function loadRailEnterpriseDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getRailEnterprise(id)))
+}
+
+// ── 客运船舶：按企业与日期动态取数 ──
+export async function loadShipEnterpriseDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getShipEnterprise(id)))
+}
+
+export async function loadShipRouteDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getShipRoute(id)))
+}
+
+export async function loadShipFlowOverview(params) {
+    return board(await safeRequest(() => getShipFlowOverview(params)))
 }
 
 export async function loadBusDetail(type, id) {
