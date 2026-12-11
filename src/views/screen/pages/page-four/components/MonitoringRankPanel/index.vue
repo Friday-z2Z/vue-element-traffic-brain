@@ -71,8 +71,15 @@ export default {
     },
     computed: {
         rows() {
-            // 补行号（排名列），接口行不带 rank
-            return (this.apiRows || []).map((item, index) => ({ rank: index + 1, ...item }))
+            // 按当前模式排序：按预警数 / 按办结率（接口行自带 rateValue 数值）；
+            // 主排序键相同时用预警数兜底，保证顺序稳定
+            const key = this.activeMode === 'rate' ? 'rateValue' : 'warning'
+            return [...(this.apiRows || [])]
+                .sort((a, b) =>
+                    (Number(b[key]) || 0) - (Number(a[key]) || 0) ||
+                    (Number(b.warning) || 0) - (Number(a.warning) || 0)
+                )
+                .map((item, index) => ({ ...item, rank: index + 1 }))
         }
     },
     methods: {

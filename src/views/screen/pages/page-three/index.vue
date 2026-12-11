@@ -15,6 +15,7 @@
                     ref="currentPage"
                     :key="activeTab"
                     @legend-visibility="onLegendVisibility"
+                    @layer-change="onSmartLayer"
                 />
             </keep-alive>
         </div>
@@ -37,7 +38,7 @@ import { ScreenSecondMenu } from '@/views/screen/components'
 import MapPageMixin from '../../mixins/mapPage'
 import { tabs, defaultTab } from './tabs'
 import { mapService } from '@/utils/map'
-import { SMART_MAP_GROUP, stationMapPoints } from './mapLocate'
+import { SMART_MAP_GROUP, stationMapPoints, SMART_STATION_LAYER } from './mapLocate'
 import { groupsFromVisibility, renderLegendPois, clearLegendPois } from './legendMap'
 import { loadAllStations, stationRowsFrom } from './travel/query'
 import { loadTopicData, onTopicChange, topicState } from './travel/topic'
@@ -52,7 +53,36 @@ export default {
     components: { ScreenSecondMenu, TaxiDialog, BikeDialog, BusDialog, CoachDialog, TrackQuery },
     mixins: [MapPageMixin],
     data() {
-        return { activeTab: defaultTab, mapPoints: [], legendVisible: { bus: true }, taxiVisible: false, taxiRecord: null, taxiType: 'cruise', bikeVisible: false, bikeRecord: null, bikeType: 'bike', busVisible: false, busRecord: null, busType: 'vehicle', coachVisible: false, coachRecord: null, coachType: 'coach' }
+        return {
+            activeTab: defaultTab,
+            mapPoints: [],
+            legendVisible: { bus: true },
+            smartLayers: {
+                'coach-site': false,
+                driving: true,
+                repair: true,
+                level1: false,
+                level2: false,
+                level3: false,
+                parking: true,
+                stop: true,
+                rail: true,
+                bike: true
+            },
+            smartKeyword: '',
+            taxiVisible: false,
+            taxiRecord: null,
+            taxiType: 'cruise',
+            bikeVisible: false,
+            bikeRecord: null,
+            bikeType: 'bike',
+            busVisible: false,
+            busRecord: null,
+            busType: 'vehicle',
+            coachVisible: false,
+            coachRecord: null,
+            coachType: 'coach'
+        }
     },
     computed: {
         menuOptions() {
@@ -100,6 +130,13 @@ export default {
             if (page && typeof page.resetTopic === 'function') {
                 page.resetTopic()
             }
+        },
+        onSmartLayer(payload = {}) {
+            this.smartLayers = Object.assign({}, this.smartLayers, payload.layers || {})
+            this.smartKeyword = payload.keyword || ''
+            if (this.activeTab !== 'smart-travel') return
+            this.clearPageMap(SMART_MAP_GROUP)
+            this.renderPageMap()
         },
         onLegendVisibility(visibility) {
             this.legendVisible = visibility || {}
@@ -196,10 +233,20 @@ export default {
             if (this.activeTab === tab) this.renderPageMap()
         },
         pageMapConfig() {
+            // 按图层勾选和查询关键字过滤场站点位
             if (this.activeTab !== 'smart-travel' || !this.mapPoints.length) return null
+            const keyword = (this.smartKeyword || '').trim()
+            const layers = this.smartLayers || {}
+            const points = this.mapPoints.filter(point => {
+                const layer = SMART_STATION_LAYER[point.stationType]
+                if (layer && layers[layer] === false) return false
+                if (keyword && String(point.name || '').indexOf(keyword) === -1) return false
+                return true
+            })
+            if (!points.length) return null
             return {
                 group: SMART_MAP_GROUP,
-                points: this.mapPoints,
+                points,
                 options: { iconSize: 26 }
             }
         }

@@ -70,7 +70,12 @@
                         <section class="profile-drawer__block">
                             <div class="profile-drawer__block-title">近期监管记录</div>
                             <div class="profile-drawer__timeline">
-                                <div v-for="item in detail.timeline" :key="item.date" class="profile-drawer__timeline-item">
+                                <!-- 同一天可能有多条处置记录，key 用唯一 id，date 会重复 -->
+                                <div
+                                    v-for="(item, index) in detail.timeline"
+                                    :key="item.key || item.date || index"
+                                    class="profile-drawer__timeline-item"
+                                >
                                     <time>{{ item.date }}</time>
                                     <span>{{ item.text }}</span>
                                 </div>
@@ -92,8 +97,8 @@
                             <div class="profile-drawer__block-title">历史赋码记录</div>
                             <div v-if="detail.codeHistory.length" class="profile-drawer__codes">
                                 <div
-                                    v-for="item in detail.codeHistory"
-                                    :key="item.date"
+                                    v-for="(item, index) in detail.codeHistory"
+                                    :key="item.key || item.date || index"
                                     class="profile-drawer__code"
                                     :style="{ background: `${item.color}0f`, borderColor: `${item.color}2e` }"
                                 >

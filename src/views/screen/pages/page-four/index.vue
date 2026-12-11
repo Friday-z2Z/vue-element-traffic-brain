@@ -206,7 +206,7 @@
                         auto-height
                     >
                         <template #extra>
-                            <span class="page-four-panel__district-tag">默认全市</span>
+                            <span class="page-four-panel__district-tag">{{ analysisDistrictLabel }}</span>
                         </template>
                         <WarningDistrictPanel
                             :active="analysisDistrict"
@@ -221,7 +221,7 @@
                         fill
                     >
                         <template #extra>
-                            <span class="page-four-panel__district-tag">{{ analysisDistrict || '全市' }}近12个月累积</span>
+                            <span class="page-four-panel__district-tag">{{ analysisRankScopeLabel }}近12个月累积</span>
                         </template>
                         <EnterpriseWarningRankPanel
                             :district="analysisDistrict"
@@ -338,7 +338,7 @@ import {
     loadRiskDetailExtra,
     loadRiskView
 } from './api'
-import { emptyIndustryOverview, loadCodingView, loadIndustryOverview, loadOverviewView } from './api/overview'
+import { emptyIndustryOverview, loadCodingCodeOverview as fetchCodingCodeOverview, loadCodingView, loadIndustryOverview, loadOverviewView } from './api/overview'
 import { batchDispatchEnterpriseWarnings, exportEnterpriseWarnings } from '@/api/enterprise'
 import { shortDistrict } from './components/DistrictWarningStrip/data'
 import { CODE_COLOR_HEX, fullDistrict } from './api/enums'
@@ -461,6 +461,10 @@ export default {
             // 企业数据统揽 / 企业赋码的接口数据（null 表示接口不可用）
             overviewModel: null,
             codingModel: null,
+            // 当前码体系的接口总览（含整改完成率/待复核，切码体系时重新请求）
+            codingCodeOverview: null,
+            // 当前码体系的地图码色图例（红黄蓝绿家数，与总览/点位同口径）
+            codingCodeLegend: [],
             // 「查看画像」抽屉：处置清单行 → 企业画像
             profileVisible: false,
             profileRow: null,
@@ -538,12 +542,17 @@ export default {
             return (this.codingModel && this.codingModel.coding) || null
         },
         codingLegend() {
+            // 优先当前码体系口径：图例与上方「当前码体系 N 家」、地图点位必须一致。
+            // 未拿到按码体系数据时才退回全量图例（接口不可用时的兜底）。
+            if (this.codingCodeLegend.length) return this.codingCodeLegend
             return (this.codingData && this.codingData.legend) || []
         },
-        // 当前码类的赋码总览：优先按码类聚合，没有则退回接口总口径
+        // 当前码类的赋码总览：优先按码体系请求的接口口径（含整改完成率/待复核），
+        // 其次码类聚合，最后退回接口总口径
         codingOverviewData() {
             const data = this.codingData
             if (!data) return null
+            if (this.codingCodeOverview) return this.codingCodeOverview
             const byCode = data.overviewByCode || {}
             return byCode[this.activeCoding] || data.overview || null
         },
@@ -713,15 +722,25 @@ export default {
         analysisLegendMax() {
             return this.analysisLegendRows.reduce((max, item) => Math.max(max, item.value), 0)
         },
+        // 注册地划分面板右上角标签：未选区县显「默认全市」，选中后显区县全名
+        analysisDistrictLabel() {
+            return this.analysisDistrict ? fullDistrict(this.analysisDistrict) : '默认全市'
+        },
+        // 企业预警数排名面板标题的范围：全市 / 区县全名
+        analysisRankScopeLabel() {
+            return this.analysisDistrict ? fullDistrict(this.analysisDistrict) : '全市'
+        },
         // 预警种类构成 + 注册地划分（接口无数据时返回 null，组件用演示数据）
         analysisShareData() {
             if (!this.apiModel) return null
-            const pie = this.apiModel.typeShares
+            // 切 tab 瞬间 apiModel 可能还是其他视图的模型（无这两个字段），兜底避免渲染崩溃
+            const pie = this.apiModel.typeShares || []
             if (!pie.length) return null
+            const modelDistricts = this.apiModel.districtRows || []
             return {
                 pie,
                 total: pie.reduce((sum, item) => sum + item.value, 0),
-                districts: this.apiModel.districtRows.map(item => ({
+                districts: modelDistricts.map(item => ({
                     name: item.name,
                     count: item.enterprises
                 }))
@@ -774,7 +793,9 @@ export default {
         riskMapCount() {
             const rows = (this.apiModel && this.apiModel.riskRows) || []
             if (!this.activeRiskDistrict) {
-                return (this.apiModel && this.apiModel.riskOverview.total) || 0
+                // analysis 等视图的模型没有 riskOverview，切 tab 瞬间要兜底
+                const overview = (this.apiModel && this.apiModel.riskOverview) || {}
+                return overview.total || 0
             }
             return rows.filter(
                 row => (row.districtKey || shortDistrict(row.district)) === this.activeRiskDistrict
@@ -819,8 +840,8 @@ export default {
             return this.disposalAllRows.filter(row => row.statusCode === code)
         },
         disposalStats() {
-            // 接口返回的统计卡（清单企业按 distribution 企业维度分组条数）；未装载或无数据时为 null 走空态
-            return (this.apiModel && this.apiModel.disposalStats) || null
+            // 接口返回的统计卡；切 tab 瞬间 apiModel 可能是其他视图的模型（无该字段），兜底空数组
+            return (this.apiModel && this.apiModel.disposalStats) || []
         },
         disposalStatusCounts() {
             // 状态筛选条上各状态的条数：与「全部 N」同源（同一份行数据），保证三个状态加起来对得上总数
@@ -907,9 +928,10 @@ export default {
         activeOverviewView() {
             this.$nextTick(this.renderEnterprisePoints)
         },
-        // 赋码页切换码类：点位按码类过滤
+        // 赋码页切换码类：点位按码类过滤，指标卡按码体系重新取数
         activeCoding() {
             this.$nextTick(this.renderEnterprisePoints)
+            this.loadCodingCodeOverview()
         },
         // 选中预警变化时补拉该企业档案与同企业预警记录
         'activeRiskRow.id': {
@@ -985,7 +1007,23 @@ export default {
                     this.activeCoding = options[0].value
                 }
             }
+            // 当前码体系的指标（整改完成率 / 待复核）需要带 codeType 单独取
+            this.loadCodingCodeOverview()
             this.$nextTick(this.renderAnalysisDistricts)
+        },
+        /**
+         * 按当前码体系取赋码总览（含整改完成率 / 待复核 / 平均滞留）。
+         * 快速切换码类时丢弃过期响应，避免旧码类的指标覆盖新的。
+         */
+        async loadCodingCodeOverview() {
+            const codeType = this.activeCoding
+            if (!codeType) return
+            // 先清空，避免切换瞬间图例还显示上一个码体系的家数
+            this.codingCodeLegend = []
+            const model = await fetchCodingCodeOverview(codeType).catch(() => null)
+            if (this.activeCoding !== codeType) return
+            this.codingCodeOverview = model ? model.overview : null
+            this.codingCodeLegend = (model && model.legend) || []
         },
         /**
          * 企业风险预警：warnings/overview + warnings 清单

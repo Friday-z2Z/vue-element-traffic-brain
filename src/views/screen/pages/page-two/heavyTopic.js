@@ -61,7 +61,7 @@ function runOnce(key, loader) {
 
 export function loadHeavyOverview(force = false) {
     if (force) loaded.overview = false
-    return runOnce('overview', async () => {
+    return runOnce('overview', async() => {
         const data = board(await safeRequest(() => getHeavyOverview()))
         heavyState.overview = data
     })
@@ -69,7 +69,7 @@ export function loadHeavyOverview(force = false) {
 
 export function loadHeavyCards(force = false) {
     if (force) loaded.cards = false
-    return runOnce('cards', async () => {
+    return runOnce('cards', async() => {
         const results = await Promise.all(HEAVY_CARDS.map(card => safeRequest(() => getHeavyCardOverview(card))))
         HEAVY_CARDS.forEach((card, index) => {
             heavyState.cards[card] = board(results[index])

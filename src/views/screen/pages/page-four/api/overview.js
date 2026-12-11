@@ -50,6 +50,43 @@ const unwrap = res => (res && res.data ? res.data : null)
 const metaOf = (res, key) => (res && res.meta && res.meta[key]) || ''
 
 /**
+ * 前端码体系 value → 接口 codeType 枚举（后端是驼峰命名）。
+ * 注意：传 'port-safety' 这类前端内部写法会返回 INVALID_codeType。
+ */
+export const CODE_TYPE_QUERY = {
+    'port-safety': 'portSafety',
+    dangerous: 'dangerousTransport',
+    'construction-credit': 'constructionCredit',
+    repair: 'repair'
+}
+
+/**
+ * 按码体系重新取赋码总览（切换「港口安全码 / 危运码 / 交建信用码 / 维修码」时调用）
+ *
+ * 全量 codes/overview 只给红黄蓝绿计数；整改完成率 / 待复核 / 平均滞留
+ * 需要带 codeType 重新请求才有按码体系口径的值。
+ *
+ * @param {string} codeType 前端码体系 value（内部转驼峰枚举）
+ * @param {Object} params   通用筛选
+ * @returns {Promise<Object|null>} { overview, asOfDate }；接口不可用返回 null
+ */
+export async function loadCodingCodeOverview(codeType, params = {}) {
+    const queryCode = CODE_TYPE_QUERY[codeType]
+    if (!queryCode) return null
+    const res = await getEnterpriseCodesOverview({ ...params, codeType: queryCode }).catch(() => null)
+    const data = unwrap(res)
+    if (!data) return null
+    const rawOverview = data.overview || {}
+    return {
+        overview: toCodingOverview(rawOverview, [], metaOf(res, 'asOfDate')),
+        // 地图码色图例：必须用该码体系自己的红黄蓝绿计数。
+        // 之前固定用全量 codes/overview（104 家），而面板/点位已是码体系口径（12 家），数字对不上。
+        legend: toCodeLegend(rawOverview),
+        asOfDate: metaOf(res, 'asOfDate')
+    }
+}
+
+/**
  * 拉档案清单（后端无页数上限：翻页至 total 取完，聚合不再受截断影响）
  */
 async function fetchProfileList(params) {
