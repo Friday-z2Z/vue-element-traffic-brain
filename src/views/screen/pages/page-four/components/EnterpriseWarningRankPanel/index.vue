@@ -52,13 +52,25 @@ export default {
     computed: {
         rows() {
             // 接口输出用 punish（处罚次数），模板列名是 penalty，这里做一次映射
-            return (this.apiRows || []).map((item, index) => ({
-                rank: index + 1,
+            const list = (this.apiRows || []).map(item => ({
                 ...item,
                 penalty: item.penalty != null ? item.penalty : item.punish
             }))
+            // 选中区县后只回显该区县的企业；district 为空表示全市
+            const picked = shortName(this.district)
+            const filtered = picked
+                ? list.filter(item => shortName(item.district) === picked)
+                : list
+            return filtered.map((item, index) => ({ rank: index + 1, ...item }))
         }
     }
+}
+
+// 区县名归一化：「宁波市北仑区」「北仑区」「北仑」统一成「北仑」再比对
+function shortName(value) {
+    return String(value || '')
+        .replace(/^宁波市/, '')
+        .replace(/[区市县]$/, '')
 }
 </script>
 
