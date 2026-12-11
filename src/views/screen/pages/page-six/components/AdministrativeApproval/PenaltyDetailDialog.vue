@@ -50,7 +50,7 @@ export default {
     props: {
         visible: { type: Boolean, default: false },
         filters: { type: Object, default: () => ({}) },
-        penaltyCount: { type: [String, Number], default: '—' }
+        penaltyCount: { type: [String, Number], default: '-' }
     },
     data() {
         return { columns: penaltyDetailColumns, rows: [], total: 0, pageSize: penaltyDetailPageSize, page: 1, requestId: 0, loading: false, loadError: false }
@@ -75,7 +75,7 @@ export default {
                 const res = await penaltyCases({ ...this.filters, status: 'closed', page: this.page, pageSize: this.pageSize, sortBy: 'filedOn', sortDirection: 'desc' })
                 if (id !== this.requestId) return
                 this.total = res.data.total
-                this.rows = (res.data.list || []).map(x => ({ id: x.id, key: x.id, dataVersion: res.meta && res.meta.dataVersion, caseNo: x.acceptanceNo || '—', reason: x.caseReason || '—', applicant: x.counterpartyName || '—', agency: x.enforcementOrganization || '—', caseDate: x.filedOn || '—', fine: x.penaltyAmount == null || x.penaltyAmount === '' ? '—' : `${(Number(x.penaltyAmount) / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元` }))
+                this.rows = (res.data.list || []).map(x => ({ id: x.id, key: x.id, dataVersion: res.meta && res.meta.dataVersion, caseNo: x.acceptanceNo || '-', reason: x.caseReason || '-', applicant: x.counterpartyName || '-', agency: x.enforcementOrganization || '-', caseDate: x.filedOn || '-', fine: x.penaltyAmount == null || x.penaltyAmount === '' ? '-' : `${(Number(x.penaltyAmount) / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元` }))
             } catch (e) {
                 if (id === this.requestId) { this.rows = []; this.total = 0; this.loadError = true }
             } finally {

@@ -50,7 +50,7 @@
                         <thead>
                             <tr>
                                 <th>区县</th>
-                                <th>数值（{{ metric.unit || '—' }}）</th>
+                                <th>数值（{{ metric.unit || '-' }}）</th>
                                 <th>{{ kind === 'num' ? '占比' : '与全市' }}</th>
                                 <th>同比</th>
                             </tr>
@@ -174,7 +174,7 @@ export default {
     },
     methods: {
         formatMetric(value, decimals) {
-            if (value == null || value === '' || Number.isNaN(Number(value))) return '—'
+            if (value == null || value === '' || Number.isNaN(Number(value))) return '-'
             return formatMetricValue(value, decimals)
         },
         apiModel() {
@@ -200,7 +200,7 @@ export default {
             }
         },
         thirdColumn(row) {
-            if (row.value == null) return '—'
+            if (row.value == null) return '-'
             if (this.kind === 'num') {
                 const percent = this.model.total ? row.value / this.model.total * 100 : 0
                 return `${percent.toFixed(1)}%`
@@ -210,8 +210,8 @@ export default {
             return `${diff >= 0 ? '+' : ''}${diff.toFixed(this.model.decimals)}${suffix}`
         },
         yoyText(row) {
-            if (row.yoy == null || Number.isNaN(Number(row.yoy))) return '—'
-            if (this.kind === 'num' && !row.value) return '—'
+            if (row.yoy == null || Number.isNaN(Number(row.yoy))) return '-'
+            if (this.kind === 'num' && !row.value) return '-'
             const suffix = this.model.isDays ? '%' : (this.metric.unit === '%' ? 'pct' : '%')
             return `${row.yoy >= 0 ? '+' : ''}${row.yoy.toFixed(1)}${suffix}`
         },

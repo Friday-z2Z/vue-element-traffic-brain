@@ -39,9 +39,9 @@ export default {
     },
     methods: {
         formatValue(value) {
-            if (value === null || value === undefined || value === '') return '—'
+            if (value === null || value === undefined || value === '') return '-'
             const num = Number(value)
-            return Number.isNaN(num) ? '—' : num.toLocaleString('en-US')
+            return Number.isNaN(num) ? '-' : num.toLocaleString('en-US')
         }
     }
 }

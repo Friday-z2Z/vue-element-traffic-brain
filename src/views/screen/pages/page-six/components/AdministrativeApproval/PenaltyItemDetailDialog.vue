@@ -194,15 +194,15 @@ export default {
         },
         detail() {
             const row = this.row || {}
-            const value = key => row[key] == null || row[key] === '' ? '—' : row[key]
+            const value = key => row[key] == null || row[key] === '' ? '-' : row[key]
             const dateTime = key => {
-                if (!row[key]) return '—'
+                if (!row[key]) return '-'
                 const date = new Date(row[key])
                 return Number.isNaN(date.getTime()) ? row[key] : date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
             }
             return {
-                status: ({ open: '未结案', processing: '办理中', closed: '已办结' })[row.status] || '—',
-                caseNo: value('acceptanceNo'), penaltyId: value('sourcePenaltyId'), caseId: value('sourceCaseId'), businessType: value('businessCategory'), applicant: value('counterpartyName'), creditCode: value('unifiedCreditCode'), agency: value('enforcementOrganization'), officer: value('enforcementOfficer'), source: value('caseSource'), caseType: value('caseCategory'), violationCode: [row.violationCode, row.violationType].filter(Boolean).join(' / ') || '—', district: value('regionName'), penaltyMethod: value('penaltyMethod'), fine: row.penaltyAmount == null || row.penaltyAmount === '' ? '—' : `${(Number(row.penaltyAmount) / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`, majorCase: ({ yes: '是', no: '否' })[row.majorCase] || '—', location: value('incidentLocation'), acceptTime: dateTime('acceptedAt'), incidentTime: dateTime('occurredAt'), filingDate: value('filedOn'), penaltyDate: value('penalizedOn'), closeDate: value('closedOn'), paymentDate: value('paidOn'), reason: value('caseReason'), facts: value('violationFacts'), violatedProvision: value('violatedProvision'), penaltyBasis: value('penaltyBasis')
+                status: ({ open: '未结案', processing: '办理中', closed: '已办结' })[row.status] || '-',
+                caseNo: value('acceptanceNo'), penaltyId: value('sourcePenaltyId'), caseId: value('sourceCaseId'), businessType: value('businessCategory'), applicant: value('counterpartyName'), creditCode: value('unifiedCreditCode'), agency: value('enforcementOrganization'), officer: value('enforcementOfficer'), source: value('caseSource'), caseType: value('caseCategory'), violationCode: [row.violationCode, row.violationType].filter(Boolean).join(' / ') || '-', district: value('regionName'), penaltyMethod: value('penaltyMethod'), fine: row.penaltyAmount == null || row.penaltyAmount === '' ? '-' : `${(Number(row.penaltyAmount) / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`, majorCase: ({ yes: '是', no: '否' })[row.majorCase] || '-', location: value('incidentLocation'), acceptTime: dateTime('acceptedAt'), incidentTime: dateTime('occurredAt'), filingDate: value('filedOn'), penaltyDate: value('penalizedOn'), closeDate: value('closedOn'), paymentDate: value('paidOn'), reason: value('caseReason'), facts: value('violationFacts'), violatedProvision: value('violatedProvision'), penaltyBasis: value('penaltyBasis')
             }
         }
     }

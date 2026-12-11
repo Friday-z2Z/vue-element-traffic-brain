@@ -237,10 +237,10 @@ export default {
             analysisYear: getCurrentYear(),
             analysisMetric: 'passenger',
             holidayKey: '',
-            overviewData: { summary: { volume: '—', mileage: '—' }, rows: [] },
+            overviewData: { summary: { volume: '-', mileage: '-' }, rows: [] },
             districtData: { districts: [], categories: [], unit: '人次' },
             trendPayload: { volume: [], yoy: [], categories: [], max: 1, interval: 1, unit: '人次' },
-            intercityData: { totalWan: '—', totalYoyText: '—', rows: [] },
+            intercityData: { totalWan: '-', totalYoyText: '-', rows: [] },
             analysisData: { mode: 'road', stats: [], rows: [], line: null, chartMax: 1 },
             holidayData: { days: [], items: [], grand: null, unit: '人次' },
             stationNames,
@@ -292,7 +292,7 @@ export default {
                 year: this.period === 'year' ? this.year : this.month,
                 month: this.period === 'year' ? '' : this.month
             }).catch(() => null)
-            this.overviewData = payload ? { summary: payload.summary, rows: payload.rows } : { summary: { volume: '—', mileage: '—' }, rows: [] }
+            this.overviewData = payload ? { summary: payload.summary, rows: payload.rows } : { summary: { volume: '-', mileage: '-' }, rows: [] }
             this.districtData = passengerDistricts(payload && payload.board)
             this.loadTrend()
         },

@@ -304,7 +304,7 @@ export async function loadCoachLineDetail(id) {
     return board(await safeRequest(() => getCoachLine(id)))
 }
 
-export function display(value, fallback = '—') {
+export function display(value, fallback = '-') {
     if (value === null || value === undefined || value === '') return fallback
     const num = Number(value)
     if (!Number.isNaN(num) && typeof value !== 'boolean') {
@@ -337,7 +337,7 @@ export function countSubjects(subjectType) {
 
 const normalize = value => String(value || '').replace(/\s|%|（.*?）|\(.*?\)/g, '').toLowerCase()
 
-export function indicatorValue(labels, fallback = '—') {
+export function indicatorValue(labels, fallback = '-') {
     const keys = labels.map(normalize).filter(Boolean)
     const rows = topicState.bus.indicators || []
     const row = rows.find(item => {
@@ -423,13 +423,13 @@ export function coachSubjectRows(dimension, mode = 'all') {
         ...row,
         index: index + 1,
         id: row.id || row.subjectId || row.lineId || row.vehicleId || row.code,
-        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '—',
-        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '—',
-        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '—',
-        district: row.districtName || row.regionName || row.district || row.regionCode || '—',
-        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '—',
-        status: row.status || row.operatingStatus || '—',
-        safetyCode: row.safetyCode || row.safetyCodeLabel || '—',
+        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '-',
+        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '-',
+        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '-',
+        district: row.districtName || row.regionName || row.district || row.regionCode || '-',
+        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '-',
+        status: row.status || row.operatingStatus || '-',
+        safetyCode: row.safetyCode || row.safetyCodeLabel || '-',
         mode: coachModeOf(row)
     }))
 }

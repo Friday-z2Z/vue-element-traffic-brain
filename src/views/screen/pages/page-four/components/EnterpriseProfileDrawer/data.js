@@ -72,16 +72,16 @@ export function buildEnterpriseProfile(row) {
         id: row.id,
         name: row.name,
         creditCode: row.creditCode || `91330200MA2A${String(seed).slice(0, 6)}`,
-        legal: profile ? profile.legal : '—',
+        legal: profile ? profile.legal : '-',
         district: row.district,
-        bizName: row.bizName || row.typeLabel || '—',
-        bizFull: row.bizFull || row.bizName || row.typeLabel || '—',
-        staff: profile ? profile.staff : '—',
-        staffText: profile ? `${profile.staff} 人` : '—',
+        bizName: row.bizName || row.typeLabel || '-',
+        bizFull: row.bizFull || row.bizName || row.typeLabel || '-',
+        staff: profile ? profile.staff : '-',
+        staffText: profile ? `${profile.staff} 人` : '-',
         hasProfile,
         codeColor,
         codeColorValue: codeColorOf(codeColor),
-        businessStatus: profile ? profile.status : '—',
+        businessStatus: profile ? profile.status : '-',
         risk,
         unit: row.unit,
         typeLabel: row.typeLabel,
@@ -91,25 +91,25 @@ export function buildEnterpriseProfile(row) {
                 key: 'penalty',
                 // 处罚次数类预警本身就是「本月累计」，其余类型看近 12 个月
                 label: row.typeKey === 'punish' ? '本月处罚' : '近12月处罚',
-                value: hasProfile ? `${penalties} 次` : '—',
+                value: hasProfile ? `${penalties} 次` : '-',
                 color: codeColor === '红码' ? '#ef5265' : (penalties ? '#f5a623' : '#243c60')
             },
             {
                 key: 'dwell',
                 label: '红码停留',
-                value: dwell ? `${dwell} 天` : '—',
+                value: dwell ? `${dwell} 天` : '-',
                 color: dwell ? '#f5a623' : '#8697ad'
             },
             {
                 key: 'capital',
                 label: '注册资本',
-                value: profile ? `${profile.capital} 万` : '—',
+                value: profile ? `${profile.capital} 万` : '-',
                 color: '#243c60'
             },
             {
                 key: 'year',
                 label: '成立年份',
-                value: profile ? `${profile.year}` : '—',
+                value: profile ? `${profile.year}` : '-',
                 color: '#243c60'
             }
         ],
@@ -118,7 +118,7 @@ export function buildEnterpriseProfile(row) {
             { label: '联系电话', value: `0574-${8000000 + (seed * 37) % 1999999}` },
             { label: '注册地址', value: profile ? profile.addr : `${row.district}（注册地址待补录）` },
             { label: '信用等级', value: creditOf(risk) },
-            { label: '主营范围', value: row.bizFull || row.bizName || '—' },
+            { label: '主营范围', value: row.bizFull || row.bizName || '-' },
             { label: '监管单位', value: row.unit || '市交通运输局相关处室' }
         ],
         violations,

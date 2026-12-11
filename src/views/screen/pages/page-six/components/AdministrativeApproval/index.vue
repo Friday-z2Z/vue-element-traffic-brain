@@ -190,18 +190,18 @@ export default {
             period: 'year',
             year: getCurrentYear(),
             month: getCurrentMonth(),
-            approvalStat: { label: '审批总件数', value: '—', unit: '件', yoy: '—' },
+            approvalStat: { label: '审批总件数', value: '-', unit: '件', yoy: '-' },
             requestId: 0,
             detailRequestId: 0,
             structure: [],
-            structureCenter: { value: '—', label: '累计件数' },
-            structureTotal: '—',
+            structureCenter: { value: '-', label: '累计件数' },
+            structureTotal: '-',
             workload: { names: [], values: [] },
             trend: { years: [], series: [] },
-            penaltyStats: { total: '—', amount: '—', hazard: '—' },
+            penaltyStats: { total: '-', amount: '-', hazard: '-' },
             penaltyStructure: [],
-            penaltyStructureCenter: { value: '—', label: '累计案件数' },
-            penaltyStructureTotal: '—',
+            penaltyStructureCenter: { value: '-', label: '累计案件数' },
+            penaltyStructureTotal: '-',
             penaltyWorkload: { names: [], values: [], color: '#4D8BFF' },
             penaltyTrend: { years: [], series: [] },
             penaltyRequestId: 0,
@@ -222,10 +222,10 @@ export default {
     methods: {
         async loadApproval() {
             const id = ++this.requestId
-            this.approvalStat = { label: '审批总件数', value: '—', unit: '件', yoy: '—' }
+            this.approvalStat = { label: '审批总件数', value: '-', unit: '件', yoy: '-' }
             this.structure = []
-            this.structureCenter = { value: '—', label: '累计件数' }
-            this.structureTotal = '—'
+            this.structureCenter = { value: '-', label: '累计件数' }
+            this.structureTotal = '-'
             this.workload = { names: [], values: [] }
             this.trend = { years: [], series: [] }
             try {
@@ -238,7 +238,7 @@ export default {
                 const history = await Promise.all(years.map(y => approvalOverview({ year: y, ...(this.approvalFilters.regionCode ? { regionCode: this.approvalFilters.regionCode } : {}), ...(result.meta && result.meta.dataVersion ? { dataVersion: result.meta.dataVersion } : {}) })))
                 if (id !== this.requestId) return
                 const data = result.data || {}; const total = (data.overview || {}).total; const yoy = (data.yearOnYear || {}).total
-                this.approvalStat = { label: '审批总件数', value: total == null ? '—' : Number(total).toLocaleString(), unit: '件', yoy: yoy == null ? '—' : `${Number(yoy) > 0 ? '+' : ''}${Number(yoy).toFixed(1)}%` }
+                this.approvalStat = { label: '审批总件数', value: total == null ? '-' : Number(total).toLocaleString(), unit: '件', yoy: yoy == null ? '-' : `${Number(yoy) > 0 ? '+' : ''}${Number(yoy).toFixed(1)}%` }
                 const names = { road: '公路', transport: '运输', port: '港口', engineering: '工程', '330203': '海曙区', '330212': '鄞州区', '330206': '北仑区' }
                 const regionNames = {}
                 const visitRegion = node => {
@@ -251,12 +251,12 @@ export default {
                 else visitRegion(regionTree)
                 const colors = ['#2B7CF3', '#5AA6FF', '#8EC5FF', '#8FA8C8']
                 const dist = data.distribution || {}
-                this.structure = (dist.domain || []).map((x, i) => ({ name: names[x.dimension] || x.dimension, value: x.total, text: x.total == null ? '—' : String(x.total), percent: x.share == null ? '—' : `${Number(x.share).toFixed(1)}%`, color: colors[i % colors.length] }))
+                this.structure = (dist.domain || []).map((x, i) => ({ name: names[x.dimension] || x.dimension, value: x.total, text: x.total == null ? '-' : String(x.total), percent: x.share == null ? '-' : `${Number(x.share).toFixed(1)}%`, color: colors[i % colors.length] }))
                 this.structureCenter = { value: this.approvalStat.value, label: '累计件数' }; this.structureTotal = `${this.approvalStat.value} 件`
                 const region = dist.regionCode || []; this.workload = { names: region.map(x => regionNames[String(x.dimension)] || names[x.dimension] || x.dimension), values: region.map(x => x.total) }
                 const domains = ['road', 'transport', 'port', 'engineering']
                 this.trend = { years: years.map(String), areaGradient: false, series: domains.map((key, i) => ({ name: names[key], color: colors[i], data: history.map(res => { const match = (((res.data || {}).distribution || {}).domain || []).find(x => x.dimension === key); return match && match.total != null ? match.total : null }) })) }
-            } catch (e) { if (id === this.requestId) { this.approvalStat = { label: '审批总件数', value: '—', unit: '件', yoy: '—' }; this.structure = []; this.structureCenter = { value: '—', label: '累计件数' }; this.structureTotal = '—'; this.workload = { names: [], values: [] }; this.trend = { years: [], series: [] } } }
+            } catch (e) { if (id === this.requestId) { this.approvalStat = { label: '审批总件数', value: '-', unit: '件', yoy: '-' }; this.structure = []; this.structureCenter = { value: '-', label: '累计件数' }; this.structureTotal = '-'; this.workload = { names: [], values: [] }; this.trend = { years: [], series: [] } } }
         },
         async handleApprovalDetail(row) {
             const id = ++this.detailRequestId
@@ -267,10 +267,10 @@ export default {
         async loadPenalty() {
             const id = ++this.penaltyRequestId
             const filters = { ...this.approvalFilters }
-            this.penaltyStats = { total: '—', amount: '—', hazard: '—' }
+            this.penaltyStats = { total: '-', amount: '-', hazard: '-' }
             this.penaltyStructure = []
-            this.penaltyStructureCenter = { value: '—', label: '累计案件数' }
-            this.penaltyStructureTotal = '—'
+            this.penaltyStructureCenter = { value: '-', label: '累计案件数' }
+            this.penaltyStructureTotal = '-'
             this.penaltyWorkload = { names: [], values: [], color: '#4D8BFF' }
             this.penaltyTrend = { years: [], series: [] }
             try {
@@ -278,16 +278,16 @@ export default {
                 if (id !== this.penaltyRequestId) return
                 const data = result.data || {}
                 const overview = data.overview || {}
-                const format = value => value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
-                this.penaltyStats = { total: format(overview.total), amount: overview.confiscatedAmount == null ? '—' : format(Number(overview.confiscatedAmount) / 10000), hazard: format(overview.majorHazardCount) }
+                const format = value => value == null || value === '' || !Number.isFinite(Number(value)) ? '-' : Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+                this.penaltyStats = { total: format(overview.total), amount: overview.confiscatedAmount == null ? '-' : format(Number(overview.confiscatedAmount) / 10000), hazard: format(overview.majorHazardCount) }
                 this.penaltyStructureCenter = { value: this.penaltyStats.total, label: '累计案件数' }
                 this.penaltyStructureTotal = `${this.penaltyStats.total} 件`
                 const names = { road: '公路领域', transport: '道路运输领域', port: '港口水运领域', engineering: '交通工程领域' }
                 const colors = ['#4087E9', '#38A1FF', '#81AEEF', '#F28D34']
                 const distribution = data.distribution || {}
-                this.penaltyStructure = (distribution.domain || []).map((item, i) => ({ name: names[item.dimension] || item.dimension, value: item.total, text: format(item.total), percent: item.share == null ? '—' : `${format(item.share)}%`, color: colors[i % colors.length] }))
+                this.penaltyStructure = (distribution.domain || []).map((item, i) => ({ name: names[item.dimension] || item.dimension, value: item.total, text: format(item.total), percent: item.share == null ? '-' : `${format(item.share)}%`, color: colors[i % colors.length] }))
                 const organizations = distribution.enforcementOrganization || []
-                this.penaltyWorkload = { names: organizations.map(item => item.dimension == null ? '—' : String(item.dimension)), values: organizations.map(item => item.total), color: '#4D8BFF', unit: '件' }
+                this.penaltyWorkload = { names: organizations.map(item => item.dimension == null ? '-' : String(item.dimension)), values: organizations.map(item => item.total), color: '#4D8BFF', unit: '件' }
                 const years = Array.from({ length: 5 }, (_, i) => filters.year - 4 + i)
                 const version = result.meta && result.meta.dataVersion
                 const history = await Promise.all(years.map(year => penaltyOverview({ year, ...(filters.regionCode ? { regionCode: filters.regionCode } : {}), ...(version ? { dataVersion: version } : {}) })))

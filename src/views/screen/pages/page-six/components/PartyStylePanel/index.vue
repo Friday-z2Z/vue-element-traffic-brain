@@ -196,10 +196,10 @@ export default {
             return Object.values(groups)
         },
         brands() {
-            const count = type => this.brandLoading || this.brandError ? '—' : this.brandRecords.filter(item => item.type === type).length
+            const count = type => this.brandLoading || this.brandError ? '-' : this.brandRecords.filter(item => item.type === type).length
             const main = this.brandRecords.find(item => item.type === 'main')
             return [
-                { key: 'main', badge: '1', title: main ? (main.name || '—') : '总品牌', count: null },
+                { key: 'main', badge: '1', title: main ? (main.name || '-') : '总品牌', count: null },
                 { key: 'unit', badge: 'N', title: '局属单位品牌', count: count('unit') },
                 { key: 'branch', badge: 'X', title: '支部品牌', count: count('branch') }
             ]
@@ -228,7 +228,7 @@ export default {
                 } while (records.length < total)
                 if (pioneer) {
                     this.models = records.map(record => ({
-                        key: record.id, title: record.title || '—', text: record.title || '—',
+                        key: record.id, title: record.title || '-', text: record.title || '-',
                         badge: record.tagLabel || '其他', tone: 'orange',
                         attachments: (record.attachments || []).map(file => ({ ...file, archiveId: record.id }))
                     }))
@@ -236,7 +236,7 @@ export default {
                     this.gallerySlides = records.reduce((slides, record) => {
                         (record.attachments || []).filter(file => file.previewPath && /\.(jpe?g|png|gif|webp|bmp)$/i.test(file.fileName || '')).forEach(file => {
                             const image = showcaseAttachment(record.id, file.fileRecordId)
-                            if (image) slides.push({ key: `${record.id}-${file.fileRecordId}`, image, caption: record.title || '—' })
+                            if (image) slides.push({ key: `${record.id}-${file.fileRecordId}`, image, caption: record.title || '-' })
                         })
                         return slides
                     }, [])
@@ -283,7 +283,7 @@ export default {
                     ;(Array.isArray(node.children) ? node.children : []).forEach(child => visit(child, scope))
                 }
                 roots.forEach(node => visit(node, null))
-                this.organizationNames = nodes.reduce((map, node) => { if (node.id != null) map[String(node.id)] = node.name || node.shortName || '—'; return map }, {})
+                this.organizationNames = nodes.reduce((map, node) => { if (node.id != null) map[String(node.id)] = node.name || node.shortName || '-'; return map }, {})
                 const types = ['committee', 'generalBranch', 'branch']
                 const organizations = nodes.filter(node => types.includes(node.orgType))
                 if (!organizations.length) return
@@ -291,7 +291,7 @@ export default {
                 const members = list => {
                     const branches = list.filter(node => node.orgType === 'branch')
                     return branches.length && branches.every(node => node.memberCount != null && Number.isFinite(Number(node.memberCount)))
-                        ? branches.reduce((sum, node) => sum + Number(node.memberCount), 0) : '—'
+                        ? branches.reduce((sum, node) => sum + Number(node.memberCount), 0) : '-'
                 }
                 const makeUnit = (scope, title) => {
                     const list = organizations.filter(node => node.scope === scope)

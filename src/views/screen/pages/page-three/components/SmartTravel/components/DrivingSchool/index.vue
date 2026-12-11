@@ -76,9 +76,9 @@ export default {
     components: { ScreenModule, DrivingSchoolSelects },
     data() {
         return {
-            total: { label: '驾培企业总数', value: '—', unit: '家' },
+            total: { label: '驾培企业总数', value: '-', unit: '家' },
             levels: [],
-            indicators: indicatorMeta.map(item => ({ ...item, value: '—' }))
+            indicators: indicatorMeta.map(item => ({ ...item, value: '-' }))
         }
     },
     created() {

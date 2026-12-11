@@ -21,7 +21,7 @@ function buildModel(rows) {
     }) || 'name'
     const categories = []
     usable.forEach(row => {
-        const name = row[axisKey] || '—'
+        const name = row[axisKey] || '-'
         if (categories.indexOf(name) === -1) categories.push(name)
     })
     const metrics = []
@@ -33,7 +33,7 @@ function buildModel(rows) {
         name,
         unit: (usable.find(row => (row.metricName || '观测值') === name && row.valueUnit) || {}).valueUnit || '',
         data: categories.map(category => {
-            const hit = usable.find(row => (row[axisKey] || '—') === category && (row.metricName || '观测值') === name)
+            const hit = usable.find(row => (row[axisKey] || '-') === category && (row.metricName || '观测值') === name)
             return hit ? numberOrNull(hit.value) : null
         })
     }))

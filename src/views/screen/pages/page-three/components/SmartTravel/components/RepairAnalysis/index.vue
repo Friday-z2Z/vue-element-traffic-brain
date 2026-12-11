@@ -113,7 +113,7 @@ export default {
                 { value: 'vehicle', label: '维修车辆数' }
             ],
             enterpriseData: {
-                total: { label: '维修企业总数', value: '—', unit: '家', sampleLabel: '样板店', sampleValue: '—', sampleUnit: '家' },
+                total: { label: '维修企业总数', value: '-', unit: '家', sampleLabel: '样板店', sampleValue: '-', sampleUnit: '家' },
                 levels: [],
                 trend: [],
                 trendLabels: [],
@@ -176,7 +176,7 @@ export default {
             const total = this.pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
             return this.pieData.map(item => ({
                 ...item,
-                percent: item.share || (total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '—')
+                percent: item.share || (total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '-')
             }))
         }
     },
@@ -196,10 +196,10 @@ export default {
             const data = await loadRepairEnterprises(this.year).catch(() => null)
             const total = {
                 label: '维修企业总数',
-                value: data ? data.total : '—',
+                value: data ? data.total : '-',
                 unit: '家',
                 sampleLabel: '样板店',
-                sampleValue: data ? data.sample : '—',
+                sampleValue: data ? data.sample : '-',
                 sampleUnit: '家'
             }
             this.enterpriseData = {

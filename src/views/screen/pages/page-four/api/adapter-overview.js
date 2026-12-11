@@ -41,7 +41,7 @@ const num = value => {
 
 const format = value => num(value).toLocaleString('en-US')
 
-const EMPTY = '—'
+const EMPTY = '-'
 
 /** 码色 → 组件 tone（组件的 tone 命名沿用原型：黄码叫 orange） */
 const TONE = {
@@ -434,7 +434,7 @@ export function toCodingOptions(distribution, overview, profileList) {
         label: rule.label,
         value: rule.value,
         // 该码体系接口没给到家数时保留「—」，不编造 0 家
-        count: countByCode[rule.value] === undefined ? '—' : `${countByCode[rule.value]}家`
+        count: countByCode[rule.value] === undefined ? '-' : `${countByCode[rule.value]}家`
     }))
 }
 

@@ -200,12 +200,12 @@ export function drillCells(dimension, row) {
 }
 
 function amountText(value, unit) {
-    if (value === null || value === undefined || value === '') return '—'
+    if (value === null || value === undefined || value === '') return '-'
     return `${value} ${unit}`
 }
 
 export function drillDetail(dimension, row) {
-    const fallback = RULE[row.cert] || ['—', '—']
+    const fallback = RULE[row.cert] || ['-', '-']
     const rule = [row.validityRule || fallback[0], row.overdueRule || fallback[1]]
     if (dimension === 'vehicle') {
         return [
@@ -231,6 +231,6 @@ export function drillDetail(dimension, row) {
     return [
         ['姓名', row.name], ['所属企业', row.company], ['业态', row.mode], ['持有证照', row.cert],
         ['证照有效期', row.expire], ['有效期/审验', rule[0]], ['逾期规则', rule[1]],
-        ['从业状态', row.status], ['档案编号', row.archiveNo || '—']
+        ['从业状态', row.status], ['档案编号', row.archiveNo || '-']
     ]
 }

@@ -66,7 +66,7 @@ export default {
         stationName() {
             const active = topicState.bus.activeStation
             const first = (topicState.bus.stations || [])[0] || {}
-            return (active && (active.name || active.stationName)) || first.name || first.stationName || '—'
+            return (active && (active.name || active.stationName)) || first.name || first.stationName || '-'
         }
     }
 }

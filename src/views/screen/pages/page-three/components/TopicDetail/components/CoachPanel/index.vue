@@ -262,7 +262,7 @@ function findRow(rows, values) {
         .some(value => keys.indexOf(String(value || '').toLowerCase()) >= 0))
 }
 
-function rowValue(row, fields, fallback = '—') {
+function rowValue(row, fields, fallback = '-') {
     if (!row) return fallback
     for (let index = 0; index < fields.length; index++) {
         if (row[fields[index]] !== undefined && row[fields[index]] !== null && row[fields[index]] !== '') {
@@ -370,7 +370,7 @@ export default {
         },
         safetyRate() {
             const rate = this.coachData.safetyOverview && this.coachData.safetyOverview.blueRate
-            return rate === null || rate === undefined ? '—' : `${numeric(rate)}%`
+            return rate === null || rate === undefined ? '-' : `${numeric(rate)}%`
         },
         safetyTypes() {
             const distribution = distributionOf(this.coachData.safetyOverview, 'code')
@@ -445,7 +445,7 @@ export default {
             return volumeStatShape.map(item => ({
                 ...item,
                 value: item.key === 'yearTotal' ? display(data.passengerVolume) : '0',
-                trend: '—'
+                trend: '-'
             }))
         },
         volumeTrend() {

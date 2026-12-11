@@ -242,7 +242,7 @@ const STATUS_LABELS = {
 }
 
 function fmt(value, unit) {
-    if (value === null || value === undefined || value === '') return '—'
+    if (value === null || value === undefined || value === '') return '-'
     return `${value}${unit || ''}`
 }
 
@@ -257,7 +257,7 @@ function toNumber(value) {
 
 function fmtNumber(value, digits = 2) {
     const v = num(value)
-    if (v === null) return '—'
+    if (v === null) return '-'
     return v.toLocaleString('zh-CN', { maximumFractionDigits: digits })
 }
 
@@ -323,21 +323,21 @@ export default {
         enterpriseRows() {
             const list = this.topicState.ship.enterprises || []
             return list.map((item) => ({
-                name: item.enterpriseName || '—',
-                type: item.enterpriseType || '—',
+                name: item.enterpriseName || '-',
+                type: item.enterpriseType || '-',
                 ships: fmt(item.shipCount),
                 routes: fmt(item.lineCount),
                 volume: fmt(item.monthPassengerCount),
-                status: STATUS_LABELS[item.status] || item.status || '—'
+                status: STATUS_LABELS[item.status] || item.status || '-'
             }))
         },
         seatTypes() {
             const types = this.capacity.shipTypes || []
             return types.map((item, index) => ({
-                name: item.shipType || '—',
+                name: item.shipType || '-',
                 value: num(item.count) || 0,
                 text: fmt(item.count),
-                percent: num(item.share) === null ? '—' : `${Number(item.share).toFixed(1)}%`,
+                percent: num(item.share) === null ? '-' : `${Number(item.share).toFixed(1)}%`,
                 color: PIE_COLORS[index % PIE_COLORS.length]
             }))
         },
@@ -352,7 +352,7 @@ export default {
             const staff = this.capacity.staff || {}
             const list = staff.breakdown || []
             return {
-                labels: list.map((item) => item.category || '—'),
+                labels: list.map((item) => item.category || '-'),
                 values: list.map((item) => toNumber(item.count))
             }
         },
@@ -367,13 +367,13 @@ export default {
         routeRows() {
             const list = this.topicState.ship.routes || []
             return list.map((item) => ({
-                name: item.routeName || '—',
-                type: item.waterwayType || (item.nightTour ? '夜游' : '—'),
-                company: item.enterpriseName || '—',
-                fromTo: item.fromTo || '—',
-                mileage: num(item.mileageKm) === null ? '—' : `${item.mileageKm}km`,
+                name: item.routeName || '-',
+                type: item.waterwayType || (item.nightTour ? '夜游' : '-'),
+                company: item.enterpriseName || '-',
+                fromTo: item.fromTo || '-',
+                mileage: num(item.mileageKm) === null ? '-' : `${item.mileageKm}km`,
                 classes: fmt(item.todayTrips),
-                status: STATUS_LABELS[item.status] || item.status || '—'
+                status: STATUS_LABELS[item.status] || item.status || '-'
             }))
         },
         routeBars() {
@@ -404,8 +404,8 @@ export default {
             const status = this.topicState.ship.routeStatus || {}
             const routes = status.todayRoutes || []
             return routes.map((item) => ({
-                name: item.routeName || '—',
-                status: STATUS_LABELS[item.status] || item.status || '—',
+                name: item.routeName || '-',
+                status: STATUS_LABELS[item.status] || item.status || '-',
                 classes: num(item.trips) === null ? '—班' : `${item.trips}班`
             }))
         },
@@ -459,16 +459,16 @@ export default {
             const flow = this.flowOverview || {}
             const shares = flow.companyShares || []
             return shares.map((item, index) => ({
-                name: item.enterpriseName || '—',
+                name: item.enterpriseName || '-',
                 value: num(item.passengerCount) || 0,
                 text: fmt(item.passengerCount),
-                percent: num(item.share) === null ? '—' : `${Number(item.share).toFixed(1)}%`,
+                percent: num(item.share) === null ? '-' : `${Number(item.share).toFixed(1)}%`,
                 color: PIE_COLORS[index % PIE_COLORS.length]
             }))
         },
         topRoutes() {
             return (this.ranking || []).map((item) => ({
-                name: item.routeName || '—',
+                name: item.routeName || '-',
                 value: toNumber(item.passengerCount),
                 text: `${fmtNumber(item.passengerCount)} 人次`
             }))

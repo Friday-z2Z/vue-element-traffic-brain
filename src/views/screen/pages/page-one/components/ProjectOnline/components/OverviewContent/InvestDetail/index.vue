@@ -139,7 +139,7 @@ const sum = (items, key) => {
     const values = items.map(item => item[key]).filter(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
     return values.length ? values.reduce((total, value) => total + Number(value), 0) : null
 }
-const yiText = (value, digits = 1) => value === null || value === undefined ? '—' : (Number(value) / 10000).toFixed(digits)
+const yiText = (value, digits = 1) => value === null || value === undefined ? '-' : (Number(value) / 10000).toFixed(digits)
 const rateOf = (done, plan) => done === null || plan === null || !Number(plan) ? null : Math.round(done / plan * 100)
 
 export default {
@@ -253,7 +253,7 @@ export default {
             }
         },
         formatRate(value) {
-            return value === null || value === undefined ? '—' : `${value}%`
+            return value === null || value === undefined ? '-' : `${value}%`
         },
         handleViewSupervise() {
             this.$emit('view-supervise')

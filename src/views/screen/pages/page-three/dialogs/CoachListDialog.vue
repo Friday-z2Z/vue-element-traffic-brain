@@ -117,7 +117,7 @@ const DIMENSION_TITLE = {
 }
 const MODE_NAME = { all: '', scheduled: '班车', charter: '包车' }
 const CODE_LABEL = { blue: '蓝码', green: '绿码', yellow: '黄码', orange: '橙码', red: '红码' }
-const pick = (data, fields, fallback = '—') => {
+const pick = (data, fields, fallback = '-') => {
     for (let index = 0; index < fields.length; index++) {
         const value = data && data[fields[index]]
         if (value !== undefined && value !== null && value !== '') return String(value)
@@ -211,7 +211,7 @@ export default {
     },
     methods: {
         safetyLabel(code) {
-            return CODE_LABEL[code] || code || '—'
+            return CODE_LABEL[code] || code || '-'
         },
         handleSearch() {
             this.applied = { ...this.filters }

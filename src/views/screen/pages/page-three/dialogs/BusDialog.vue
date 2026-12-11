@@ -49,7 +49,7 @@ const TABS = [
 ]
 
 const cell = (label, value, extra = {}) => ({ label, value, ...extra })
-const pick = (data, fields, fallback = '—') => {
+const pick = (data, fields, fallback = '-') => {
     for (let index = 0; index < fields.length; index++) {
         const value = data && data[fields[index]]
         if (value !== undefined && value !== null && value !== '') return display(value)
@@ -60,11 +60,11 @@ const pick = (data, fields, fallback = '—') => {
 function vehicleRows(data) {
     const lng = data && (data.lng !== undefined ? data.lng : data.longitude)
     const lat = data && (data.lat !== undefined ? data.lat : data.latitude)
-    const location = lng !== undefined && lng !== null && lat !== undefined && lat !== null ? `${lng}, ${lat}` : '—'
+    const location = lng !== undefined && lng !== null && lat !== undefined && lat !== null ? `${lng}, ${lat}` : '-'
     return [
         { left: cell('车牌号', pick(data, ['plateNo', 'vehicleNo', 'name'])), right: cell('所属线路', pick(data, ['routeName', 'lineName', 'route'])) },
         { left: cell('行驶方向', pick(data, ['direction'])), right: cell('能源类型', pick(data, ['energyType', 'energy'])) },
-        { left: cell('行驶速度', data && data.speed ? `${display(data.speed)} km/h` : '—'), right: cell('经纬度', location) },
+        { left: cell('行驶速度', data && data.speed ? `${display(data.speed)} km/h` : '-'), right: cell('经纬度', location) },
         { left: cell('运营状态', pick(data, ['onlineStatus', 'status', 'operatingStatus']), { tag: true, tone: 'blue' }), right: cell('发车时间', pick(data, ['departTime', 'firstDepartTime'])) },
         { left: cell('当前站点', pick(data, ['currentStation', 'stationName'])), right: cell('下一站距离', pick(data, ['nextDistance'])) },
         { left: cell('下一站', pick(data, ['nextStation'])), right: cell('历史轨迹', '查看', { action: true, key: 'track' }) },
@@ -109,7 +109,7 @@ export default {
             set(value) { this.$emit('update:visible', value) }
         },
         dialogTitle() {
-            return pick(this.record, ['routeName', 'lineName', 'name', 'plateNo'], '—')
+            return pick(this.record, ['routeName', 'lineName', 'name', 'plateNo'], '-')
         },
         rows() {
             const data = this.detail || this.record || {}
