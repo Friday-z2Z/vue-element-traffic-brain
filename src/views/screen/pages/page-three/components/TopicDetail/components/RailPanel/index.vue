@@ -346,7 +346,7 @@ const POINT_TYPE_LABELS = {
 }
 
 function fmt(value, unit) {
-    if (value === null || value === undefined || value === '') return '—'
+    if (value === null || value === undefined || value === '') return '-'
     return `${value}${unit || ''}`
 }
 
@@ -363,7 +363,7 @@ function unwrap(res) {
 
 function pct(value) {
     const v = num(value)
-    if (v === null) return '—'
+    if (v === null) return '-'
     return `${v > 0 ? '+' : ''}${v.toFixed(2)}%`
 }
 
@@ -499,7 +499,7 @@ export default {
                 value: item.lengthKm,
                 color: PIE_COLORS[index % PIE_COLORS.length],
                 text: `${item.lengthKm} km`,
-                percent: total ? `${((item.lengthKm / total) * 100).toFixed(1)}%` : '—'
+                percent: total ? `${((item.lengthKm / total) * 100).toFixed(1)}%` : '-'
             }))
         },
         staffCards() {
@@ -613,17 +613,17 @@ export default {
         interchangeRows() {
             const list = this.topicState.rail.transferStations || []
             return list.map((item) => ({
-                name: item.stationName || '—',
+                name: item.stationName || '-',
                 height: fmt(item.transferLengthM),
                 count: fmt(item.lineCount),
-                station: item.busStationName || '—'
+                station: item.busStationName || '-'
             }))
         },
         odRows() {
             const list = this.topicState.rail.od || []
             return list.map((item) => ({
-                from: item.originRegionName || '—',
-                to: item.destRegionName || '—',
+                from: item.originRegionName || '-',
+                to: item.destRegionName || '-',
                 value: fmt(item.passengerCount)
             }))
         },
@@ -661,8 +661,8 @@ export default {
         accessRows() {
             const points = (this.transferPoints && this.transferPoints.points) || []
             return points.map((item) => ({
-                name: item.pointName || '—',
-                type: POINT_TYPE_LABELS[item.pointType] || item.pointType || '—',
+                name: item.pointName || '-',
+                type: POINT_TYPE_LABELS[item.pointType] || item.pointType || '-',
                 distance: fmt(item.distanceM),
                 time: fmt(item.walkMinutes)
             }))

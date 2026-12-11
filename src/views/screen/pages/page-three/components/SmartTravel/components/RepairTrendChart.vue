@@ -69,7 +69,7 @@ export default {
         },
         rateText(value) {
             const num = Number(value)
-            if (value == null || value === '' || Number.isNaN(num)) return { text: '—', rise: false }
+            if (value == null || value === '' || Number.isNaN(num)) return { text: '-', rise: false }
             const sign = num > 0 ? '+' : ''
             return { text: `${sign}${num}%`, rise: num > 0 }
         },
@@ -79,12 +79,12 @@ export default {
             const active = this.pointValue(row.value != null ? row : point.value)
             const yoy = this.rateText(row.yoy)
             const mom = this.rateText(row.mom)
-            const registered = row.registered == null || row.registered === '' ? '—' : row.registered
+            const registered = row.registered == null || row.registered === '' ? '-' : row.registered
             const yoyColor = yoy.rise ? '#f04867' : '#424f6a'
             const rowHtml = (label, value) => `<div style="display:flex;justify-content:space-between;gap:16px"><span>${label}</span><b>${value}</b></div>`
             return [
                 `<div style="font-weight:700;margin-bottom:4px">${point.axisValue || ''}</div>`,
-                rowHtml(this.countLabel, active == null ? '—' : active),
+                rowHtml(this.countLabel, active == null ? '-' : active),
                 rowHtml('环比', mom.text),
                 rowHtml('同比', `<span style="color:${yoyColor}">${yoy.text}</span>`),
                 rowHtml(this.extraLabel, registered)

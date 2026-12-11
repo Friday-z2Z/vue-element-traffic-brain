@@ -30,7 +30,8 @@
         <!-- 近 12 个月堆存量趋势 -->
         <section class="yard-detail__card">
             <div class="yard-detail__card-title">近 12 个月堆存量（TEU）</div>
-            <div ref="chart" class="yard-detail__chart" />
+            <div v-if="monthly.length || !loaded" ref="chart" class="yard-detail__chart" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 箱型与堆存结构 -->
@@ -46,6 +47,7 @@
                 <div v-for="box in boxes" :key="box[0]" class="yard-detail__row" :style="gridStyleOf(columns.length)">
                     <span v-for="(cell, index) in box" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="loaded && !boxes.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -62,6 +64,7 @@
                 <div v-for="operation in operations" :key="operation[0]" class="yard-detail__row" :style="gridStyleOf(operationsColumns.length)">
                     <span v-for="(cell, index) in operation" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="loaded && !operations.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -69,11 +72,13 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import Empty from '@/components/Empty'
 import { loadFacilityData, displayValue, displayTime, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 
 export default {
     name: 'YardDetail',
+    components: { Empty },
     mixins: [EChartMixin],
     props: {
         // 堆场使用列表点击行：name/regionName/capacity(箱区容量 TEU)/reservation(今日预约)
@@ -113,7 +118,9 @@ export default {
             boxes: [],
             monthly: [],
             operationsColumns: ['日期', '进场箱量', '出场箱量', '在场箱量', '周转率'],
-            operations: []
+            operations: [],
+            // 数据加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false
         }
     },
     mounted() {
@@ -126,10 +133,13 @@ export default {
             const profile = data.profile || {}
             const labels = { '详细地址': profile.address, '运营单位': profile.operatorName, '作业时间': profile.openingHours, '接入时间': profile.joinedOn, '更新时间': displayTime(profile.updatedAt) }
             this.kvList = this.kvList.map(item => Object.prototype.hasOwnProperty.call(labels, item.label) ? { ...item, value: displayValue(labels[item.label]) } : item)
-            const total = data.boxes.reduce((sum, item) => sum + Number(item.boxCount || 0), 0)
+            const total = data.boxes.length && data.boxes.every(item => item.boxCount != null && item.boxCount !== '' && Number.isFinite(Number(item.boxCount))) ? data.boxes.reduce((sum, item) => sum + Number(item.boxCount), 0) : null
             this.boxes = data.boxes.map(item => [displayValue(item.boxType), displayValue(item.boxCount), rate(item.boxCount, total), displayValue(item.averageDays)])
             this.operations = data.observations.filter(r => r.periodType === 'day').sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).slice(0, 6).map(r => [r.recordDate, displayValue(r.inCount), displayValue(r.outCount), displayValue(r.occupied), displayValue(r.turnoverRate)])
             this.monthly = data.observations.filter(r => r.periodType === 'month' && r.occupied != null).sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate)))
+            this.loaded = true
+            // 空数据时图表容器被 Empty 占位替换，释放已挂载的实例
+            if (!this.monthly.length && this.destroyChart) this.destroyChart()
             this.renderChart()
         },
         gridStyleOf(count) {

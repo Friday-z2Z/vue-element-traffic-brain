@@ -505,7 +505,7 @@ export default {
             return mapState.projects.filter(project => hasProjectTag(project, tag)).length
         },
         formatRate(value) {
-            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : `${value}%`
+            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '-' : `${value}%`
         },
         searchParams() {
             const params = {

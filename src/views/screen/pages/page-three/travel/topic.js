@@ -162,9 +162,16 @@ async function loadTopicDataInternal(key) {
             safeRequest(() => getCoachPassengersOverview(), null),
             safeRequest(() => getCoachReminders({ level: 'high' }), null)
         ])
+        const coachVehicles = subjects.filter(row => {
+            const type = String(row.subjectType || row.type || '').toLowerCase()
+            const lng = row.lng !== undefined ? row.lng : row.longitude
+            const lat = row.lat !== undefined ? row.lat : row.latitude
+            return type === 'vehicle' && lng !== undefined && lng !== null && lng !== '' && lat !== undefined && lat !== null && lat !== ''
+        })
         Object.assign(topicState.coach, {
             overview: board(overview),
             subjects,
+            vehicles: coachVehicles,
             safetyOverview: board(safetyOverview),
             safetyCodes,
             lines,
@@ -304,7 +311,7 @@ export async function loadCoachLineDetail(id) {
     return board(await safeRequest(() => getCoachLine(id)))
 }
 
-export function display(value, fallback = '—') {
+export function display(value, fallback = '-') {
     if (value === null || value === undefined || value === '') return fallback
     const num = Number(value)
     if (!Number.isNaN(num) && typeof value !== 'boolean') {
@@ -337,7 +344,7 @@ export function countSubjects(subjectType) {
 
 const normalize = value => String(value || '').replace(/\s|%|（.*?）|\(.*?\)/g, '').toLowerCase()
 
-export function indicatorValue(labels, fallback = '—') {
+export function indicatorValue(labels, fallback = '-') {
     const keys = labels.map(normalize).filter(Boolean)
     const rows = topicState.bus.indicators || []
     const row = rows.find(item => {
@@ -423,24 +430,49 @@ export function coachSubjectRows(dimension, mode = 'all') {
         ...row,
         index: index + 1,
         id: row.id || row.subjectId || row.lineId || row.vehicleId || row.code,
-        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '—',
-        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '—',
-        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '—',
-        district: row.districtName || row.regionName || row.district || row.regionCode || '—',
-        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '—',
-        status: row.status || row.operatingStatus || '—',
-        safetyCode: row.safetyCode || row.safetyCodeLabel || '—',
+        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '-',
+        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '-',
+        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '-',
+        district: row.districtName || row.regionName || row.district || row.regionCode || '-',
+        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '-',
+        status: row.status || row.operatingStatus || '-',
+        safetyCode: row.safetyCode || row.safetyCodeLabel || '-',
         mode: coachModeOf(row)
     }))
 }
 
-// 两客车辆定位接口尚未在清单中给出，保留空数组占位，后续补接口时在此接入。
+// 两客车辆定位接口尚未在清单中给出：优先取主体列表中带坐标的车辆，缺失时保持空数组占位。
 export function coachVehiclePoints(vehicleType) {
     return (topicState.coach.vehicles || [])
         .filter(row => !vehicleType || (row.vehicleType || row.lineType) === vehicleType)
-        .map((row, index) => ({
-            ...row,
-            code: `coach-${row.id || row.vehicleId || index}`,
-            name: row.plateNo || row.vehicleNo || row.name || `两客车${index + 1}`
-        }))
+        .map((row, index) => {
+            const lng = row.lng !== undefined ? row.lng : row.longitude
+            const lat = row.lat !== undefined ? row.lat : row.latitude
+            if (lng === undefined || lng === null || lng === '' || lat === undefined || lat === null || lat === '') return null
+            const name = row.plateNo || row.vehicleNo || row.name || `两客车${index + 1}`
+            return {
+                ...row,
+                code: `coach-${row.id || row.vehicleId || index}`,
+                name,
+                lng: Number(lng),
+                lat: Number(lat),
+                status: row.status || row.operatingStatus || '运营中'
+            }
+        })
+        .filter(row => row && !Number.isNaN(row.lng) && !Number.isNaN(row.lat))
+}
+
+export function isCoachRunning(row) {
+    const status = String((row && (row.status || row.operatingStatus)) || '').toLowerCase()
+    return !['停运', '离线', '注销', 'offline', 'stopped', 'disabled'].some(word => status.indexOf(word) >= 0)
+}
+
+export function coachVehiclesInBounds(bounds) {
+    if (!bounds) return []
+    const { minLng, maxLng, minLat, maxLat } = bounds
+    return coachVehiclePoints().filter(row =>
+        isCoachRunning(row) &&
+        row.lng >= minLng && row.lng <= maxLng &&
+        row.lat >= minLat && row.lat <= maxLat
+    )
 }

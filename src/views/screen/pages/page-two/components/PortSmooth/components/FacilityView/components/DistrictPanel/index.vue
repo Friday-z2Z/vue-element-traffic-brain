@@ -49,7 +49,7 @@
                         <strong class="district-panel__value">{{ item.text }}</strong>
                     </li>
                 </ul>
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
         </div>
     </ScreenModule>

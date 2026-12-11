@@ -135,21 +135,21 @@ export default {
         const bundle = emptyCapacityBundle()
         return {
             tabs: [
-                { key: 'staff', label: '从业人员', value: '—', unit: '人', icon: 'el-icon-user' },
-                { key: 'vehicle', label: '备案车辆', value: '—', unit: '辆', icon: 'el-icon-truck' },
-                { key: 'company', label: '营运公司', value: '—', unit: '个', icon: 'el-icon-office-building' },
-                { key: 'line', label: '线路数', value: '—', unit: '条', icon: 'el-icon-guide' }
+                { key: 'staff', label: '从业人员', value: '-', unit: '人', icon: 'el-icon-user' },
+                { key: 'vehicle', label: '备案车辆', value: '-', unit: '辆', icon: 'el-icon-truck' },
+                { key: 'company', label: '营运公司', value: '-', unit: '个', icon: 'el-icon-office-building' },
+                { key: 'line', label: '线路数', value: '-', unit: '条', icon: 'el-icon-guide' }
             ],
             bundles: bundle,
             capacityYear: getCurrentYear(),
             activeKey: 'staff',
             period: 'week',
             warningView: {
-                total: '—',
+                total: '-',
                 stats: [
-                    { key: 'total', label: '预警总数', value: '—', unit: '起', tone: 'blue', active: true },
-                    { key: 'overdue', label: '已逾期', value: '—', unit: '起', tone: 'red' },
-                    { key: 'handled', label: '已处理', value: '—', unit: '起', tone: 'blue' }
+                    { key: 'total', label: '预警总数', value: '-', unit: '起', tone: 'blue', active: true },
+                    { key: 'overdue', label: '已逾期', value: '-', unit: '起', tone: 'red' },
+                    { key: 'handled', label: '已处理', value: '-', unit: '起', tone: 'blue' }
                 ],
                 types: [],
                 rankings: [],

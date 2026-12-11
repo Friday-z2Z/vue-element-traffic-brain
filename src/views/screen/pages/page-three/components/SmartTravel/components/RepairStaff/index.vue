@@ -118,7 +118,7 @@ export default {
             const total = this.activeTypes.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
             return this.activeTypes.map(item => ({
                 ...item,
-                percent: total ? `${Math.round((Number(item.value) || 0) / total * 100)}%` : '—'
+                percent: total ? `${Math.round((Number(item.value) || 0) / total * 100)}%` : '-'
             }))
         },
         staffMonths() {

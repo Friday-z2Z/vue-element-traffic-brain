@@ -97,7 +97,7 @@ export default {
             if (this.detailStatus !== 'api') return ''
             const word = this.detailType === 'done' ? '完工' : '开工'
             const { rate } = monthlySummary(this.detailType, this.detailData)
-            return `${this.detailYear}年 · ${this.detailRegion} · 年度${word}完成率${rate === null ? '—' : rate + '%'}`
+            return `${this.detailYear}年 · ${this.detailRegion} · 年度${word}完成率${rate === null ? '-' : rate + '%'}`
         },
         globalYear() {
             return filterState.year

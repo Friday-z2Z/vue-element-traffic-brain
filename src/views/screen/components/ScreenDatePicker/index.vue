@@ -34,6 +34,9 @@ export default {
         valueFormat: { type: String, default: '' },
         // 输入框显示格式（如 yyyy年M月）；不传时按 type 使用默认格式
         format: { type: String, default: '' },
+        // 输入框宽度（数字自动补 px）；不传时按 type 使用预设宽度。
+        // 面板头部空间紧张时固定宽度，避免按年/按月切换（80px ↔ 112px）把标题挤成省略号
+        width: { type: [String, Number], default: '' },
         placeholder: { type: String, default: '' },
         clearable: { type: Boolean, default: false },
         editable: { type: Boolean, default: true },
@@ -47,7 +50,8 @@ export default {
             return this.type === 'year' ? getCurrentYear() : (this.type === 'date' ? getCurrentDate() : getCurrentMonth())
         },
         currentWidth() {
-            return this.preset.width
+            if (this.width === '' || this.width === null || this.width === undefined) return this.preset.width
+            return typeof this.width === 'number' ? `${this.width}px` : this.width
         },
         preset() {
             return FORMATS[this.type] || FORMATS.month

@@ -62,9 +62,9 @@ export default {
             }
         },
         formatValue(item, value) {
-            if (value === null || value === undefined || value === '') return '—'
+            if (value === null || value === undefined || value === '') return '-'
             const num = Number(value)
-            if (Number.isNaN(num)) return '—'
+            if (Number.isNaN(num)) return '-'
             if (item.suffix === '%') return `${num.toFixed(2)}%`
             return `${Math.round(num)}`
         }

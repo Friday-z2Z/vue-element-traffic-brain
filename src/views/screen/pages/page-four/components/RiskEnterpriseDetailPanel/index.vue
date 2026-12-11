@@ -199,11 +199,11 @@ export default {
                 code: profile.creditCode || src.creditCode || '',
                 // 企业基础档案（原型 2026-12-11）：法定代表人/成立年份/注册资本/从业人数/注册地址
                 // 均来自档案接口 toRiskProfile，接口没有的显示「—」不编数
-                legalPerson: profile.legal || '—',
-                foundYear: profile.year ? `${profile.year} 年` : '—',
-                capitalText: profile.capital ? `${profile.capital} 万元` : '—',
-                staffText: profile.staff !== '' && profile.staff !== undefined ? `${profile.staff} 人` : '—',
-                registeredAddr: profile.registeredAddr || '—',
+                legalPerson: profile.legal || '-',
+                foundYear: profile.year ? `${profile.year} 年` : '-',
+                capitalText: profile.capital ? `${profile.capital} 万元` : '-',
+                staffText: profile.staff !== '' && profile.staff !== undefined ? `${profile.staff} 人` : '-',
+                registeredAddr: profile.registeredAddr || '-',
                 type: src.bizName || '',
                 district: src.district || '',
                 desc: src.title || '',

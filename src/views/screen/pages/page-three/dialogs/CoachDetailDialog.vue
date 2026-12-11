@@ -34,9 +34,9 @@
                     </thead>
                     <tbody>
                         <tr v-for="(row, index) in filteredVehicles" :key="`${row.plateNo || row.name}-${index}`">
-                            <td>{{ row.plateNo || row.name || '—' }}</td>
-                            <td>{{ row.vehicleType || row.lineType || '—' }}</td>
-                            <td>{{ row.status || '—' }}</td>
+                            <td>{{ row.plateNo || row.name || '-' }}</td>
+                            <td>{{ row.vehicleType || row.lineType || '-' }}</td>
+                            <td>{{ row.status || '-' }}</td>
                         </tr>
                         <tr v-if="!filteredVehicles.length">
                             <td colspan="3">暂无关联车辆</td>
@@ -55,7 +55,7 @@ import { display, loadCoachLineDetail, loadCoachSubjectDetail, topicState } from
 
 const cell = (label, value) => ({ label, value })
 const row = (leftLabel, leftValue, rightLabel, rightValue) => [cell(leftLabel, leftValue), cell(rightLabel, rightValue)]
-const pick = (data, fields, fallback = '—') => {
+const pick = (data, fields, fallback = '-') => {
     for (let index = 0; index < fields.length; index++) {
         const value = data && data[fields[index]]
         if (value !== undefined && value !== null && value !== '') return display(value)

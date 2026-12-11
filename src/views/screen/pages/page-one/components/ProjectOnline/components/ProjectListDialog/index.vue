@@ -36,9 +36,9 @@
                     >
                         <span>{{ (page - 1) * pageSize + index + 1 }}</span>
                         <span class="is-name" :title="item.name">{{ item.name }}</span>
-                        <span>{{ item.area || item.region || '—' }}</span>
+                        <span>{{ item.area || item.region || '-' }}</span>
                         <span>{{ categoryLabel(item.category) }}</span>
-                        <span>{{ item.cat || '—' }}</span>
+                        <span>{{ item.cat || '-' }}</span>
                         <span>{{ formatRate(item.physicalProgress) }}</span>
                         <span>{{ formatAmount(item.yearPlan) }}</span>
                     </button>
@@ -195,13 +195,13 @@ export default {
             this.rows = list.slice((this.page - 1) * this.pageSize, this.page * this.pageSize)
         },
         categoryLabel(value) {
-            return CATEGORY_LABELS[value] || value || '—'
+            return CATEGORY_LABELS[value] || value || '-'
         },
         formatRate(value) {
-            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : `${value}%`
+            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '-' : `${value}%`
         },
         formatAmount(value) {
-            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : (Number(value) / 10000).toFixed(2)
+            return value === null || value === undefined || !Number.isFinite(Number(value)) ? '-' : (Number(value) / 10000).toFixed(2)
         },
         openDetail(item) {
             this.activeProjectId = item.id

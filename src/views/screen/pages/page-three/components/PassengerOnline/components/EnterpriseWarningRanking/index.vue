@@ -6,7 +6,7 @@
                     v-for="(item, index) in rankedWarnings"
                     :key="item.enterpriseId || item.rank"
                     :class="['enterprise-warning-ranking__row', `is-${item.tone}`, { 'is-top3': item.rank <= 3 }]"
-                    @click="$emit('open', { title: item.name, company: item.name === '—' ? '' : item.name, enterpriseId: item.enterpriseId, scope: '所属企业' })"
+                    @click="$emit('open', { title: item.name, company: item.name === '-' ? '' : item.name, enterpriseId: item.enterpriseId, scope: '所属企业' })"
                 >
                     <span class="enterprise-warning-ranking__rank">{{ item.rank }}</span>
                     <span class="enterprise-warning-ranking__name">{{ item.name }}</span>
@@ -14,7 +14,7 @@
                         <i :style="barGrowStyle(item.barWidth, index)" />
                     </span>
                     <strong class="enterprise-warning-ranking__value">{{ item.value }}</strong>
-                    <span class="enterprise-warning-ranking__percent">{{ item.percent }}{{ item.percent === '—' ? '' : '%' }}</span>
+                    <span class="enterprise-warning-ranking__percent">{{ item.percent }}{{ item.percent === '-' ? '' : '%' }}</span>
                 </li>
             </ul>
         </el-scrollbar>

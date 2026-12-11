@@ -64,9 +64,9 @@ export default {
     },
     methods: {
         percentText(item) {
-            if (item.percent == null || item.percent === '') return '—'
+            if (item.percent == null || item.percent === '') return '-'
             const num = Number(item.percent)
-            if (Number.isNaN(num)) return '—'
+            if (Number.isNaN(num)) return '-'
             return `${num.toFixed(1)}%`
         },
         pieSlices() {

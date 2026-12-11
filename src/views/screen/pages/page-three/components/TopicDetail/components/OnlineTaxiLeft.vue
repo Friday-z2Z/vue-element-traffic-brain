@@ -50,7 +50,7 @@
                             <i class="online-taxi-left__dot" :style="{ backgroundColor: item.color }" />
                             <span class="online-taxi-left__legend-name">{{ item.name }}</span>
                             <em>{{ formatNumber(item.value) }}辆</em>
-                            <span class="online-taxi-left__legend-percent">{{ item.percent === null ? '—' : item.percent + '%' }}</span>
+                            <span class="online-taxi-left__legend-percent">{{ item.percent === null ? '-' : item.percent + '%' }}</span>
                         </li>
                     </ul>
                 </div>
@@ -72,7 +72,7 @@
                         <span class="online-taxi-left__rate-track">
                             <i :style="barGrowStyle(item.value, index)" />
                         </span>
-                        <strong class="online-taxi-left__rate-value">{{ item.value === null ? '—' : item.value + '%' }}</strong>
+                        <strong class="online-taxi-left__rate-value">{{ item.value === null ? '-' : item.value + '%' }}</strong>
                     </li>
                 </ul>
             </ScreenModule>
@@ -224,7 +224,7 @@ export default {
     methods: {
         // null 显示为「—」，0 正常显示
         formatNumber(value) {
-            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '-' : Number(value).toLocaleString('en-US')
         },
         // §9 基础分析：企业总数 / 车辆总数 / 能源分布 / 五类合规率
         async fetchCapacity() {

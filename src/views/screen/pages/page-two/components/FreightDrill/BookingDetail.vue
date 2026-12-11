@@ -30,7 +30,8 @@
         <!-- 近 12 个月该场预约量趋势 -->
         <section class="booking-detail__card">
             <div class="booking-detail__card-title">近 12 个月该场预约量（单）</div>
-            <div ref="chart" class="booking-detail__chart" />
+            <div v-if="trendMonths.length || !loaded" ref="chart" class="booking-detail__chart" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 该场预约记录 -->
@@ -49,6 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
+                <Empty v-if="loaded && !records.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -65,6 +67,7 @@
                 <div v-for="period in periods" :key="period[0]" class="booking-detail__row" :style="gridStyleOf(periodColumns.length)">
                     <span v-for="(cell, index) in period" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="loaded && !periods.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -72,6 +75,7 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getReservationRecords } from '@/api/screen/freight'
 import { dailyReservations, reservationKpis, reservationPeriods } from './reservationStats'
@@ -85,6 +89,7 @@ const showTime = value => {
 
 export default {
     name: 'BookingDetail',
+    components: { Empty },
     mixins: [EChartMixin],
     props: {
         // 预约列表点击行。
@@ -101,6 +106,8 @@ export default {
     data() {
         return {
             items: null,
+            // 数据加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false,
             recordColumns: this.type === 'yard'
                 ? ['预约单号', '车牌号', '预约时段', '箱型', '到场时间', '状态']
                 : ['预约单号', '车牌号', '预约时段', '到场时间', '状态'],
@@ -137,7 +144,18 @@ export default {
                 return cells
             })
         },
-        periods() { return reservationPeriods(this.daily) }
+        periods() { return reservationPeriods(this.daily) },
+        // 预约量趋势月份（真实预约记录按月聚合）
+        trendMonths() {
+            const counts = {}
+            ;(this.items || []).forEach(item => {
+                if (item.recordDate) {
+                    const month = String(item.recordDate).slice(0, 7)
+                    counts[month] = (counts[month] || 0) + 1
+                }
+            })
+            return Object.keys(counts).sort()
+        }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
@@ -155,6 +173,10 @@ export default {
             } catch (err) {
                 this.items = null
                 console.warn('[甬港畅通] 预约明细查询失败', err)
+            } finally {
+                this.loaded = true
+                // 空数据时图表容器被 Empty 占位替换，释放已挂载的实例
+                if (!this.trendMonths.length && this.destroyChart) this.destroyChart()
             }
         },
         gridStyleOf(count) {
@@ -162,6 +184,7 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
+            const months = this.trendMonths
             const counts = {}
             ;(this.items || []).forEach(item => {
                 if (item.recordDate) {
@@ -169,7 +192,6 @@ export default {
                     counts[month] = (counts[month] || 0) + 1
                 }
             })
-            const months = Object.keys(counts).sort()
             const values = months.map(month => counts[month])
             this.chart.setOption({
                 animationDuration: 600,

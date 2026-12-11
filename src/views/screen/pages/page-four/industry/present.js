@@ -8,7 +8,7 @@ function numberOrNull(value) {
 
 function formatCount(value) {
     const num = numberOrNull(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
@@ -26,7 +26,7 @@ function sharePercent(row, total) {
 
 function changeText(value) {
     const num = numberOrNull(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return `${num > 0 ? '+' : ''}${num.toFixed(1)}%`
 }
 
@@ -76,14 +76,14 @@ const KEEP_AS_IS = {
 }
 
 function clearedNumber(node, key, parent) {
-    if (key === 'change' || key === 'trend') return '—'
-    if (key === 'percent') return typeof node === 'number' ? 0 : '—'
+    if (key === 'change' || key === 'trend') return '-'
+    if (key === 'percent') return typeof node === 'number' ? 0 : '-'
     if (key === 'progress') return 0
-    if (key === 'enterprise' || key === 'company') return '—'
+    if (key === 'enterprise' || key === 'company') return '-'
     if (typeof node === 'number') return 0
     if (typeof node === 'string' && /\d/.test(node)) {
         const unit = parent && parent.unit
-        if (unit === '%' || /%$/.test(node) || /pt$/.test(node)) return '—'
+        if (unit === '%' || /%$/.test(node) || /pt$/.test(node)) return '-'
         return '0'
     }
     return node
@@ -186,7 +186,7 @@ export function typeModelFrom(rows, shellTypes) {
         return num === null ? sum : sum + num
     }, 0)
     const types = rows.map((row, index) => {
-        const name = axisOf(row) || '—'
+        const name = axisOf(row) || '-'
         const known = (shellTypes || []).find(item => item.name === name) || shellTypes[index] || {}
         const percent = sharePercent(row, total)
         return {
@@ -196,7 +196,7 @@ export function typeModelFrom(rows, shellTypes) {
             color: known.color || PIE_COLORS[index % PIE_COLORS.length]
         }
     })
-    return { total: total ? formatCount(total) : '—', types }
+    return { total: total ? formatCount(total) : '-', types }
 }
 
 export function pieGroupsFrom(rows) {
@@ -215,16 +215,16 @@ export function pieGroupsFrom(rows) {
         const label = /增加值/.test(metric) ? '增加值' : (/营收|收入/.test(metric) ? '营收' : metric.replace(/占比$/, ''))
         return {
             label,
-            total: total ? formatCount(total) : '—',
+            total: total ? formatCount(total) : '-',
             unit: (list.find(row => row.valueUnit) || {}).valueUnit || '',
             pie: list.map((row, index) => {
                 const share = sharePercent(row, total)
                 const value = share !== null ? share : (numberOrNull(row.value) || 0)
                 return {
-                    name: axisOf(row) || '—',
+                    name: axisOf(row) || '-',
                     value,
                     color: PIE_COLORS[index % PIE_COLORS.length],
-                    percent: share === null ? '—' : `${Number(share).toFixed(1)}%`
+                    percent: share === null ? '-' : `${Number(share).toFixed(1)}%`
                 }
             })
         }
@@ -289,7 +289,7 @@ export function yearChartFrom(rows, shellSeries) {
 }
 
 function usableText(value) {
-    if (value === null || value === undefined || value === '' || value === '—') return false
+    if (value === null || value === undefined || value === '' || value === '-') return false
     const num = Number(String(value).replace(/,/g, ''))
     if (Number.isNaN(num)) return true
     return num !== 0

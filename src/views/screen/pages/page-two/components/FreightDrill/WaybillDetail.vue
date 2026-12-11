@@ -30,7 +30,8 @@
         <!-- 本单各环节耗时 -->
         <section class="waybill-detail__card">
             <div class="waybill-detail__card-title">本单各环节耗时（分钟）</div>
-            <div ref="chart" class="waybill-detail__chart" />
+            <div v-if="stages.length || !loaded" ref="chart" class="waybill-detail__chart" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 运单节点轨迹 -->
@@ -49,6 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
+                <Empty v-if="loaded && !tracks.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -68,6 +70,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
+                <Empty v-if="loaded && !docs.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -75,8 +78,10 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getPortRecords } from '@/api/screen/freight'
+import { displayValue } from './facilityData'
 
 const STATUS_COLORS = { 已完成: '#14a06e', 进行中: '#e6822a', 待执行: '#e6822a' }
 const WAYBILL_STATUS = { pending: '待处理', in_transit: '运输中', unloaded: '已卸货', completed: '已完成', cancelled: '已取消' }
@@ -88,6 +93,7 @@ const formatTime = value => {
 
 export default {
     name: 'WaybillDetail',
+    components: { Empty },
     mixins: [EChartMixin],
     props: {
         // 申请列表点击行：waybillNo/shipper/carrier/plate/goods/weight
@@ -99,11 +105,23 @@ export default {
     data() {
         return {
             events: [], documents: [],
+            // 数据加载完成标记：完成后无数据显示暂无数据占位
+            loaded: false,
             trackColumns: ['时间', '节点', '作业地点', '状态'],
             docColumns: ['单证类型', '单证编号', '流转时间', '状态']
         }
     },
     computed: {
+        // 本单各环节耗时柱图数据（节点事件两两推导），空时图表区显示暂无数据
+        stages() {
+            const stages = []
+            this.events.slice(1).forEach((item, index) => {
+                const previous = this.events[index]
+                const elapsed = (new Date(item.occurredAt) - new Date(previous.occurredAt)) / 60000
+                if (Number.isFinite(elapsed) && elapsed >= 0) stages.push(`${previous.nodeName}→${item.nodeName}`)
+            })
+            return stages
+        },
         kpis() {
             return [
                 { label: '货重', value: this.row.cargoWeight == null ? '-' : this.row.cargoWeight, unit: ' 吨', style: {}},
@@ -121,9 +139,9 @@ export default {
                 { label: '托运方', value: r.shipperName || '-' },
                 { label: '承运企业', value: r.carrierName || '-' },
                 { label: '车牌号', value: r.plateNo || '-' },
-                { label: '驾驶员 / 电话', value: [r.driverName, r.driverPhone].filter(Boolean).join(' / ') || '-' },
+                { label: '驾驶员 / 电话', value: `${displayValue(r.driverName)} / ${displayValue(r.driverPhone)}` },
                 { label: '货物名称', value: r.cargoName || '-' },
-                { label: '箱号 / 箱型', value: [r.boxNo, r.boxType].filter(Boolean).join(' / ') || '-' },
+                { label: '箱号 / 箱型', value: `${displayValue(r.boxNo)} / ${displayValue(r.boxType)}` },
                 { label: '箱量', value: r.boxCount == null ? '-' : r.boxCount },
                 { label: '货重', value: r.cargoWeight == null ? '-' : r.cargoWeight + ' 吨' },
                 { label: '起运地', value: r.origin || '-' },
@@ -143,18 +161,24 @@ export default {
     },
     methods: {
         async loadData() {
-            if (!this.row.id || !this.row.asOfDate) return
-            const end = new Date(this.row.asOfDate + 'T00:00:00Z')
-            const start = new Date(Date.UTC(end.getUTCFullYear() - 9, end.getUTCMonth(), end.getUTCDate()))
-            end.setUTCDate(end.getUTCDate() + 1)
-            const params = { waybillId: this.row.id, dataVersion: this.row.dataVersion, dateFrom: start.toISOString().slice(0, 10), dateTo: end.toISOString().slice(0, 10) }
-            const results = await Promise.allSettled([
-                getPortRecords('/v1/freight/port/waybill-events', params),
-                getPortRecords('/v1/freight/port/waybill-documents', params)
-            ])
-            this.events = results[0].status === 'fulfilled' ? results[0].value.records.sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt))) : []
-            this.documents = results[1].status === 'fulfilled' ? results[1].value.records : []
-            this.renderChart()
+            try {
+                if (!this.row.id || !this.row.asOfDate) return
+                const end = new Date(this.row.asOfDate + 'T00:00:00Z')
+                const start = new Date(Date.UTC(end.getUTCFullYear() - 9, end.getUTCMonth(), end.getUTCDate()))
+                end.setUTCDate(end.getUTCDate() + 1)
+                const params = { waybillId: this.row.id, dataVersion: this.row.dataVersion, dateFrom: start.toISOString().slice(0, 10), dateTo: end.toISOString().slice(0, 10) }
+                const results = await Promise.allSettled([
+                    getPortRecords('/v1/freight/port/waybill-events', params),
+                    getPortRecords('/v1/freight/port/waybill-documents', params)
+                ])
+                this.events = results[0].status === 'fulfilled' ? results[0].value.records.sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt))) : []
+                this.documents = results[1].status === 'fulfilled' ? results[1].value.records : []
+                this.renderChart()
+            } finally {
+                this.loaded = true
+                // 空数据时图表容器被 Empty 占位替换，释放已挂载的实例
+                if (!this.stages.length && this.destroyChart) this.destroyChart()
+            }
         },
         gridStyleOf(count, isTrack = false) {
             return { gridTemplateColumns: isTrack ? '2fr 0.7fr 4fr 1fr' : `repeat(${count}, minmax(0, 1fr))` }
@@ -164,15 +188,12 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            const stages = []
+            const stages = this.stages
             const values = []
             this.events.slice(1).forEach((item, index) => {
                 const previous = this.events[index]
                 const elapsed = (new Date(item.occurredAt) - new Date(previous.occurredAt)) / 60000
-                if (Number.isFinite(elapsed) && elapsed >= 0) {
-                    stages.push(`${previous.nodeName}→${item.nodeName}`)
-                    values.push(Number(elapsed.toFixed(1)))
-                }
+                if (Number.isFinite(elapsed) && elapsed >= 0) values.push(Number(elapsed.toFixed(1)))
             })
             this.chart.setOption({
                 animationDuration: 600,

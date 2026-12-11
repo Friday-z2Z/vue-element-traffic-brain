@@ -93,12 +93,12 @@ export default {
             const stations = (topicState.bus.stations || []).slice(0, 4)
             return stations.length
                 ? stations.map(row => ({
-                    name: row.name || row.stationName || '—',
+                    name: row.name || row.stationName || '-',
                     type: '公交站点',
-                    distance: '—',
-                    time: '—'
+                    distance: '-',
+                    time: '-'
                 }))
-                : [{ name: '—', type: '—', distance: '—', time: '—' }]
+                : [{ name: '-', type: '-', distance: '-', time: '-' }]
         }
     }
 }

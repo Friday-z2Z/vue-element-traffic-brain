@@ -24,7 +24,7 @@
                         <span>{{ row.no }}</span>
                         <span>{{ row.name }}</span>
                         <span>{{ row.secretary }}</span>
-                        <span>{{ row.count == null ? '—' : row.count }}</span>
+                        <span>{{ row.count == null ? '-' : row.count }}</span>
                     </div>
                 </div>
                 <div class="org-detail__total">
@@ -72,7 +72,7 @@ export default {
             }
         },
         total() {
-            return !this.rows.length || this.rows.some(row => row.count == null || !Number.isFinite(row.count)) ? '—' : this.rows.reduce((sum, row) => sum + row.count, 0)
+            return !this.rows.length || this.rows.some(row => row.count == null || !Number.isFinite(row.count)) ? '-' : this.rows.reduce((sum, row) => sum + row.count, 0)
         }
     },
     watch: {
@@ -103,7 +103,7 @@ export default {
                     if (!list.length && rows.length < total) throw new Error('支部明细分页不完整')
                     page++
                 } while (rows.length < total)
-                this.rows = rows.map((row, i) => ({ key: row.id || i, no: i + 1, name: row.name || '—', secretary: row.secretaryName || '—', count: row.memberCount == null ? null : Number(row.memberCount) }))
+                this.rows = rows.map((row, i) => ({ key: row.id || i, no: i + 1, name: row.name || '-', secretary: row.secretaryName || '-', count: row.memberCount == null ? null : Number(row.memberCount) }))
             } catch (e) { if (id === this.requestId) { this.rows = []; this.loadError = true } } finally { if (id === this.requestId) this.loading = false }
         }
     }

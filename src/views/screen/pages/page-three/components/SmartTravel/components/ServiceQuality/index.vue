@@ -106,7 +106,7 @@ export default {
             }).catch(() => [])
         },
         cellText(row, key) {
-            if (key === 'rate') return row.rate == null ? '—' : `${row.rate}%`
+            if (key === 'rate') return row.rate == null ? '-' : `${row.rate}%`
             return row[key]
         },
         cellClass(row, key) {
