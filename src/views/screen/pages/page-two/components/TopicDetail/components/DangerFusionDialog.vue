@@ -50,8 +50,9 @@
                         <div
                             v-for="row in filteredEnterpriseReport"
                             :key="`${row.name}-${row.item}`"
-                            class="danger-operation-dialog__row"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--link"
                             :style="compareGrid"
+                            @click="openCompareProfile(row, '企业', enterpriseTableTitle)"
                         >
                             <span :title="row.name">{{ row.name }}</span>
                             <span>{{ row.item }}</span>
@@ -101,8 +102,9 @@
                         <div
                             v-for="row in filteredStaffReport"
                             :key="row.name"
-                            class="danger-operation-dialog__row"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--link"
                             :style="staffGrid"
+                            @click="openCompareProfile(row, '从业人员', staffTableTitle)"
                         >
                             <span>{{ row.name }}</span>
                             <span :title="row.company">{{ row.company }}</span>
@@ -187,8 +189,9 @@
                         <div
                             v-for="row in filteredAbnormalList"
                             :key="row.name"
-                            class="danger-operation-dialog__row"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--link"
                             :style="abnormalGrid"
+                            @click="openAbnormalProfile(row, abnormalTitle)"
                         >
                             <span :title="row.name">{{ row.name }}</span>
                             <span>{{ row.type }}</span>
@@ -220,8 +223,9 @@
                         <div
                             v-for="row in filteredVehicleReport"
                             :key="row.plate"
-                            class="danger-operation-dialog__row"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--link"
                             :style="vehicleGrid"
+                            @click="openCompareProfile(row, '车辆', vehicleTableTitle)"
                         >
                             <span>{{ row.plate }}</span>
                             <span :title="row.company">{{ row.company }}</span>
@@ -283,8 +287,9 @@
                         <div
                             v-for="row in filteredViolationList"
                             :key="row.plate"
-                            class="danger-operation-dialog__row danger-operation-dialog__row--right"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--right danger-operation-dialog__row--link"
                             :style="violationGrid"
+                            @click="openViolationProfile(row, violationTableTitle)"
                         >
                             <span>{{ row.plate }}</span>
                             <span :title="row.type">{{ row.type }}</span>
@@ -296,6 +301,25 @@
                 </section>
             </template>
         </div>
+        <!-- 比对概况子弹窗（企业 / 从业人员 / 车辆比对报表点击行打开） -->
+        <DangerCompareProfileDialog
+            :visible.sync="compareProfileVisible"
+            :row="compareProfileRow"
+            :kind="compareProfileKind"
+            :source-title="compareProfileSourceTitle"
+        />
+        <!-- 融合异常概况子弹窗（营运数据融合异常清单点击行打开） -->
+        <DangerAbnormalProfileDialog
+            :visible.sync="abnormalProfileVisible"
+            :row="abnormalProfileRow"
+            :source-title="abnormalProfileSourceTitle"
+        />
+        <!-- 违规车辆概况子弹窗（违规车辆清单点击行打开） -->
+        <DangerViolationProfileDialog
+            :visible.sync="violationProfileVisible"
+            :row="violationProfileRow"
+            :source-title="violationProfileSourceTitle"
+        />
     </ScreenDialog>
 </template>
 
@@ -304,6 +328,9 @@ import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import DangerMultiAreaChart from './DangerMultiAreaChart'
+import DangerCompareProfileDialog from './DangerCompareProfileDialog'
+import DangerAbnormalProfileDialog from './DangerAbnormalProfileDialog'
+import DangerViolationProfileDialog from './DangerViolationProfileDialog'
 import { pickData } from '../../../utils'
 import { getDangerFusionDetail } from '@/api/screen/freight-danger'
 
@@ -414,13 +441,32 @@ const VIOLATION_LIST = [
 // mock 数据作为兜底，按页签懒加载详情（s1-s4），柱图/环图成功后覆盖
 export default {
     name: 'FreightDangerFusionDialog',
-    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar, DangerMultiAreaChart },
+    components: {
+        ScreenDialog,
+        Pie3DChart,
+        EnterpriseCylinderBar,
+        DangerMultiAreaChart,
+        DangerCompareProfileDialog,
+        DangerAbnormalProfileDialog,
+        DangerViolationProfileDialog
+    },
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
         return {
             loadedSections: {},
+            // 比对概况 / 融合异常概况 / 违规车辆概况子弹窗（点击报表或清单行打开）
+            compareProfileVisible: false,
+            compareProfileRow: null,
+            compareProfileKind: '企业',
+            compareProfileSourceTitle: '',
+            abnormalProfileVisible: false,
+            abnormalProfileRow: null,
+            abnormalProfileSourceTitle: '',
+            violationProfileVisible: false,
+            violationProfileRow: null,
+            violationProfileSourceTitle: '',
             tabs: [
                 { key: 'enterprise', label: '企业' },
                 { key: 'staff', label: '从业人员' },
@@ -538,6 +584,25 @@ export default {
         }
     },
     methods: {
+        // 打开比对概况子弹窗（企业 / 从业人员 / 车辆比对报表行，记录来源表标题）
+        openCompareProfile(row, kind, sourceTitle) {
+            this.compareProfileRow = row || null
+            this.compareProfileKind = kind || '企业'
+            this.compareProfileSourceTitle = sourceTitle || ''
+            this.compareProfileVisible = true
+        },
+        // 打开融合异常概况子弹窗（营运数据融合异常清单行）
+        openAbnormalProfile(row, sourceTitle) {
+            this.abnormalProfileRow = row || null
+            this.abnormalProfileSourceTitle = sourceTitle || ''
+            this.abnormalProfileVisible = true
+        },
+        // 打开违规车辆概况子弹窗（违规车辆清单行）
+        openViolationProfile(row, sourceTitle) {
+            this.violationProfileRow = row || null
+            this.violationProfileSourceTitle = sourceTitle || ''
+            this.violationProfileVisible = true
+        },
         // section 懒加载守卫：每个 section 仅请求一次
         ensureSection(section) {
             if (!section || this.loadedSections[section]) return

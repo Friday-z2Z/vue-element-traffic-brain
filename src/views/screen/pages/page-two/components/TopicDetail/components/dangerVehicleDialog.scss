@@ -310,6 +310,11 @@
         background: #eef4ff;
     }
 
+    // 可点击行（打开车辆信息子弹窗）
+    &__row--link {
+        cursor: pointer;
+    }
+
     // 状态标签：在途绿 / 装卸中橙 / 停运灰
     &__status {
         display: inline-block;

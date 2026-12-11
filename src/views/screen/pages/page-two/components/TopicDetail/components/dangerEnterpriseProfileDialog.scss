@@ -1,0 +1,241 @@
+// 危险运输企业信息子弹窗：企业弹窗两张表点击行打开。
+// 头部标题 + 来源标签直接铺在弹窗白底上；运输量折线 / 车辆表 / 台账表为白卡区块
+.danger-enterprise-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  // ── 档案大卡：副标题 + 统计卡 + 档案信息为一个整体（白卡）──
+  &__panel {
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid #dbe8f8;
+    border-radius: 8px;
+  }
+
+  // ── 副标题行：大卡内部头部（蓝竖条标题 + 小标签）──────────
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  &__head-title {
+    position: relative;
+    padding-left: 9px;
+    color: #2d4066;
+    font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 3px;
+      bottom: 3px;
+      width: 3px;
+      border-radius: 2px;
+      background: #2f7cf5;
+    }
+  }
+
+  // ── 小标签（副标题旁：来源 / 更新频率）──────────────────
+  &__tag {
+    padding: 0 8px;
+    line-height: 18px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 400;
+    color: #8697ad;
+    background: rgba(134, 151, 173, 0.12);
+  }
+
+  // ── 顶部四张统计卡 ──────────────────────────────────────
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  &__stat {
+    padding: 12px 16px;
+    background: #f3f8fe;
+    border: 1px solid #dbe8f8;
+    border-radius: 8px;
+  }
+
+  &__stat-label {
+    display: block;
+    font-size: 13px;
+    color: #5b7295;
+  }
+
+  &__stat-value {
+    margin-top: 6px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #1f2d3d;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    em {
+      margin-left: 3px;
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 400;
+      color: #8697ad;
+    }
+  }
+
+  // ── 档案信息：两列 label + value ────────────────────────
+  &__meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 40px;
+  }
+
+  &__meta-item {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-height: 34px;
+    font-size: 13px;
+    min-width: 0;
+  }
+
+  &__meta-label {
+    flex: 0 0 auto;
+    color: #8697ad;
+  }
+
+  &__meta-value {
+    min-width: 0;
+    color: #2d4066;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // ── 白卡区块（折线 / 车辆表 / 台账表）────────────────────
+  &__card {
+    padding: 14px 16px;
+    background: #fbfdff;
+    border: 1px solid #dbe8f8;
+    border-radius: 8px;
+  }
+
+  &__card-head {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  &__card-title {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 9px;
+    color: #2d4066;
+    font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 3px;
+      bottom: 3px;
+      width: 3px;
+      border-radius: 2px;
+      background: #2f7cf5;
+    }
+  }
+
+  &__export {
+    padding: 3px 16px;
+    border: 1px solid #2f7cf5;
+    border-radius: 4px;
+    background: #fff;
+    color: #2f7cf5;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: rgba(47, 124, 245, 0.08);
+    }
+  }
+
+  &__chart {
+    height: 220px;
+  }
+
+  // ── 表格（同企业弹窗清单样式：grid 行 + 斑马纹 + 状态药丸）──
+  &__table {
+    max-height: 300px;
+    border: 1px solid #dbe8f8;
+    border-radius: 8px;
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(120, 150, 190, 0.4);
+      border-radius: 3px;
+    }
+  }
+
+  &__row {
+    display: grid;
+    gap: 8px;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 14px;
+    color: #2d4066;
+    font-size: 13px;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:nth-child(even):not(.danger-enterprise-profile__row--head) {
+      background: rgba(226, 238, 255, 0.45);
+    }
+  }
+
+  &__row--head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    color: #5b7295;
+    font-weight: 600;
+    background: #eef4ff;
+  }
+
+  &__status {
+    display: inline-block;
+    padding: 0 8px;
+    line-height: 18px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-style: normal;
+
+    &.is-ok {
+      color: #18a058;
+      background: rgba(24, 160, 88, 0.1);
+    }
+
+    &.is-warn {
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+    }
+  }
+}

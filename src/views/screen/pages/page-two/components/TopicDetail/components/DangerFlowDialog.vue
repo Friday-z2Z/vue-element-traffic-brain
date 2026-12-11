@@ -207,8 +207,9 @@
                         <div
                             v-for="row in filteredDirections"
                             :key="row.name"
-                            class="danger-flow-dialog__row danger-flow-dialog__row--right"
+                            class="danger-flow-dialog__row danger-flow-dialog__row--right danger-flow-dialog__row--link"
                             :style="directionGrid"
+                            @click="openDirectionProfile(row, directionTableTitle)"
                         >
                             <span>{{ row.name }}</span>
                             <span>{{ row.cars }}</span>
@@ -236,10 +237,11 @@
                             <span v-for="column in cargoColumns" :key="column">{{ column }}</span>
                         </div>
                         <div
-                            v-for="row in filteredCargoTable"
+                            v-for="(row, index) in filteredCargoTable"
                             :key="row.name"
-                            class="danger-flow-dialog__row danger-flow-dialog__row--right"
+                            class="danger-flow-dialog__row danger-flow-dialog__row--right danger-flow-dialog__row--link"
                             :style="cargoGrid"
+                            @click="openRankProfile(row, index, scopeCargoTableTitle)"
                         >
                             <span>{{ row.name }}</span>
                             <span>{{ row.waybillText }}</span>
@@ -250,6 +252,23 @@
                 </section>
             </template>
         </div>
+
+        <!-- 流向概况子弹窗（方向明细表点击行打开） -->
+        <DangerDirectionProfileDialog
+            :visible.sync="directionProfileVisible"
+            :row="directionProfileRow"
+            :scope="scopeLabel"
+            :source-title="directionProfileSourceTitle"
+        />
+        <!-- 排名概况子弹窗（运单量前十与运货重前十明细表点击行打开） -->
+        <DangerRankProfileDialog
+            :visible.sync="rankProfileVisible"
+            :row="rankProfileRow"
+            :index="rankProfileIndex"
+            :kind="rankProfileKind"
+            :scope="scopeLabel"
+            :source-title="rankProfileSourceTitle"
+        />
     </ScreenDialog>
 </template>
 
@@ -257,6 +276,8 @@
 import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
+import DangerDirectionProfileDialog from './DangerDirectionProfileDialog'
+import DangerRankProfileDialog from './DangerRankProfileDialog'
 import { pickData } from '../../../utils'
 import { getDangerFlowsDetail } from '@/api/screen/freight-danger'
 
@@ -412,7 +433,7 @@ const toScopeData = source => ({
 // mock 数据作为兜底，按页签懒加载详情（s1-s3），成功后覆盖对应字段
 export default {
     name: 'FreightDangerFlowDialog',
-    components: { ScreenDialog, Pie3DChart },
+    components: { ScreenDialog, Pie3DChart, DangerDirectionProfileDialog, DangerRankProfileDialog },
     mixins: [BarGrowInMixin],
     props: {
         visible: { type: Boolean, default: false }
@@ -433,7 +454,16 @@ export default {
             overviewCargo: OVERVIEW_CARGO.map(item => ({ name: item.name, value: item.value })),
             scopeData: { in: toScopeData(SCOPES.in), out: toScopeData(SCOPES.out) },
             directionKeyword: '',
-            cargoKeyword: ''
+            cargoKeyword: '',
+            // 流向概况 / 排名概况子弹窗（点击方向明细 / 前十明细行打开）
+            directionProfileVisible: false,
+            directionProfileRow: null,
+            directionProfileSourceTitle: '',
+            rankProfileVisible: false,
+            rankProfileRow: null,
+            rankProfileIndex: 0,
+            rankProfileKind: '运单量前十',
+            rankProfileSourceTitle: ''
         }
     },
     computed: {
@@ -550,6 +580,20 @@ export default {
         }
     },
     methods: {
+        // 打开流向概况子弹窗（方向明细行，记录来源表标题供副标题展示）
+        openDirectionProfile(row, sourceTitle) {
+            this.directionProfileRow = row || null
+            this.directionProfileSourceTitle = sourceTitle || ''
+            this.directionProfileVisible = true
+        },
+        // 打开排名概况子弹窗（前十明细行，行索引 → 排名，记录来源表标题）
+        openRankProfile(row, index, sourceTitle) {
+            this.rankProfileRow = row || null
+            this.rankProfileIndex = index || 0
+            this.rankProfileKind = '运单量前十'
+            this.rankProfileSourceTitle = sourceTitle || ''
+            this.rankProfileVisible = true
+        },
         // section 懒加载守卫：每个 section 仅请求一次
         ensureSection(section) {
             if (!section || this.loadedSections[section]) return

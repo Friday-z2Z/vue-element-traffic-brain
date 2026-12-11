@@ -88,8 +88,9 @@
                     <div
                         v-for="row in filteredTopDetail"
                         :key="row.name"
-                        class="danger-enterprise-dialog__row"
+                        class="danger-enterprise-dialog__row danger-enterprise-dialog__row--link"
                         :style="topDetailGrid"
+                        @click="openProfile(row)"
                     >
                         <span :title="row.name">{{ row.name }}</span>
                         <span>{{ row.region }}</span>
@@ -126,8 +127,9 @@
                     <div
                         v-for="row in filteredList"
                         :key="row.name"
-                        class="danger-enterprise-dialog__row"
+                        class="danger-enterprise-dialog__row danger-enterprise-dialog__row--link"
                         :style="listGrid"
+                        @click="openProfile(row)"
                     >
                         <span :title="row.name">{{ row.name }}</span>
                         <span>{{ row.region }}</span>
@@ -140,6 +142,9 @@
                 </div>
             </section>
         </div>
+
+        <!-- 企业信息子弹窗（明细 / 清单点击行打开） -->
+        <DangerEnterpriseProfileDialog :visible.sync="profileVisible" :row="profileRow" />
     </ScreenDialog>
 </template>
 
@@ -148,6 +153,7 @@ import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
+import DangerEnterpriseProfileDialog from './DangerEnterpriseProfileDialog'
 import { pickData } from '../../../utils'
 import { getDangerEnterpriseDetail } from '@/api/screen/freight-danger'
 
@@ -180,7 +186,7 @@ const toPercent = (value, total) => {
 // 首次打开弹窗时拉取详情（main），标题/tags/图表/筛选项均取接口
 export default {
     name: 'FreightDangerEnterpriseDialog',
-    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar },
+    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar, DangerEnterpriseProfileDialog },
     mixins: [BarGrowInMixin],
     props: {
         visible: { type: Boolean, default: false }
@@ -188,6 +194,9 @@ export default {
     data() {
         return {
             loadedSections: {},
+            // 企业信息子弹窗（点击明细 / 清单行打开）
+            profileVisible: false,
+            profileRow: null,
             monthTitle: '',
             monthTags: [],
             monthNames: [],
@@ -279,6 +288,11 @@ export default {
         }
     },
     methods: {
+        // 打开企业信息子弹窗（记录点击行，供子弹窗展示企业名称 / 运力 / 从业人员）
+        openProfile(row) {
+            this.profileRow = row || null
+            this.profileVisible = true
+        },
         // 按 title 关键字与 kind 查找图表，匹配不到返回 null（保持空态）
         findChart(charts, keyword, kind) {
             return (charts || []).find(item => item &&

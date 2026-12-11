@@ -81,8 +81,9 @@
                         <div
                             v-for="row in filteredCargoYear"
                             :key="row.name"
-                            class="danger-operation-dialog__row danger-operation-dialog__row--right"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--right danger-operation-dialog__row--link"
                             :style="cargoGrid"
+                            @click="openCargoProfile(row, '按年', cargoYearTitle)"
                         >
                             <span>{{ row.name }}</span>
                             <span>{{ row.category }}</span>
@@ -123,8 +124,9 @@
                         <div
                             v-for="row in filteredCargoMonth"
                             :key="row.name"
-                            class="danger-operation-dialog__row danger-operation-dialog__row--right"
+                            class="danger-operation-dialog__row danger-operation-dialog__row--right danger-operation-dialog__row--link"
                             :style="cargoGrid"
+                            @click="openCargoProfile(row, '按月', cargoMonthTitle)"
                         >
                             <span>{{ row.name }}</span>
                             <span>{{ row.category }}</span>
@@ -466,6 +468,14 @@
                 </section>
             </template>
         </div>
+
+        <!-- 货运量统计口径子弹窗（危险货物货运明细按年/按月点击行打开） -->
+        <DangerCargoProfileDialog
+            :visible.sync="cargoProfileVisible"
+            :row="cargoProfileRow"
+            :period="cargoProfilePeriod"
+            :source-title="cargoProfileSourceTitle"
+        />
     </ScreenDialog>
 </template>
 
@@ -476,6 +486,7 @@ import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/Ent
 import CruiseTaxiAreaChart from '@/views/screen/pages/page-three/components/TopicDetail/components/CruiseTaxiAreaChart'
 import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 import DangerMultiAreaChart from './DangerMultiAreaChart'
+import DangerCargoProfileDialog from './DangerCargoProfileDialog'
 import { pickData } from '../../../utils'
 import { getDangerOperationsDetail } from '@/api/screen/freight-danger'
 
@@ -663,7 +674,7 @@ const FORM_PERIOD_OPTIONS = ['全部时段', '上午', '下午']
 // mock 数据作为兜底，按页签懒加载详情（s1-s8），charts 按 kind+title 匹配覆盖
 export default {
     name: 'FreightDangerOperationDialog',
-    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar, CruiseTaxiAreaChart, DangerMultiAreaChart },
+    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar, CruiseTaxiAreaChart, DangerMultiAreaChart, DangerCargoProfileDialog },
     mixins: [BarGrowInMixin],
     props: {
         visible: { type: Boolean, default: false }
@@ -671,6 +682,11 @@ export default {
     data() {
         return {
             loadedSections: {},
+            // 货运量统计口径子弹窗（点击货运明细行打开）
+            cargoProfileVisible: false,
+            cargoProfileRow: null,
+            cargoProfilePeriod: '按月',
+            cargoProfileSourceTitle: '',
             tabs: [
                 { key: 'freight', label: '货运分析' },
                 { key: 'shipper', label: '托运方统计' },
@@ -866,6 +882,13 @@ export default {
         }
     },
     methods: {
+        // 打开货运量统计口径子弹窗（记录点击行、统计周期与来源表标题）
+        openCargoProfile(row, period, sourceTitle) {
+            this.cargoProfileRow = row || null
+            this.cargoProfilePeriod = period || '按月'
+            this.cargoProfileSourceTitle = sourceTitle || ''
+            this.cargoProfileVisible = true
+        },
         // section 懒加载守卫：每个 section 仅请求一次
         ensureSection(section) {
             if (!section || this.loadedSections[section]) return

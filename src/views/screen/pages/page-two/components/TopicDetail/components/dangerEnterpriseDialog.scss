@@ -275,6 +275,11 @@
         background: #eef4ff;
     }
 
+    // 可点击行（打开企业信息子弹窗）
+    &__row--link {
+        cursor: pointer;
+    }
+
     // 状态标签：正常绿 / 繁忙灰
     &__status {
         display: inline-block;

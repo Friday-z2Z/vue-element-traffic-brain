@@ -353,6 +353,11 @@
         background: #eef4ff;
     }
 
+    // 可点击行（打开货运量统计口径子弹窗）
+    &__row--link {
+        cursor: pointer;
+    }
+
     &__num {
         font-weight: 600;
     }

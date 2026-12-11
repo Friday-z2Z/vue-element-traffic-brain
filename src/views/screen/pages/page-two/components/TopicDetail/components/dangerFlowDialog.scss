@@ -354,6 +354,11 @@
         background: #eef4ff;
     }
 
+    // 可点击行（打开流向概况 / 排名概况子弹窗）
+    &__row--link {
+        cursor: pointer;
+    }
+
     &__empty {
         padding: 20px 0;
         color: #8697ad;

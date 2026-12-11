@@ -1,0 +1,224 @@
+// 流向概况子弹窗：流量流向弹窗方向明细表点击行打开。
+// 标题 = 流向 + 流向概况（tags 在 title 插槽内）；
+// 档案大卡（浅蓝统计卡 + 流向明细）+ 折线 / 分品类流向表 / 流向企业表，
+// 样式与货运量统计口径子弹窗同款
+.danger-direction-profile {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    // ── 副标题行：档案大卡内部头部（蓝竖条标题 + 小标签）──────
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    &__head-title {
+        position: relative;
+        padding-left: 9px;
+        color: #2d4066;
+        font-weight: 600;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 3px;
+            bottom: 3px;
+            width: 3px;
+            border-radius: 2px;
+            background: #2f7cf5;
+        }
+    }
+
+    // ── 小标签（副标题旁：来源 / 更新频率）──────────────────
+    &__tag {
+        padding: 0 8px;
+        line-height: 18px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #8697ad;
+        background: rgba(134, 151, 173, 0.12);
+    }
+
+    // ── 档案大卡：包住统计卡与流向明细 ──────────────────────
+    &__panel {
+        padding: 14px 16px;
+        background: #fbfdff;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    // 统计卡：浅蓝底（原型样式）
+    &__stat {
+        padding: 12px 16px;
+        background: #f3f8fe;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+    }
+
+    &__stat-label {
+        display: block;
+        font-size: 13px;
+        color: #5b7295;
+    }
+
+    &__stat-value {
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #1f2d3d;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        em {
+            margin-left: 3px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #8697ad;
+        }
+    }
+
+    // ── 流向明细：多列 label + value ────────────────────────
+    &__meta {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px 28px;
+        margin-top: 14px;
+    }
+
+    &__meta-item {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-height: 32px;
+        font-size: 13px;
+        min-width: 0;
+    }
+
+    &__meta-label {
+        flex: 0 0 auto;
+        color: #8697ad;
+    }
+
+    &__meta-value {
+        min-width: 0;
+        color: #2d4066;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // ── 白卡区块（折线 / 分品类流向表 / 流向企业表）──────────
+    &__card {
+        padding: 14px 16px;
+        background: #fbfdff;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+    }
+
+    &__card-head {
+        display: flex;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    &__card-title {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-left: 9px;
+        color: #2d4066;
+        font-weight: 600;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 3px;
+            bottom: 3px;
+            width: 3px;
+            border-radius: 2px;
+            background: #2f7cf5;
+        }
+    }
+
+    &__export {
+        padding: 3px 16px;
+        border: 1px solid #2f7cf5;
+        border-radius: 4px;
+        background: #fff;
+        color: #2f7cf5;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: rgba(47, 124, 245, 0.08);
+        }
+    }
+
+    &__chart {
+        height: 200px;
+    }
+
+    // ── 表格（同款：grid 行 + 斑马纹 + 吸顶表头）─────────────
+    &__table {
+        max-height: 300px;
+        border: 1px solid #dbe8f8;
+        border-radius: 8px;
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background: rgba(120, 150, 190, 0.4);
+            border-radius: 3px;
+        }
+    }
+
+    &__row {
+        display: grid;
+        gap: 8px;
+        align-items: center;
+        min-height: 38px;
+        padding: 0 14px;
+        color: #2d4066;
+        font-size: 13px;
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &:nth-child(even):not(.danger-direction-profile__row--head) {
+            background: rgba(226, 238, 255, 0.45);
+        }
+    }
+
+    &__row--head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        color: #5b7295;
+        font-weight: 600;
+        background: #eef4ff;
+    }
+}

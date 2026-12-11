@@ -125,8 +125,9 @@
                         <div
                             v-for="row in filteredDetail"
                             :key="row.plate"
-                            class="danger-vehicle-dialog__row"
+                            class="danger-vehicle-dialog__row danger-vehicle-dialog__row--link"
                             :style="detailGrid"
+                            @click="openProfile(row, detailTitle)"
                         >
                             <span>{{ row.plate }}</span>
                             <span>{{ row.cargo }}</span>
@@ -174,8 +175,9 @@
                         <div
                             v-for="row in filteredMonth"
                             :key="row.plate"
-                            class="danger-vehicle-dialog__row danger-vehicle-dialog__row--right"
+                            class="danger-vehicle-dialog__row danger-vehicle-dialog__row--right danger-vehicle-dialog__row--link"
                             :style="usageGrid"
+                            @click="openProfile(row, monthDetailTitle)"
                         >
                             <span>{{ row.plate }}</span>
                             <span>{{ row.trips }}</span>
@@ -205,8 +207,9 @@
                         <div
                             v-for="row in filteredYear"
                             :key="row.plate"
-                            class="danger-vehicle-dialog__row danger-vehicle-dialog__row--right"
+                            class="danger-vehicle-dialog__row danger-vehicle-dialog__row--right danger-vehicle-dialog__row--link"
                             :style="usageGrid"
+                            @click="openProfile(row, yearDetailTitle)"
                         >
                             <span>{{ row.plate }}</span>
                             <span>{{ row.trips }}</span>
@@ -219,6 +222,9 @@
                 </section>
             </template>
         </div>
+
+        <!-- 车辆信息子弹窗（明细 / 运力使用统计点击行打开） -->
+        <DangerVehicleProfileDialog :visible.sync="profileVisible" :row="profileRow" :source-title="profileSourceTitle" />
     </ScreenDialog>
 </template>
 
@@ -226,6 +232,7 @@
 import { ScreenDialog } from '@/views/screen/components'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
+import DangerVehicleProfileDialog from './DangerVehicleProfileDialog'
 import { pickData } from '../../../utils'
 import { getDangerVehiclesDetail } from '@/api/screen/freight-danger'
 
@@ -303,13 +310,17 @@ const YEAR_ROWS = [
 // 表格行数据接口未返回，保留本地示例行，按页签懒加载详情（s1 / s2）
 export default {
     name: 'FreightDangerVehicleDialog',
-    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar },
+    components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar, DangerVehicleProfileDialog },
     props: {
         visible: { type: Boolean, default: false }
     },
     data() {
         return {
             loadedSections: {},
+            // 车辆信息子弹窗（点击明细 / 运力使用统计行打开）
+            profileVisible: false,
+            profileRow: null,
+            profileSourceTitle: '',
             activeTab: 'status',
             // 卡片标题全部取接口（失败留空）
             dayTitle: '',
@@ -386,6 +397,12 @@ export default {
         }
     },
     methods: {
+        // 打开车辆信息子弹窗（记录点击行与来源表标题，供子弹窗副标题展示）
+        openProfile(row, sourceTitle) {
+            this.profileRow = row || null
+            this.profileSourceTitle = sourceTitle || ''
+            this.profileVisible = true
+        },
         // section 懒加载守卫：每个 section 仅请求一次
         ensureSection(section) {
             if (!section || this.loadedSections[section]) return
