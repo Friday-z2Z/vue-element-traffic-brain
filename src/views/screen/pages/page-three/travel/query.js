@@ -49,7 +49,20 @@ const INTERCITY_MODE = {
 }
 const WARNING_TYPE = { fatigue: '疲劳驾驶', license: '证照预警', speeding: '超速驾驶' }
 const WARNING_STATUS = { pending: '未处置', processing: '处置中', disposed: '已处置' }
-const STAFF_TYPE = { inspector: '检验员', manager: '负责人', mechanic: '维修员' }
+const STAFF_TYPE = {
+    inspector: '检验员',
+    manager: '负责人',
+    mechanic: '维修员',
+    clerk: '业务员',
+    other: '其他人员'
+}
+const STAFF_COLOR = {
+    manager: '#1f4e99',
+    mechanic: '#3b82f6',
+    clerk: '#f5a623',
+    other: '#8ecae6',
+    inspector: '#22c7a5'
+}
 const HOLIDAY_MODE = {
     road: { name: '公路', color: '#8B5CF6' },
     rail: { name: '铁路', color: '#22B573' },
@@ -466,13 +479,18 @@ export async function loadRepairStaff(month) {
     })).catch(() => null))
     const trend = (board && board.trend) || []
     return {
-        trend: trend.map(item => plainNumber(item.personnelCount != null ? item.personnelCount : item.total)).filter(item => item !== null),
+        trend: trend.map(item => ({
+            value: plainNumber(item.personnelCount != null ? item.personnelCount : item.total),
+            mom: item.monthOnMonth != null ? item.monthOnMonth : item.chainRatio,
+            yoy: item.yearOnYear,
+            registered: plainNumber(item.newCount != null ? item.newCount : item.registeredCount)
+        })),
         labels: trend.map(item => String(item.dimension || '')),
         types: dist(board, 'type').map((item, index) => ({
             name: STAFF_TYPE[item.dimension] || item.dimension || '—',
             value: plainNumber(item.personnelCount != null ? item.personnelCount : item.total) || 0,
             unit: '人',
-            color: colorAt(index)
+            color: STAFF_COLOR[item.dimension] || colorAt(index)
         }))
     }
 }

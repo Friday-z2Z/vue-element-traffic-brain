@@ -1,28 +1,50 @@
 <template>
-    <ScreenModule title="从业人员" fill :style="{ flexGrow: 0.85 }">
+    <ScreenModule title="从业人员与服务成效" fill :style="{ flexGrow: 0.85 }">
         <template #extra>
-            <div class="repair-staff__extra">
-                <ScreenSegmenter
-                    v-model="viewType"
-                    :options="viewOptions"
-                    variant="flat"
-                    track-bg="#fff"
-                    track-border="1px solid #BCDAFF"
-                    track-radius="4px"
-                    track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
-                    class="repair-staff__tabs"
-                />
-                <ScreenFilterBar v-if="viewType === 'type'" class="repair-staff__month-bar">
-                    <ScreenDatePicker v-model="month" type="month" :clearable="false" :editable="false" class="repair-staff__month" />
-                </ScreenFilterBar>
-            </div>
+            <ScreenSegmenter
+                v-model="audience"
+                :options="audienceOptions"
+                variant="flat"
+                class="repair-staff__tabs"
+            />
         </template>
 
-        <div class="repair-staff__chart">
-            <RepairTrendChart v-if="viewType === 'trend'" :values="trend" :months="trendLabels" height="100%" />
+        <div v-if="audience === 'staff'" class="repair-staff__body">
+            <div class="repair-staff__toolbar">
+                <el-select
+                    v-model="typeView"
+                    size="mini"
+                    popper-class="screen-select-dropdown"
+                    class="repair-staff__mode"
+                >
+                    <el-option label="类型占比" value="type" />
+                    <el-option label="月度趋势" value="trend" />
+                </el-select>
+                <ScreenDatePicker
+                    v-if="typeView === 'type'"
+                    v-model="month"
+                    type="month"
+                    :clearable="false"
+                    :editable="false"
+                    class="repair-staff__month"
+                />
+            </div>
+            <RepairTrendChart
+                v-if="typeView === 'trend'"
+                class="repair-staff__chart"
+                :values="staffTrend"
+                :months="staffMonths"
+                tone="green"
+                fit-axis
+                detail-tip
+                count-label="从业人员"
+                extra-label="新增"
+                :show-label="false"
+                height="100%"
+            />
             <div v-else class="repair-staff__type">
                 <div class="repair-staff__type-chart">
-                    <Pie3DChart :data="staffTypes" :distance="120" unit="人" />
+                    <TypeDonut :data="activeTypes" />
                 </div>
                 <ul class="repair-staff__type-legend">
                     <li v-for="item in staffLegend" :key="item.name">
@@ -34,39 +56,73 @@
                 </ul>
             </div>
         </div>
+
+        <div v-else class="repair-platform">
+            <RepairTrendChart
+                class="repair-platform__chart"
+                :values="platformTrend"
+                :months="platformMonths"
+                tone="green"
+                fit-axis
+                detail-tip
+                :show-label="false"
+                height="100%"
+            />
+        </div>
     </ScreenModule>
 </template>
 
 <script>
-import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
-import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
+import { ScreenModule, ScreenSegmenter, ScreenDatePicker } from '@/views/screen/components'
 import RepairTrendChart from '../RepairTrendChart'
+import TypeDonut from './TypeDonut'
 import { getCurrentMonth } from '@/views/screen/utils/date'
-import { loadRepairStaff } from '../../../../travel/query'
+import { loadRepairStaff, yearOf } from '../../../../travel/query'
+import { platformMonths, platformTrend } from './data'
+
+const TYPE_COLOR = {
+    负责人: '#1f4e99',
+    维修员: '#3b82f6',
+    业务员: '#f5a623',
+    其他人员: '#8ecae6',
+    检验员: '#22c7a5'
+}
 
 export default {
     name: 'RepairStaff',
-    components: { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker, Pie3DChart, RepairTrendChart },
+    components: { ScreenModule, ScreenSegmenter, ScreenDatePicker, RepairTrendChart, TypeDonut },
     data() {
         return {
-            trend: [],
-            trendLabels: [],
             staffTypes: [],
+            staffTrend: [],
+            staffLabels: [],
             month: getCurrentMonth(),
-            viewType: 'trend',
-            viewOptions: [
-                { value: 'trend', label: '月度趋势图' },
-                { value: 'type', label: '类型占比' }
-            ]
+            audience: 'staff',
+            typeView: 'type',
+            audienceOptions: [
+                { value: 'staff', label: '从业人员' },
+                { value: 'platform', label: '平台用户' }
+            ],
+            platformMonths,
+            platformTrend
         }
     },
     computed: {
-        staffLegend() {
-            const total = this.staffTypes.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+        activeTypes() {
             return this.staffTypes.map(item => ({
                 ...item,
-                percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '—'
+                color: TYPE_COLOR[item.name] || item.color
             }))
+        },
+        staffLegend() {
+            const total = this.activeTypes.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+            return this.activeTypes.map(item => ({
+                ...item,
+                percent: total ? `${Math.round((Number(item.value) || 0) / total * 100)}%` : '—'
+            }))
+        },
+        staffMonths() {
+            return this.staffLabels.map(label => this.monthText(label))
         }
     },
     watch: {
@@ -78,11 +134,21 @@ export default {
         this.load()
     },
     methods: {
+        monthText(label) {
+            const raw = String(label || '')
+            const matched = raw.match(/(?:^|-)(0?[1-9]|1[0-2])$/)
+            if (matched) return `${Number(matched[1])}月`
+            return raw
+        },
         async load() {
-            const result = await loadRepairStaff(this.month).catch(() => null)
-            this.trend = result ? result.trend : []
-            this.trendLabels = result ? result.labels : []
-            this.staffTypes = result ? result.types : []
+            const year = yearOf(this.month)
+            const [monthResult, yearResult] = await Promise.all([
+                loadRepairStaff(this.month).catch(() => null),
+                loadRepairStaff(year ? String(year) : '').catch(() => null)
+            ])
+            this.staffTypes = monthResult ? monthResult.types : []
+            this.staffTrend = yearResult ? yearResult.trend : []
+            this.staffLabels = yearResult ? yearResult.labels : []
         }
     }
 }

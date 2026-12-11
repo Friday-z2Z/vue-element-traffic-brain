@@ -9,7 +9,7 @@
                 </div>
             </div>
             <div class="pipeline-transport-composition__legend">
-                <div v-for="item in types" :key="item.name" class="pipeline-transport-composition__legend-item">
+                <div v-for="item in viewTypes" :key="item.name" class="pipeline-transport-composition__legend-item">
                     <i :style="{ background: item.color }" />
                     <span class="pipeline-transport-composition__legend-name">{{ item.name }}</span>
                     <strong class="pipeline-transport-composition__legend-value">{{ item.value }}万吨</strong>

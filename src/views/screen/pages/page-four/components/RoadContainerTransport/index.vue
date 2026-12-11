@@ -32,6 +32,11 @@ export default {
                 { label: '集装箱运输企业', value: '268', unit: '家', change: '3.9%', icon: enterpriseIcon }
             ]
         }
+    },
+    computed: {
+        indicators() {
+            return this.shapedStats(this.baseIndicators)
+        }
     }
 }
 </script>
