@@ -8,7 +8,8 @@ export const qualityTabs = [
     { value: 'warning', label: '工程管理预警' }
 ]
 
-// 打卡总览统计：数值一律来自 /v1/link/quality/attendance/summary，失败或无数据时显示 0
+// 打卡总览统计：数值一律来自 /v1/link/quality/attendance-punches/overview（当月打卡流水口径，
+// 与甬路品质面板顶部「本月打卡」一致），失败或无数据时显示 0
 export const overview = {
     title: '人员打卡总览',
     total: 0,

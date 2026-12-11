@@ -14,7 +14,7 @@
                 <span class="quality-supervise__card-title">
                     <i class="quality-supervise__diamond is-sm" />预警类型分布
                 </span>
-                <span class="quality-supervise__card-note">近三个月</span>
+                <span class="quality-supervise__card-note">累计</span>
             </div>
             <div class="quality-supervise__warn-types">
                 <div v-for="item in warningTypes" :key="item.key" class="quality-supervise__warn-type">

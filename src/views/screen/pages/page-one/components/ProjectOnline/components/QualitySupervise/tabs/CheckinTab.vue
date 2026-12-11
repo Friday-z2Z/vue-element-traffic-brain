@@ -98,8 +98,8 @@
 import { ScreenFilterBar } from '@/views/screen/components'
 import YearPicker from '../../YearPicker'
 import { overview } from '../quality-supervise'
-import { getCurrentYear } from '@/views/screen/utils/date'
-import { getAttendanceSummary, getAttendanceList } from '@/api/link/quality'
+import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
+import { getAttendanceList, getAttendancePunchesOverview } from '@/api/link/quality'
 import { getProjectSections } from '@/api/screen/project-online-progress-miss'
 
 // 打卡记录状态映射：normal / warning
@@ -137,8 +137,8 @@ export default {
         }
     },
     watch: {
+        // 年度切换只影响打卡记录列表；总览卡为「本月打卡」固定当月口径，不随年度变化
         year() {
-            this.fetchOverview()
             this.fetchList()
         }
     },
@@ -160,17 +160,18 @@ export default {
                 })
                 .catch(() => {})
         },
+        // 总览（本月打卡 / 覆盖项目 / 打卡人员 / 范围内外人员）：来自打卡流水统计
+        // /v1/link/quality/attendance-punches/overview，与甬路品质面板顶部「本月打卡」同一口径
         fetchOverview() {
-            return getAttendanceSummary({ year: Number(this.year) || undefined })
+            return getAttendancePunchesOverview({ month: getCurrentMonth() })
                 .then(res => this.applyOverview(res?.data || {}))
                 .catch(() => {})
         },
         applyOverview(data) {
-            const summary = data?.overview || {}
+            const summary = data?.dataState === 'AVAILABLE' ? data.overview || {} : {}
             this.overview = {
                 title: overview.title,
                 total: Number(summary.total) || 0,
-                // 以下字段当前接口契约未明确返回，后端若通过扩展字段提供则透出，否则保持 0
                 projectCount: Number(summary.projectCount) || 0,
                 personCount: Number(summary.personCount) || 0,
                 insideCount: Number(summary.insideCount) || 0,

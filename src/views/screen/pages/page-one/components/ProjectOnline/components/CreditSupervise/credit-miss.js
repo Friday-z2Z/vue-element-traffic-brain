@@ -239,25 +239,27 @@ export function buildSuperviseStats(overviewData, bonusEnterpriseCount, deductio
 }
 
 // 从业单位/从业人员扣分行数据：name/score/status 取接口真实值，缺失置 null（组件以 missText 显示 '-'）；
+// name 优先取 practitionerName（后端按 practitionerId 关联补全的人员姓名），无则退回记录名称；
 // score 为记录分值（固定两位小数）；status 为来源处理状态（文档未定义枚举编码，原值直显）；
-// 项目名称接口仅返回 projectId/projectSectionId 标识、无名称字段 → 恒为 null（显示 '-'）
+// project 优先取 sectionName（标段更具体），回退 projectName（后端按标识关联档案补全），均缺失显示 '-'
 export function buildAdjustmentRows(records) {
     const list = records || []
     return list.map(record => ({
-        name: record.name || null,
+        name: record.practitionerName || record.name || null,
         score: formatOrMissing(record.scoreChange, formatScoreFixed),
         status: record.processStatus || null,
-        project: null
+        project: record.sectionName || record.projectName || null
     }))
 }
 
-// 企业附加分卡片：score 为加分记录分值合计（scoreChange 求和，真实 0 正常显示）；desc 取首条加分记录原因（缺失置 null）；
-// title（项目名称）/ rule（加分规则说明）接口无对应字段 → 恒为 null（显示 '-'）
+// 企业附加分卡片：score 为加分记录分值合计（scoreChange 求和，真实 0 正常显示）；
+// title 取首条加分记录名称（接口无项目名称字段），desc 取首条加分记录原因（缺失置 null）；
+// rule（加分规则说明）接口无对应字段 → 恒为 null（显示 '-'）
 export function buildBonusCard(records) {
     const list = records || []
     const first = list[0] || {}
     return {
-        title: null,
+        title: first.name || null,
         score: formatScoreTotal(sumScoreChange(list)),
         desc: first.reason || null,
         rule: null
