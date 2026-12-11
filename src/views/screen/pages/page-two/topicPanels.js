@@ -58,6 +58,16 @@ export function cardsOf(topic, side) {
     return (side === 'right' ? panel.right : panel.left) || []
 }
 
+/**
+ * 确保某专题的状态容器已建立。
+ * 必须在组件首次渲染之前调用：先渲染后建容器时，模板读到的 undefined 不会建立依赖，
+ * 之后 Vue.set 写入的卡片数据不会触发重渲染（表现为一直「暂无数据」）。
+ */
+export function ensureTopic(topic) {
+    if (!topic) return null
+    return stateOf(topic)
+}
+
 function stateOf(topic, force) {
     if (!topicState[topic] || force) {
         Vue.set(topicState, topic, { cards: {}, details: {}, rows: {}, archive: {}, loaded: {}, pending: {}, meta: {}})
@@ -211,3 +221,4 @@ export function filterOptions(filter) {
     const options = filter && Array.isArray(filter.options) ? filter.options : []
     return options.map(item => (typeof item === 'string' ? item : (item.label !== undefined ? item.label : item.value)))
 }
+
