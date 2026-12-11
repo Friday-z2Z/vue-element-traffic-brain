@@ -39,6 +39,8 @@ export default {
         width: { type: [String, Number], default: '' },
         placeholder: { type: String, default: '' },
         clearable: { type: Boolean, default: false },
+        // 值为空时不回填“当前年/月/日”，显示占位符；用于“不限时间”的查询口径
+        allowEmpty: { type: Boolean, default: false },
         editable: { type: Boolean, default: true },
         pickerOptions: { type: Object, default: undefined },
         popperClass: { type: String, default: 'screen-select-dropdown' },
@@ -47,6 +49,7 @@ export default {
     computed: {
         currentValue() {
             if (this.value !== undefined && this.value !== null && this.value !== '') return this.value
+            if (this.allowEmpty) return null
             return this.type === 'year' ? getCurrentYear() : (this.type === 'date' ? getCurrentDate() : getCurrentMonth())
         },
         currentWidth() {

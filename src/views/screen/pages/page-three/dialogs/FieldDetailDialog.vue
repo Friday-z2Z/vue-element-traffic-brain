@@ -13,7 +13,7 @@
             <table class="rx-dialog__table rx-dialog__kv">
                 <tbody>
                     <tr><td>场地面积</td><td>{{ Number(field.area).toLocaleString() }} ㎡</td><td>教练车数</td><td>{{ field.cars }} 辆</td></tr>
-                    <tr><td>状态</td><td>{{ field.status }}</td><td>数据更新时间</td><td>2026-07-10 15:30</td></tr>
+                    <tr><td>状态</td><td>{{ field.status }}</td><td>数据更新时间</td><td>{{ field.updatedAt || '-' }}</td></tr>
                 </tbody>
             </table>
         </div>

@@ -4,7 +4,7 @@
             <span class="study-stage__total-label">总数：<em>{{ total }}</em></span>
         </template>
         <template #extra>
-            <ScreenDatePicker v-model="month" type="month" class="study-stage__month" />
+            <ScreenDatePicker v-model="month" type="month" allow-empty placeholder="全部月份" class="study-stage__month" />
         </template>
 
         <ScreenTable
@@ -24,7 +24,6 @@
 
 <script>
 import { ScreenDatePicker, ScreenModule, ScreenTable } from '@/views/screen/components'
-import { getCurrentMonth } from '@/views/screen/utils/date'
 import { loadStudyStage } from '../../../../travel/query'
 
 export default {
@@ -34,7 +33,9 @@ export default {
         return {
             total: '-',
             rows: [],
-            month: getCurrentMonth(),
+            // 默认月份留空，首屏按返回数据自动对齐到最近有申报记录的月份。
+            month: '',
+            aligning: false,
             columns: [
                 { key: 'name', label: '驾校名称', flex: 1.6 },
                 { key: 'total', label: '工单总数', flex: 0.9 },
@@ -46,6 +47,8 @@ export default {
     },
     watch: {
         month() {
+            // 程序自动对齐到数据月份时不再触发重复请求
+            if (this.aligning) return
             this.load()
         }
     },
@@ -57,6 +60,14 @@ export default {
             const data = await loadStudyStage(this.month).catch(() => null)
             this.total = data ? data.total : '-'
             this.rows = data ? data.rows : []
+            if (!this.month && data && data.month) {
+                // 把默认月份对齐到最近一批有申报记录的月份
+                this.aligning = true
+                this.month = data.month
+                this.$nextTick(() => {
+                    this.aligning = false
+                })
+            }
         },
         cellClass(key) {
             if (key === 'name') return 'study-stage__name'

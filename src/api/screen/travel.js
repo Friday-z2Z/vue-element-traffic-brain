@@ -47,6 +47,27 @@ export function getDrivingDeclarations(params) {
     return get('/v1/travel/driving-declarations/summary', params)
 }
 
+// 驾培企业档案与四类明细（弹窗详情用）。schoolId 为驾培企业记录 id。
+export function getDrivingSchoolDetail(id, params) {
+    return get(`/v1/travel/driving-schools/${id}`, params)
+}
+
+export function getDrivingSchoolVehicles(id, params) {
+    return get(`/v1/travel/driving-schools/${id}/vehicles`, params)
+}
+
+export function getDrivingSchoolCoaches(id, params) {
+    return get(`/v1/travel/driving-schools/${id}/coaches`, params)
+}
+
+export function getDrivingSchoolSites(id, params) {
+    return get(`/v1/travel/driving-schools/${id}/sites`, params)
+}
+
+export function getDrivingSchoolDeclarations(id, params) {
+    return get(`/v1/travel/driving-schools/${id}/declarations`, params)
+}
+
 export function getRepairEnterprisesOverview(params) {
     return get('/v1/travel/repair-enterprises/overview', params)
 }

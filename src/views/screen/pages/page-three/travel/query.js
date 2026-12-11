@@ -3,6 +3,11 @@ import {
     getBusRoutes,
     getDrivingDeclarations,
     getDrivingEvaluations,
+    getDrivingSchoolDetail,
+    getDrivingSchoolCoaches,
+    getDrivingSchoolDeclarations,
+    getDrivingSchoolSites,
+    getDrivingSchoolVehicles,
     getDrivingSchoolsOverview,
     getHolidayRecords,
     getHolidays,
@@ -119,6 +124,17 @@ export function yearOf(value) {
 export function monthOf(value) {
     const match = String(value || '').match(/(\d{4})-(\d{2})/)
     return match ? `${match[1]}-${match[2]}` : undefined
+}
+
+// 记录列表里最新的统计月份（YYYY-MM）；用于把页面默认月份对齐到数据批次，
+// 避免“默认当前月没有快照记录”时整表空白。
+export function latestMonthOf(rows) {
+    let latest = ''
+    ;(rows || []).forEach(row => {
+        const month = monthOf(row && row.recordDate)
+        if (month && month > latest) latest = month
+    })
+    return latest
 }
 
 export function countText(value) {
@@ -315,9 +331,11 @@ function schoolRecord(row) {
         cars: plainNumber(row.vehicleCount),
         coaches: plainNumber(row.coachCount),
         students: plainNumber(row.studentCount),
-        status: row.status === 'inactive' ? '停业' : (row.status === 'normal' ? '正常' : (row.status || '-')),
-        creditCode: row.recordCode || '-',
-        address: '-',
+        status: row.operatingStatus || '-',
+        creditCode: row.creditCode || '-',
+        address: row.address || '-',
+        filingStatus: row.filingStatus || '',
+        schoolId: row.id,
         fields: [],
         vehicles: [],
         teachers: [],
@@ -345,6 +363,8 @@ export function evaluationCompany(row) {
         coaches: '-',
         cars: '-',
         status: '-',
+        // 关联驾培企业的钥匙：详情弹窗用它拉取企业档案和四类明细。
+        schoolId: row.schoolId || '',
         fields: [],
         vehicles: [],
         teachers: [],
@@ -366,9 +386,86 @@ export async function loadDrivingEvaluations(params) {
     rows.forEach(row => rememberRegion(row.regionCode, row.regionName))
     return rows.map((row, index) => ({
         ...evaluationCompany(row),
+        recordDate: row.recordDate || '',
         key: row.id || index,
         seq: index + 1
     }))
+}
+
+const DECLARATION_STAGE = { subjectOne: '科目一', subjectTwo: '科目二', subjectThree: '科目三' }
+const DECLARATION_STATUS = { pending: '待审核', done: '已审核', invalid: '已作废' }
+
+// 驾培企业档案 + 四类明细（教练车/教学场地/教练员/学时申报），
+// 装配成驾培企业详情弹窗需要的完整模型；档案不存在时返回 null。
+export async function loadDrivingSchoolProfile(schoolId) {
+    const id = plainNumber(schoolId)
+    if (id === null) return null
+    const archive = pickBoard(await getDrivingSchoolDetail(id, {}).catch(() => null))
+    if (!archive) return null
+    const related = request => fetchPages(params => request(id, params), {})
+    const [vehicles, coaches, sites, declarations] = await Promise.all([
+        related(getDrivingSchoolVehicles).catch(() => []),
+        related(getDrivingSchoolCoaches).catch(() => []),
+        related(getDrivingSchoolSites).catch(() => []),
+        related(getDrivingSchoolDeclarations).catch(() => [])
+    ])
+    ;[...vehicles, ...coaches, ...sites, ...declarations].forEach(row =>
+        rememberRegion(row.regionCode, row.regionName))
+    return {
+        name: archive.name || '-',
+        creditCode: archive.creditCode || '-',
+        address: archive.address || '-',
+        level: gradeLabel(archive.grade),
+        students: plainNumber(archive.studentCount),
+        coaches: plainNumber(archive.coachCount),
+        cars: plainNumber(archive.vehicleCount),
+        sites: plainNumber(archive.siteCount),
+        status: archive.operatingStatus || '-',
+        filingStatus: archive.filingStatus || '',
+        district: archive.regionName || regionLabel(archive.regionCode),
+        lng: archive.longitude == null ? undefined : Number(archive.longitude),
+        lat: archive.latitude == null ? undefined : Number(archive.latitude),
+        code: String(archive.id || schoolId),
+        vehicles: vehicles.map(row => ({
+            plate: row.plateNumber || '-',
+            color: row.plateColor || '-',
+            model: row.trainingModel || '-',
+            scrap: row.scrapStatus || '-',
+            record: row.filingStatus || '-'
+        })),
+        fields: sites.map(row => ({
+            code: row.recordCode || '-',
+            name: row.name || '-',
+            area: row.area,
+            main: row.mainSite === '是',
+            status: row.status || '-',
+            school: archive.name || '-',
+            district: row.regionName || regionLabel(row.regionCode),
+            level: gradeLabel(row.grade),
+            address: row.address || '-',
+            cars: plainNumber(row.vehicleCount),
+            updatedAt: row.recordDate || '',
+            lng: row.longitude == null ? undefined : Number(row.longitude),
+            lat: row.latitude == null ? undefined : Number(row.latitude)
+        })),
+        teachers: coaches.map(row => ({
+            code: row.recordCode || '-',
+            name: row.name || '-',
+            gender: GENDER_LABEL[row.gender] || row.gender || '-',
+            record: row.filingStatus || '-'
+        })),
+        hours: declarations.map(row => ({
+            name: row.studentName || '-',
+            code: row.studentNumber || '-',
+            part: DECLARATION_STAGE[row.stage] || row.stage || '-',
+            hours: row.hours == null ? '-' : row.hours,
+            model: row.trainingModel || '-',
+            status: DECLARATION_STATUS[row.status] || row.status || '-',
+            sendDate: row.submittedOn || '-',
+            auditDate: row.reviewedOn || '-',
+            result: row.reviewResult || '-'
+        }))
+    }
 }
 
 export async function loadStudyStage(month) {
@@ -389,7 +486,9 @@ export async function loadStudyStage(month) {
     }))
     return {
         total: countText(board && board.overview ? board.overview.total : null),
-        rows
+        rows,
+        // 数据批次所在月份，供页面把默认月份对齐到实际有申报记录的月份。
+        month: latestMonthOf(details(board))
     }
 }
 

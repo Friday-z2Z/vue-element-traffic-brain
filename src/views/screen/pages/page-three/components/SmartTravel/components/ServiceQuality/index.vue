@@ -8,35 +8,39 @@
                 <el-select v-model="code" size="mini" popper-class="screen-select-dropdown" class="service-quality__select">
                     <el-option v-for="item in codeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <ScreenDatePicker v-model="month" type="month" class="service-quality__month" />
+                <ScreenDatePicker v-model="month" type="month" allow-empty placeholder="全部月份" class="service-quality__month" />
             </ScreenFilterBar>
         </template>
 
-        <ScreenTable
-            :columns="columns"
-            :rows="pagedRows"
-            :row-height="28"
-            :header-height="32"
-            :body-height="168"
-            :show-pagination="true"
-            :total="allRows.length"
-            :page.sync="page"
-            :page-size="pageSize"
-            :pager-count="5"
-            row-clickable
-            @row-click="openRow"
-        >
-            <template #cell="{ row, column }">
-                <span :class="cellClass(row, column.key)">{{ cellText(row, column.key) }}</span>
-            </template>
-        </ScreenTable>
+        <div class="service-quality__table">
+            <ScreenTable
+                :columns="columns"
+                :rows="pagedRows"
+                :row-height="28"
+                :header-height="32"
+                :body-height="168"
+                :show-pagination="true"
+                :total="allRows.length"
+                :page.sync="page"
+                :page-size="pageSize"
+                :pager-count="5"
+                row-clickable
+                @row-click="openRow"
+            >
+                <template #cell="{ row, column }">
+                    <span :class="cellClass(row, column.key)">{{ cellText(row, column.key) }}</span>
+                </template>
+            </ScreenTable>
+            <div v-if="!loading && !allRows.length" class="service-quality__empty">
+                {{ month ? '该月份暂无服务质量评估记录' : '暂无服务质量评估记录' }}
+            </div>
+        </div>
     </ScreenModule>
 </template>
 
 <script>
 import { ScreenDatePicker, ScreenFilterBar, ScreenModule, ScreenTable } from '@/views/screen/components'
-import { getCurrentMonth } from '@/views/screen/utils/date'
-import { loadDrivingEvaluations } from '../../../../travel/query'
+import { loadDrivingEvaluations, latestMonthOf } from '../../../../travel/query'
 
 export default {
     name: 'ServiceQuality',
@@ -45,7 +49,12 @@ export default {
         return {
             city: 'all',
             code: 'all',
-            month: getCurrentMonth(),
+            // 默认月份留空，首屏按返回数据自动对齐到最近有评估记录的月份；
+            // 固定用“当前月”会在数据快照停在上月时得到一张空表。
+            month: '',
+            alignedMonth: '',
+            aligning: false,
+            loading: false,
             page: 1,
             pageSize: 10,
             cityOptions: [
@@ -86,8 +95,10 @@ export default {
             this.page = 1
             this.load()
         },
-        month() {
+        month(value) {
             this.page = 1
+            // 程序自动对齐到数据月份时不再触发重复请求；用户手动选择仍正常加载
+            if (this.aligning) return
             this.load()
         },
         city() {
@@ -99,11 +110,23 @@ export default {
     },
     methods: {
         async load() {
+            this.loading = true
             const grade = this.code === 'all' ? '' : this.code
-            this.rows = await loadDrivingEvaluations({
+            const rows = await loadDrivingEvaluations({
                 month: this.month,
                 evaluationGrade: grade
             }).catch(() => [])
+            this.rows = rows
+            if (!this.month && rows.length) {
+                // 把默认月份对齐到最近一批有评估记录的月份（例如批次快照停在 2026-11 时）
+                this.alignedMonth = latestMonthOf(rows)
+                this.aligning = true
+                this.month = this.alignedMonth
+                this.$nextTick(() => {
+                    this.aligning = false
+                })
+            }
+            this.loading = false
         },
         cellText(row, key) {
             if (key === 'rate') return row.rate == null ? '-' : `${row.rate}%`
