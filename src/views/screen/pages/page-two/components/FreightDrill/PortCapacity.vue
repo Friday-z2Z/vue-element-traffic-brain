@@ -35,11 +35,12 @@ export default {
     data() { return { tab: '整体运输能力', period: '日', keyword: '', selected: null, charts: [], capacity: {}, pickup: {}, agencies: [], efficiency: [], asOfDate: '', version: '', annual: [], partnerRecords: [] } },
     computed: {
         periods() { return this.tab === '整体运输能力' ? ['日'] : ['月'] },
+        // 效率统计每月按港区存多条记录，取最新统计日的各港区均值作为全市口径
         latestEfficiency() {
             if (!this.efficiency.length) return {}
             const dates = this.efficiency.map(r => r.recordDate).filter(Boolean).sort()
             const rows = this.efficiency.filter(r => r.recordDate === dates[dates.length - 1])
-            return rows.length === 1 ? rows[0] : {}
+            return this.aggregateEfficiency(rows)
         },
         stats() {
             if (this.tab !== '整体运输能力') {
@@ -84,6 +85,15 @@ export default {
     beforeDestroy() { window.removeEventListener('resize', this.resizeCharts); this.disposeCharts() },
     methods: {
         disposeCharts() { this.charts.forEach(chart => chart.dispose()); this.charts = [] },
+        // 多条效率记录聚合：数值字段取均值，缺失字段跳过
+        aggregateEfficiency(rows) {
+            if (!rows || !rows.length) return {}
+            const avg = key => {
+                const values = rows.map(r => r[key]).filter(v => v != null && v !== '').map(Number).filter(v => !Number.isNaN(v))
+                return values.length ? Number((values.reduce((sum, val) => sum + val, 0) / values.length).toFixed(2)) : null
+            }
+            return { recordDate: rows[0].recordDate, avgTrips: avg('avgTrips'), onTimeRate: avg('onTimeRate'), shuttleMinutes: avg('shuttleMinutes') }
+        },
         resizeCharts() { this.charts.forEach(chart => chart.resize()) },
         switchTab(tab) { if (this.tab === tab) return; this.disposeCharts(); this.tab = tab; this.period = tab === '整体运输能力' ? '日' : '月'; this.$nextTick(this.renderCharts) },
         setPeriod(period) { this.period = period; this.disposeCharts(); this.$nextTick(this.renderCharts) },
@@ -119,7 +129,16 @@ export default {
                 const names = Object.keys(regions)
                 this.draw('chart2', names, [{ name: '企业数', type: 'bar', data: names.map(name => regions[name]) }], '家')
             } else {
-                const trend = this.efficiency.filter(r => r.avgTrips != null && this.efficiency.filter(item => item.recordDate === r.recordDate).length === 1).slice().sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate)))
+                // 单车月均进出港趋势：按统计日聚合各港区记录（均值），兼容每月多条记录
+                const byDate = {}
+                this.efficiency.forEach(r => {
+                    if (r.avgTrips == null || !r.recordDate) return
+                    (byDate[r.recordDate] = byDate[r.recordDate] || []).push(Number(r.avgTrips))
+                })
+                const trend = Object.keys(byDate).sort().map(date => ({
+                    recordDate: date,
+                    avgTrips: Number((byDate[date].reduce((sum, val) => sum + val, 0) / byDate[date].length).toFixed(2))
+                }))
                 this.draw('chart1', trend.map(r => r.recordDate), [{ name: '单车月均', type: 'line', data: trend.map(r => r.avgTrips) }], '次')
                 const buckets = this.pickup.durationBuckets || []
                 this.draw('chart2', buckets.map(r => r.bucket), [{ name: '记录数', type: 'bar', data: buckets.map(r => r.count) }], '条')

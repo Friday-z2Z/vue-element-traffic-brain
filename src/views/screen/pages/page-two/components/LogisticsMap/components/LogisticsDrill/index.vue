@@ -162,7 +162,10 @@ import Empty from '@/components/Empty'
 import '@/views/screen/components/Dialog/index.scss'
 import {
     getFacilitiesOverview, getFacilities, getFacilitiesDistricts,
-    getFreightVolumes, getFreightTurnovers, getCargoFlowsOverview
+    getFreightVolumes, getFreightTurnovers, getCargoFlowsOverview,
+    getDangerAnalysis, getCargoFlowSources, getPortThroughput,
+    getMultimodalOverview, getPostalTrend, getCargoTypeVolumes,
+    getAirportMail, getPostStations, getPostRoutes, getPostCargoTypes
 } from '@/api/screen/freight'
 import {
     ensureRegions, ensureOrganizations, optionStore
@@ -233,8 +236,11 @@ function metricChart(config, data, kind, year) {
     }
 }
 
-function emptyTable(table) {
-    return { ...table, rows: [] }
+// 数值缩放：缺失 → null；有值 → 原值 / scale（如 t → 万吨），保留两位小数
+function scaleNum(value, scale) {
+    if (!hasValue(value)) return null
+    const num = toNum(value, null)
+    return num == null ? null : Number((num / scale).toFixed(2))
 }
 
 export default {
@@ -257,12 +263,19 @@ export default {
             metricData: null,
             districtData: null,
             records: [],
+            // 下钻图表/明细的扩展数据源：按需加载，null 表示尚未加载或无数据
+            chartData: {
+                cargoTypes: null, volumes: null, airportMail: null, postalTrend: null,
+                danger: null, throughput: null, multimodal: null, multimodalYears: null,
+                postCargoTypes: null, sources: null, postStations: null, postRoutes: null
+            },
             filters: { keyword: '', region: '', cargo: '', volume: '', enterprise: '' },
             facilityPage: 1,
             facilityPageSize: 10,
             detailType: '',
             detailRow: null,
-            requestId: 0
+            requestId: 0,
+            tabRequestId: 0
         }
     },
     computed: {
@@ -305,21 +318,21 @@ export default {
                     stats: this.facilityConfig.stats.map(([key, label, unit]) => ({
                         label, unit, value: key === 'businessAmount' ? missText(stat[key]) : formatNumberOrDash(stat[key])
                     })),
-                    charts: this.facilityConfig.charts.map(item => ({ ...item, x: [], series: [], data: [] })),
+                    charts: this.buildFacilityCharts(),
                     tables: []
                 }
             }
             if (this.kind === 'volume' || this.kind === 'turnover') {
                 const configs = this.kind === 'volume' ? VOLUME_TABS : TURNOVER_TABS
                 const config = configs[this.currentTabIndex] || configs[0]
-                const isMain = this.currentTabIndex === 0
+                if (this.currentTabIndex !== 0) return this.buildSubTabView(config)
                 const data = this.metricData || {}
                 return {
                     analysis: config.analysis,
-                    stats: isMain ? [
+                    stats: [
                         { label: this.kind === 'volume' ? '年货运总量' : '年周转总量', value: formatNumberOrDash(data.total), unit: this.kind === 'volume' ? '亿吨' : '亿吨公里' },
                         { label: '水路占比', value: hasValue(data.waterShare) ? display(toNum(data.waterShare)) : '-', unit: '%' }
-                    ] : EMPTY_STATS(config.stats || []),
+                    ],
                     charts: config.charts.map(item => item.source ? metricChart(item, data, this.kind, this.year) : { ...item, x: [], series: [], data: [] }),
                     tables: []
                 }
@@ -332,20 +345,31 @@ export default {
                     x: directions.map(item => missText(item.name)),
                     series: [{ name: '日均交通量', data: directions.map(item => toNum(item.dailyTrips, null)) }]
                 }
-                const titles = [
-                    directionChart,
-                    { kind: 'hbar', title: '客货邮·运输货物类型排行' },
-                    { kind: 'hbar', title: '集卡流向·省内各地市 TOP7' },
-                    { kind: 'hbar', title: '集卡流向·其他省份 TOP6' }
-                ]
+                const ranking = (this.chartData.postCargoTypes && this.chartData.postCargoTypes.items) || []
+                const rankingChart = {
+                    kind: 'hbar', title: '客货邮·运输货物类型排行', unit: '万件',
+                    x: ranking.map(item => missText(item.name)),
+                    series: [{ name: '运输量', data: ranking.map(item => scaleNum(item.volume, 1e4)) }]
+                }
+                const sources = this.chartData.sources || {}
+                const provinceChart = {
+                    kind: 'hbar', title: '集卡流向·省内各地市 TOP7', unit: '趟',
+                    x: (sources.provinceSources || []).slice(0, 7).map(item => missText(item.name)),
+                    series: [{ name: '趟次', data: (sources.provinceSources || []).slice(0, 7).map(item => toNum(item.trips, null)) }]
+                }
+                const otherChart = {
+                    kind: 'hbar', title: '集卡流向·其他省份 TOP6', unit: '趟',
+                    x: (sources.otherSources || []).slice(0, 6).map(item => missText(item.name)),
+                    series: [{ name: '趟次', data: (sources.otherSources || []).slice(0, 6).map(item => toNum(item.trips, null)) }]
+                }
                 return {
                     analysis: '综合交调与收费站数据分析对外货运流向，并展示客货邮货物类型、站点运输量、物流线路和集卡流向。',
                     stats: [
                         { label: '对外日均交通量', value: formatNumberOrDash(data.dailyTrips), unit: '辆' },
                         { label: '集卡省内流向占比', value: hasValue(data.containerInProvinceShare) ? display(toNum(data.containerInProvinceShare)) : '-', unit: '%' }
                     ],
-                    charts: titles.map((item, index) => index === 0 ? item : { ...item, x: [], series: [] }),
-                    tables: CARGO_TABLES.map(emptyTable)
+                    charts: [directionChart, rankingChart, provinceChart, otherChart],
+                    tables: [this.postStationsTable(), this.postRoutesTable()]
                 }
             }
             const data = this.districtData || {}
@@ -480,7 +504,9 @@ export default {
         kind() { if (this.visible) this.initialize() },
         type() { if (this.visible) this.initialize() },
         activeTab() {
-            if (this.visible && this.kind === 'district' && !this.initializing) this.loadDistrict()
+            if (!this.visible || this.initializing) return
+            if (this.kind === 'district') this.loadDistrict()
+            else if (this.kind === 'volume' || this.kind === 'turnover') this.loadTabMetric()
         },
         filteredFacilityRows() {
             const pages = Math.max(1, Math.ceil(this.filteredFacilityRows.length / this.facilityPageSize))
@@ -509,6 +535,11 @@ export default {
             this.overview = {}
             this.metricData = null
             this.districtData = null
+            this.chartData = {
+                cargoTypes: null, volumes: null, airportMail: null, postalTrend: null,
+                danger: null, throughput: null, multimodal: null, multimodalYears: null,
+                postCargoTypes: null, sources: null, postStations: null, postRoutes: null
+            }
             this.records = []
             this.facilityPage = 1
             if (this.kind === 'district') this.activeTab = this.initialTab || this.type || 'all'
@@ -546,6 +577,31 @@ export default {
                     this.loading = false
                     this.initialized = true
                 }
+            }
+            this.loadFacilityChartData()
+        },
+        // 场站下钻图表数据：公路/水路/铁路用分货种运输量 + 货运量月度趋势；民航用机场货邮；邮政用邮政月度趋势
+        async loadFacilityChartData() {
+            const chartId = ++this.tabRequestId
+            const year = this.year
+            try {
+                if (this.type === 'air') {
+                    const data = pickData(await getAirportMail({ year }))
+                    if (chartId === this.tabRequestId) this.chartData.airportMail = data
+                } else if (this.type === 'postal') {
+                    const data = pickData(await getPostalTrend({ year }))
+                    if (chartId === this.tabRequestId) this.chartData.postalTrend = data
+                } else {
+                    const [cargoTypes, volumes] = await Promise.allSettled([
+                        getCargoTypeVolumes({ year }),
+                        getFreightVolumes({ year })
+                    ])
+                    if (chartId !== this.tabRequestId) return
+                    this.chartData.cargoTypes = cargoTypes.status === 'fulfilled' ? pickData(cargoTypes.value) : null
+                    this.chartData.volumes = volumes.status === 'fulfilled' ? pickData(volumes.value) : null
+                }
+            } catch (error) {
+                console.warn('[物畅其流] 场站下钻图表数据请求失败', error)
             }
         },
         async fetchAllFacilities() {
@@ -595,6 +651,7 @@ export default {
             try {
                 const data = pickData(await fetcher({ year: this.year }))
                 if (requestId === this.requestId) this.metricData = data
+                if (this.kind === 'cargo' && requestId === this.requestId) this.loadCargoExtras(requestId)
             } catch (error) {
                 if (requestId === this.requestId) {
                     console.warn(`[物畅其流] ${KIND_TITLES[this.kind]}弹窗接口请求失败`, error)
@@ -606,6 +663,353 @@ export default {
                     this.initialized = true
                 }
             }
+        },
+        // 货运量/周转量分析的非首个 tab：按需加载危险货物、舟山港吞吐量、多式联运数据
+        async loadTabMetric() {
+            const tabId = ++this.tabRequestId
+            const year = this.year
+            const settle = result => result.status === 'fulfilled' ? pickData(result.value) : null
+            try {
+                if (this.kind === 'volume' && this.currentTabIndex === 1) {
+                    const data = pickData(await getDangerAnalysis({ year }))
+                    if (tabId === this.tabRequestId) this.chartData.danger = data
+                } else if (this.kind === 'volume' && this.currentTabIndex === 2) {
+                    const data = pickData(await getPortThroughput({ year }))
+                    if (tabId === this.tabRequestId) this.chartData.throughput = data
+                } else if (this.kind === 'turnover' && this.currentTabIndex === 1) {
+                    const years = []
+                    for (let offset = 4; offset >= 0; offset--) years.push(year - offset)
+                    const [overview, throughput, ...history] = await Promise.allSettled([
+                        getMultimodalOverview({ year }),
+                        getPortThroughput({ year }),
+                        ...years.map(item => getMultimodalOverview({ year: item }))
+                    ])
+                    if (tabId !== this.tabRequestId) return
+                    this.chartData.multimodal = settle(overview)
+                    this.chartData.throughput = settle(throughput)
+                    this.chartData.multimodalYears = history
+                        .map((result, index) => {
+                            const data = settle(result)
+                            return data ? { year: years[index], ...data } : null
+                        })
+                        .filter(Boolean)
+                }
+            } catch (error) {
+                console.warn('[物畅其流] 下钻 tab 数据请求失败', error)
+            }
+        },
+        // 货运分析下钻的图表与明细数据：客货邮排行/站点/线路 + 集卡流向
+        async loadCargoExtras(requestId) {
+            try {
+                const [ranking, sources, stations, routes] = await Promise.allSettled([
+                    getPostCargoTypes({ year: this.year }),
+                    getCargoFlowSources({ year: this.year, cargoType: 'container', direction: 'outbound' }),
+                    getPostStations({ year: this.year, page: 1, pageSize: 100 }),
+                    getPostRoutes({ page: 1, pageSize: 100 })
+                ])
+                if (requestId !== this.requestId) return
+                this.chartData.postCargoTypes = ranking.status === 'fulfilled' ? pickData(ranking.value) : null
+                this.chartData.sources = sources.status === 'fulfilled' ? pickData(sources.value) : null
+                this.chartData.postStations = stations.status === 'fulfilled' ? pickData(stations.value) : null
+                this.chartData.postRoutes = routes.status === 'fulfilled' ? pickData(routes.value) : null
+            } catch (error) {
+                console.warn('[物畅其流] 货运分析下钻数据请求失败', error)
+            }
+        },
+        // ===== 视图构建：货运量/周转量分析的非首个 tab =====
+        buildSubTabView(config) {
+            if (this.kind === 'volume' && this.currentTabIndex === 1) return this.dangerView(config)
+            if (this.kind === 'volume' && this.currentTabIndex === 2) return this.throughputView(config)
+            if (this.kind === 'turnover' && this.currentTabIndex === 1) return this.multimodalView(config)
+            return { analysis: config.analysis, stats: EMPTY_STATS(config.stats || []), charts: config.charts.map(item => ({ ...item, x: [], series: [], data: [] })), tables: [] }
+        },
+        // 危险货物分析：统计卡 + 10 张图表
+        dangerView(config) {
+            const data = this.chartData.danger
+            const overview = (data && data.overview) || {}
+            const statValues = data ? [
+                scaleNum(overview.volume, 1e4),
+                overview.dailyTrips,
+                overview.regionCount,
+                (data.hotRoutes || []).length
+            ] : []
+            return {
+                analysis: config.analysis,
+                stats: config.stats.map(([label, unit], index) => ({
+                    label, unit,
+                    value: data ? formatNumberOrDash(statValues[index]) : '-'
+                })),
+                charts: config.charts.map(chart => this.buildDangerChart(chart, data)),
+                tables: []
+            }
+        },
+        buildDangerChart(chart, data) {
+            const builders = {
+                dangerRegionVolumeYearly: () => this.yearlyRegionChart(data && data.regionVolume, '年运输量', 1e4),
+                dangerRegionVolumeRank: () => this.rankChart(data && data.regionVolumeRank, '年运输量', 1e4),
+                dangerRegionTripsYearly: () => this.yearlyRegionChart(data && data.regionDailyTrips, '日均流量', 1),
+                dangerRegionTripsRank: () => this.rankChart(data && data.regionDailyTripsRank, '日均流量', 1),
+                dangerInternalTrend: () => this.trendLineChart(data && data.internalTrend, '市域内部运输量'),
+                dangerInboundTrend: () => this.trendLineChart(data && data.inboundTrend, '市外流入量'),
+                dangerOutboundTrend: () => this.trendLineChart(data && data.outboundTrend, '流向市外量'),
+                dangerHotRoutes: () => this.hotRouteChart(data && data.hotRoutes),
+                dangerOutboundStats: () => this.outboundStatsChart(data && data.outboundStats),
+                dangerFlowShare: () => this.dangerFlowShareChart(data)
+            }
+            const builder = builders[chart.source]
+            return builder ? { ...chart, ...builder() } : { ...chart, x: [], series: [], data: [] }
+        },
+        // 各区县按年序列：regionVolume / regionDailyTrips 行结构 { name, yearly: { 年份: 值 } }
+        yearlyRegionChart(rows, seriesName, scale) {
+            const list = rows || []
+            const years = [...new Set(list.flatMap(item => Object.keys(item.yearly || {})))].sort()
+            return {
+                x: list.map(item => missText(item.name)),
+                unit: seriesName === '年运输量' ? '万吨' : '辆',
+                series: years.map(year => ({
+                    name: year,
+                    data: list.map(item => scaleNum(item.yearly && item.yearly[year], scale))
+                })).filter(item => item.data.some(hasValue)),
+                data: []
+            }
+        },
+        rankChart(rows, seriesName, scale) {
+            const list = rows || []
+            return {
+                x: list.map(item => missText(item.name)),
+                unit: seriesName === '年运输量' ? '万吨' : '辆',
+                series: [{ name: seriesName, data: list.map(item => scaleNum(item.value, scale)) }],
+                data: []
+            }
+        },
+        trendLineChart(rows, seriesName) {
+            const list = rows || []
+            return {
+                x: list.map(item => missText(item.year)),
+                unit: '万吨',
+                series: [{ name: seriesName, data: list.map(item => scaleNum(item.volume, 1e4)) }],
+                data: []
+            }
+        },
+        hotRouteChart(rows) {
+            const list = (rows || []).slice(0, 8)
+            return {
+                x: list.map(item => `${missText(item.origin)} → ${missText(item.destination)}`),
+                unit: '辆/月',
+                series: [{ name: '月均车流量', data: list.map(item => hasValue(item.monthlyTrips) ? toNum(item.monthlyTrips, null) : null) }],
+                data: []
+            }
+        },
+        outboundStatsChart(rows) {
+            const list = rows || []
+            return {
+                x: list.map(item => missText(item.year)),
+                unit: '万吨',
+                series: [
+                    { name: '市外流入', data: list.map(item => scaleNum(item.inbound, 1e4)) },
+                    { name: '流向市外', data: list.map(item => scaleNum(item.outbound, 1e4)) }
+                ].filter(item => item.data.some(hasValue)),
+                data: []
+            }
+        },
+        // 危险货物流向构成饼图：接口无分货类数据，改用市域内部/市外流入/流向市外三段构成
+        dangerFlowShareChart(data) {
+            if (!data) return { data: [] }
+            const year = String(this.year)
+            const pick = list => {
+                const row = (list || []).find(item => String(item.year) === year)
+                return row ? toNum(row.volume, null) : null
+            }
+            return {
+                data: [
+                    ['市域内部', pick(data.internalTrend)],
+                    ['市外流入', pick(data.inboundTrend)],
+                    ['流向市外', pick(data.outboundTrend)]
+                ]
+                    .filter(([, value]) => hasValue(value))
+                    .map(([name, value]) => ({ name, value: scaleNum(value, 1e4) }))
+            }
+        },
+        // 舟山港吞吐量分析
+        throughputView(config) {
+            const data = this.chartData.throughput
+            const series = (data && data.series) || {}
+            const years = Object.keys(series).sort()
+            const cargoDefs = [
+                ['containerTeu', '集装箱', 1e4],
+                ['oreTonnes', '矿石', 1e8],
+                ['crudeTonnes', '原油', 1e8],
+                ['coalTonnes', '煤炭', 1e8],
+                ['grainTonnes', '粮食', 1e8]
+            ]
+            const charts = config.charts.map(chart => {
+                if (chart.source === 'throughputTotal') {
+                    return {
+                        ...chart, x: years, unit: '亿吨',
+                        series: [{ name: '货物吞吐量', data: years.map(year => scaleNum(series[year] && series[year].totalTonnes, 1e8)) }]
+                    }
+                }
+                if (chart.source === 'throughputByCargo') {
+                    return {
+                        ...chart, x: years, unit: '万TEU / 亿吨',
+                        series: cargoDefs
+                            .map(([key, name, scale]) => ({ name, data: years.map(year => scaleNum(series[year] && series[year][key], scale)) }))
+                            .filter(item => item.data.some(hasValue))
+                    }
+                }
+                return { ...chart, x: [], series: [], data: [] }
+            })
+            return { analysis: config.analysis, stats: EMPTY_STATS(config.stats || []), charts, tables: [] }
+        },
+        // 多式联运分析
+        multimodalView(config) {
+            const data = this.chartData.multimodal
+            const totals = (data && data.yearlyTotals) || {}
+            const yoy = (data && data.yearOnYear) || {}
+            const history = this.chartData.multimodalYears || []
+            const share = this.multimodalContainerShare(data)
+            const statValues = data ? [
+                totals.sea_rail,
+                yoy.sea_rail,
+                totals.sea_river,
+                yoy.sea_river,
+                share
+            ] : []
+            const monthly = (data && data.monthlyTrend) || []
+            const charts = config.charts.map(chart => {
+                if (chart.source === 'multimodalAnnual') {
+                    const years = history.slice().sort((a, b) => Number(a.year) - Number(b.year))
+                    return {
+                        ...chart, x: years.map(item => String(item.year)), unit: '万标箱',
+                        series: ['sea_rail', 'sea_river'].map((key, index) => ({
+                            name: index === 0 ? '海铁联运' : '海河联运',
+                            data: years.map(item => scaleNum(item.yearlyTotals && item.yearlyTotals[key], 1))
+                        }))
+                    }
+                }
+                if (chart.source === 'multimodalMonthly') {
+                    return {
+                        ...chart,
+                        x: monthly.map(item => missText(item.month).slice(5)),
+                        unit: '万标箱',
+                        series: [
+                            { name: '海铁联运', data: monthly.map(item => scaleNum(item.sea_rail, 1)) },
+                            { name: '海河联运', data: monthly.map(item => scaleNum(item.sea_river, 1)) }
+                        ]
+                    }
+                }
+                return { ...chart, x: [], series: [], data: [] }
+            })
+            return {
+                analysis: config.analysis,
+                stats: config.stats.map(([label, unit], index) => ({
+                    label, unit,
+                    value: data ? (index === 1 || index === 3
+                        ? (hasValue(statValues[index]) ? display(toNum(statValues[index])) : '-')
+                        : formatNumberOrDash(statValues[index])) : '-'
+                })),
+                charts,
+                tables: []
+            }
+        },
+        // 多式联运占集装箱吞吐量比重：联运量(万标箱→TEU) ÷ 舟山港集装箱吞吐量(TEU)
+        multimodalContainerShare(data) {
+            if (!data) return null
+            const totals = data.yearlyTotals || {}
+            if (!hasValue(totals.sea_rail) || !hasValue(totals.sea_river)) return null
+            const throughput = this.chartData.throughput
+            const point = throughput && throughput.series && throughput.series[String(data.year)]
+            const teu = point && point.containerTeu
+            if (!hasValue(teu) || toNum(teu, 0) <= 0) return null
+            const teuTotal = (toNum(totals.sea_rail, 0) + toNum(totals.sea_river, 0)) * 1e4
+            return Number(((teuTotal / toNum(teu, 0)) * 100).toFixed(2))
+        },
+        // ===== 场站下钻图表构建 =====
+        buildFacilityCharts() {
+            const data = this.chartData
+            const mode = this.type
+            return this.facilityConfig.charts.map(chart => {
+                if (chart.source === 'cargoTypeVolume') {
+                    const groups = (data.cargoTypes && data.cargoTypes.modes && data.cargoTypes.modes[mode]) || []
+                    return {
+                        ...chart, x: groups.map(item => missText(item.name)), unit: '万吨',
+                        series: [
+                            { name: '货运量', data: groups.map(item => scaleNum(item.volume, 1e4)) },
+                            { name: '发送量', data: groups.map(item => scaleNum(item.sentVolume, 1e4)) }
+                        ].filter(item => item.data.some(hasValue))
+                    }
+                }
+                if (chart.source === 'volumeMonthly') {
+                    const monthly = (data.volumes && data.volumes.monthlyTrend) || {}
+                    const labels = Object.keys(monthly).sort()
+                    return {
+                        ...chart, x: labels, unit: '万吨',
+                        series: [{ name: '运输量', data: labels.map(label => scaleNum(monthly[label] && monthly[label][mode], 1e4)) }]
+                    }
+                }
+                if (chart.source === 'volumeRegionMonthly') {
+                    const regionMonthly = (data.volumes && data.volumes.regionMonthlyTrend) || {}
+                    const labels = Object.keys(regionMonthly['宁波市'] || {}).sort()
+                    return {
+                        ...chart, x: labels, unit: '万吨',
+                        series: Object.keys(regionMonthly).map(region => ({
+                            name: region,
+                            data: labels.map(label => scaleNum(regionMonthly[region][label] && regionMonthly[region][label][mode], 1e4))
+                        }))
+                    }
+                }
+                if (chart.source === 'airCargoShare') {
+                    const share = (data.airportMail && data.airportMail.cargoShare) || []
+                    return { ...chart, data: share.map(item => ({ name: missText(item.name), value: scaleNum(item.value, 1e4) })) }
+                }
+                if (chart.source === 'airMonthly') {
+                    const monthly = (data.airportMail && data.airportMail.monthlyTrend) || {}
+                    const labels = Object.keys(monthly).sort()
+                    return {
+                        ...chart, x: labels, unit: '万吨',
+                        series: [{ name: '货邮吞吐量', data: labels.map(label => scaleNum(monthly[label], 1e4)) }]
+                    }
+                }
+                if (chart.source === 'postalBusinessMonthly' || chart.source === 'postalExpressMonthly') {
+                    const monthly = (data.postalTrend && data.postalTrend.monthlyTrend) || {}
+                    const labels = Object.keys(monthly).sort()
+                    const isBusiness = chart.source === 'postalBusinessMonthly'
+                    return {
+                        ...chart, x: labels,
+                        series: [{
+                            name: isBusiness ? '邮政业务总量' : '快递业务量',
+                            data: labels.map(label => scaleNum(monthly[label] && monthly[label][isBusiness ? 'businessAmount' : 'expressVolume'], 1))
+                        }]
+                    }
+                }
+                return { ...chart, x: [], series: [], data: [] }
+            })
+        },
+        // ===== 货运分析下钻明细表 =====
+        postStationsTable() {
+            const config = CARGO_TABLES[0]
+            const data = this.chartData.postStations
+            const rows = ((data && data.list) || []).map(item => ({
+                key: `${item.name}|${item.level}`,
+                cells: [missText(item.name), missText(item.levelName), display(item.monthVolume), formatNumberOrDash(scaleNum(item.yearVolume, 1e4))],
+                raw: item
+            }))
+            return { ...config, rows }
+        },
+        postRoutesTable() {
+            const config = CARGO_TABLES[1]
+            const data = this.chartData.postRoutes
+            const rows = ((data && data.list) || []).map(item => ({
+                key: item.name,
+                cells: [
+                    missText(item.name),
+                    `${missText(item.origin)} → ${missText(item.destination)}`,
+                    formatNumberOrDash(scaleNum(item.monthlyVolume, 1e4)),
+                    display(item.stationCount)
+                ],
+                raw: item
+            }))
+            return { ...config, rows }
         },
         async loadDistrict() {
             this.initialized = false

@@ -18,8 +18,8 @@ export const FACILITY_CONFIG = {
             ['area', '占地面积', '万㎡'], ['nodeCount', '物流节点数', '个']
         ],
         charts: [
-            { kind: 'bar', title: '公路货物运输量/发送量(分货种)' },
-            { kind: 'line', title: '公路场站运输量月度趋势' }
+            { kind: 'bar', title: '公路货物运输量/发送量(分货种)', source: 'cargoTypeVolume' },
+            { kind: 'line', title: '公路场站运输量月度趋势', source: 'volumeMonthly' }
         ],
         table: { title: '公路货运场站明细', name: '场站名称', volume: '年运输量(万吨)', enterprise: true }
     },
@@ -28,9 +28,9 @@ export const FACILITY_CONFIG = {
         analysis: '统计铁路货运场站数量，并按主要货物、月度及区县分析铁路货运量、发送量和场站吞吐量变化。',
         stats: [['facilityCount', '铁路场站总数', '个'], ['freightStationCount', '铁路货运场站数', '个']],
         charts: [
-            { kind: 'bar', title: '主要货物铁路货运量/发送量' },
-            { kind: 'line', title: '场站主要货物运输量/发送量月度趋势' },
-            { kind: 'line', title: '按月各区县铁路货运场站吞吐量趋势' }
+            { kind: 'bar', title: '主要货物铁路货运量/发送量', source: 'cargoTypeVolume' },
+            { kind: 'line', title: '场站主要货物运输量/发送量月度趋势', source: 'volumeMonthly' },
+            { kind: 'line', title: '按月各区县铁路货运场站吞吐量趋势', source: 'volumeRegionMonthly' }
         ],
         table: { title: '铁路货运场站明细', name: '场站名称', volume: '年吞吐量(万吨)' }
     },
@@ -39,8 +39,8 @@ export const FACILITY_CONFIG = {
         analysis: '统计港口、码头及万吨级企业数量，并按主要货种和月度分析水路货运量、发送量与码头吞吐量。',
         stats: [['portCount', '港口数', '个'], ['dockCount', '码头数', '座'], ['largeEnterpriseCount', '万吨级企业数', '家']],
         charts: [
-            { kind: 'bar', title: '主要货种水路货运量/发送量' },
-            { kind: 'line', title: '各港口码头吞吐量按月趋势' }
+            { kind: 'bar', title: '主要货种水路货运量/发送量', source: 'cargoTypeVolume' },
+            { kind: 'line', title: '各港口码头吞吐量按月趋势', source: 'volumeMonthly' }
         ],
         table: { title: '主要码头明细', name: '码头名称', volume: '年吞吐量(万吨)' }
     },
@@ -49,8 +49,8 @@ export const FACILITY_CONFIG = {
         analysis: '统计民航货邮吞吐量，并按货种和月度分析民航货邮运输结构及变化趋势。',
         stats: [['cargoMailVolume', '年货邮吞吐量', '万吨'], ['waterFreightVolume', '水路货运量', '万吨']],
         charts: [
-            { kind: 'pie', title: '民航货邮货种运输量占比' },
-            { kind: 'line', title: '民航货邮吞吐量月度趋势' }
+            { kind: 'pie', title: '民航货邮货种运输量占比', source: 'airCargoShare' },
+            { kind: 'line', title: '民航货邮吞吐量月度趋势', source: 'airMonthly' }
         ]
     },
     postal: {
@@ -58,8 +58,8 @@ export const FACILITY_CONFIG = {
         analysis: '统计邮政业务总量与快递业务量，并分析两项指标的月度变化趋势。',
         stats: [['businessAmount', '邮政业务总量', '亿元'], ['expressVolume', '快递业务量', '万件']],
         charts: [
-            { kind: 'line', title: '邮政业务总量月度趋势' },
-            { kind: 'line', title: '快递业务量月度趋势' }
+            { kind: 'line', title: '邮政业务总量月度趋势', source: 'postalBusinessMonthly' },
+            { kind: 'line', title: '快递业务量月度趋势', source: 'postalExpressMonthly' }
         ]
     }
 }
@@ -78,24 +78,24 @@ export const VOLUME_TABS = [
         analysis: '对危险货物道路运输进行专项统计，分析各区县运输量、车辆日均流量、市域内外流向、高频线路及货类占比。',
         stats: [['年运输量', '万吨'], ['日均流量', '辆'], ['涉及区县', '个'], ['高频线路', '条']],
         charts: [
-            { kind: 'bar', title: '各区县危货道路运输量统计(按年)' },
-            { kind: 'hbar', title: '各区县危货道路运输量排名(本年度)' },
-            { kind: 'bar', title: '各区县危险运输车辆日均流量统计(按年)' },
-            { kind: 'hbar', title: '各区县危险运输车辆日均流量排名(本年度)' },
-            { kind: 'line', title: '危货市域内部运输量(按年)' },
-            { kind: 'line', title: '危货市外流入量(按年)' },
-            { kind: 'line', title: '危货流向市外量(按年)' },
-            { kind: 'hbar', title: '全市危险运输高频线路分布 TOP8' },
-            { kind: 'bar', title: '危货市外运输情况统计(按年)' },
-            { kind: 'pie', title: '各类危险货物道路运输量占比' }
+            { kind: 'bar', title: '各区县危货道路运输量统计(按年)', source: 'dangerRegionVolumeYearly' },
+            { kind: 'hbar', title: '各区县危货道路运输量排名(本年度)', source: 'dangerRegionVolumeRank' },
+            { kind: 'bar', title: '各区县危险运输车辆日均流量统计(按年)', source: 'dangerRegionTripsYearly' },
+            { kind: 'hbar', title: '各区县危险运输车辆日均流量排名(本年度)', source: 'dangerRegionTripsRank' },
+            { kind: 'line', title: '危货市域内部运输量(按年)', source: 'dangerInternalTrend' },
+            { kind: 'line', title: '危货市外流入量(按年)', source: 'dangerInboundTrend' },
+            { kind: 'line', title: '危货流向市外量(按年)', source: 'dangerOutboundTrend' },
+            { kind: 'hbar', title: '全市危险运输高频线路分布 TOP8', source: 'dangerHotRoutes' },
+            { kind: 'bar', title: '危货市外运输情况统计(按年)', source: 'dangerOutboundStats' },
+            { kind: 'pie', title: '危险货物流向构成占比(本年度)', source: 'dangerFlowShare' }
         ]
     },
     {
         label: '舟山港吞吐量分析',
         analysis: '统计宁波舟山港年度货物吞吐量，并按主要货类对比多年度吞吐量变化。',
         charts: [
-            { kind: 'line', title: '宁波舟山港年度货物吞吐量' },
-            { kind: 'bar', title: '宁波舟山港分货类吞吐量对比(多年度)' }
+            { kind: 'line', title: '宁波舟山港年度货物吞吐量', source: 'throughputTotal' },
+            { kind: 'bar', title: '宁波舟山港分货类吞吐量对比(多年度)', source: 'throughputByCargo' }
         ]
     }
 ]
@@ -115,8 +115,8 @@ export const TURNOVER_TABS = [
         analysis: '统计海铁联运、海河联运运量，按年度与月度划分，分析多年度运量对比和本年度运量节奏。',
         stats: [['海铁联运量', '万标箱'], ['海铁同比', '%'], ['海河联运量', '万标箱'], ['海河同比', '%'], ['占集装箱吞吐量', '%']],
         charts: [
-            { kind: 'bar', title: '多式联运年度运量对比（万标箱）' },
-            { kind: 'line', title: '多式联运月度运量趋势（本年度）' }
+            { kind: 'bar', title: '多式联运年度运量对比（万标箱）', source: 'multimodalAnnual' },
+            { kind: 'line', title: '多式联运月度运量趋势（本年度）', source: 'multimodalMonthly' }
         ]
     }
 ]
@@ -125,12 +125,14 @@ export const CARGO_TABLES = [
     {
         title: '客货邮·站点年月运输量统计',
         cols: ['站点名称', '层级', '本月运输量(件)', '年度累计(万件)'],
-        detailType: 'postStation'
+        detailType: 'postStation',
+        source: 'postStations'
     },
     {
         title: '客货邮·物流线路信息表',
         cols: ['线路名称', '起讫点', '本月业务量(万件)', '线路密度(站/条)'],
-        detailType: 'postLane'
+        detailType: 'postLane',
+        source: 'postRoutes'
     }
 ]
 

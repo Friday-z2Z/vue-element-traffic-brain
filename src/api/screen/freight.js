@@ -275,6 +275,96 @@ export function getCargoFlowsOverview(params) {
     })
 }
 
+// 危险货物道路运输分析查询（货运量分析下钻 tab）
+export function getDangerAnalysis(params) {
+    return request({
+        url: '/v1/freight/danger-analysis',
+        method: 'get',
+        params
+    })
+}
+
+// 货源/流向排名查询（货运分析下钻·集卡流向）cargoType: container/bulk/dangerous/cold；direction: inbound/outbound
+export function getCargoFlowSources(params) {
+    return request({
+        url: '/v1/freight/cargo-flows/sources',
+        method: 'get',
+        params
+    })
+}
+
+// 邮政快递月度趋势查询（业务总量/快递业务量/邮政业务量）
+export function getPostalTrend(params) {
+    return request({
+        url: '/v1/freight/postal/trend',
+        method: 'get',
+        params
+    })
+}
+
+// 分货种货运量及发送量查询（公路/水路/铁路，货运场站下钻图表）
+export function getCargoTypeVolumes(params) {
+    return request({
+        url: '/v1/freight/cargo-types',
+        method: 'get',
+        params
+    })
+}
+
+// 机场货邮月度吞吐查询（月度趋势 + 货类占比）
+export function getAirportMail(params) {
+    return request({
+        url: '/v1/freight/airport-mail',
+        method: 'get',
+        params
+    })
+}
+
+// 宁波舟山港年度吞吐量查询（总量与分货类，近五年）
+export function getPortThroughput(params) {
+    return request({
+        url: '/v1/freight/atlas/throughput',
+        method: 'get',
+        params
+    })
+}
+
+// 多式联运总览查询（海铁/海河联运年度与月度运量）
+export function getMultimodalOverview(params) {
+    return request({
+        url: '/v1/freight/multimodal/overview',
+        method: 'get',
+        params
+    })
+}
+
+// 客货邮站点年月运输量统计查询（货运分析下钻明细表）
+export function getPostStations(params) {
+    return request({
+        url: '/v1/freight/post/stations',
+        method: 'get',
+        params
+    })
+}
+
+// 客货邮物流线路分页查询（货运分析下钻明细表）
+export function getPostRoutes(params) {
+    return request({
+        url: '/v1/freight/post/routes',
+        method: 'get',
+        params
+    })
+}
+
+// 客货邮运输货物类型排行查询（货运分析下钻图表）
+export function getPostCargoTypes(params) {
+    return request({
+        url: '/v1/freight/post/cargo-types',
+        method: 'get',
+        params
+    })
+}
+
 // ============ 物畅其流接口 / 模块总览与共用地图 ============
 
 // 物畅其流总览查询（port / capacity / volumes / parking 四块汇总）
