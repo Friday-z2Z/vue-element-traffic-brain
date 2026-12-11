@@ -19,7 +19,7 @@ import PortRiskSituation from './components/PortRiskSituation'
 import PortSafetyDynamic from './components/PortSafetyDynamic'
 import { warningStats, forceStats } from './data'
 import { getPortWarningsOverview, getResourcesOverview } from '@/api/screen/emergency'
-import { formatValue } from '../../constants'
+import { formatValue, distributionValues } from '../../constants'
 
 // 「今日预警」按当天区间查询；dateTo 为开区间，需传次日才能取到当天数据
 function today() {
@@ -72,19 +72,19 @@ export default {
             getPortWarningsOverview({ dateFrom: today(), dateTo: tomorrow() }).then(res => {
                 const data = res.data || {}
                 const overview = data.overview || {}
-                const typeDist = (data.distribution && data.distribution.type) || {}
+                const typeDist = distributionValues(data.distribution && data.distribution.type)
                 this.warningsTotal = formatValue(overview.total)
                 this.warningValues = warningStats.reduce((acc, item) => {
-                    acc[item.key] = formatValue(typeDist[item.key])
+                    acc[item.key] = formatValue(typeDist[item.key] == null && data.dataState === 'AVAILABLE' ? 0 : typeDist[item.key])
                     return acc
                 }, {})
             }).catch(() => {})
             // 港口应急力量：/resources/overview?domain=port 的 distribution.type
             getResourcesOverview({ domain: 'port' }).then(res => {
                 const data = res.data || {}
-                const typeDist = (data.distribution && data.distribution.type) || {}
+                const typeDist = distributionValues(data.distribution && data.distribution.type, 'totalQuantity')
                 this.forceValues = forceStats.reduce((acc, item) => {
-                    acc[item.key] = formatValue(typeDist[item.key])
+                    acc[item.key] = formatValue(typeDist[item.key] == null && data.dataState === 'AVAILABLE' ? 0 : typeDist[item.key])
                     return acc
                 }, {})
             }).catch(() => {})

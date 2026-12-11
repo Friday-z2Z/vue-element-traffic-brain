@@ -19,7 +19,7 @@ import RoadRiskWarning from './components/RoadRiskWarning'
 import RoadEmergencyEvent from './components/RoadEmergencyEvent'
 import { situationStats, forceStats } from './data'
 import { getRoadEmergencyOverview } from '@/api/screen/emergency'
-import { formatValue } from '../../constants'
+import { formatValue, distributionValues } from '../../constants'
 
 export default {
     name: 'RoadEmergency',
@@ -67,7 +67,7 @@ export default {
                 this.overview = data
                 const events = (data.events && data.events.overview) || {}
                 const warnings = (data.warnings && data.warnings.overview) || {}
-                const resourceTypes = (data.resources && data.resources.distribution && data.resources.distribution.type) || {}
+                const resourceTypes = distributionValues(data.resources && data.resources.distribution && data.resources.distribution.type, 'totalQuantity')
                 this.situationValues = {
                     response: formatValue((Number(events.pendingCount) || 0) + (Number(events.processingCount) || 0)),
                     warning: formatValue(warnings.pendingCount),
@@ -76,7 +76,7 @@ export default {
                     disposalRate: formatValue(events.disposalRate)
                 }
                 this.forceValues = forceStats.reduce((acc, item) => {
-                    acc[item.key] = formatValue(resourceTypes[item.key])
+                    acc[item.key] = formatValue(resourceTypes[item.key] == null && data.resources && data.resources.dataState === 'AVAILABLE' ? 0 : resourceTypes[item.key])
                     return acc
                 }, {})
             }).catch(() => {})
