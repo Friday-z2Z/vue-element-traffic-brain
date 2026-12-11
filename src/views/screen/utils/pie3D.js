@@ -70,13 +70,15 @@ export function buildPie3DSeries(data, options = {}) {
     } = options
     const radius = Math.max(0, Math.min(innerRadius, 0.95))
     const k = (1 - radius) / (1 + radius)
-    const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
-    const maxValue = Math.max(...data.map(item => Number(item.value) || 0), 1)
+    // ratioValue 可单独控制扇区占比，value 仍用于 tooltips / 外部展示
+    const getRatioValue = item => Number(item.ratioValue === undefined ? item.value : item.ratioValue) || 0
+    const total = data.reduce((sum, item) => sum + getRatioValue(item), 0)
+    const maxValue = Math.max(...data.map(getRatioValue), 1)
     const overlapRatio = overlap / TAU
 
     let startValue = 0
     return data.map((item, index) => {
-        const value = Number(item.value) || 0
+        const value = getRatioValue(item)
         const startRatio = total ? startValue / total : 0
         const endValue = startValue + value
         const endRatio = total ? Math.min(1, endValue / total + overlapRatio) : 0
@@ -144,7 +146,7 @@ export function buildPie3DOption(data, options = {}) {
             formatter: e => {
                 const item = data.find(d => d.name === e.seriesName) || {}
                 const value = Number(item.value) || 0
-                const percent = total ? ((value / total) * 100).toFixed(percentDigits) : (0).toFixed(percentDigits)
+                const percent = item.percent || (total ? ((value / total) * 100).toFixed(percentDigits) : (0).toFixed(percentDigits))
                 return `${e.marker}${e.seriesName}<br />${value}${unit ? ' ' + unit : ''} ${percent}%`
             }
         },

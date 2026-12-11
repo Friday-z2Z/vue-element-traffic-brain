@@ -16,14 +16,19 @@
                 </svg>
             </span>
             <span class="bus-punctuality__info">
-                <span class="bus-punctuality__label">{{ item.label }} · 发车正点率</span>
+                <span class="bus-punctuality__label">
+                    <b class="is-label">{{ item.label }}</b>
+                    <span class="is-dot">·</span>
+                    <b class="is-action">发车</b>
+                    <span class="is-suffix">正点率</span>
+                </span>
                 <span class="bus-punctuality__value">{{ item.depart }}<em>%</em></span>
             </span>
 
-            <!-- 发车 → 到达 推进折线 -->
+            <!-- 发车 → 到达 横向箭头 -->
             <svg class="bus-punctuality__arrow" viewBox="0 0 64 16" fill="none" aria-hidden="true">
-                <path d="M0 13h46l8-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                <path d="M50 4l6 2-4 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M0 8h54" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M48 2l8 6-8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
 
             <span class="bus-punctuality__icon is-flag">
@@ -34,7 +39,12 @@
                 </svg>
             </span>
             <span class="bus-punctuality__info">
-                <span class="bus-punctuality__label">{{ item.label }} · 到达正点率</span>
+                <span class="bus-punctuality__label">
+                    <b class="is-label">{{ item.label }}</b>
+                    <span class="is-dot">·</span>
+                    <b class="is-action">到达</b>
+                    <span class="is-suffix">正点率</span>
+                </span>
                 <span class="bus-punctuality__value">{{ item.arrive }}<em>%</em></span>
             </span>
         </div>
@@ -84,13 +94,19 @@ export default {
     align-items: center;
     gap: 10px;
     min-width: 0;
+    overflow: hidden;
+
+    & + & {
+        margin-top: 10px;
+    }
 
     &.is-purple .bus-punctuality__icon {
         background: linear-gradient(180deg, #8a6cf0 0%, #7c5cff 100%);
     }
 
     &.is-purple .bus-punctuality__arrow,
-    &.is-purple .bus-punctuality__value {
+    &.is-purple .bus-punctuality__value,
+    &.is-purple .bus-punctuality__label .is-action {
         color: #6d4fd1;
     }
 }
@@ -114,9 +130,30 @@ export default {
 }
 
 .bus-punctuality__label {
+    display: flex;
+    align-items: center;
     font-size: 12px;
-    color: #3e5274;
+    line-height: 1.2;
     white-space: nowrap;
+
+    .is-label {
+        color: #172b4d;
+        font-weight: 700;
+    }
+
+    .is-dot {
+        margin: 0 4px;
+        color: #97a8bf;
+    }
+
+    .is-action {
+        color: #2d87ff;
+        font-weight: 700;
+    }
+
+    .is-suffix {
+        color: #71839c;
+    }
 }
 
 .bus-punctuality__value {
@@ -136,8 +173,11 @@ export default {
 }
 
 .bus-punctuality__arrow {
-    flex: 1 1 auto;
-    min-width: 24px;
+    flex: 0 1 100px;
+    width: 100px;
+    min-width: 48px;
+    height: 16px;
+    margin: 0 auto;
     color: #2d87ff;
 }
 </style>
