@@ -53,10 +53,16 @@ export default {
             type: Array,
             required: true
         },
+        // 横轴刻度（月度走势/时段分布等自定义类目）；默认沿用订单量的一周 mock
         // 横轴标签（默认一周维度，可传年份等自定义）
         labels: {
             type: Array,
             default: () => chartDays
+        },
+        // 数据点数值标签；点位密集的时段图可关闭
+        showLabel: {
+            type: Boolean,
+            default: true
         },
         // 是否平滑曲线（甬路品质默认平滑，危险运输运行状态为折线）
         smooth: {
@@ -129,7 +135,7 @@ export default {
                         symbol: buildThumb(this.lineColor),
                         symbolSize: 12,
                         data: values,
-                        label: valueLabel({ color: this.darkColor }),
+                        label: this.showLabel ? valueLabel({ color: this.darkColor }) : { show: false },
                         lineStyle: { color: this.lineColor, width: 3 },
                         itemStyle: { color: this.lineColor },
                         areaStyle: {

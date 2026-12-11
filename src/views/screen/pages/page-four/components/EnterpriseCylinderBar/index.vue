@@ -1,7 +1,7 @@
 <template>
     <div class="enterprise-progress-bars">
         <div v-if="showLegend" class="enterprise-progress-bars__legend">
-            <div v-for="item in series" :key="item.name" class="enterprise-progress-bars__legend-item">
+            <div v-for="item in legendItems" :key="item.name" class="enterprise-progress-bars__legend-item">
                 <i :style="{ background: item.topColor || item.color }" />
                 <span>{{ item.name }}</span>
             </div>
@@ -153,7 +153,8 @@ export default {
             type: Number,
             default: 800
         },
-        // 纵轴下限：变化量等含负值的数据传负数（默认 0 保持原行为）
+        // 纵轴下限：变化量等含负值的数据传负数（默认 0 保持原行为）；
+        // 叠加含负值折线（如环比增速）时也传此值
         min: {
             type: Number,
             default: 0
@@ -174,6 +175,20 @@ export default {
         stack: {
             type: Boolean,
             default: false
+        },
+        // 叠加折线系列（如环比增速）：{ name, color, data }，与立方柱共用类目轴与数值轴
+        line: {
+            type: Object,
+            default: null
+        }
+    },
+    computed: {
+        legendItems() {
+            const items = this.series.map(item => ({ name: item.name, color: item.color, topColor: item.topColor }))
+            if (this.line && this.line.name) {
+                items.push({ name: this.line.name, color: this.line.color, topColor: this.line.color })
+            }
+            return items
         }
     },
     watch: {
@@ -194,6 +209,9 @@ export default {
         },
         stack() {
             this.renderChart(true)
+        },
+        line() {
+            this.renderChart(true)
         }
     },
     mounted() {
@@ -211,11 +229,16 @@ export default {
                 tooltip: tooltip({
                     axisPointer: { type: 'shadow' },
                     formatter: params => {
-                        const visible = params.filter(point => typeof point.value === 'number')
-                        if (!visible.length) return ''
-                        return [visible[0].axisValue, ...visible.map(
-                            point => `${point.marker}${point.seriesName}：${point.value}`
-                        )].join('<br />')
+                        // custom 系列为 [index, value] 数据对，折线为标量：统一取数值维度
+                        const points = params.filter(point => {
+                            const v = point.value
+                            return Array.isArray(v) ? typeof v[1] === 'number' : typeof v === 'number'
+                        })
+                        if (!points.length) return ''
+                        return [points[0].axisValue, ...points.map(point => {
+                            const v = Array.isArray(point.value) ? point.value[1] : point.value
+                            return `${point.marker}${point.seriesName}：${v}`
+                        })].join('<br />')
                     }
                 }),
                 grid: grid({ left: 0, right: 0, top: 24, bottom: 0, containLabel: true }),
@@ -238,7 +261,9 @@ export default {
                     return {
                         name: item.name,
                         type: 'custom',
-                        data: item.data || [],
+                        // 数据对 [类目索引, 数值] + encode：custom 系列参与 axis 触发 tooltip 的前提
+                        data: (item.data || []).map((value, dataIndex) => [dataIndex, value]),
+                        encode: { x: 0, y: 1 },
                         renderItem: createRenderItem(
                             buildPalette(item.topColor || item.color),
                             offset,
@@ -248,7 +273,17 @@ export default {
                         itemStyle: { color: item.topColor || item.color },
                         z: 2 + index
                     }
-                })
+                }).concat(this.line && Array.isArray(this.line.data) ? [{
+                    // 叠加折线：置于立方柱之上
+                    name: this.line.name,
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'emptyCircle',
+                    data: this.line.data,
+                    lineStyle: { width: 2, color: this.line.color },
+                    itemStyle: { color: this.line.color },
+                    z: 10
+                }] : [])
             }
         }
     }

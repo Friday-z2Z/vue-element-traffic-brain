@@ -1,6 +1,6 @@
 <template>
     <div class="yard-facility">
-        <!-- 双图：堆场堆存率分析 + 堆场堆箱量排名前七（接口未就绪，原型假数据） -->
+        <!-- 堆场快照统计 -->
         <div class="yard-facility__charts">
             <section v-for="panel in panels" :key="panel.title" class="yard-facility__card yard-facility__chart-card">
                 <div class="yard-facility__card-head">
@@ -26,7 +26,7 @@
                 <div class="yard-facility__row yard-facility__row--head" :style="gridStyleOf(columns.length)">
                     <span v-for="column in columns" :key="column">{{ column }}</span>
                 </div>
-                <div v-for="row in filteredRows" :key="row[0]" class="yard-facility__row yard-facility__row--clickable" :style="gridStyleOf(columns.length)" @click="emitDetail(row)">
+                <div v-for="row in filteredRows" :key="row.record.id" class="yard-facility__row yard-facility__row--clickable" :style="gridStyleOf(columns.length)" @click="emitDetail(row)">
                     <span v-for="(cell, index) in row" :key="index">{{ cell }}</span>
                 </div>
                 <div v-if="!filteredRows.length" class="yard-facility__empty">暂无匹配的堆场</div>
@@ -37,25 +37,8 @@
 
 <script>
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-
-// 设施情况（堆场）弹窗：接口未就绪，按新版原型用假数据搭建（双图 + 堆场使用列表）
-const YARDS = ['北一集司堆场', '北三集司堆场', '甬江物流堆场', '大榭招商堆场', '镇海储运堆场', '招宝山储运堆场']
-// 堆存率（%）：按利用率降序
-const STORAGE_RATES = [88, 76, 68, 60, 52, 46]
-// 堆箱量排名前七（TEU）
-const TOP_YARDS = [...YARDS, '梅山保税堆场']
-const BOX_VOLUMES = [45, 62, 55, 75, 48, 70, 58]
-const LIST_ROWS = [
-    ['北一集司堆场', '北仑区', '5,121', '129'],
-    ['北三集司堆场', '北仑区', '5,988', '171'],
-    ['甬江物流堆场', '北仑区', '4,697', '310'],
-    ['大榭招商堆场', '北仑区', '5,386', '409'],
-    ['镇海储运堆场', '镇海区', '3,141', '423'],
-    ['招宝山储运堆场', '北仑区', '11,035', '361'],
-    ['梅山保税堆场', '北仑区', '6,742', '288'],
-    ['北仑集运堆场', '北仑区', '4,238', '195'],
-    ['霞浦物流堆场', '北仑区', '3,865', '240']
-]
+import { getFacilitySnapshots } from '@/api/screen/freight'
+import { getBusinessYear, getBusinessMonth } from '../../utils'
 
 const BAR_STYLE = {
     borderRadius: [4, 4, 0, 0],
@@ -74,23 +57,38 @@ const BAR_STYLE = {
 
 export default {
     name: 'YardFacility',
+    props: { regionCode: { type: String, default: '' }},
     data() {
         return {
-            panels: [
-                { ref: 'rateChart', title: '堆场堆存率分析', tags: ['易港通'], names: YARDS, values: STORAGE_RATES, unit: '%' },
-                { ref: 'volumeChart', title: '堆场堆箱量排名前七(TEU)', tags: ['易港通', '日更新'], names: TOP_YARDS, values: BOX_VOLUMES, unit: ' TEU' }
-            ],
             columns: ['堆场名称', '所在区县', '箱区容量(TEU)', '今日预约'],
             keyword: '',
-            rows: LIST_ROWS,
+            records: [],
             chartMap: {}
         }
     },
     computed: {
+        panels() {
+            const rates = this.records.filter(r => r.occupied != null && Number(r.capacity) > 0).map(r => ({ name: r.name, value: Number((Number(r.occupied) / Number(r.capacity) * 100).toFixed(1)) })).sort((a, b) => b.value - a.value).slice(0, 7)
+            const volumes = this.records.filter(r => r.occupied != null).map(r => ({ name: r.name, value: Number(r.occupied) })).sort((a, b) => b.value - a.value).slice(0, 7)
+            return [
+                { ref: 'rateChart', title: '堆场堆存率分析', tags: ['易港通'], names: rates.map(r => r.name), values: rates.map(r => r.value), unit: '%' },
+                { ref: 'volumeChart', title: '堆场堆箱量排名前七(TEU)', tags: ['易港通', '日更新'], names: volumes.map(r => r.name), values: volumes.map(r => r.value), unit: ' TEU' }
+            ]
+        },
+        rows() {
+            return this.records.map(record => {
+                const row = [record.name || '-', record.regionName || '-', record.capacity == null ? '-' : Number(record.capacity).toLocaleString(), record.reservationCount == null ? '-' : Number(record.reservationCount).toLocaleString()]
+                row.record = record
+                return row
+            })
+        },
         filteredRows() {
             if (!this.keyword) return this.rows
             return this.rows.filter(row => String(row[0]).includes(this.keyword))
         }
+    },
+    watch: {
+        panels() { this.panels.forEach(panel => { if (this.chartMap[panel.ref]) this.renderChart(this.chartMap[panel.ref], panel) }) }
     },
     mounted() {
         this.$nextTick(() => {
@@ -103,21 +101,32 @@ export default {
                 this.renderChart(chart, panel)
             })
         })
+        this.loadRecords()
     },
     beforeDestroy() {
         Object.values(this.chartMap).forEach(chart => chart.dispose())
         this.chartMap = {}
     },
     methods: {
+        async loadRecords() {
+            try {
+                const filters = { year: getBusinessYear(), month: getBusinessMonth() }
+                if (this.regionCode) filters.regionCode = this.regionCode
+                this.records = await getFacilitySnapshots('yard', filters)
+            } catch (err) {
+                this.records = []
+                console.warn('[甬港畅通] 堆场记录查询失败', err)
+            }
+        },
         // 行点击 → 上抛堆场详情数据（名称/区县/箱区容量/今日预约）
         emitDetail(row) {
-            this.$emit('detail', { name: row[0], regionName: row[1], capacity: row[2], reservation: row[3] })
+            this.$emit('detail', row.record)
         },
         gridStyleOf() {
             return { gridTemplateColumns: '2fr 1fr 1.3fr 1fr' }
         },
         renderChart(chart, panel) {
-            const max = Math.max(...panel.values)
+            const max = Math.max(0, ...panel.values)
             chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -130,7 +139,7 @@ export default {
                     axisLabel: axisLabel({ fontSize: 10, interval: 0, rotate: 30 })
                 }),
                 yAxis: valueAxis({
-                    max: panel.unit === '%' ? 100 : Math.ceil(max / 20) * 20,
+                    max: panel.unit === '%' ? 100 : (max ? Math.ceil(max / 20) * 20 : undefined),
                     axisLabel: axisLabel({ fontSize: 10 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }),

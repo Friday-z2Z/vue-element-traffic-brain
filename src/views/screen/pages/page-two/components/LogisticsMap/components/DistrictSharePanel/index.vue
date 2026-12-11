@@ -1,5 +1,8 @@
 <template>
     <ScreenPanel fill class="district-share" title="各区县场地占比情况" :body-padding="14">
+        <template #extra>
+            <button type="button" class="logistics-drill-entry" @click="$emit('drill', { kind: 'district', initialTab: activeKey })">查看详情&gt;</button>
+        </template>
         <div class="district-share__tabs">
             <button
                 v-for="tab in tabs"

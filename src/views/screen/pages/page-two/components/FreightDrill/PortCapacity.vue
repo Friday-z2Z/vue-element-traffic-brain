@@ -15,56 +15,115 @@
             <div class="capacity__tabs"><button v-for="item in ['整体运输能力', '效率分析']" :key="item" type="button" :class="{ active: tab === item }" @click="switchTab(item)">{{ item }}</button></div>
             <section class="capacity__card"><h4>{{ tab === '整体运输能力' ? '货代船代企业数量' : '港口运输效率' }} <small>易港通</small></h4><div class="capacity__stats"><div v-for="item in stats" :key="item[0]"><span>{{ item[0] }}</span><strong>{{ item[1] }}<small>{{ item[2] }}</small></strong></div></div></section>
             <div class="capacity__charts">
-                <section class="capacity__card"><h4>{{ tab === '整体运输能力' ? '港口运输量统计' : '单车进出港运输次数统计' }} <small>{{ tab === '整体运输能力' ? '宁波舟山港集团' : '易港通' }}</small></h4><div class="capacity__segments"><button v-for="item in periods" :key="item" type="button" :class="{ active: period === item }" @click="setPeriod(item)">{{ item }}</button></div><div ref="chart1" class="capacity__chart" /></section>
-                <section class="capacity__card"><h4>{{ tab === '整体运输能力' ? '货代/船代企业区域分布' : '提箱时长分布（预约→提箱）' }} <small>易港通</small></h4><div ref="chart2" class="capacity__chart" /></section>
+                <section class="capacity__card"><h4>{{ tab === '整体运输能力' ? '提箱单货物重量统计（近13日）' : '单车进出港运输次数统计' }} <small>{{ tab === '整体运输能力' ? '提箱单' : '提箱作业' }}</small></h4><div class="capacity__segments"><button v-for="item in periods" :key="item" type="button" :class="{ active: period === item }" @click="setPeriod(item)">{{ item }}</button></div><div ref="chart1" class="capacity__chart" /></section>
+                <section class="capacity__card"><h4>{{ tab === '整体运输能力' ? '企业区域分布' : '提箱时长分布（预约→提箱）' }} <small>易港通</small></h4><div ref="chart2" class="capacity__chart" /></section>
             </div>
             <section v-if="tab === '效率分析'" class="capacity__card"><h4>平均提箱时长月度趋势 <small>小时</small></h4><div ref="chart3" class="capacity__chart" /></section>
-            <section v-else class="capacity__card"><h4>货代/船代企业清单(TOP8) <small>易港通</small><small>共 {{ filtered.length }} 条</small><button class="capacity__export" type="button" @click="exportRows('货代船代企业清单', filtered, ['企业名称', '类型', '年业务量'])">导出</button></h4><div class="capacity__filter">企业名称 <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" /></div><div class="capacity__table capacity__table--list"><div class="capacity__row capacity__row--head"><span>企业名称</span><span>类型</span><span>年业务量</span></div><div v-for="row in filtered" :key="row[0]" class="capacity__row capacity__row--click" @click="openDetail(row)"><span>{{ row[0] }}</span><span>{{ row[1] }}</span><span>{{ row[2] }}</span></div><div v-if="!filtered.length" class="capacity__empty">暂无匹配企业</div></div></section>
+            <section v-else class="capacity__card"><h4>货代/船代企业清单(TOP8) <small>易港通</small><small>共 {{ filtered.length }} 条</small><button class="capacity__export" type="button" @click="exportRows('货代船代企业清单', filtered.map(row => row.slice(0, 3)), ['企业名称', '类型', '年业务量'])">导出</button></h4><div class="capacity__filter">企业名称 <el-input v-model.trim="keyword" size="mini" clearable placeholder="请输入关键词" /></div><div class="capacity__table capacity__table--list"><div class="capacity__row capacity__row--head"><span>企业名称</span><span>类型</span><span>年业务量</span></div><div v-for="row in filtered" :key="row[3].id" class="capacity__row capacity__row--click" @click="openDetail(row)"><span>{{ row[0] }}</span><span>{{ row[1] }}</span><span>{{ row[2] }}</span></div><div v-if="!filtered.length" class="capacity__empty">暂无匹配企业</div></div></section>
         </template>
     </div>
 </template>
 <script>
-const ENTERPRISES = [
-    ['宁波安能运输有限公司', '货代', '1.9万TEU'], ['宁波宏远物流有限公司', '货代', '2.4万TEU'], ['宁波海港供应链有限公司', '船代', '2.8万TEU'], ['宁波顺通物流有限公司', '货代', '3.2万TEU'], ['宁波中远海运船务代理有限公司', '船代', '3.6万TEU'], ['宁波港东南物流集团有限公司', '货代', '4.1万TEU'], ['宁波北仑第三集装箱码头有限公司', '船代', '4.7万TEU'], ['宁波舟山港股份有限公司', '货代', '5.6万TEU']
-]
-const MONTHS = Array.from({ length: 12 }, (_, i) => `${i + 1}月`)
-const VOLUMES = { 日: [['07-17', '07-18', '07-19', '07-20', '07-21', '07-22', '07-23', '07-24', '07-25', '07-26', '07-27', '07-28', '07-29'], [42, 37, 45, 40, 38, 46, 39, 41, 47, 38, 39, 45, 42]], 月: [MONTHS, [1012, 975, 1088, 1042, 1106, 1058, 997, 1060, 1120, 1032, 1048, 1102]], 季: [['Q1', 'Q2', 'Q3', 'Q4'], [3075, 3208, 3175, 3208]] }
+import request from '@/utils/request'
+import { getPortRecords } from '@/api/screen/freight'
+import { getBusinessYear, pickData } from '../../utils'
+
 export default {
     name: 'PortCapacity',
-    data() { return { tab: '整体运输能力', period: '日', keyword: '', selected: null, charts: [] } },
+    data() { return { tab: '整体运输能力', period: '日', keyword: '', selected: null, charts: [], capacity: {}, pickup: {}, agencies: [], efficiency: [], asOfDate: '', version: '', annual: [], partnerRecords: [] } },
     computed: {
-        periods() { return this.tab === '整体运输能力' ? ['日', '月', '季'] : ['月', '季'] },
-        stats() { return this.tab === '整体运输能力' ? [['货代企业数量', '1,862', '家'], ['船代企业数量', '268', '家'], ['本月新增备案', '36', '家'], ['年业务量过亿企业', '84', '家']] : [['单车月均进出港次数', '38.6', '次'], ['平均提箱时长', '2.6', '小时'], ['预约提箱准时率', '92.4', '%'], ['堆场倒短平均耗时', '48', '分钟']] },
-        filtered() { return ENTERPRISES.filter(row => row[0].includes(this.keyword)) },
-        detailStats() { return [['年业务量', this.selected[2]], ['企业类型', this.selected[1]], ['合作船公司', '8 家'], ['备案状态', '正常备案']] },
-        detailFields() { return [['企业名称', this.selected[0]], ['统一社会信用代码', '91330206MA2A12345X'], ['企业类型', this.selected[1]], ['法定代表人', '陈建国'], ['注册地址', '宁波市北仑区港口路88号'], ['成立日期', '2012-06-12'], ['经营范围', '国际货运代理、无船承运、报关报检'], ['年业务量', this.selected[2]], ['备案编号', 'BA202601'], ['备案状态', '正常备案'], ['联系人 / 电话', '陈晓东 0574-86810460']] },
-        annualRows() { const value = parseFloat(this.selected[2]); return [0.72, 0.84, 0.94, 1.02, 1].map((n, i) => [2022 + i, (value * n).toFixed(1), ['—', '+16.7%', '+11.9%', '+8.5%', '-2.0%'][i], ['欧洲线', '美西线', '东南亚线', '日韩线', '中东线'][i]]) },
-        partners() { return [['宁波远洋运输有限公司', '船公司', '12,800', '8年'], ['宁波海港物流有限公司', '货主', '8,600', '6年'], ['宁波甬舟供应链有限公司', '同行货代', '6,200', '5年'], ['宁波通达报关有限公司', '报关行', '4,800', '4年'], ['宁波港区集卡车队', '车队', '3,600', '3年'], ['宁波港口仓储有限公司', '仓储', '2,800', '3年']] }
+        periods() { return this.tab === '整体运输能力' ? ['日'] : ['月'] },
+        latestEfficiency() {
+            if (!this.efficiency.length) return {}
+            const dates = this.efficiency.map(r => r.recordDate).filter(Boolean).sort()
+            const rows = this.efficiency.filter(r => r.recordDate === dates[dates.length - 1])
+            return rows.length === 1 ? rows[0] : {}
+        },
+        stats() {
+            if (this.tab !== '整体运输能力') {
+                const item = this.latestEfficiency
+                return [['单车月均进出港次数', item.avgTrips == null ? '-' : item.avgTrips, '次'], ['平均提箱时长', this.pickup.avgHours == null ? '-' : this.pickup.avgHours, '小时'], ['预约提箱准时率', item.onTimeRate == null ? '-' : item.onTimeRate, '%'], ['堆场倒短平均耗时', item.shuttleMinutes == null ? '-' : item.shuttleMinutes, '分钟']]
+            }
+            if (!this.version || !this.agencies.length) return [['货代企业数量', '-', '家'], ['船代企业数量', '-', '家'], ['本月新增备案', '-', '家'], ['年业务量过亿企业', '-', '家']]
+            const month = this.asOfDate.slice(0, 7)
+            return [['货代企业数量', this.agencies.filter(r => r.agencyType === 'freight_agent').length, '家'], ['船代企业数量', this.agencies.filter(r => r.agencyType === 'shipping_agent').length, '家'], ['本月新增备案', month && this.agencies.every(r => r.registeredDate) ? this.agencies.filter(r => r.registeredDate.slice(0, 7) === month).length : '-', '家'], ['年业务量过亿企业', this.agencies.some(r => r.annualVolume == null) ? '-' : this.agencies.filter(r => Number(r.annualVolume) >= 100000000).length, '家']]
+        },
+        filtered() {
+            return this.agencies.filter(r => !this.keyword || String(r.name || '').includes(this.keyword)).slice().sort((a, b) => Number(b.annualVolume || 0) - Number(a.annualVolume || 0)).slice(0, 8).map(r => [r.name || '-', ({ freight_agent: '货代', shipping_agent: '船代' })[r.agencyType] || '-', r.annualVolume == null ? '-' : r.annualVolume, r])
+        },
+        detailStats() {
+            const r = this.selected && this.selected[3] || {}
+            return [['企业类型', this.selected ? this.selected[1] : '-'], ['年业务量（TEU）', r.annualVolume == null ? '-' : r.annualVolume], ['从业人数', r.staffCount == null ? '-' : r.staffCount], ['备案日期', r.registeredDate || '-']]
+        },
+        detailFields() {
+            const r = this.selected && this.selected[3] || {}
+            return [['企业名称', r.name || '-'], ['企业编码', r.recordCode || '-'], ['所在区县', r.regionName || '-'], ['注册地址', r.address || '-'], ['联系人', r.contact || '-'], ['联系电话', r.phone || '-'], ['主要航线', r.mainRoute || '-']]
+        },
+        annualRows() { return this.annual.map(r => [String(r.recordDate || '').slice(0, 4), r.annualVolume == null ? '-' : (Number(r.annualVolume) / 10000).toFixed(2), r.yearOnYear == null ? '-' : r.yearOnYear + '%', r.mainRoute || '-']) },
+        partners() { return this.partnerRecords.map(r => [r.partnerName || '-', r.partnerType || '-', r.annualVolume == null ? '-' : r.annualVolume, r.cooperationYears == null ? '-' : r.cooperationYears]) }
     },
-    mounted() { this.renderCharts(); window.addEventListener('resize', this.resizeCharts) },
+    async mounted() {
+        window.addEventListener('resize', this.resizeCharts)
+        const params = { year: getBusinessYear() }
+        try {
+            const result = await getPortRecords('/v1/freight/port/agencies', params)
+            this.agencies = result.records
+            this.version = result.meta && result.meta.dataVersion || ''
+            this.asOfDate = result.meta && result.meta.asOfDate || ''
+            if (this.version) params.dataVersion = this.version
+        } catch (err) { console.warn('[甬港畅通] 货代船代查询失败', err) }
+        if (this._isDestroyed) return
+        Promise.all([
+            request({ url: '/v1/freight/port/capacity-details', method: 'get', params }).then(res => { this.capacity = pickData(res) || {} }).catch(err => console.warn('[甬港畅通] 运输能力查询失败', err)),
+            request({ url: '/v1/freight/port/pickup-efficiency', method: 'get', params }).then(res => { this.pickup = pickData(res) || {} }).catch(err => console.warn('[甬港畅通] 提箱效率查询失败', err)),
+            getPortRecords('/v1/freight/port/efficiency-statistics', params).then(result => { this.efficiency = result.records }).catch(err => console.warn('[甬港畅通] 效率统计查询失败', err))
+        ]).then(() => this.$nextTick(this.renderCharts))
+    },
     beforeDestroy() { window.removeEventListener('resize', this.resizeCharts); this.disposeCharts() },
     methods: {
         disposeCharts() { this.charts.forEach(chart => chart.dispose()); this.charts = [] },
         resizeCharts() { this.charts.forEach(chart => chart.resize()) },
         switchTab(tab) { if (this.tab === tab) return; this.disposeCharts(); this.tab = tab; this.period = tab === '整体运输能力' ? '日' : '月'; this.$nextTick(this.renderCharts) },
         setPeriod(period) { this.period = period; this.disposeCharts(); this.$nextTick(this.renderCharts) },
-        openDetail(row) { this.disposeCharts(); this.selected = row; this.$emit('detail-change', true); this.$nextTick(this.renderCharts) },
+        async openDetail(row) {
+            this.selected = row
+            this.annual = []
+            this.partnerRecords = []
+            this.$emit('detail-change', true)
+            const end = this.asOfDate ? new Date(this.asOfDate + 'T00:00:00Z') : null
+            if (!end) return
+            const start = new Date(Date.UTC(end.getUTCFullYear() - 9, end.getUTCMonth(), end.getUTCDate()))
+            end.setUTCDate(end.getUTCDate() + 1)
+            const params = { agencyId: row[3].id, dataVersion: this.version, dateFrom: start.toISOString().slice(0, 10), dateTo: end.toISOString().slice(0, 10) }
+            const results = await Promise.allSettled([getPortRecords('/v1/freight/port/agency-annual', params), getPortRecords('/v1/freight/port/agency-partners', params)])
+            if (this.selected !== row) return
+            this.annual = results[0].status === 'fulfilled' ? results[0].value.records.sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate))) : []
+            this.partnerRecords = results[1].status === 'fulfilled' ? results[1].value.records : []
+            this.disposeCharts()
+            this.$nextTick(() => this.draw('detailChart', this.annualRows.map(r => r[0]), [{ name: '业务量', type: 'bar', data: this.annualRows.map(r => r[1]) }], '万TEU'))
+        },
         back() { this.disposeCharts(); this.selected = null; this.$emit('detail-change', false); this.$nextTick(this.renderCharts) },
         exportRows(name, rows, header) { const csv = [header, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) },
         draw(ref, labels, series, unit) {
             const el = this.$refs[ref]; if (!el) return
             const chart = this.$Echarts.init(el); this.charts.push(chart)
-            chart.setOption({ color: ['#398cff', '#1663c9'], tooltip: { trigger: 'axis' }, legend: { show: series.length > 1, top: 0, textStyle: { fontSize: 10 }}, grid: { left: 42, right: 12, top: series.length > 1 ? 36 : 16, bottom: 36 }, xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10, color: '#8298b8', interval: 'auto' }, axisLine: { lineStyle: { color: '#d7e5f8' }}}, yAxis: { type: 'value', name: unit || '', nameTextStyle: { fontSize: 10 }, splitLine: { lineStyle: { color: '#edf3fb' }}, axisLabel: { fontSize: 10, color: '#8298b8' }}, series: series.map(s => ({ ...s, smooth: s.type === 'line', barMaxWidth: 22, areaStyle: s.area ? { opacity: 0.08 } : undefined })) })
+            chart.setOption({ color: ['#398cff'], title: labels.length ? undefined : { text: '暂无数据', left: 'center', top: 'middle', textStyle: { color: '#94a5bb', fontSize: 12, fontWeight: 'normal' }}, tooltip: { trigger: 'axis' }, grid: { left: 42, right: 12, top: 25, bottom: 36 }, xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 }}, yAxis: { type: 'value', name: unit || '' }, series })
         },
         renderCharts() {
-            if (this.selected) { this.draw('detailChart', this.annualRows.map(r => r[0]), [{ name: '业务量', type: 'bar', data: this.annualRows.map(r => Number(r[1])) }], '万TEU'); return }
             if (this.tab === '整体运输能力') {
-                const data = VOLUMES[this.period]; this.draw('chart1', data[0], [{ name: '运输量', type: 'line', area: true, data: data[1] }], '万吨')
-                this.draw('chart2', ['海曙区', '江北区', '北仑区', '镇海区', '鄞州区', '奉化区', '象山县', '宁海县', '余姚市', '慈溪市'], [{ name: '货代企业(家)', type: 'bar', data: [190, 148, 468, 262, 226, 128, 58, 92, 150, 152] }, { name: '船代企业(家)', type: 'bar', data: [22, 12, 82, 46, 32, 18, 10, 8, 16, 22] }])
+                const days = this.capacity.dailyVolumes || []
+                this.draw('chart1', days.map(r => r.date), [{ name: '货物重量', type: 'line', data: days.map(r => r.cargoWeight) }], '吨')
+                const regions = {}
+                this.agencies.forEach(r => { if (r.regionName) regions[r.regionName] = (regions[r.regionName] || 0) + 1 })
+                const names = Object.keys(regions)
+                this.draw('chart2', names, [{ name: '企业数', type: 'bar', data: names.map(name => regions[name]) }], '家')
             } else {
-                const quarterly = this.period === '季'; this.draw('chart1', quarterly ? ['Q1', 'Q2', 'Q3', 'Q4'] : MONTHS, [{ name: '进出港次数', type: 'bar', data: quarterly ? [108, 114, 117, 118] : [34, 36, 38, 37, 39, 38, 40, 39, 39, 40, 40, 38] }], '次')
-                this.draw('chart2', ['1小时内', '1-2小时', '2-3小时', '3-4小时', '4小时以上'], [{ name: '占比', type: 'bar', data: [32, 37, 18, 8, 4] }], '%')
-                this.draw('chart3', MONTHS, [{ name: '平均提箱时长', type: 'line', data: [2.72, 2.6, 2.66, 2.5, 2.58, 2.44, 2.6, 2.5, 2.66, 2.58, 2.48, 2.56] }], '小时')
+                const trend = this.efficiency.filter(r => r.avgTrips != null && this.efficiency.filter(item => item.recordDate === r.recordDate).length === 1).slice().sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate)))
+                this.draw('chart1', trend.map(r => r.recordDate), [{ name: '单车月均', type: 'line', data: trend.map(r => r.avgTrips) }], '次')
+                const buckets = this.pickup.durationBuckets || []
+                this.draw('chart2', buckets.map(r => r.bucket), [{ name: '记录数', type: 'bar', data: buckets.map(r => r.count) }], '条')
+                const pickupTrend = this.pickup.monthlyAvgTrend || []
+                this.draw('chart3', pickupTrend.map(r => r.month), [{ name: '平均提箱时长', type: 'line', data: pickupTrend.map(r => r.avgHours) }], '小时')
             }
         }
     }

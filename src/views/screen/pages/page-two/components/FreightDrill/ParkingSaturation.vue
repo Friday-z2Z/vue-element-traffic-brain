@@ -1,12 +1,12 @@
 <template>
     <div class="parking-saturation">
-        <!-- 停车位利用率：整体利用率取真实接口 overview，细分维度为原型假数据 -->
+        <!-- 停车位利用率取停车场总览接口 -->
         <section class="parking-saturation__card">
             <div class="parking-saturation__card-title">停车位利用率</div>
             <div ref="chart" class="parking-saturation__chart" />
         </section>
 
-        <!-- 停车场饱和度清单（今日）：接口暂无单场饱和度，用原型清单假数据 -->
+        <!-- 停车场使用快照；饱和等级暂无确定口径 -->
         <section class="parking-saturation__card">
             <div class="parking-saturation__card-head">
                 <div class="parking-saturation__card-title">停车场饱和度清单(今日)</div>
@@ -37,21 +37,11 @@
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { tooltip } from '@/views/screen/utils/chartOption'
+import { getFacilitySnapshots, getPortRecords } from '@/api/screen/freight'
+import { getBusinessYear, getBusinessMonth } from '../../utils'
 
-// 县市区占比情况（停车场）弹窗：环形图用真实 overview 利用率；单场饱和度接口未就绪，用原型清单假数据
+// 县市区占比情况：利用率和空置率根据停车场快照计算。
 const LEVELS = ['高', '中', '低']
-const ROWS = [
-    ['北仑集运中心停车场', '北仑区', '88%', '12%', '高'],
-    ['梅山保税港停车场', '北仑区', '85%', '15%', '高'],
-    ['大榭环岛停车场', '北仑区', '82%', '18%', '中'],
-    ['镇海港区西停车场', '镇海区', '76%', '24%', '中'],
-    ['穿山港区配套停车场', '北仑区', '73%', '27%', '中'],
-    ['甬江集卡驿站', '江北区', '69%', '31%', '低'],
-    ['北仑第二集装箱停车场', '宁海县', '66%', '34%', '低'],
-    ['霞浦物流园停车场', '北仑区', '61%', '39%', '低'],
-    ['镇海炼化配套停车场', '北仑区', '58%', '42%', '低'],
-    ['宁波舟山港调度停车场', '北仑区', '52%', '48%', '低']
-]
 
 export default {
     name: 'ParkingSaturation',
@@ -61,28 +51,37 @@ export default {
         overview: {
             type: Object,
             default: null
-        }
+        },
+        regionCode: { type: String, default: '' }
     },
     data() {
         return {
             columns: ['停车场名称', '所在区县', '停车位利用率', '空置率', '饱和等级'],
             keyword: '',
+            records: [],
+            observations: [],
             level: '全部等级',
-            levelOptions: ['全部等级', ...LEVELS],
-            rows: ROWS
+            levelOptions: ['全部等级', ...LEVELS]
         }
     },
     computed: {
         usedRate() {
-            const rate = Number(this.overview && this.overview.utilizationRate)
-            return Number.isFinite(rate) ? rate.toFixed(1) : '72.0'
+            const value = this.overview && this.overview.utilizationRate
+            return value != null && Number.isFinite(Number(value)) ? Number(value).toFixed(1) : null
         },
         freeRate() {
-            const rate = Number(this.overview && this.overview.vacancyRate)
-            return Number.isFinite(rate) ? rate.toFixed(1) : (100 - Number(this.usedRate)).toFixed(1)
+            const value = this.overview && this.overview.vacancyRate
+            return value != null && Number.isFinite(Number(value)) ? Number(value).toFixed(1) : null
         },
         filteredRows() {
-            return this.rows.filter(row => {
+            const percent = (value, capacity) => value != null && Number(capacity) > 0 ? (Number(value) / Number(capacity) * 100).toFixed(1) + '%' : '-'
+            return this.records.map(record => {
+                const matches = this.observations.filter(item => item.facilityId === record.facilityId && item.recordDate === record.recordDate)
+                const level = matches.length === 1 ? ({ high: '高', medium: '中', low: '低' })[matches[0].saturationLevel] || '-' : '-'
+                const row = [record.name || '-', record.regionName || '-', percent(record.occupied, record.capacity), percent(record.available, record.capacity), level]
+                row.record = record
+                return row
+            }).filter(row => {
                 if (this.keyword && !String(row[0]).includes(this.keyword)) return false
                 return this.level === '全部等级' || row[4] === this.level
             })
@@ -98,11 +97,26 @@ export default {
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadRecords()
     },
     methods: {
-        // 行点击 → 上抛饱和详情数据（名称/区县为真实口径，利用率/空置率/等级为清单假数据）
+        async loadRecords() {
+            try {
+                const filters = { year: getBusinessYear(), month: getBusinessMonth() }
+                if (this.regionCode) filters.regionCode = this.regionCode
+                this.records = await getFacilitySnapshots('parking', filters)
+                if (this.records.length) {
+                    const result = await getPortRecords('/v1/freight/port/facility-observations', { ...filters, type: 'parking', periodType: 'day', dataVersion: this.records[0].dataVersion })
+                    this.observations = result.records
+                }
+            } catch (err) {
+                this.observations = []
+                console.warn('[甬港畅通] 停车场记录查询失败', err)
+            }
+        },
+        // 行点击 → 上抛停车场快照数据。
         emitDetail(row) {
-            this.$emit('detail', { name: row[0], regionName: row[1], utilization: row[2], vacancy: row[3], level: row[4] })
+            this.$emit('detail', { ...row.record, utilization: row[2], vacancy: row[3], level: row[4] })
         },
         // 饱和等级：高=红、中=橙、低=绿，内联样式直接上色（避免依赖类名渲染）
         levelStyle(level) {
@@ -116,7 +130,7 @@ export default {
                 { name: '已使用', value: this.usedRate, color: '#2F6BFF' },
                 // 空闲段用可见的浅蓝（近白在白色卡片上会隐形）
                 { name: '空闲', value: this.freeRate, color: '#A9C9F8' }
-            ]
+            ].filter(item => item.value != null)
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -141,7 +155,7 @@ export default {
                     left: 'center',
                     top: 'center',
                     style: {
-                        text: '100%',
+                        text: data.length ? '100%' : '暂无数据',
                         textAlign: 'center',
                         fill: '#2d4066',
                         fontSize: 18,

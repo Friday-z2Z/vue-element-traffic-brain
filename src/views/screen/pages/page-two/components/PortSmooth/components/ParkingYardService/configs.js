@@ -21,10 +21,8 @@ const YARD_LABELS = { container: '集装箱堆场', bulk: '散货堆场', danger
 
 // distribution 分组 → 图例列表
 // TODO 分组维度 key（如 businessType）待字典确认后替换 DIMENSION_KEY
-const DIMENSION_KEY = 'businessType'
-
-function buildChartItems(distribution, colorList, labels = INDUSTRY_LABELS) {
-    const groups = distribution && (distribution[DIMENSION_KEY] || Object.values(distribution)[0])
+function buildChartItems(distribution, colorList, labels = INDUSTRY_LABELS, dimension = 'industryCode') {
+    const groups = distribution && distribution[dimension]
     if (!Array.isArray(groups) || !groups.length) return []
     const total = groups.reduce((sum, item) => sum + toNum(item.total), 0)
     return groups.map((item, index) => {
@@ -56,17 +54,12 @@ function buildRankItems(reservation, facilityNames) {
                 text: toNum(item.reservationCount).toLocaleString()
             }))
     }
-    const rankings = reservation && reservation.enterpriseRankings
-    return (Array.isArray(rankings) ? rankings : []).slice(0, 6).map(item => ({
-        name: hasValue(item.dimension) ? String(item.dimension) : '-',
-        value: toNum(item.total),
-        text: hasValue(item.total) ? toNum(item.total).toLocaleString() : '-'
-    }))
+    return []
 }
 
 // distribution 区县分组 → 各县区分布列表
 function buildDistrictItems(distribution, regionNames) {
-    const groups = distribution && (distribution.regionCode || distribution.region || Object.values(distribution)[0])
+    const groups = distribution && distribution.regionCode
     if (!Array.isArray(groups) || !groups.length) return []
     return groups.map(item => ({
         name: hasValue(item.dimension) ? (regionNames[String(item.dimension)] || String(item.dimension)) : '-',
@@ -101,7 +94,7 @@ export function buildParkingConfig(overview, reservation, regionNames = {}, faci
             label: '停车位利用率',
             value: formatRateOrDash(stat.utilizationRate),
             unit: '%',
-            gauge: toRate(stat.utilizationRate),
+            gauge: hasValue(stat.utilizationRate) ? toRate(stat.utilizationRate) : null,
             gaugeColor: '#2b7cf3',
             subtitle: '各县区接入停车场分布',
             barGradient: BLUE_BAR,
@@ -112,7 +105,7 @@ export function buildParkingConfig(overview, reservation, regionNames = {}, faci
 
 // 堆场配置（数据源：/v1/freight/yards/overview + /v1/freight/reservations/overview）
 // 结构与停车场完全一致，仅文案 / 数据 / 颜色不同
-export function buildYardConfig(overview, reservation, regionNames = {}, facilityNames = {}) {
+export function buildYardConfig(overview, reservation, regionNames = {}, facilityNames = {}, efficiency = null) {
     const stat = (overview && overview.overview) || {}
     const reservationStat = (reservation && reservation.overview) || {}
     const distribution = overview && overview.distribution
@@ -124,7 +117,7 @@ export function buildYardConfig(overview, reservation, regionNames = {}, facilit
             { key: 'capacity', label: '堆场能力', value: hasValue(stat.capacity) ? formatNumberOrDash(Number((toNum(stat.capacity) / 10000).toFixed(1))) : '-', unit: '万TEU', tone: 'light' },
             { key: 'vacancy', label: '堆场平均空箱率', value: formatRateOrDash(stat.emptyRate), unit: '%', tone: 'orange' }
         ],
-        chartData: buildChartItems(distribution, ['#2f7cf5', '#6aa9f7', '#1eb57a', '#f5a623'], YARD_LABELS),
+        chartData: buildChartItems(distribution, ['#2f7cf5', '#6aa9f7', '#1eb57a', '#f5a623'], YARD_LABELS, 'type'),
         reservation: {
             note: '本月预约',
             total: formatNumberOrDash(reservationStat.reservationCount),
@@ -134,11 +127,10 @@ export function buildYardConfig(overview, reservation, regionNames = {}, facilit
         district: {
             coverage: overview ? districtItems.length : '-',
             label: '堆场平均周转率',
-            // 周转次数合计不是单堆场月均周转次数；缺少对应字段时不误用。
-            value: '-',
+            value: efficiency && hasValue(efficiency.yardMonthlyTurnover) ? efficiency.yardMonthlyTurnover : '-',
             unit: '次/月',
             // 进度环需要百分比，周转次数无对应百分比字段，待后端确认口径前环形比例不填充
-            gauge: 0,
+            gauge: null,
             gaugeColor: '#2b7cf3',
             subtitle: '各县区接入堆场分布',
             barGradient: BLUE_BAR,

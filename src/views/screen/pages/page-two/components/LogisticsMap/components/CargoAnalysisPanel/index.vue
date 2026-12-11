@@ -1,5 +1,8 @@
 <template>
     <ScreenPanel fill class="cargo-analysis" title="货运分析" :body-padding="14">
+        <template #extra>
+            <button type="button" class="logistics-drill-entry" @click="$emit('drill', { kind: 'cargo' })">查看分析&gt;</button>
+        </template>
         <!-- 遮罩只盖内容区，面板标题保持可见 -->
         <div v-loading="loading" class="cargo-analysis__loading">
             <div class="cargo-analysis__stats">
