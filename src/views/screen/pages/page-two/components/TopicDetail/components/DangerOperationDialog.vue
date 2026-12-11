@@ -16,7 +16,7 @@
             <template v-if="activeTab === 'freight'">
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">运行状态分析</div>
+                        <div class="danger-operation-dialog__card-title">{{ freightTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <CruiseTaxiAreaChart
@@ -34,7 +34,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">危险品种类运输趟次</div>
+                        <div class="danger-operation-dialog__card-title">{{ cargoRankTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <ul class="danger-operation-dialog__rank">
@@ -53,7 +53,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">危险货物货运明细(按年)</div>
+                        <div class="danger-operation-dialog__card-title">{{ cargoYearTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredCargoYear.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -95,7 +95,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">危险货物货运明细(按月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ cargoMonthTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredCargoMonth.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -141,7 +141,7 @@
             <template v-else-if="activeTab === 'shipper'">
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">托运方运输趟次趋势(年/月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ shipperTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <CruiseTaxiAreaChart
@@ -161,7 +161,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">托运方运输趟次 TOP8</div>
+                        <div class="danger-operation-dialog__card-title">{{ shipperRankTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <ul class="danger-operation-dialog__rank">
@@ -180,7 +180,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">托运方月度趟次趋势(TOP3)</div>
+                        <div class="danger-operation-dialog__card-title">{{ shipperTop3Title }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <DangerMultiAreaChart
@@ -194,7 +194,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">托运方统计明细(按年)</div>
+                        <div class="danger-operation-dialog__card-title">{{ shipperYearTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredShipperDetail.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -228,7 +228,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">托运方统计明细(按月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ shipperMonthTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredShipperMonth.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -266,7 +266,7 @@
             <template v-else-if="activeTab === 'waybill'">
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">电子运单趋势分析(月度)</div>
+                        <div class="danger-operation-dialog__card-title">{{ waybillTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <CruiseTaxiAreaChart
@@ -283,7 +283,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">运单全流程环节统计(本月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ processTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <EnterpriseCylinderBar
@@ -297,7 +297,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">运单状态占比(本月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ waybillStatusTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <div class="danger-operation-dialog__pie">
@@ -318,7 +318,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">企业运输趋势(日/月/年)</div>
+                        <div class="danger-operation-dialog__card-title">{{ entTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <DangerMultiAreaChart
@@ -332,7 +332,7 @@
                 </section>
                 <section class="danger-operation-dialog__card danger-operation-dialog__card--full">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">危险运输电子运单明细</div>
+                        <div class="danger-operation-dialog__card-title">{{ waybillDetailTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                         <span class="danger-operation-dialog__count">共 {{ filteredWaybillDetail.length }} 条</span>
                         <button class="danger-operation-dialog__export" type="button">导出</button>
@@ -386,7 +386,7 @@
                 </div>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">{{ activeFormLabel }}状态变更趋势分析</div>
+                        <div class="danger-operation-dialog__card-title">{{ formTrendTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <CruiseTaxiAreaChart
@@ -403,7 +403,7 @@
                 </section>
                 <section class="danger-operation-dialog__card">
                     <div class="danger-operation-dialog__card-head">
-                        <div class="danger-operation-dialog__card-title">{{ activeFormLabel }}状态占比(本月)</div>
+                        <div class="danger-operation-dialog__card-title">{{ formPieTitle }}</div>
                         <i class="el-icon-info danger-operation-dialog__info" />
                     </div>
                     <div class="danger-operation-dialog__pie">
@@ -502,26 +502,27 @@ const cargoRanks = [
     { name: '毒性物质', value: 0.36 },
     { name: '氧化性物质', value: 0.28 }
 ]
-const cargoColumns = ['货物名称', '类别', '项别', '运输趟次', '货物总量(吨)']
+const cargoColumns = ['货物名称', '类别', '项别', '运输趟次', '货物总重量(吨)']
+// 货物名称与接口筛选档位对齐（苯/二甲苯不在接口 options 中，换成液氨/双氧水）
 const CARGO_YEAR_ROWS = [
     { name: '汽柴油', category: '第3类 易燃液体', item: '3.1项', trips: 361920, tons: 9976000 },
     { name: '甲醇', category: '第3类 易燃液体', item: '3.1项', trips: 447760, tons: 7192000 },
     { name: '原油制品', category: '第3类 易燃液体', item: '3.2项', trips: 125280, tons: 3712000 },
     { name: '液化气', category: '第2类 气体', item: '2.1项', trips: 153120, tons: 2784000 },
-    { name: '苯', category: '第3类 易燃液体', item: '3.1项', trips: 98640, tons: 1860000 },
-    { name: '二甲苯', category: '第3类 易燃液体', item: '3.2项', trips: 87300, tons: 1540000 },
+    { name: '液氨', category: '第2类 气体', item: '2.3项', trips: 98640, tons: 1860000 },
+    { name: '双氧水', category: '第5类 氧化性物质', item: '5.1项', trips: 87300, tons: 1540000 },
     { name: '盐酸', category: '第8类 腐蚀性物质', item: '8.1项', trips: 64200, tons: 986000 },
-    { name: '液碱', category: '第8类 腐蚀性物质', item: '8.1项', trips: 58800, tons: 1120000 }
+    { name: '液碱', category: '第8类 腐蚀性物质', item: '8.2项', trips: 58800, tons: 1120000 }
 ]
 const CARGO_MONTH_ROWS = [
     { name: '汽柴油', category: '第3类 易燃液体', item: '3.1项', trips: 31200, tons: 860000 },
     { name: '甲醇', category: '第3类 易燃液体', item: '3.1项', trips: 38600, tons: 620000 },
     { name: '原油制品', category: '第3类 易燃液体', item: '3.2项', trips: 10800, tons: 320000 },
     { name: '液化气', category: '第2类 气体', item: '2.1项', trips: 13200, tons: 240000 },
-    { name: '苯', category: '第3类 易燃液体', item: '3.1项', trips: 8400, tons: 156000 },
-    { name: '二甲苯', category: '第3类 易燃液体', item: '3.2项', trips: 7200, tons: 132000 },
+    { name: '液氨', category: '第2类 气体', item: '2.3项', trips: 8400, tons: 156000 },
+    { name: '双氧水', category: '第5类 氧化性物质', item: '5.1项', trips: 7200, tons: 132000 },
     { name: '盐酸', category: '第8类 腐蚀性物质', item: '8.1项', trips: 5400, tons: 82000 },
-    { name: '液碱', category: '第8类 腐蚀性物质', item: '8.1项', trips: 4800, tons: 96000 }
+    { name: '液碱', category: '第8类 腐蚀性物质', item: '8.2项', trips: 4800, tons: 96000 }
 ]
 
 // ── 页签二：托运方统计 mock（待接口确认后替换）─────────────
@@ -543,7 +544,7 @@ const shipperTop3 = [
 ]
 // 多折线配色兜底：接口未传 color 时按序取用
 const SHIPPER_TOP3_COLORS = shipperTop3.map(item => item.color)
-const shipperColumns = ['托运方', '区域类型', '运输趟次', '货物总量(吨)', '吨位利用率']
+const shipperColumns = ['托运方', '区域类型', '运输趟次', '货物总重量(吨)', '吨位利用率']
 const SHIPPER_ROWS = [
     { name: '宁波天航联运有限公司', region: '市内', trips: 99760, tons: '250.6万', rate: 92 },
     { name: '宁波海港货运有限公司', region: '市外', trips: 89320, tons: '226.6万', rate: 89.9 },
@@ -605,16 +606,17 @@ const formTabs = [
     { key: 'unload', label: '卸货单' },
     { key: 'receipt', label: '回单' }
 ]
+// 一单四状态各子单据的状态档位（与接口 filters options 一致；装货/卸货为三档）
 const FORM_STATUS = {
     dispatch: ['已接收', '待确认', '已驳回', '已作废'],
-    load: ['已装载', '待装载', '已驳回', '已作废'],
-    unload: ['已卸货', '待卸货', '已驳回', '已作废'],
-    receipt: ['已回单', '待回单', '已驳回', '已作废']
+    load: ['已装货', '未装货', '装货异常'],
+    unload: ['已卸货', '未卸货', '卸货异常'],
+    receipt: ['已回单', '待回单', '回单异常', '已作废']
 }
 const FORM_PIE = {
     dispatch: ['86.4', '8.2', '3.1', '2.3'],
-    load: ['84.2', '9.6', '2.8', '3.4'],
-    unload: ['88.1', '6.4', '2.5', '3.0'],
+    load: ['84.2', '9.6', '2.8'],
+    unload: ['88.1', '6.4', '2.5'],
     receipt: ['90.3', '5.2', '1.9', '2.6']
 }
 const PIE_COLORS = ['#2D7CFF', '#1666B8', '#22C4A3', '#8A5CF6']
@@ -680,6 +682,23 @@ export default {
             activeForm: 'dispatch',
             monthLabels,
             dateLabels,
+            // 卡片标题全部取接口（失败留空；一单四状态 s6/s7 接口无对应图表回落到页签文案）
+            freightTrendTitle: '',
+            cargoRankTitle: '',
+            cargoYearTitle: '',
+            cargoMonthTitle: '',
+            shipperTrendTitle: '',
+            shipperRankTitle: '',
+            shipperTop3Title: '',
+            shipperYearTitle: '',
+            shipperMonthTitle: '',
+            waybillTrendTitle: '',
+            processTitle: '',
+            waybillStatusTitle: '',
+            entTrendTitle: '',
+            waybillDetailTitle: '',
+            formTrendTitles: {},
+            formPieTitles: {},
             freightStatusTrend,
             cargoRanks,
             cargoColumns,
@@ -693,6 +712,10 @@ export default {
             cargoMonthName: '全部货物',
             cargoMonthCategory: '全部类别',
             cargoMonthItem: '全部项别',
+            // 筛选下拉 options 动态取接口（tables[].filters），初值与接口档位一致
+            cargoNameOptions: ['全部货物', '汽柴油', '甲醇', '原油制品', '液化气', '液氨', '液碱', '盐酸', '双氧水'],
+            cargoCategoryOptions: ['全部类别', '第3类 易燃液体', '第2类 气体', '第8类 腐蚀性物质', '第5类 氧化性物质'],
+            cargoItemOptions: ['全部项别', '3.1项', '3.2项', '2.1项', '2.3项', '8.2项', '8.1项', '5.1项'],
             shipperTrend,
             shipperRanks,
             shipperTop3,
@@ -714,6 +737,7 @@ export default {
             waybillRows: WAYBILL_ROWS,
             waybillKeyword: '',
             waybillStatus: '全部状态',
+            waybillStatusOptions: ['全部状态', '正常完成', '在途执行', '异常运单', '作废运单'],
             waybillPlate: '全部车牌',
             formColumns,
             formRows: FORM_ROWS,
@@ -727,14 +751,12 @@ export default {
         }
     },
     computed: {
-        cargoNameOptions() {
-            return ['全部货物'].concat(this.cargoYearRows.map(row => row.name))
+        // 一单四状态卡片标题：s5/s8 取接口 title，s6/s7 接口无对应图表回落到页签文案
+        formTrendTitle() {
+            return this.formTrendTitles[this.activeForm] || `${this.activeFormLabel}状态变更趋势分析`
         },
-        cargoCategoryOptions() {
-            return ['全部类别', '第3类 易燃液体', '第2类 气体', '第8类 腐蚀性物质']
-        },
-        cargoItemOptions() {
-            return ['全部项别', '3.1项', '3.2项', '2.1项', '8.1项']
+        formPieTitle() {
+            return this.formPieTitles[this.activeForm] || `${this.activeFormLabel}状态占比(本月)`
         },
         cargoRankWithWidth() {
             const max = Math.max(...this.cargoRanks.map(item => item.value))
@@ -783,9 +805,6 @@ export default {
         },
         waybillGrid() {
             return { gridTemplateColumns: '1.4fr 1.7fr 1.7fr 1fr 1fr 1.2fr 0.9fr 1.3fr' }
-        },
-        waybillStatusOptions() {
-            return ['全部状态', '正常完成', '在途执行', '异常运单']
         },
         waybillPlateOptions() {
             return ['全部车牌'].concat(Array.from(new Set(this.waybillRows.map(row => row.plate))))
@@ -853,23 +872,29 @@ export default {
             this.loadedSections[section] = true
             this.fetchDetail(section)
         },
-        // 详情：charts 按 kind+title 匹配当前页签图表，失败 / NO_DATA / 匹配不到保留 mock
+        // 详情：charts 按 kind+title 匹配当前页签图表；tables 标题与筛选下拉取接口
+        // （行数据接口没有，保留本地示例行；s4 main 空、s6/s7 无趋势/占比图保留 mock）
         async fetchDetail(section) {
             try {
                 const data = pickData(await getDangerOperationsDetail({ section }))
                 if (!data) return
                 this.applyCharts(data.charts || [], section)
+                this.applyTables(data.tables || [], section)
             } catch (e) {
                 // 接口失败静默：保留 mock 兜底
             }
         },
         // 按 title 关键字与 kind 查找图表；有 grains 的图表按当前页签的时间粒度取配置
+        // （grain 配置仅含 x/series，标题/tags 保留顶层图表的值）
         findChart(charts, keyword, kind, grain) {
             const chart = (charts || []).find(item => item &&
                 (keyword === undefined || (item.title || '').includes(keyword)) &&
                 (!kind || item.kind === kind)) || null
             if (!chart) return null
-            return (grain && chart.grains && chart.grains[grain]) || chart
+            if (grain && chart.grains && chart.grains[grain]) {
+                return { ...chart.grains[grain], title: chart.title, tags: chart.tags }
+            }
+            return chart
         },
         // 系列首个 data 数组（非数组返回 null）
         seriesDataOf(chart) {
@@ -886,34 +911,38 @@ export default {
                 this.applyFormCharts(charts)
             }
         },
-        // 货运分析：趋势折线 + 危险品种类趟次排行
+        // 货运分析：趋势折线（接口 kind=trend）+ 危险品种类趟次排行，标题取接口
         applyFreightCharts(charts) {
-            const line = this.findChart(charts, '运行状态', 'line', '月') || this.findChart(charts, undefined, 'line', '月')
+            const line = this.findChart(charts, '运行状态', 'trend', '月') || this.findChart(charts, undefined, 'trend', '月')
             const values = this.seriesDataOf(line)
             if (line && Array.isArray(line.x) && line.x.length && values) {
+                this.freightTrendTitle = line.title || ''
                 this.monthLabels = line.x
                 this.freightStatusTrend = values
             }
             const rankChart = this.findChart(charts, '危险品种类')
             const rankData = this.seriesDataOf(rankChart)
             if (rankChart && Array.isArray(rankChart.x) && rankChart.x.length && rankData) {
+                this.cargoRankTitle = rankChart.title || ''
                 this.cargoRanks = rankChart.x.map((name, index) => ({
                     name,
                     value: rankData[index] == null ? 0 : rankData[index]
                 }))
             }
         },
-        // 托运方统计：趟次趋势折线 + TOP8 排行 + 月度趋势 TOP3 多折线
+        // 托运方统计：趟次趋势折线（接口 kind=trend）+ TOP8 排行 + 月度趋势 TOP3 多折线，标题取接口
         applyShipperCharts(charts) {
-            const trend = this.findChart(charts, '趟次趋势', 'line', '月')
+            const trend = this.findChart(charts, '趟次趋势', 'trend', '月')
             const trendValues = this.seriesDataOf(trend)
             if (trend && Array.isArray(trend.x) && trend.x.length && trendValues) {
+                this.shipperTrendTitle = trend.title || ''
                 this.monthLabels = trend.x
                 this.shipperTrend = trendValues
             }
             const rankChart = this.findChart(charts, 'TOP8') || this.findChart(charts, '运输趟次 TOP')
             const rankData = this.seriesDataOf(rankChart)
             if (rankChart && Array.isArray(rankChart.x) && rankChart.x.length && rankData) {
+                this.shipperRankTitle = rankChart.title || ''
                 this.shipperRanks = rankChart.x.map((name, index) => ({
                     name,
                     value: rankData[index] == null ? 0 : rankData[index]
@@ -921,6 +950,7 @@ export default {
             }
             const top3 = this.findChart(charts, '月度趋势', 'line', '月')
             if (top3 && Array.isArray(top3.series) && top3.series.length) {
+                this.shipperTop3Title = top3.title || ''
                 if (Array.isArray(top3.x) && top3.x.length) this.monthLabels = top3.x
                 this.shipperTop3 = top3.series.map((item, index) => ({
                     name: item.name,
@@ -929,17 +959,19 @@ export default {
                 }))
             }
         },
-        // 运单分析：电子运单趋势 + 全流程环节柱图 + 状态占比环图 + 企业运输趋势多折线
+        // 运单分析：电子运单趋势 + 全流程环节柱图 + 状态占比环图 + 企业运输趋势（接口 kind=trend）多折线
         applyWaybillCharts(charts) {
             const trend = this.findChart(charts, '运单趋势', 'line', '月') || this.findChart(charts, '电子运单', 'line', '月')
             const trendValues = this.seriesDataOf(trend)
             if (trend && Array.isArray(trend.x) && trend.x.length && trendValues) {
+                this.waybillTrendTitle = trend.title || ''
                 this.monthLabels = trend.x
                 this.waybillTrend = trendValues
             }
             const processChart = this.findChart(charts, '环节统计', 'bar')
             const processData = this.seriesDataOf(processChart)
             if (processChart && Array.isArray(processChart.x) && processChart.x.length && processData) {
+                this.processTitle = processChart.title || ''
                 this.processNames = processChart.x
                 this.processSeries = [{
                     name: processChart.series[0].name || '运单数',
@@ -950,6 +982,7 @@ export default {
             const statusPie = this.findChart(charts, '状态占比', 'pie')
             const statusData = statusPie && Array.isArray(statusPie.data) ? statusPie.data : null
             if (statusData && statusData.length) {
+                this.waybillStatusTitle = statusPie.title || ''
                 const total = statusData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
                 this.waybillStatusGroups = statusData.map((item, index) => ({
                     name: item.name,
@@ -959,8 +992,9 @@ export default {
                     color: item.color || WAYBILL_STATUS_COLORS[index % WAYBILL_STATUS_COLORS.length]
                 }))
             }
-            const entChart = this.findChart(charts, '企业运输趋势', 'line', '日')
+            const entChart = this.findChart(charts, '企业运输趋势', 'trend', '日')
             if (entChart && Array.isArray(entChart.series) && entChart.series.length) {
+                this.entTrendTitle = entChart.title || ''
                 if (Array.isArray(entChart.x) && entChart.x.length) this.dateLabels = entChart.x
                 this.enterpriseTrend = entChart.series.map((item, index) => ({
                     name: item.name,
@@ -969,17 +1003,19 @@ export default {
                 }))
             }
         },
-        // 一单四状态：当前子单据的状态变更趋势折线 + 状态占比环图
+        // 一单四状态：当前子单据的状态变更趋势折线（接口 kind=trend）+ 状态占比环图，标题取接口
         applyFormCharts(charts) {
-            const trend = this.findChart(charts, '状态变更趋势', 'line', '日')
+            const trend = this.findChart(charts, '状态变更趋势', 'trend', '日')
             const values = this.seriesDataOf(trend)
             if (trend && Array.isArray(trend.x) && trend.x.length && values) {
+                this.formTrendTitles = { ...this.formTrendTitles, [this.activeForm]: trend.title || '' }
                 this.dateLabels = trend.x
                 this.formTrendMap = { ...this.formTrendMap, [this.activeForm]: values }
             }
             const pieChart = this.findChart(charts, '状态占比', 'pie')
             const pieData = pieChart && Array.isArray(pieChart.data) ? pieChart.data : null
             if (pieData && pieData.length) {
+                this.formPieTitles = { ...this.formPieTitles, [this.activeForm]: pieChart.title || '' }
                 const total = pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
                 this.formPieMap = {
                     ...this.formPieMap,
@@ -991,6 +1027,44 @@ export default {
                         color: item.color || PIE_COLORS[index % PIE_COLORS.length]
                     }))
                 }
+            }
+        },
+        // 表格标题与筛选下拉取接口（tables 仅定义列与筛选，行数据保留本地示例）
+        applyTables(tables, section) {
+            const list = tables || []
+            if (section === TAB_SECTIONS.freight) {
+                const yearTable = list.find(item => item && (item.title || '').includes('按年'))
+                if (yearTable && yearTable.title) this.cargoYearTitle = yearTable.title
+                const monthTable = list.find(item => item && (item.title || '').includes('按月'))
+                if (monthTable && monthTable.title) this.cargoMonthTitle = monthTable.title
+                // 按年/按月两张表共用同一组筛选项（货物名称/类别/项别）
+                this.applyFilterOptions(list, '货物名称', 'cargoNameOptions', ['cargoYearName', 'cargoMonthName'])
+                this.applyFilterOptions(list, '类别', 'cargoCategoryOptions', ['cargoYearCategory', 'cargoMonthCategory'])
+                this.applyFilterOptions(list, '项别', 'cargoItemOptions', ['cargoYearItem', 'cargoMonthItem'])
+            } else if (section === TAB_SECTIONS.shipper) {
+                const yearTable = list.find(item => item && (item.title || '').includes('按年'))
+                if (yearTable && yearTable.title) this.shipperYearTitle = yearTable.title
+                const monthTable = list.find(item => item && (item.title || '').includes('按月'))
+                if (monthTable && monthTable.title) this.shipperMonthTitle = monthTable.title
+                this.applyFilterOptions(list, '区域类型', 'shipperRegionOptions', ['shipperRegion', 'shipperMonthRegion'])
+            } else if (section === TAB_SECTIONS.waybill) {
+                const detailTable = list.find(item => item && (item.title || '').includes('明细'))
+                if (detailTable && detailTable.title) this.waybillDetailTitle = detailTable.title
+                this.applyFilterOptions(list, '运单状态', 'waybillStatusOptions', ['waybillStatus'])
+            }
+        },
+        // 表格筛选下拉：options 动态取接口，当前值不在选项中时回落到第一项
+        applyFilterOptions(tables, label, optionKey, modelKeys) {
+            let filter = null
+            tables.some(table => {
+                filter = ((table && table.filters) || []).find(item => item && (item.label || '') === label) || null
+                return Boolean(filter && Array.isArray(filter.options) && filter.options.length)
+            })
+            if (filter && Array.isArray(filter.options) && filter.options.length) {
+                this[optionKey] = filter.options
+                modelKeys.forEach(modelKey => {
+                    if (!filter.options.includes(this[modelKey])) this[modelKey] = filter.options[0]
+                })
             }
         },
         filterShipperRows(rows, keyword, region) {
@@ -1009,9 +1083,9 @@ export default {
         },
         // 状态标签配色：完成/已接收绿、待处理/在途蓝、驳回/异常红、作废灰
         statusTone(status) {
-            if (/^(正常完成|已接收|已装载|已卸货|已回单)$/.test(status)) return 'is-ok'
-            if (/^(待确认|待装载|待卸货|待回单|在途执行)$/.test(status)) return 'is-info'
-            if (/^(已驳回|异常运单)$/.test(status)) return 'is-err'
+            if (/^(正常完成|已接收|已装货|已卸货|已回单)$/.test(status)) return 'is-ok'
+            if (/^(待确认|未装货|未卸货|待回单|在途执行)$/.test(status)) return 'is-info'
+            if (/^(已驳回|异常运单|装货异常|卸货异常|回单异常)$/.test(status)) return 'is-err'
             return 'is-off'
         },
         formatNumber(value) {

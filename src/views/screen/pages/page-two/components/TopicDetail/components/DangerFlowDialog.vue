@@ -16,7 +16,7 @@
             <template v-if="activeTab === 'overview'">
                 <section class="danger-flow-dialog__card danger-flow-dialog__card--full">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">危险运输流量流向统计总览(今日)</div>
+                        <div class="danger-flow-dialog__card-title">{{ overviewStatsTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <div class="danger-flow-dialog__stats danger-flow-dialog__stats--5">
@@ -28,7 +28,7 @@
                 </section>
                 <section class="danger-flow-dialog__card">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">流量流向</div>
+                        <div class="danger-flow-dialog__card-title">{{ overviewDirTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <ul class="danger-flow-dialog__rank danger-flow-dialog__rank--6">
@@ -47,7 +47,7 @@
                 </section>
                 <section class="danger-flow-dialog__card">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">运单量前十货种及数量</div>
+                        <div class="danger-flow-dialog__card-title">{{ overviewCargoTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <ul class="danger-flow-dialog__rank danger-flow-dialog__rank--10">
@@ -70,7 +70,7 @@
             <template v-else>
                 <section class="danger-flow-dialog__card danger-flow-dialog__card--full">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}流量流向总览</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeStatsTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <div class="danger-flow-dialog__stats">
@@ -83,7 +83,7 @@
 
                 <section class="danger-flow-dialog__card">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}方向流量流向</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeDirTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <ul class="danger-flow-dialog__rank danger-flow-dialog__rank--6">
@@ -103,7 +103,7 @@
 
                 <section class="danger-flow-dialog__card">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}车流量占比</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeCarPieTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <div class="danger-flow-dialog__pie">
@@ -127,7 +127,7 @@
 
                 <section class="danger-flow-dialog__card">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}货运量占比</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeTonPieTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <div class="danger-flow-dialog__pie">
@@ -151,7 +151,7 @@
 
                 <section class="danger-flow-dialog__card">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}运单量前十</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeWaybillTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <ul class="danger-flow-dialog__rank danger-flow-dialog__rank--10">
@@ -171,7 +171,7 @@
 
                 <section class="danger-flow-dialog__card danger-flow-dialog__card--full">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}货运量前十</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeTonsTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                     </div>
                     <ul class="danger-flow-dialog__rank danger-flow-dialog__rank--10">
@@ -191,7 +191,7 @@
 
                 <section class="danger-flow-dialog__card danger-flow-dialog__card--full">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}方向明细</div>
+                        <div class="danger-flow-dialog__card-title">{{ directionTableTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                         <span class="danger-flow-dialog__count">共 {{ filteredDirections.length }} 条</span>
                         <button class="danger-flow-dialog__export" type="button">导出</button>
@@ -222,7 +222,7 @@
 
                 <section class="danger-flow-dialog__card danger-flow-dialog__card--full">
                     <div class="danger-flow-dialog__card-head">
-                        <div class="danger-flow-dialog__card-title">{{ scopeLabel }}运单量前十与货运量前十明细</div>
+                        <div class="danger-flow-dialog__card-title">{{ scopeCargoTableTitle }}</div>
                         <i class="el-icon-info danger-flow-dialog__info" />
                         <span class="danger-flow-dialog__count">共 {{ filteredCargoTable.length }} 条</span>
                         <button class="danger-flow-dialog__export" type="button">导出</button>
@@ -332,6 +332,9 @@ const CARGO_OUT = [
     { name: '苯', waybill: 0.34, waybillText: '0.34', tons: 4, tonsText: '4.0' }
 ]
 
+// 市内/市外卡片标题初始为空（接口 charts[].title / tables[].title 取到后覆盖）
+const EMPTY_SCOPE_TITLES = { stats: '', dir: '', carPie: '', tonPie: '', waybill: '', tons: '', dirTable: '', cargoTable: '' }
+
 // 市内/市外分部数据 mock 源（总览卡 + 两张占比环图，环图随方向数据重建）
 const SCOPES = {
     in: {
@@ -397,6 +400,7 @@ const buildTonPie = directions => {
 const toScopeData = source => ({
     label: source.label,
     stats: source.stats.map(item => ({ ...item })),
+    titles: { ...EMPTY_SCOPE_TITLES },
     directions: source.directions.map(item => ({ name: item.name, cars: item.cars, tons: item.tons })),
     cargo: source.cargo.map(item => ({ ...item })),
     carPie: buildCarPie(source.directions),
@@ -422,6 +426,8 @@ export default {
                 { key: 'out', label: '市外' }
             ],
             activeTab: 'overview',
+            // 总览页签卡片标题（接口 charts[].title 取到后覆盖）
+            overviewTitles: { stats: '', dir: '', cargo: '' },
             overviewStats,
             overviewDirections: DIRECTIONS_IN.map(item => ({ name: item.name, cars: item.cars, tons: item.tons })),
             overviewCargo: OVERVIEW_CARGO.map(item => ({ name: item.name, value: item.value })),
@@ -439,6 +445,40 @@ export default {
         },
         scopeLabel() {
             return this.scope.label
+        },
+        // 卡片标题：接口 charts[].title / tables[].title 优先，未返回时回落到原页签文案
+        overviewStatsTitle() {
+            return this.overviewTitles.stats || '危险运输流量流向统计总览(今日)'
+        },
+        overviewDirTitle() {
+            return this.overviewTitles.dir || '流量流向'
+        },
+        overviewCargoTitle() {
+            return this.overviewTitles.cargo || '运单量前十货种及数量'
+        },
+        scopeStatsTitle() {
+            return this.scope.titles.stats || `${this.scopeLabel}流量流向总览`
+        },
+        scopeDirTitle() {
+            return this.scope.titles.dir || `${this.scopeLabel}方向流量流向`
+        },
+        scopeCarPieTitle() {
+            return this.scope.titles.carPie || `${this.scopeLabel}车流量占比`
+        },
+        scopeTonPieTitle() {
+            return this.scope.titles.tonPie || `${this.scopeLabel}货运量占比`
+        },
+        scopeWaybillTitle() {
+            return this.scope.titles.waybill || `${this.scopeLabel}运单量前十`
+        },
+        scopeTonsTitle() {
+            return this.scope.titles.tons || `${this.scopeLabel}货运量前十`
+        },
+        directionTableTitle() {
+            return this.scope.titles.dirTable || `${this.scopeLabel}方向明细`
+        },
+        scopeCargoTableTitle() {
+            return this.scope.titles.cargoTable || `${this.scopeLabel}运单量前十与货运量前十明细`
         },
         scopeStats() {
             return this.scope.stats
@@ -477,7 +517,7 @@ export default {
             return ['方向', '日均车流量(辆)', '车流量占比', '日均货运量(吨)', '货运量占比']
         },
         cargoColumns() {
-            return ['货种', '运单量(万单)', '运货量(万吨)']
+            return ['货种', '运单量(万单)', '运货重(万吨)']
         },
         directionGrid() {
             return { gridTemplateColumns: '1.8fr 1.3fr 1.1fr 1.3fr 1.1fr' }
@@ -516,12 +556,14 @@ export default {
             this.loadedSections[section] = true
             this.fetchDetail(section)
         },
-        // 详情：items→统计卡、x+series→方向/货种进度条、pie→占比环图（失败 / NO_DATA / 匹配不到保留 mock）
+        // 详情：items→统计卡、x+series→方向/货种进度条、pie→占比环图；
+        // 卡片与表格标题一并取接口（失败 / NO_DATA / 匹配不到回落到原页签文案，行数据保留 mock）
         async fetchDetail(section) {
             try {
                 const data = pickData(await getDangerFlowsDetail({ section }))
                 if (!data) return
                 this.applyCharts(data.charts || [], section)
+                this.applyFlowTables(data.tables || [], section)
             } catch (e) {
                 // 接口失败静默：保留 mock 兜底
             }
@@ -530,10 +572,11 @@ export default {
         applyCharts(charts, section) {
             if (section !== FLOW_TAB_SECTIONS[this.activeTab]) return
             const list = charts || []
-            // ① items 指标组 → 当前页签统计卡
+            // ① items 指标组 → 当前页签统计卡（标题一并取接口）
             const itemsChart = list.find(item => item && Array.isArray(item.items) && item.items.length)
             if (itemsChart) {
                 const stats = itemsChart.items.map(item => ({ label: item.label, value: item.value, unit: item.unit }))
+                this.setTabTitle('stats', itemsChart.title)
                 if (this.activeTab === 'overview') {
                     this.overviewStats = stats
                 } else {
@@ -546,24 +589,55 @@ export default {
             const barCharts = list.filter(item => item && Array.isArray(item.x) && item.x.length &&
                 Array.isArray(item.series) && item.series.length && item.kind !== 'pie')
             const dirChart = barCharts.find(item => /(方向|流量流向)/.test(item.title || ''))
-            if (dirChart) this.applyDirectionRows(dirChart)
+            if (dirChart) {
+                this.setTabTitle('dir', dirChart.title)
+                this.applyDirectionRows(dirChart)
+            }
             const waybillChart = barCharts.find(item => /运单量/.test(item.title || ''))
             const tonsChart = barCharts.find(item => /(运货重|货运量前十)/.test(item.title || ''))
             if (waybillChart || tonsChart) this.applyCargoRows(waybillChart, tonsChart)
+            // 排行卡标题：总览只有货种前十一张，市内/市外拆为运单量 / 运货重两张
+            if (this.activeTab === 'overview') {
+                if (waybillChart) this.setTabTitle('cargo', waybillChart.title)
+            } else {
+                if (waybillChart) this.setTabTitle('waybill', waybillChart.title)
+                if (tonsChart) this.setTabTitle('tons', tonsChart.title)
+            }
             // ③ pie 型 → 两张占比环图（仅市内/市外页签，按标题区分车流量 / 货运量）
             if (this.activeTab === 'overview') return
             const carPieChart = list.find(item => item && item.kind === 'pie' && (item.title || '').includes('车流量'))
             const carPieData = carPieChart && Array.isArray(carPieChart.data) ? carPieChart.data : null
             if (carPieData && carPieData.length) {
+                this.setTabTitle('carPie', carPieChart.title)
                 const scope = this.scopeData[this.scopeKey]
                 this.scopeData = { ...this.scopeData, [this.scopeKey]: { ...scope, carPie: this.toPieRows(carPieData, 'cars') }}
             }
             const tonPieChart = list.find(item => item && item.kind === 'pie' && (item.title || '').includes('货运量'))
             const tonPieData = tonPieChart && Array.isArray(tonPieChart.data) ? tonPieChart.data : null
             if (tonPieData && tonPieData.length) {
+                this.setTabTitle('tonPie', tonPieChart.title)
                 const scope = this.scopeData[this.scopeKey]
                 this.scopeData = { ...this.scopeData, [this.scopeKey]: { ...scope, tonPie: this.toPieRows(tonPieData, 'tons') }}
             }
+        },
+        // 卡片标题写入当前页签（总览与市内/市外分开存放；空标题忽略，回落到默认文案）
+        setTabTitle(key, title) {
+            if (!title) return
+            if (this.activeTab === 'overview') {
+                this.overviewTitles = { ...this.overviewTitles, [key]: title }
+                return
+            }
+            const scope = this.scopeData[this.scopeKey]
+            this.scopeData = { ...this.scopeData, [this.scopeKey]: { ...scope, titles: { ...scope.titles, [key]: title }}}
+        },
+        // 表格标题取接口（方向明细 / 运单量前十与运货重前十明细；行数据接口没有，保留本地示例）
+        applyFlowTables(tables, section) {
+            if (section !== FLOW_TAB_SECTIONS[this.activeTab] || this.activeTab === 'overview') return
+            const list = tables || []
+            const dirTable = list.find(item => item && (item.title || '').includes('方向明细'))
+            if (dirTable && dirTable.title) this.setTabTitle('dirTable', dirTable.title)
+            const cargoTable = list.find(item => item && (item.title || '').includes('前十') && (item.title || '').includes('明细'))
+            if (cargoTable && cargoTable.title) this.setTabTitle('cargoTable', cargoTable.title)
         },
         // 方向进度条行：series[0] → 车流量；接口只给车流量单系列时，
         // 货运量保留 mock 旧值（按方向名对齐），占比列由渲染层按行数值计算

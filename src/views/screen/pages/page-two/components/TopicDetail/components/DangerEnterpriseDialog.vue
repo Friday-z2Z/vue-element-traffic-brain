@@ -3,7 +3,10 @@
         <div class="danger-enterprise-dialog">
             <!-- 上排：双柱状图（EnterpriseCylinderBar 立方柱，变化量含负值，min 传负数） -->
             <section class="danger-enterprise-dialog__card">
-                <div class="danger-enterprise-dialog__card-title">危化企业月度变化量(近12个月)</div>
+                <div class="danger-enterprise-dialog__card-head">
+                    <div class="danger-enterprise-dialog__card-title">{{ monthTitle }}</div>
+                    <span v-for="tag in monthTags" :key="tag" class="danger-enterprise-dialog__tag">{{ tag }}</span>
+                </div>
                 <EnterpriseCylinderBar
                     class="danger-enterprise-dialog__chart"
                     :names="monthNames"
@@ -15,7 +18,10 @@
                 />
             </section>
             <section class="danger-enterprise-dialog__card">
-                <div class="danger-enterprise-dialog__card-title">危化企业年度变化量(近5年)</div>
+                <div class="danger-enterprise-dialog__card-head">
+                    <div class="danger-enterprise-dialog__card-title">{{ yearTitle }}</div>
+                    <span v-for="tag in yearTags" :key="tag" class="danger-enterprise-dialog__tag">{{ tag }}</span>
+                </div>
                 <EnterpriseCylinderBar
                     class="danger-enterprise-dialog__chart"
                     :names="yearNames"
@@ -29,8 +35,8 @@
 
             <!-- 中排：区域占比 3D 环图（从业人员饼图样式）+ Top10 运力车辆数排行 -->
             <section class="danger-enterprise-dialog__card">
-                <div class="danger-enterprise-dialog__card-title">全市运力Top10企业所属区域展示</div>
-                <div class="danger-enterprise-dialog__pie">
+                <div class="danger-enterprise-dialog__card-title">{{ pieTitle }}</div>
+                <div v-if="regionPie.length" class="danger-enterprise-dialog__pie">
                     <div class="danger-enterprise-dialog__pie-wrap">
                         <Pie3DChart :data="regionPie" :distance="120" unit="" />
                         <div class="danger-enterprise-dialog__pie-center">
@@ -49,8 +55,8 @@
                 </div>
             </section>
             <section class="danger-enterprise-dialog__card">
-                <div class="danger-enterprise-dialog__card-title">全市运力Top10企业运力车辆数</div>
-                <ul class="danger-enterprise-dialog__rank">
+                <div class="danger-enterprise-dialog__card-title">{{ rankTitle }}</div>
+                <ul v-if="topCompanies.length" class="danger-enterprise-dialog__rank">
                     <li
                         v-for="(item, index) in topCompaniesWithWidth"
                         :key="item.name"
@@ -68,7 +74,7 @@
             <!-- 明细（运力 TOP10）：企业名称查询 + 表格（停车场饱和度清单同款样式） -->
             <section class="danger-enterprise-dialog__card danger-enterprise-dialog__card--full">
                 <div class="danger-enterprise-dialog__card-head">
-                    <div class="danger-enterprise-dialog__card-title">危险运输企业明细（运力 TOP10）</div>
+                    <div class="danger-enterprise-dialog__card-title">{{ topDetailTitle }}</div>
                     <span class="danger-enterprise-dialog__count">共 {{ filteredTopDetail.length }} 条</span>
                 </div>
                 <div class="danger-enterprise-dialog__filters">
@@ -95,10 +101,10 @@
                 </div>
             </section>
 
-            <!-- 企业清单：企业名称 + 所属区域 + 运力规模等级 筛选 -->
+            <!-- 企业清单：企业名称 + 所属区域 + 运力规模等级 筛选（下拉选项取接口 filters） -->
             <section class="danger-enterprise-dialog__card danger-enterprise-dialog__card--full">
                 <div class="danger-enterprise-dialog__card-head">
-                    <div class="danger-enterprise-dialog__card-title">危险运输企业清单</div>
+                    <div class="danger-enterprise-dialog__card-title">{{ listTitle }}</div>
                     <span class="danger-enterprise-dialog__count">共 {{ filteredList.length }} 条</span>
                 </div>
                 <div class="danger-enterprise-dialog__filters">
@@ -145,35 +151,22 @@ import BarGrowInMixin from '@/views/screen/mixins/barGrowIn'
 import { pickData } from '../../../utils'
 import { getDangerEnterpriseDetail } from '@/api/screen/freight-danger'
 
-// 月度/年度变化量 mock（接口成功时覆盖；变化量有负值，负值月份柱体向下）
-const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const monthValues = [6, 4, -2, 8, 5, 3, -1, 6, 4, 7, 2, 5]
-const yearNames = ['2020', '2021', '2022', '2023', '2024']
-const yearValues = [12, 16, 9, 18, 14]
-
-// Top10 企业 mock：明细/清单共用同一份企业数据（表格接口暂无行数据，保留兜底）
+// 图表与标题数据全部由详情接口驱动（不做 mock 兜底）：
+// 接口失败 / NO_DATA 时标题留空、图表留空、环图与排行隐藏
+// 清单表行数据接口未提供（tables 仅返回列与筛选定义），行数据暂以本地示例维护，
+// 其中运力规模等级文案与接口筛选档位一致（大型(100辆以上)/中型(30-100辆)/小型(30辆以下)）
 const TOP_COMPANIES = [
-    { name: '宁波宏远供应链链运有限公司', region: '宁海县', level: '一级', count: 286, staff: 523, status: '正常' },
-    { name: '宁波海港联运有限公司', region: '奉化区', level: '一级', count: 242, staff: 577, status: '繁忙' },
-    { name: '宁波宏运物流有限公司', region: '奉化区', level: '一级', count: 218, staff: 610, status: '繁忙' },
-    { name: '宁波众联货运有限公司', region: '余姚市', level: '二级', count: 196, staff: 216, status: '正常' },
-    { name: '宁波辰邦货运有限公司', region: '慈溪市', level: '二级', count: 168, staff: 305, status: '正常' },
-    { name: '宁波安能物流有限公司', region: '北仑区', level: '二级', count: 152, staff: 278, status: '繁忙' },
-    { name: '宁波甬舟物流有限公司', region: '镇海区', level: '二级', count: 134, staff: 240, status: '正常' },
-    { name: '宁波宏远物流有限公司', region: '鄞州区', level: '三级', count: 118, staff: 195, status: '正常' },
-    { name: '宁波宏运货运有限公司', region: '江北区', level: '三级', count: 102, staff: 164, status: '繁忙' },
-    { name: '宁波金曜供应链有限公司', region: '象山县', level: '三级', count: 92, staff: 133, status: '正常' }
+    { name: '宁波宏远供应链有限公司', region: '宁海县', level: '大型(100辆以上)', count: 286, staff: 523, status: '正常' },
+    { name: '宁波海港联运有限公司', region: '奉化区', level: '大型(100辆以上)', count: 242, staff: 577, status: '繁忙' },
+    { name: '宁波宏远运输有限公司', region: '奉化区', level: '大型(100辆以上)', count: 218, staff: 610, status: '繁忙' },
+    { name: '宁波众联联运有限公司', region: '余姚市', level: '大型(100辆以上)', count: 196, staff: 216, status: '正常' },
+    { name: '宁波陆港货运有限公司', region: '慈溪市', level: '大型(100辆以上)', count: 168, staff: 305, status: '正常' },
+    { name: '宁波安能物流有限公司', region: '北仑区', level: '大型(100辆以上)', count: 152, staff: 278, status: '繁忙' },
+    { name: '宁波甬舟物流有限公司', region: '镇海区', level: '大型(100辆以上)', count: 134, staff: 240, status: '正常' },
+    { name: '宁波宏远物流有限公司', region: '鄞州区', level: '大型(100辆以上)', count: 118, staff: 195, status: '正常' },
+    { name: '宁波宏远货运有限公司', region: '江北区', level: '大型(100辆以上)', count: 102, staff: 164, status: '繁忙' },
+    { name: '宁波金通供应链有限公司', region: '北仑区', level: '中型(30-100辆)', count: 92, staff: 133, status: '正常' }
 ]
-
-// 区域占比 mock：与 Top10 企业所在区域一致（4/3/2/1 家，接口成功时覆盖）
-const REGION_GROUPS = [
-    { name: '北仑区', count: 4, percent: '40.0', color: '#2D7CFF' },
-    { name: '镇海区', count: 3, percent: '30.0', color: '#22C4A3' },
-    { name: '鄞州区', count: 2, percent: '20.0', color: '#FF8A3D' },
-    { name: '象山县', count: 1, percent: '10.0', color: '#8A5CF6' }
-]
-// 区域环图配色沿用现有 4 色，接口未传色时按序取用
-const REGION_PIE_COLORS = REGION_GROUPS.map(item => item.color)
 
 // 占比文本：1 位小数、整数去尾（40 → '40'、37.3 → '37.3'）
 const toPercent = (value, total) => {
@@ -184,7 +177,7 @@ const toPercent = (value, total) => {
 
 // 危险运输企业点击弹窗：月度/年度变化量柱图、区域占比环图、Top10 运力排行、
 // 明细与清单两张表（表格样式与停车场饱和度清单一致）；
-// mock 数据作为兜底，首次打开弹窗时拉取详情（main），成功后覆盖对应字段
+// 首次打开弹窗时拉取详情（main），标题/tags/图表/筛选项均取接口
 export default {
     name: 'FreightDangerEnterpriseDialog',
     components: { ScreenDialog, Pie3DChart, EnterpriseCylinderBar },
@@ -195,19 +188,21 @@ export default {
     data() {
         return {
             loadedSections: {},
-            monthNames,
-            monthSeries: [{ name: '月度变化量', data: monthValues, color: '#2D87FF' }],
-            yearNames,
-            yearSeries: [{ name: '年度变化量', data: yearValues, color: '#2D87FF' }],
-            regionPie: REGION_GROUPS.map(item => ({
-                name: item.name,
-                value: item.count,
-                rawValue: item.count,
-                percent: item.percent,
-                color: item.color
-            })),
+            monthTitle: '',
+            monthTags: [],
+            monthNames: [],
+            monthSeries: [],
+            yearTitle: '',
+            yearTags: [],
+            yearNames: [],
+            yearSeries: [],
+            pieTitle: '',
+            rankTitle: '',
+            topDetailTitle: '',
+            listTitle: '',
+            regionPie: [],
             // Top10 运力排行（接口成功时按 x/series 覆盖）
-            topCompanies: TOP_COMPANIES,
+            topCompanies: [],
             topDetailColumns: ['企业名称', '所在区县', '运力(车辆数)', '从业人员', '状态'],
             listColumns: ['企业名称', '所属区域', '运力规模等级', '车辆数', '从业人员', '状态'],
             detailKeyword: '',
@@ -220,14 +215,14 @@ export default {
                 ['宁波顺达危运有限公司', '宁波港安货运有限公司', '宁波甬金物流有限公司', '宁波四海危化运输有限公司', '宁波安达燃料运销有限公司'].map((name, index) => ({
                     name,
                     region: ['海曙区', '北仑区', '余姚市', '宁海县', '慈溪市'][index],
-                    level: '三级',
-                    count: 86 - index * 12,
-                    staff: 120 - index * 9,
+                    level: index >= 3 ? '小型(30辆以下)' : '中型(30-100辆)',
+                    count: [86, 74, 62, 26, 18][index],
+                    staff: [120, 111, 102, 66, 48][index],
                     status: index % 2 ? '繁忙' : '正常'
                 }))
             ),
-            regionOptions: ['全部区域', '海曙区', '鄞州区', '镇海区', '江北区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县'],
-            levelOptions: ['全部等级', '一级', '二级', '三级']
+            regionOptions: ['全部区域'],
+            levelOptions: ['全部等级']
         }
     },
     computed: {
@@ -250,6 +245,7 @@ export default {
             return { step, max: Math.ceil(max / step) * step, min: Math.floor(min / step) * step }
         },
         topCompaniesWithWidth() {
+            if (!this.topCompanies.length) return []
             const max = Math.max(...this.topCompanies.map(item => item.count))
             return this.topCompanies.map(item => ({
                 ...item,
@@ -274,7 +270,7 @@ export default {
         }
     },
     watch: {
-        // 首次打开弹窗时拉取详情（loadedSections 防重复），失败保留 mock 兜底
+        // 首次打开弹窗时拉取详情（loadedSections 防重复），失败保持空态
         visible(value) {
             if (value && !this.loadedSections.main) {
                 this.loadedSections.main = true
@@ -283,23 +279,25 @@ export default {
         }
     },
     methods: {
-        // 按 title 关键字与 kind 查找图表，匹配不到返回 null（保留 mock）
+        // 按 title 关键字与 kind 查找图表，匹配不到返回 null（保持空态）
         findChart(charts, keyword, kind) {
             return (charts || []).find(item => item &&
                 (!keyword || (item.title || '').includes(keyword)) &&
                 (!kind || item.kind === kind)) || null
         },
-        // 详情（main）：月度/年度变化量柱图、Top10 区域环图、Top10 运力排行；
-        // tables 接口仅定义列（列名与现有表一致），行数据接口没有，保留 mock
+        // 详情（main）：标题/tags/柱图/环图/排行/筛选项均取接口；
+        // tables 仅定义列与筛选（行数据接口没有，保留本地示例行）
         async fetchDetail(section) {
             try {
                 const data = pickData(await getDangerEnterpriseDetail({ section }))
                 if (!data) return
                 const charts = data.charts || []
-                // 危化企业月度变化量柱图
+                // 危化企业月度变化量柱图（标题/tags 取接口）
                 const monthChart = this.findChart(charts, '月度变化量')
                 const monthData = monthChart && monthChart.series && monthChart.series[0] && monthChart.series[0].data
                 if (monthChart && Array.isArray(monthChart.x) && monthChart.x.length && Array.isArray(monthData)) {
+                    this.monthTitle = monthChart.title || ''
+                    this.monthTags = Array.isArray(monthChart.tags) ? monthChart.tags : []
                     this.monthNames = monthChart.x
                     this.monthSeries = [{ name: monthChart.series[0].name || '月度变化量', data: monthData, color: '#2D87FF' }]
                 }
@@ -307,33 +305,54 @@ export default {
                 const yearChart = this.findChart(charts, '年度变化量')
                 const yearData = yearChart && yearChart.series && yearChart.series[0] && yearChart.series[0].data
                 if (yearChart && Array.isArray(yearChart.x) && yearChart.x.length && Array.isArray(yearData)) {
+                    this.yearTitle = yearChart.title || ''
+                    this.yearTags = Array.isArray(yearChart.tags) ? yearChart.tags : []
                     this.yearNames = yearChart.x
                     this.yearSeries = [{ name: yearChart.series[0].name || '年度变化量', data: yearData, color: '#2D87FF' }]
                 }
-                // 全市运力 Top10 企业所属区域环图：percent 按 value/total 计算，颜色沿用现有 4 色
+                // 全市运力 Top10 企业所属区域环图：percent 按 value/total 计算，颜色按段顺序取用
                 const pieChart = this.findChart(charts, '所属区域', 'pie')
                 const pieData = pieChart && Array.isArray(pieChart.data) ? pieChart.data : null
                 if (pieData && pieData.length) {
+                    this.pieTitle = pieChart.title || ''
                     const total = pieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+                    const colors = ['#2D7CFF', '#22C4A3', '#FF8A3D', '#8A5CF6']
                     this.regionPie = pieData.map((item, index) => ({
                         name: item.name,
                         value: Number(item.value) || 0,
                         rawValue: Number(item.value) || 0,
                         percent: toPercent(item.value, total),
-                        color: REGION_PIE_COLORS[index % REGION_PIE_COLORS.length]
+                        color: colors[index % colors.length]
                     }))
                 }
                 // 全市运力 Top10 企业运力车辆数排行（hbar，企业名直接用全名）
                 const hbarChart = this.findChart(charts, '运力车辆数', 'hbar')
                 const rankData = hbarChart && hbarChart.series && hbarChart.series[0] && hbarChart.series[0].data
                 if (hbarChart && Array.isArray(hbarChart.x) && hbarChart.x.length && Array.isArray(rankData)) {
+                    this.rankTitle = hbarChart.title || ''
                     this.topCompanies = hbarChart.x.map((name, index) => ({
                         name,
                         count: rankData[index] == null ? 0 : rankData[index]
                     }))
                 }
+                // 两张表标题 + 清单筛选下拉项（所属区域 / 运力规模等级档位）取接口
+                const tables = data.tables || []
+                const t1 = tables.find(item => item && (item.table === 't1' || (item.title || '').includes('明细')))
+                const t2 = tables.find(item => item && Array.isArray(item.filters) && item.filters.length)
+                if (t1 && t1.title) this.topDetailTitle = t1.title
+                if (t2 && t2.title) this.listTitle = t2.title
+                const regionFilter = t2 && t2.filters.find(item => item && (item.label || '').includes('区域'))
+                if (regionFilter && Array.isArray(regionFilter.options) && regionFilter.options.length) {
+                    this.regionOptions = regionFilter.options
+                    if (!regionFilter.options.includes(this.listRegion)) this.listRegion = regionFilter.options[0]
+                }
+                const levelFilter = t2 && t2.filters.find(item => item && (item.label || '').includes('等级'))
+                if (levelFilter && Array.isArray(levelFilter.options) && levelFilter.options.length) {
+                    this.levelOptions = levelFilter.options
+                    if (!levelFilter.options.includes(this.listLevel)) this.listLevel = levelFilter.options[0]
+                }
             } catch (e) {
-                // 接口失败静默：保留 mock 兜底
+                // 接口失败静默：标题留空、图表留空、筛选保持默认
             }
         }
     }
