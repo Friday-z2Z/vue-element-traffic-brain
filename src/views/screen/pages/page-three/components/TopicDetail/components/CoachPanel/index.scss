@@ -517,6 +517,15 @@
         display: flex;
         align-items: center;
         gap: 12px;
+        pointer-events: auto;
+    }
+
+    &__map-checkbox {
+        flex: 0 0 auto;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2d87ff;
+        pointer-events: auto;
     }
 
     &__map-btn {

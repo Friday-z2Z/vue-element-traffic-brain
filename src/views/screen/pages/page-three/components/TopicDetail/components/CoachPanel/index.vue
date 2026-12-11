@@ -194,9 +194,14 @@
                 </div>
                 <div ref="volumeChart" class="coach-panel__axis-chart" />
                 <div class="coach-panel__map-run">
-                    <button type="button" class="coach-panel__map-btn">
-                        <i class="el-icon-location-outline" />地图版运行车辆
-                    </button>
+                    <el-checkbox
+                        v-model="mapSelectEnabled"
+                        class="coach-panel__map-checkbox"
+                        @click.native.stop
+                        @change="onMapSelectToggle"
+                    >
+                        地图框选运行车辆
+                    </el-checkbox>
                     <p class="coach-panel__map-hint">根据后台识别到区域内近5分钟内在运营的车辆，可一键生成封控预警与营运合规工单</p>
                 </div>
             </ScreenPanel>
@@ -221,6 +226,13 @@
             :records="warningRecords"
             show-detail
         />
+        <CoachBoxSelectDialog
+            :visible.sync="boxVisible"
+            :records="boxRecords"
+            :bounds="boxBounds"
+            @notify="onBoxNotify"
+            @export="onBoxExport"
+        />
     </div>
 </template>
 
@@ -242,10 +254,12 @@ import {
     volumeStats as volumeStatShape,
     volumeTrend as volumeTrendShape
 } from './data'
-import { display, distributionOf, listOf, loadTopicData, numeric, topicState } from '../../../../travel/topic'
+import { mapService } from '@/utils/map'
+import { coachVehiclePoints, coachVehiclesInBounds, display, distributionOf, isCoachRunning, listOf, loadTopicData, numeric, topicState } from '../../../../travel/topic'
 import CoachListDialog from '../../../../dialogs/CoachListDialog'
 import CoachDetailDialog from '../../../../dialogs/CoachDetailDialog'
 import WarningEventDialog from '../../../../dialogs/WarningEventDialog'
+import CoachBoxSelectDialog from '../../../../dialogs/CoachBoxSelectDialog'
 
 const CODE_COLOR = {
     blue: '#22C4A3',
@@ -278,7 +292,7 @@ function sumField(rows, field) {
 
 export default {
     name: 'CoachPanel',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar, CoachListDialog, CoachDetailDialog, WarningEventDialog },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar, CoachListDialog, CoachDetailDialog, WarningEventDialog, CoachBoxSelectDialog },
     mixins: [EChartMixin],
     props: {
         side: { type: String, default: 'left' }
@@ -314,12 +328,19 @@ export default {
             detailRow: null,
             detailQuery: { dimension: 'company', mode: 'all' },
             warningVisible: false,
-            warningQuery: {}
+            warningQuery: {},
+            mapSelectEnabled: false,
+            boxVisible: false,
+            boxRecords: [],
+            boxBounds: null
         }
     },
     computed: {
         coachData() {
             return topicState.coach
+        },
+        hasBoxSelectVehicles() {
+            return coachVehiclePoints().some(isCoachRunning)
         },
         warningRecords() {
             return listOf(this.coachData.reminders, 'details').map(row => {
@@ -485,6 +506,12 @@ export default {
     watch: {
         volumeTrend() {
             if (this._volume) this.renderVolumeChart()
+        },
+        hasBoxSelectVehicles(value) {
+            if (!value) {
+                this.stopMapBoxSelect()
+                this.mapSelectEnabled = false
+            }
         }
     },
     mounted() {
@@ -502,9 +529,123 @@ export default {
         })
     },
     beforeDestroy() {
+        this.stopMapBoxSelect()
         this.disposeOwnChart('volume')
     },
     methods: {
+        async onMapSelectToggle(checked) {
+            if (checked) await this.startMapBoxSelect()
+            else this.stopMapBoxSelect()
+        },
+        async startMapBoxSelect() {
+            this.stopMapBoxSelect()
+            try {
+                await mapService.ready()
+                const T = mapService.getT()
+                const map = mapService.getMap()
+                if (!T || !map) throw new Error('地图尚未初始化')
+                this._rectDrawDone = false
+                this._rectDrawHandler = event => {
+                    if (this._rectDrawDone) return
+                    this._rectDrawDone = true
+                    this.onRectangleDraw(event)
+                }
+                const bindDraw = tool => {
+                    if (typeof tool.addEventListener === 'function') tool.addEventListener('draw', this._rectDrawHandler)
+                    if (typeof tool.on === 'function') tool.on('draw', this._rectDrawHandler)
+                }
+                if (T.RectangleTool) {
+                    const tool = new T.RectangleTool(map, { follow: true })
+                    bindDraw(tool)
+                    tool.open()
+                    this._rectTool = tool
+                    return
+                }
+                if (T.MouseTool) {
+                    const tool = new T.MouseTool(map)
+                    bindDraw(tool)
+                    tool.rectangle()
+                    this._rectTool = tool
+                    return
+                }
+                this.mapSelectEnabled = false
+                if (this.$message) this.$message.warning('当前地图不支持矩形框选')
+            } catch (e) {
+                console.warn('[两客框选] 开启失败', e)
+                this.mapSelectEnabled = false
+                if (this.$message) this.$message.warning('地图尚未就绪，请稍后再试')
+            }
+        },
+        stopMapBoxSelect() {
+            const tool = this._rectTool
+            if (tool) {
+                if (this._rectDrawHandler && typeof tool.removeEventListener === 'function') {
+                    tool.removeEventListener('draw', this._rectDrawHandler)
+                }
+                if (this._rectDrawHandler && typeof tool.off === 'function') {
+                    tool.off('draw', this._rectDrawHandler)
+                }
+                if (typeof tool.clear === 'function') tool.clear()
+                if (typeof tool.close === 'function') tool.close()
+                if (typeof tool.disable === 'function') tool.disable()
+            }
+            this._rectTool = null
+            this._rectDrawHandler = null
+        },
+        onRectangleDraw(event) {
+            let points = event && (event.currentLnglats || event.lnglats || (event.lnglat && [event.lnglat]))
+            if (!points && event && event.rectangle && typeof event.rectangle.getLngLats === 'function') {
+                points = event.rectangle.getLngLats()
+            }
+            if (!points && event && event.rectangle && typeof event.rectangle.getBounds === 'function') {
+                const bounds = event.rectangle.getBounds()
+                if (bounds && typeof bounds.getSouthWest === 'function' && typeof bounds.getNorthEast === 'function') {
+                    points = [bounds.getSouthWest(), bounds.getNorthEast()]
+                }
+            }
+            const readLng = point => {
+                if (!point) return NaN
+                if (Array.isArray(point)) return Number(point[0])
+                if (typeof point.getLng === 'function') return Number(point.getLng())
+                return Number(point.lng)
+            }
+            const readLat = point => {
+                if (!point) return NaN
+                if (Array.isArray(point)) return Number(point[1])
+                if (typeof point.getLat === 'function') return Number(point.getLat())
+                return Number(point.lat)
+            }
+            const lngs = (points || []).map(readLng)
+            const lats = (points || []).map(readLat)
+            if (!lngs.length || lngs.some(Number.isNaN) || lats.some(Number.isNaN)) {
+                this.finishBoxSelect([])
+                return
+            }
+            this.boxBounds = {
+                minLng: Math.min(...lngs),
+                maxLng: Math.max(...lngs),
+                minLat: Math.min(...lats),
+                maxLat: Math.max(...lats)
+            }
+            this.finishBoxSelect(coachVehiclesInBounds(this.boxBounds))
+        },
+        finishBoxSelect(records) {
+            this.boxRecords = records || []
+            this.stopMapBoxSelect()
+            this.mapSelectEnabled = false
+            if (!this.boxRecords.length) {
+                this.boxBounds = null
+                if (this.$message) this.$message.warning('框选范围内没有两客车运行车辆')
+                return
+            }
+            this.boxVisible = true
+        },
+        onBoxNotify(records) {
+            if (this.$message) this.$message.success(`已生成 ${records.length} 条提醒`)
+        },
+        onBoxExport(records) {
+            if (this.$message) this.$message.success(`已导出 ${records.length} 条告知清单`)
+        },
         coachMode(cardKey) {
             return cardKey === 'bus' ? 'scheduled' : 'charter'
         },
