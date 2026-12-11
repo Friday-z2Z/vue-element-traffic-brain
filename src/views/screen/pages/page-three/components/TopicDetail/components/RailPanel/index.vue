@@ -33,7 +33,7 @@
                             </div>
                         </div>
                     </div>
-                    <div ref="companyChart" class="rail-panel__axis-chart" />
+                    <CruiseTaxiAreaChart class="rail-panel__axis-chart" name="企业数" :labels="companyTrend.labels" :values="companyTrend.values" />
                 </div>
 
                 <!-- 列车数：双统计卡横排 + 3D 环图（左）与线路图例（右，对照 UI 稿） -->
@@ -76,7 +76,7 @@
                             </div>
                         </div>
                     </div>
-                    <div ref="staffChart" class="rail-panel__axis-chart" />
+                    <CruiseTaxiAreaChart class="rail-panel__axis-chart" name="从业人员" :labels="staffTrend.labels" :values="staffTrend.values" />
                 </div>
 
                 <!-- 线路条数：六卡网格 -->
@@ -122,7 +122,15 @@
                         <span :class="{ 'is-down': !metricView.yoyUp }">同比 <b>{{ metricView.yoy }}</b></span>
                     </div>
                 </div>
-                <div ref="metricChart" class="rail-panel__axis-chart rail-panel__axis-chart--metric" />
+                <EnterpriseCylinderBar
+                    class="rail-panel__axis-chart--metric"
+                    :names="MONTH_LABELS"
+                    :series="metricBars"
+                    :line="metricLine"
+                    :max="metricMax"
+                    :min="metricMin"
+                    :interval="metricInterval"
+                />
             </ScreenPanel>
         </template>
 
@@ -180,7 +188,7 @@
                                 <el-option v-for="item in periodModeOptions" :key="item.value" :label="item.label" :value="item.value" />
                             </el-select>
                         </template>
-                        <div ref="linePeriodChart" class="rail-panel__axis-chart" />
+                        <CruiseTaxiAreaChart class="rail-panel__axis-chart" name="客流量" :labels="hourLabels" :values="linePeriodTrend" :show-label="false" />
                     </ScreenModule>
                     <ScreenModule
                         title="并站并线分析"
@@ -247,7 +255,7 @@
                         gap="8px"
                         class="rail-panel__module rail-panel__module--trend"
                     >
-                        <div ref="stationChart" class="rail-panel__axis-chart" />
+                        <CruiseTaxiAreaChart class="rail-panel__axis-chart" name="人数" :labels="hourLabels" :values="stationTrend" :show-label="false" />
                     </ScreenModule>
                     <ScreenModule
                         title="站点接驳效率"
@@ -310,9 +318,9 @@
 
 <script>
 import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
-import EChartMixin from '@/views/screen/mixins/echarts'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
-import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
+import CruiseTaxiAreaChart from '../CruiseTaxiAreaChart'
+import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import {
     baseTabs,
     companyCards,
@@ -346,15 +354,9 @@ import {
     accessRows
 } from './data'
 
-const LINE_COLOR = '#2D87FF'
-const LINE_TINT = 'rgba(45, 135, 255, 0.14)'
-const METRIC_LINE_COLOR = '#FFAF63'
-const METRIC_LINE_TINT = 'rgba(255, 175, 99, 0.16)'
-
 export default {
     name: 'RailPanel',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, Pie3DChart },
-    mixins: [EChartMixin],
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, Pie3DChart, CruiseTaxiAreaChart, EnterpriseCylinderBar },
     props: {
         side: { type: String, default: 'left' }
     },
@@ -370,6 +372,7 @@ export default {
             lineCards,
             metricOptions,
             metricViews,
+            MONTH_LABELS,
             lineOptions,
             periodOptions,
             dayOptions,
@@ -414,195 +417,33 @@ export default {
         metricView() {
             return this.metricViews[this.metricTab] || this.metricViews.volume
         },
+        // 运行指标 3D 立方柱（复用 EnterpriseCylinderBar）+ 环比增速叠加折线
+        metricBars() {
+            const view = this.metricView
+            return [{ name: view.barName, color: '#2D87FF', topColor: '#5A9DFF', data: view.bar }]
+        },
+        metricLine() {
+            const view = this.metricView
+            return { name: view.lineName, color: '#FFAF63', data: view.line }
+        },
+        // 柱与增速折线共用数值轴：按 4 段向上取整，含负值时下限对齐到整数刻度
+        metricInterval() {
+            const view = this.metricView
+            const maxRaw = Math.max(...view.bar, ...view.line, 0)
+            const minRaw = Math.min(...view.line, 0)
+            return Math.max(Math.ceil((maxRaw - minRaw) / 4), 1)
+        },
+        metricMax() {
+            const view = this.metricView
+            return Math.ceil(Math.max(...view.bar, ...view.line, 0) / this.metricInterval) * this.metricInterval
+        },
+        metricMin() {
+            const view = this.metricView
+            return Math.floor(Math.min(...view.line, 0) / this.metricInterval) * this.metricInterval
+        },
         // 列车数分支 3D 环图数据（复用工程在线 3D 饼组件）
         trainPieData() {
             return trainLineRows.map(({ name, value, color }) => ({ name, value, color }))
-        }
-    },
-    watch: {
-        // 基础分析分支图表均为独立实例：切走即销毁、切回重建（防止 v-if 分支复用残留 canvas）
-        baseTab(val) {
-            ['company', 'staff'].forEach(key => {
-                if (key !== val) this.disposeOwnChart(key)
-            })
-            this.$nextTick(() => this.initBranchChart(val))
-        },
-        // 右列双页签同理：切换时销毁离场图表、初始化进场图表
-        rightTab(val) {
-            if (val === 'line') {
-                this.disposeOwnChart('stationFlow')
-                this.$nextTick(() => this.initOwnChart(this.$refs.linePeriodChart, 'linePeriod', () => this.renderHourChart('linePeriod')))
-            } else {
-                this.disposeOwnChart('linePeriod')
-                this.$nextTick(() => this.initOwnChart(this.$refs.stationChart, 'stationFlow', () => this.renderHourChart('stationFlow')))
-            }
-        },
-        metricTab() {
-            this.renderMetricChart()
-        }
-    },
-    beforeDestroy() {
-        ['company', 'staff', 'metric', 'linePeriod', 'stationFlow'].forEach(key => this.disposeOwnChart(key))
-    },
-    mounted() {
-        this.$nextTick(() => {
-            if (this.side === 'left') {
-                this.initOwnChart(this.$refs.metricChart, 'metric', () => this.renderMetricChart())
-                this.initBranchChart(this.baseTab)
-            } else {
-                this.initOwnChart(this.$refs.linePeriodChart, 'linePeriod', () => this.renderHourChart('linePeriod'))
-            }
-        })
-    },
-    activated() {
-        // keep-alive 恢复时同步独立实例尺寸（mixin 的 activated 只处理 this.chart）
-        this.$nextTick(() => {
-            ['company', 'staff', 'metric', 'linePeriod', 'stationFlow'].forEach(key => {
-                if (this[`_${key}`]) this[`_${key}`].resize()
-            })
-        })
-    },
-    methods: {
-        // 为单个容器维护独立图表实例并自行挂 resize 监听；容器暂无尺寸时分帧等待
-        initOwnChart(el, key, render) {
-            if (!el || this[`_${key}`]) return
-            let tries = 0
-            const tick = () => {
-                if (this._destroyed) return
-                if ((el.clientWidth <= 0 || el.clientHeight <= 0) && ++tries <= 30) {
-                    this[`_${key}Raf`] = requestAnimationFrame(tick)
-                    return
-                }
-                this[`_${key}Raf`] = null
-                this[`_${key}`] = this.$Echarts.init(el, 'purple-light')
-                if (this.$Erd) {
-                    this[`_${key}Resize`] = () => {
-                        const chart = this[`_${key}`]
-                        if (chart && el.offsetWidth > 0 && el.offsetHeight > 0) chart.resize()
-                    }
-                    this.$Erd.listenTo(el, this[`_${key}Resize`])
-                }
-                if (typeof render === 'function') render()
-            }
-            this[`_${key}Raf`] = requestAnimationFrame(tick)
-        },
-        disposeOwnChart(key) {
-            if (this[`_${key}Raf`]) cancelAnimationFrame(this[`_${key}Raf`])
-            this[`_${key}Raf`] = null
-            const chart = this[`_${key}`]
-            if (chart) {
-                if (this.$Erd && this[`_${key}Resize`]) this.$Erd.uninstall(chart.getDom())
-                chart.dispose()
-            }
-            this[`_${key}`] = null
-            this[`_${key}Resize`] = null
-        },
-        // 基础分析当前分支图表初始化（company/staff 走势折线；列车数分支用 Pie3DChart 自绘）
-        initBranchChart(key) {
-            if (key === 'company' || key === 'staff') {
-                this.initOwnChart(this.$refs[`${key}Chart`], key, () => this.renderTrendChart(key))
-            }
-        },
-        // 企业数 / 从业人员：月度走势折线（带淡蓝面积）
-        renderTrendChart(key) {
-            const chart = this[`_${key}`]
-            if (!chart) return
-            const trend = key === 'company' ? companyTrend : staffTrend
-            chart.setOption({
-                grid: grid({ left: 8, right: 8, top: 16, bottom: 0 }),
-                tooltip: tooltip({ trigger: 'axis' }),
-                xAxis: categoryAxis(trend.labels, {
-                    axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
-                }),
-                yAxis: valueAxis({ axisLabel: { color: '#4a5b7d', fontSize: 10 }}),
-                series: [
-                    {
-                        name: '数量',
-                        type: 'line',
-                        data: trend.values,
-                        smooth: true,
-                        symbol: 'emptyCircle',
-                        lineStyle: { width: 2, color: LINE_COLOR },
-                        itemStyle: { color: LINE_COLOR },
-                        areaStyle: { color: LINE_TINT }
-                    }
-                ]
-            }, true)
-        },
-        // 运行指标分析：柱（指标值）+ 线（环比增速，带淡橙面积）
-        renderMetricChart() {
-            if (!this._metric) return
-            const view = this.metricView
-            this._metric.setOption({
-                legend: {
-                    right: 0,
-                    top: 0,
-                    itemWidth: 14,
-                    itemHeight: 8,
-                    itemGap: 12,
-                    textStyle: { fontSize: 11 },
-                    data: [view.barName, view.lineName]
-                },
-                grid: grid({ left: 8, right: 8, top: 26, bottom: 0 }),
-                tooltip: tooltip({ trigger: 'axis' }),
-                xAxis: categoryAxis(MONTH_LABELS, {
-                    axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
-                }),
-                yAxis: valueAxis({ axisLabel: { color: '#4a5b7d', fontSize: 10 }}),
-                series: [
-                    {
-                        name: view.barName,
-                        type: 'bar',
-                        barWidth: 10,
-                        data: view.bar,
-                        itemStyle: { color: LINE_COLOR }
-                    },
-                    {
-                        name: view.lineName,
-                        type: 'line',
-                        smooth: true,
-                        symbol: 'emptyCircle',
-                        data: view.line,
-                        lineStyle: { width: 2, color: METRIC_LINE_COLOR },
-                        itemStyle: { color: METRIC_LINE_COLOR },
-                        areaStyle: { color: METRIC_LINE_TINT }
-                    }
-                ]
-            }, true)
-        },
-        // 线路客流时段分布 / 站点人数走势：时段面积折线
-        renderHourChart(key) {
-            const chart = this[`_${key}`]
-            if (!chart) return
-            const values = key === 'linePeriod' ? linePeriodTrend : stationTrend
-            chart.setOption({
-                grid: grid({ left: 8, right: 8, top: 16, bottom: 0 }),
-                tooltip: tooltip({ trigger: 'axis' }),
-                xAxis: categoryAxis(hourLabels, {
-                    axisLabel: { color: '#4a5b7d', fontSize: 10, interval: 0 }
-                }),
-                yAxis: valueAxis({ axisLabel: { color: '#4a5b7d', fontSize: 10 }}),
-                series: [
-                    {
-                        name: key === 'linePeriod' ? '客流量' : '人数',
-                        type: 'line',
-                        data: values,
-                        smooth: true,
-                        symbol: 'emptyCircle',
-                        lineStyle: { width: 2, color: LINE_COLOR },
-                        itemStyle: { color: LINE_COLOR },
-                        areaStyle: {
-                            color: {
-                                type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-                                colorStops: [
-                                    { offset: 0, color: 'rgba(45, 135, 255, 0.25)' },
-                                    { offset: 1, color: 'rgba(45, 135, 255, 0.02)' }
-                                ]
-                            }
-                        }
-                    }
-                ]
-            }, true)
         }
     }
 }

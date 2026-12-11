@@ -18,7 +18,18 @@
  *      按 redCount/yellowCount/red/yellow 候选键取，联调需确认。
  */
 
-import { CODE_COLOR_HEX, CODE_COLOR_LABEL, bizTypeLabel, fullDistrict, normalizeDistrict, operatingStatusLabel, resolveBizType } from './enums'
+import {
+    CODE_COLOR_HEX,
+    CODE_COLOR_LABEL,
+    CODE_TYPE_RULES,
+    bizTypeLabel,
+    fullDistrict,
+    isKnownCodeType,
+    normalizeDistrict,
+    operatingStatusLabel,
+    resolveBizType,
+    resolveCodeType
+} from './enums'
 import { daysFromToday, formatDate, itemValue, pickDimension } from './adapter'
 
 /* ------------------------------------------------------------------ 基础工具 */
@@ -63,11 +74,13 @@ function trendText(yearOnYear, key, unit = '%') {
 /**
  * 核心洞察：4 个指标 + 细分类型分布
  *
- * 口径说明：
- *   注册企业 = profiles.overview.enterpriseCount
- *   从业人员 = profiles.overview.employeeCount（接口单位「人」，原型单位「万人」，这里换算）
- *   经营正常率 = distribution 里经营状态维度「正常/在营」占比（前端推算，接口无该指标）
- *   资质齐全率 = qualifications.overview (total − disabledCount) / total（前端推算）
+ * 口径说明（2026-12-10 后端修复说明后更新）：
+ *   注册企业 = overview.enterpriseCount
+ *   从业人员 = overview.employeeCount（接口单位「人」，原型单位「万人」，这里换算）
+ *   经营正常率 = 优先接口 overview.normalOperatingRate；缺时退回 distribution 经营状态维度推算
+ *   资质齐全率 = 优先接口 overview.qualificationCompleteRate（口径：qualificationAssessedCount
+ *               为分母）；缺时退回 qualifications.overview (total − disabledCount) / total
+ *   同比 = codes/overview 的 yearOnYear（历史批次缺失时为 null，trendText 返回空串）
  */
 export function toInsight(panel, qualifications) {
     const ov = (panel && panel.overview) || {}
@@ -88,10 +101,19 @@ export function toInsight(panel, qualifications) {
             .reduce((acc, item) => acc + itemValue(item, total), 0)
         normalRate = sum ? ((normal / sum) * 100).toFixed(1) : ''
     }
+    // 接口口径优先：null 显示「—」，0 正常展示（后端约定）
+    if (ov.normalOperatingRate != null) {
+        normalRate = num(ov.normalOperatingRate).toFixed(1)
+    }
 
-    // 资质齐全率：资质记录里未停用的占比
-    const qualTotal = num(qualOv.total)
-    const qualRate = qualTotal ? (((qualTotal - num(qualOv.disabledCount)) / qualTotal) * 100).toFixed(1) : ''
+    // 资质齐全率：优先接口口径（qualificationAssessedCount 分母）
+    let qualRate = ''
+    if (ov.qualificationCompleteRate != null) {
+        qualRate = num(ov.qualificationCompleteRate).toFixed(1)
+    } else {
+        const qualTotal = num(qualOv.total)
+        qualRate = qualTotal ? (((qualTotal - num(qualOv.disabledCount)) / qualTotal) * 100).toFixed(1) : ''
+    }
 
     const employees = num(ov.employeeCount)
 
@@ -194,10 +216,11 @@ export function toEnterpriseTypes(distribution, overview) {
 /**
  * 企业规模构成
  *
- * 经营状态：distribution 的 operatingStatus 维度
- * 注册资本：接口没有分档维度，用档案清单按注册资本分档统计（前端口径，非接口口径）
+ * 经营状态：distribution 的 operatingStatus 维度（overview.normalOperatingRate 只供核心洞察）
+ * 注册资本：优先接口 capitalBuckets[].label/total/share（2026-12-10 新增，金额边界单位元）；
+ *          接口没给时退回档案清单按注册资本分档的前端口径
  */
-export function toScale(distribution, overview, profileList) {
+export function toScale(distribution, overview, profileList, capitalBuckets) {
     const total = num((overview || {}).enterpriseCount)
     const toneMap = {
         正常: 'normal',
@@ -224,42 +247,77 @@ export function toScale(distribution, overview, profileList) {
         })
         .filter(item => item.label)
 
-    // 注册资本分档（前端口径）：接口未提供分档维度
-    const buckets = [
-        { key: 'over5000', label: '5000万以上', min: 50000000 },
-        { key: '2000to5000', label: '2000-5000万', min: 20000000, max: 50000000 },
-        { key: '1000to2000', label: '1000-2000万', min: 10000000, max: 20000000 },
-        { key: '500to1000', label: '500-1000万', min: 5000000, max: 10000000 },
-        { key: 'under500', label: '500万以下', max: 5000000 }
-    ]
-    const counts = buckets.map(() => 0)
-    ;(profileList || []).forEach(dto => {
-        const capital = num(dto.registeredCapital)
-        if (!capital) return
-        const index = buckets.findIndex(bucket => {
-            const aboveMin = bucket.min === undefined || capital >= bucket.min
-            const belowMax = bucket.max === undefined || capital < bucket.max
-            return aboveMin && belowMax
+    // 注册资本分档：优先接口 capitalBuckets（按返回档位绘制，金额边界含下限不含上限）
+    const apiBuckets = Array.isArray(capitalBuckets) ? capitalBuckets : []
+    let capitalScales
+    if (apiBuckets.length) {
+        capitalScales = apiBuckets.map((bucket, index) => ({
+            key: String(bucket.dimension || bucket.label || index),
+            label: String(bucket.label || bucket.dimension || ''),
+            value: num(bucket.total)
+        })).filter(item => item.label)
+    }
+    if (!capitalScales || !capitalScales.length) {
+        // 前端口径兜底：接口未提供分档维度时按档案清单分档统计
+        const buckets = [
+            { key: 'over5000', label: '5000万以上', min: 50000000 },
+            { key: '2000to5000', label: '2000-5000万', min: 20000000, max: 50000000 },
+            { key: '1000to2000', label: '1000-2000万', min: 10000000, max: 20000000 },
+            { key: '500to1000', label: '500-1000万', min: 5000000, max: 10000000 },
+            { key: 'under500', label: '500万以下', max: 5000000 }
+        ]
+        const counts = buckets.map(() => 0)
+        ;(profileList || []).forEach(dto => {
+            const capital = num(dto.registeredCapital)
+            if (!capital) return
+            const index = buckets.findIndex(bucket => {
+                const aboveMin = bucket.min === undefined || capital >= bucket.min
+                const belowMax = bucket.max === undefined || capital < bucket.max
+                return aboveMin && belowMax
+            })
+            if (index > -1) counts[index] += 1
         })
-        if (index > -1) counts[index] += 1
-    })
-    const capitalScales = buckets.map((bucket, index) => ({
-        key: bucket.key,
-        label: bucket.label,
-        value: counts[index]
-    }))
+        capitalScales = buckets.map((bucket, index) => ({
+            key: bucket.key,
+            label: bucket.label,
+            value: counts[index]
+        }))
+    }
 
     return { statusStats, capitalScales }
 }
 
+/** 行业门类中文名（employeeComparison 的 dimension：road/water/rail/air/postal） */
+const INDUSTRY_LABEL = {
+    road: '公路',
+    water: '水运',
+    rail: '铁路',
+    air: '航空',
+    postal: '邮政'
+}
+
 /**
- * 从业人员总数统计（按业务分类 × 年度）
+ * 从业人员总数统计（按行业 × 本期/上年同期）
  *
- * 接口只给当前口径的 employeeCount 汇总，没有「分行业 × 上年」的交叉数据，
- * 所以：current 按档案清单的业务分类聚合（单位千人），previous 返回空数组，
- * 组件只画一根柱，不伪造上年数据。
+ * 优先接口 employeeComparison[].dimension/current/previous（单位人，2026-12-10 新增），
+ * 换算成千人；previous 有 null 的行业不伪造，整条线全部为 null 时返回空数组
+ * （组件只画一组柱）。接口没给时退回档案清单按业务分类聚合的旧口径。
  */
-export function toEmployment(profileList) {
+export function toEmployment(profileList, employeeComparison) {
+    const comparison = Array.isArray(employeeComparison) ? employeeComparison : []
+    if (comparison.length) {
+        const toK = value => Number((num(value) / 1000).toFixed(2))
+        const categories = comparison.map(item => INDUSTRY_LABEL[item.dimension] || String(item.dimension || ''))
+        const current = comparison.map(item => toK(item.current))
+        const previous = comparison.map(item => (item.previous != null ? toK(item.previous) : null))
+        return {
+            categories,
+            current,
+            // 整条上年线都没有可比值时不渲染该系列（组件按空数组过滤）
+            previous: previous.every(value => value === null) ? [] : previous
+        }
+    }
+
     const agg = {}
     ;(profileList || []).forEach(dto => {
         const name = bizTypeLabel(dto.businessType) || '未分类'
@@ -343,37 +401,11 @@ export function toCodeLegend(overview) {
 /* ------------------------------------------------------------------ 企业赋码 */
 
 /**
- * 赋码体系（codeType）→ 四个码类
- * 文档只写「赋码体系」是 string，未给枚举，按关键词归类；
- * 归不上的保留原值作为 value，label 用原值，保证数据不丢。
- */
-const CODE_TYPE_RULES = [
-    { value: 'port-safety', label: '港口安全码', words: ['港口', 'port'] },
-    { value: 'dangerous', label: '危运码', words: ['危运', '危险', 'danger', 'hazard'] },
-    { value: 'construction-credit', label: '交建信用码', words: ['交建', '建设', '信用', 'construction', 'credit'] },
-    { value: 'repair', label: '维修码', words: ['维修', 'repair'] }
-]
-
-export function resolveCodeType(codeType) {
-    const text = String(codeType || '')
-    if (!text) return null
-    const lower = text.toLowerCase()
-    const hit = CODE_TYPE_RULES.find(rule => rule.words.some(word => lower.indexOf(word) > -1))
-    return hit || { value: text, label: text }
-}
-
-/** 是否归到了四个真实码体系之一（未命中的原值透传不算） */
-function isKnownCodeType(meta) {
-    return !!meta && CODE_TYPE_RULES.some(rule => rule.value === meta.value)
-}
-
-/**
  * 左侧码类切换的四个分类与家数
  *
  * 原型固定四个码体系（港口安全码 / 危运码 / 交建信用码 / 维修码），顺序也固定。
- * 接口的 distribution.codeType / 档案的 codeType 目前都还没有真实分类
- * （实测只有一组 "enterprise"），因此这里**恒定输出四个码体系**，
- * 接口能给到家数就填家数，给不到先「—」，等后端补枚举后自动变成真实值。
+ * 接口 distribution.codeType 已给出真实分组（portSafety / dangerousTransport /
+ * constructionCredit / repair），按家数填充；给不到的码体系保留「—」，不编造 0 家。
  *
  * 这样切换条永远和原型一致，不会因为接口只给一组就退化成单个胶囊。
  */
@@ -411,9 +443,14 @@ export function toCodingOptions(distribution, overview, profileList) {
  *
  * 码色构成按接口 overview 的 redCount / yellowCount / blueCount / greenCount；
  * 蓝码只在有值时出现（原型里只有交建信用码有蓝码）。
- * 平均滞留 / 整改完成率 / 待复核 接口无字段，返回 EMPTY（页面显示「—」）。
+ *
+ * 三个补充指标（2026-12-10 后端修复说明后更新，null 显示「—」，0 正常展示）：
+ *   平均滞留 = 优先 overview.averageStayDays（天）；缺时用红码企业 codeSince
+ *             → 统计截止日的平均天数算（与「红码停留时长排行」同口径）
+ *   整改完成率 = overview.rectificationCompletionRate（%）
+ *   待复核 = overview.pendingReviewCount（家）
  */
-export function toCodingOverview(overview) {
+export function toCodingOverview(overview, profileList, asOfDate) {
     const ov = overview || {}
     const red = num(ov.redCount)
     const yellow = num(ov.yellowCount)
@@ -430,6 +467,27 @@ export function toCodingOverview(overview) {
         { key: 'green', label: '绿码', value: green }
     ].filter(item => item.key !== 'blue' || item.value > 0)
 
+    // 平均滞留：接口口径优先（单位天）；没有时退回红码 codeSince 推算
+    let avgDwell = EMPTY
+    if (ov.averageStayDays != null) {
+        avgDwell = `${num(ov.averageStayDays).toFixed(1)} 天`
+    } else {
+        const redDwell = (profileList || [])
+            .filter(dto => dto.codeColor === 'red')
+            .map(dto => dwellDays(dto.codeSince, asOfDate))
+            .filter(days => days > 0)
+        if (redDwell.length) {
+            avgDwell = `${Number((redDwell.reduce((sum, days) => sum + days, 0) / redDwell.length).toFixed(1))} 天`
+        }
+    }
+
+    // 整改完成率：接口口径（单位 %），null 显「—」，0 正常展示
+    const rectifyRate = ov.rectificationCompletionRate != null
+        ? `${num(ov.rectificationCompletionRate).toFixed(1)}%`
+        : EMPTY
+    // 待复核：接口口径（单位家），null 显「—」，0 正常展示
+    const pendingReview = ov.pendingReviewCount != null ? String(num(ov.pendingReviewCount)) : EMPTY
+
     return {
         pie: codeItems.map(item => ({
             name: item.label,
@@ -443,17 +501,20 @@ export function toCodingOverview(overview) {
             { key: 'red', label: '红码', value: String(red), unit: '家', extra: percent(red) },
             { key: 'yellow', label: '黄码', value: String(yellow), unit: '家', extra: percent(yellow) },
             { key: 'green', label: '绿码', value: String(green), unit: '家', extra: percent(green) },
-            { key: 'stay', label: '平均滞留', value: EMPTY, unit: '' },
-            { key: 'rate', label: '整改完成率', value: EMPTY, unit: '' },
-            { key: 'review', label: '待复核', value: EMPTY, unit: '' }
+            { key: 'stay', label: '平均滞留', value: avgDwell, unit: '' },
+            { key: 'rate', label: '整改完成率', value: rectifyRate, unit: '' },
+            { key: 'review', label: '待复核', value: pendingReview, unit: pendingReview === EMPTY ? '' : '家' }
         ]
     }
 }
 
 /**
  * 近30日红黄码变化
- * 文档里 trend 项只声明了 dimension（统计周期），红黄码字段名未给出，
- * 按候选键取；都取不到时返回空数组，组件显示空态。
+ *
+ * 2026-12-10 后端修复说明后支持两种格式：
+ *   codeTrend[]：{ date, redCount, yellowCount }，无历史快照的日期红黄码为 null，
+ *               保留断点（ECharts 连线自动跳过 null），不编 0。
+ *   trend[]（旧月快照）：{ dimension, ... }，两个值都取不到的周期整条跳过。
  */
 export function toCodingTrend(trend) {
     const list = Array.isArray(trend) ? trend : []
@@ -467,17 +528,21 @@ export function toCodingTrend(trend) {
         return hit ? Number(item[hit]) : null
     }
 
+    // codeTrend 项带 date 字段：保留全部日期，null 为断点
+    const isDaily = list.some(item => item && item.date != null)
+
     const dates = []
     const red = []
     const yellow = []
     list.forEach(item => {
         const redValue = pickNumber(item, ['redCount', 'red', 'redNum'])
         const yellowValue = pickNumber(item, ['yellowCount', 'yellow', 'yellowNum'])
-        // 两个值都取不到的周期视为该维度不是码色趋势，整条跳过
-        if (redValue === null && yellowValue === null) return
-        dates.push(String(item.dimension || ''))
-        red.push(redValue === null ? 0 : redValue)
-        yellow.push(yellowValue === null ? 0 : yellowValue)
+        // 旧月快照：两个值都取不到的周期视为该维度不是码色趋势，整条跳过
+        if (!isDaily && redValue === null && yellowValue === null) return
+        dates.push(String(item.date || item.dimension || ''))
+        // 日趋势的 null 是断点，保留 null；月快照缺值补 0
+        red.push(isDaily ? redValue : (redValue === null ? 0 : redValue))
+        yellow.push(isDaily ? yellowValue : (yellowValue === null ? 0 : yellowValue))
     })
 
     return { dates, red, yellow }
@@ -576,9 +641,16 @@ export function toRedYellowDistricts(distribution, overview, profileList, region
  *
  * @param {Object} distribution codes/overview 的 distribution
  * @param {Array}  profileList  档案清单（兜底聚合）
+ * @param {string} asOfDate     统计截止日（算平均滞留用）
  */
-export function toCodingOverviewByCode(distribution, profileList) {
+export function toCodingOverviewByCode(distribution, profileList, asOfDate) {
     const result = {}
+
+    // 某码类的红码企业（平均滞留按码类分开算，与顶部选中码类一致）
+    const redsOf = codeValue => (profileList || []).filter(dto => {
+        const meta = resolveCodeType(dto.codeType)
+        return !!meta && meta.value === codeValue && dto.codeColor === 'red'
+    })
 
     // 接口口径：codeType 分组项的红黄蓝绿计数
     ;(pickDimension(distribution, ['codeType', 'codeSystem']) || []).forEach(item => {
@@ -598,7 +670,7 @@ export function toCodingOverviewByCode(distribution, profileList) {
                 yellowCount: direct.yellow,
                 blueCount: direct.blue,
                 greenCount: direct.green
-            })
+            }, redsOf(meta.value), asOfDate)
         }
     })
 
@@ -619,7 +691,7 @@ export function toCodingOverviewByCode(distribution, profileList) {
             yellowCount: agg[key].yellow,
             blueCount: agg[key].blue,
             greenCount: agg[key].green
-        })
+        }, redsOf(key), asOfDate)
     })
     return result
 }

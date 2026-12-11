@@ -201,12 +201,15 @@ export default {
                 expireDate: src.validTo || ex.validTo || '',
                 // 红码卡：当前码色用中文码名（红码/黄码），企业类型沿用业务类型
                 currentColor: src.codeName || '',
+                // 赋码类型：warnings 不带码体系，取档案接口 profiles.codeType（toRiskProfile 已转中文）
+                codeType: profile.codeType || '',
                 redType: src.bizName || '',
                 penaltyCount: src.monthCount || '',
                 penaltyMonthCount: src.monthCount || '',
                 // 处罚阈值：接口 threshold → toRiskRow.threshold
                 penaltyThreshold: src.threshold || src.penaltyThreshold || '',
-                penaltyRecords: src.records || [],
+                // 处罚明细：独立 penalties 接口按 warningId 取（loadRiskDetailExtra.penalties）
+                penaltyRecords: ex.penalties || src.records || [],
                 time: src.time || ''
             }
         },
