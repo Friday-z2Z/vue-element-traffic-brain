@@ -16,7 +16,7 @@
                     :style="{ '--indicator-accent': item.accent }"
                 >
                     <div class="inspection-content__indicator-value">
-                        {{ item.value }}
+                        {{ displayValue(item.value) }}
                     </div>
                     <div class="inspection-content__indicator-name">{{ item.code }}（{{ item.name }}）</div>
                     <div
@@ -55,7 +55,7 @@
                     >
                         <template v-slot:default>
                             <span class="inspection-content__gauge-value">
-                                {{ data.excellence.value }}<em>%</em>
+                                {{ displayValue(data.excellence.value) }}<em v-if="data.excellence.value !== '' && data.excellence.value != null">%</em>
                             </span>
                         </template>
                         <template #legend-caption>
@@ -77,7 +77,7 @@
                 </span>
             </div>
             <div class="inspection-content__bridge-meta">
-                数据周期：{{ data.bridge.period }}<span class="inspection-content__sep">|</span>上次更新：{{ data.bridge.updated }}
+                数据周期：{{ displayValue(data.bridge.period) }}<span class="inspection-content__sep">|</span>上次更新：{{ displayValue(data.bridge.updated) }}
             </div>
             <div class="inspection-content__bridge-stats">
                 <div
@@ -87,7 +87,7 @@
                 >
                     <span class="inspection-content__bridge-stat-label">{{ item.label }}</span>
                     <span class="inspection-content__bridge-stat-value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+                        {{ displayValue(item.value) }}<em v-if="item.value !== '' && item.value != null">{{ item.unit }}</em>
                     </span>
                 </div>
             </div>
@@ -102,10 +102,10 @@
                         class="inspection-content__table-row"
                     >
                         <span class="inspection-content__table-no">{{ row.no }}</span>
-                        <span class="inspection-content__table-route">{{ row.route }}</span>
-                        <span class="inspection-content__table-bridge">{{ row.bridge }}</span>
-                        <span class="inspection-content__table-type">{{ row.type }}</span>
-                        <span class="inspection-content__status">{{ row.status }}</span>
+                        <span class="inspection-content__table-route">{{ displayValue(row.route) }}</span>
+                        <span class="inspection-content__table-bridge">{{ displayValue(row.bridge) }}</span>
+                        <span class="inspection-content__table-type">{{ displayValue(row.type) }}</span>
+                        <span class="inspection-content__status">{{ displayValue(row.status) }}</span>
                     </div>
                 </div>
             </div>
@@ -116,6 +116,7 @@
 <script>
 import OverviewSegmenter from '../../../ProjectOnline/components/OverviewSegmenter'
 import { getMaintenanceOverview, getBridgePlansList } from '@/api/facilityManager/inspectionContent'
+import { displayValue } from '../FacilityOverview/constants'
 import {
     roadTypes,
     buildIndicators,
@@ -173,18 +174,19 @@ export default {
         this.fetchBridgeRows()
     },
     methods: {
+        displayValue,
         fetchOverview() {
             getMaintenanceOverview({
                 regionCode: this.regionCode || undefined,
                 roadType: this.roadType
             }).then((res) => {
                 const data = res.data || {}
-                this.viewData.indicators = buildIndicators(data.overview, data.yearOnYear)
+                this.viewData.indicators = buildIndicators(data.overview, data.indexChangePoints)
                 this.viewData.excellence = buildExcellence(data.roadAssessments)
                 const bridge = this.viewData.bridge
                 bridge.stats = buildBridgeStats(data.bridgePlans)
-                // 数据周期接口未提供，置空；上次更新取 meta.asOfDate
-                bridge.period = ''
+                // 周期为查询范围，不代表来源报表的数据周期。
+                bridge.period = (data.statisticalPeriod && data.statisticalPeriod.label) || ''
                 bridge.updated = (res.meta && res.meta.asOfDate) || ''
             }).catch(() => {})
         },

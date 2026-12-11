@@ -56,6 +56,8 @@
         line-height: 1;
         color: $screen-value-color;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     &__indicator-name {

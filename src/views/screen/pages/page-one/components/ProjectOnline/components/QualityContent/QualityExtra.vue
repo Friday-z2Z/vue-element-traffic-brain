@@ -11,7 +11,7 @@ export default {
     name: 'QualityExtra',
     data() {
         return {
-            checkinCount: 0
+            checkinCount: '-'
         }
     },
     mounted() {
@@ -21,7 +21,7 @@ export default {
         fetchOverview() {
             return loadQualityOverview()
                 .then(data => {
-                    this.checkinCount = Number(data?.attendance?.overview?.total) || 0
+                    this.checkinCount = data?.monthlyPunches?.overview?.total ?? '-'
                 })
                 .catch(() => {})
         },

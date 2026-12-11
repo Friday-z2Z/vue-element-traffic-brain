@@ -10,7 +10,7 @@
                     <img class="structure-list__stat-icon" :src="stat.icon" alt="">
                     <div class="structure-list__stat-text">
                         <span>{{ stat.label }}</span>
-                        <div class="structure-list__stat-value">{{ stat.value }}<i>{{ stat.unit }}</i></div>
+                        <div class="structure-list__stat-value">{{ displayValue(stat.value) }}<i v-if="stat.value !== '' && stat.value != null">{{ stat.unit }}</i></div>
                     </div>
                 </div>
             </div>
@@ -64,22 +64,22 @@
                         v-else-if="column.key === 'name'"
                         class="structure-list__text is-left"
                         :title="row.name"
-                    >{{ row.name }}</span>
+                    >{{ displayValue(row.name) }}</span>
                     <span
                         v-else-if="column.key === 'grade'"
                         :class="['structure-list__grade', `is-${row.gradeTone}`]"
-                    >{{ row.grade }}</span>
+                    >{{ displayValue(row.grade) }}</span>
                     <span
                         v-else-if="column.key === 'focus'"
                         :class="['structure-list__focus', row.focus === '重点' ? 'is-key' : 'is-none']"
-                    >{{ row.focus }}</span>
+                    >{{ displayValue(row.focus) }}</span>
                     <button
                         v-else-if="column.key === 'action'"
                         type="button"
                         class="structure-list__detail"
                         @click="openDetail(row)"
                     >详情</button>
-                    <span v-else class="structure-list__text" :title="row[column.key]">{{ row[column.key] }}</span>
+                    <span v-else class="structure-list__text" :title="row[column.key]">{{ displayValue(row[column.key]) }}</span>
                 </template>
             </ScreenTable>
 
@@ -107,7 +107,7 @@
                 <dl v-if="detailRow" class="structure-list__detail-panel">
                     <div v-for="item in detailItems" :key="item.key">
                         <dt>{{ item.label }}</dt>
-                        <dd>{{ detailRow[item.key] }}</dd>
+                        <dd>{{ displayValue(detailRow[item.key]) }}</dd>
                     </div>
                 </dl>
             </ScreenDialog>
@@ -119,7 +119,7 @@
 import { ScreenDialog, ScreenFilterBar, ScreenTable } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
 import { formatNumber } from '../../overview'
-import { loadRegions } from '../../constants'
+import { loadRegions, displayValue } from '../../constants'
 import { getStructuresList, getStructuresOverview, getStructureDetail } from '@/api/facilityManager/facilityOverview'
 import { structureConfigs, mapStructureRow, mapStructureDetail } from './structureList'
 
@@ -215,6 +215,7 @@ export default {
         this.fetchRegions()
     },
     methods: {
+        displayValue,
         formatNumber,
         fetchRegions() {
             loadRegions().then(({ options }) => {

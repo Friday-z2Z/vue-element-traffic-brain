@@ -2,13 +2,13 @@
 // 接口 GET /v1/link/devices/overview?domain=road|port
 import { formatShare } from '../../constants'
 
-// 设备概览（本年度累计）：联网设备接口无对应字段，置空
+// 设备概览：联网设备取有联网状态时的已接入网络数。
 export function buildDeviceOverview(overview, typeCount) {
     const pick = value => (value == null ? '' : value)
     return [
         { key: 'type', value: typeCount, unit: '类', label: '设备类型' },
         { key: 'total', value: pick(overview && overview.total), unit: '处', label: '设备总量' },
-        { key: 'network', value: '', unit: '处', label: '联网设备' },
+        { key: 'network', value: overview && overview.knownNetworkCount > 0 ? pick(overview.networkedCount) : '', unit: '处', label: '联网设备' },
         { key: 'offline', value: pick(overview && overview.offlineCount), unit: '处', label: '离线设备', tone: 'orange' }
     ]
 }

@@ -41,7 +41,7 @@
                         <div class="credit-supervise__card-head">
                             <div class="credit-supervise__card-title">
                                 <i class="credit-supervise__diamond" />
-                                <span>信用等级</span>
+                                <span>信用等级认定记录</span>
                             </div>
                             <a class="credit-supervise__link" @click="openLevel('all')">企业信用等级认定 · 查看列表</a>
                         </div>
@@ -158,6 +158,7 @@ import Empty from '@/components/Empty'
 import { getCreditOverview, getCreditAdjustments, getCreditAssessments } from '@/api/screen/project-online-credit-miss'
 import {
     buildCreditCommonParams,
+    getAllCreditPages,
     unwrapCreditData,
     unwrapCreditPage,
     buildSuperviseStats,
@@ -239,7 +240,7 @@ export default {
             const params = buildCreditCommonParams()
             const listParams = { ...params, ...missPageParams() }
             // 信用监管总览（卡1 统计值主数据）
-            getCreditOverview(params)
+            getCreditOverview({ ...params, subjectType: SUBJECT_TYPES.enterprise })
                 .then(res => {
                     this.overviewData = unwrapCreditData(res)
                     this.applyOverviewStats()
@@ -253,7 +254,7 @@ export default {
                     this.overviewLoading = false
                 })
             // 企业信用等级认定列表（卡2 五档数量聚合）
-            getCreditAssessments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise })
+            getAllCreditPages(getCreditAssessments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise })
                 .then(res => {
                     const assessmentPage = unwrapCreditPage(res)
                     const gradeCounts = buildGradeCounts(assessmentPage.list)
@@ -268,7 +269,7 @@ export default {
                     this.gradeLoading = false
                 })
             // 从业单位扣分记录（卡3；scoreChange 升序 = 扣分多的在前）
-            getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' })
+            getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' })
                 .then(res => {
                     this.orgPage = unwrapCreditPage(res)
                     this.orgDeductions = buildAdjustmentRows(this.orgPage.list)
@@ -284,7 +285,7 @@ export default {
                     this.unitDeductionLoading = false
                 })
             // 从业人员扣分记录（卡4）
-            getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.practitioner, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' })
+            getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.practitioner, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' })
                 .then(res => {
                     this.staffPage = unwrapCreditPage(res)
                     this.staffDeductions = buildAdjustmentRows(this.staffPage.list)
@@ -300,7 +301,7 @@ export default {
                     this.personDeductionLoading = false
                 })
             // 企业加分记录（卡5；加分审定去重企业数 / 企业附加分合计口径）
-            getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus })
+            getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus })
                 .then(res => {
                     this.bonusPage = unwrapCreditPage(res)
                     // 企业附加分：无加分记录时卡片置 null，展示空状态

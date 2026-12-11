@@ -3,7 +3,7 @@
         <div class="quality-content__stats">
             <div v-for="stat in stats" :key="stat.key" class="quality-content__stat">
                 <span class="quality-content__stat-label">{{ stat.label }}</span>
-                <span class="quality-content__stat-value">{{ formatNumber(stat.value) }}<em>{{ stat.unit }}</em></span>
+                <span class="quality-content__stat-value">{{ stat.value == null ? '-' : formatNumber(stat.value) }}<em v-if="stat.value != null">{{ stat.unit }}</em></span>
             </div>
         </div>
 
@@ -15,7 +15,7 @@
         <div class="quality-content__inspects">
             <div v-for="item in inspections" :key="item.key" class="quality-content__inspect">
                 <span class="quality-content__inspect-label">{{ item.label }}</span>
-                <span class="quality-content__inspect-value">{{ formatNumber(item.value) }}<em>{{ item.unit }}</em></span>
+                <span class="quality-content__inspect-value">{{ item.value == null ? '-' : formatNumber(item.value) }}<em v-if="item.value != null">{{ item.unit }}</em></span>
             </div>
         </div>
     </div>
@@ -36,7 +36,7 @@ const ROLE_METRICS = {
 
 const toNumber = value => Number(value) || 0
 
-const pickTotal = section => toNumber(section?.overview?.total)
+const pickTotal = section => section?.dataState === 'AVAILABLE' ? section?.overview?.total ?? null : null
 
 // trend.dimension 可能是 2026-01 / 01 / 1月，统一转成「1月」
 const formatMonth = dimension => {
@@ -74,7 +74,8 @@ export default {
             const roleRows = tests.distribution?.role || []
 
             this.stats = stats.map(item => {
-                if (item.key === 'checkin') return { ...item, value: pickTotal(data?.attendance) }
+                if (item.key === 'invest') return { ...item, value: data?.monthlyPunches?.overview?.projectCount ?? null }
+                if (item.key === 'checkin') return { ...item, value: data?.monthlyPunches?.overview?.total ?? null }
                 if (item.key === 'warning') return { ...item, value: pickTotal(data?.warnings) }
                 return item
             })
@@ -82,13 +83,13 @@ export default {
             this.inspections = inspections.map(item => {
                 const code = ROLE_METRICS[item.key]
                 const row = roleRows.find(row => row?.dimension === code)
-                return { ...item, value: toNumber(row?.total) }
+                return { ...item, value: tests.dataState === 'AVAILABLE' ? toNumber(row?.total) : null }
             })
 
             this.report = {
                 months: trend.map(item => formatMonth(item?.dimension)),
                 values: trend.map(item => toNumber(item?.total)),
-                rate: overview.total ? Math.round(toNumber(overview.passedCount) / toNumber(overview.total) * 100) : 0
+                rate: overview.total ? Math.round(toNumber(overview.passedCount) / toNumber(overview.total) * 100) : null
             }
         }
     }

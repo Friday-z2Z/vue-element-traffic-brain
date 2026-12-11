@@ -4,6 +4,7 @@ import { getSharedRegions } from '@/api/facilityManager/facilityOverview'
 
 // 技术等级（公路里程 technicalGrade：I~IV）
 export const technicalGradeLabels = {
+    expressway: '高速公路',
     I: '一级公路',
     II: '二级公路',
     III: '三级公路',
@@ -62,15 +63,20 @@ export const chartColors = [
 
 // 占比：接口 shares 直接给 %，保留两位小数；无值返回空串
 export const formatShare = (value) => {
+    if (value == null || value === '') return ''
     const num = Number(value)
     if (!Number.isFinite(num)) return ''
     return num.toFixed(2)
 }
 
-// 数值千分位：缺失/非法返回空串（区分「无数据」与 0，避免空数据被展示成 0）
+// 展示缺失值时使用短横线，数值 0 保持原样。
+export const displayValue = value => value == null || value === '' ? '-' : value
+
+// 数值千分位：缺失/非法返回短横线，区分无数据与 0。
 export const formatCount = (value) => {
+    if (value == null || value === '') return '-'
     const num = Number(value)
-    return Number.isFinite(num) ? num.toLocaleString('en-US') : ''
+    return Number.isFinite(num) ? num.toLocaleString('en-US') : '-'
 }
 
 // 最近上报/观测时间：接口返回 ISO 8601 UTC 字符串（如 2026-12-09T01:00:00Z，可含小数秒，无值为 null），

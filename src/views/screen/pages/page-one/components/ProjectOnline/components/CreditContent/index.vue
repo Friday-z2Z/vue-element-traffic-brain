@@ -12,9 +12,9 @@
         <div class="credit-content__levels">
             <div class="credit-content__levels-head">
                 <span class="credit-content__levels-title">
-                    <i class="credit-content__levels-dot" />企业信用等级
+                    <i class="credit-content__levels-dot" />企业信用等级认定记录
                 </span>
-                <span class="credit-content__levels-total">合计 {{ missText(levelTotal) }} 家</span>
+                <span class="credit-content__levels-total">合计 {{ missText(levelTotal) }} 条</span>
             </div>
             <div class="credit-content__levels-list">
                 <div v-for="item in levels" :key="item.key" :class="['credit-content__level', `is-${item.theme}`]">
@@ -44,6 +44,7 @@ import Empty from '@/components/Empty'
 import { getCreditOverview, getCreditAdjustments, getCreditAssessments } from '@/api/screen/project-online-credit-miss'
 import {
     buildCreditCommonParams,
+    getAllCreditPages,
     unwrapCreditData,
     unwrapCreditPage,
     buildCreditStats,
@@ -86,15 +87,15 @@ export default {
             const params = buildCreditCommonParams()
             const listParams = { ...params, ...missPageParams() }
             Promise.all([
-                getCreditOverview(params),
+                getCreditOverview({ ...params, subjectType: SUBJECT_TYPES.enterprise }),
                 // 从业单位扣分记录（scoreChange 升序 = 扣分多的在前）
-                getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' }),
+                getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' }),
                 // 从业人员扣分记录
-                getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.practitioner, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' }),
+                getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.practitioner, adjustmentType: ADJUSTMENT_TYPES.deduction, sortBy: 'scoreChange', sortDirection: 'asc' }),
                 // 企业加分记录（信用附加分合计口径）
-                getCreditAdjustments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus }),
+                getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus }),
                 // 企业信用等级认定列表（五档数量聚合）
-                getCreditAssessments({ ...listParams, subjectType: SUBJECT_TYPES.enterprise })
+                getAllCreditPages(getCreditAssessments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise })
             ]).then(([overviewRes, orgRes, staffRes, bonusRes, assessmentRes]) => {
                 const overviewData = unwrapCreditData(overviewRes)
                 const orgPage = unwrapCreditPage(orgRes)

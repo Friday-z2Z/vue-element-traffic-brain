@@ -15,7 +15,7 @@
                     class="port-mileage__overview-item"
                 >
                     <div class="port-mileage__overview-value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+                        {{ displayValue(item.value) }}<em v-if="item.value !== '' && item.value != null">{{ item.unit }}</em>
                     </div>
                     <span class="port-mileage__overview-label">{{ item.label }}</span>
                 </div>
@@ -42,8 +42,8 @@
                     <li v-for="item in channelGrades" :key="item.name" class="port-mileage__legend-item">
                         <i class="port-mileage__dot" :style="{ backgroundColor: item.color }" />
                         <span class="port-mileage__legend-name">{{ item.name }}</span>
-                        <span class="port-mileage__legend-value">{{ item.value }}</span>
-                        <span class="port-mileage__legend-percent">{{ item.percent }}%</span>
+                        <span class="port-mileage__legend-value">{{ displayValue(item.value) }}</span>
+                        <span class="port-mileage__legend-percent">{{ item.percent === '' || item.percent == null ? '-' : `${item.percent}%` }}</span>
                     </li>
                 </ul>
             </div>
@@ -63,7 +63,7 @@
                     <span class="port-mileage__top-track">
                         <i :style="{ width: `${item.width}%` }" />
                     </span>
-                    <span class="port-mileage__top-value">{{ item.value }}</span>
+                    <span class="port-mileage__top-value">{{ displayValue(item.value) }}</span>
                 </li>
             </ul>
         </section>
@@ -73,7 +73,7 @@
 <script>
 import Pie3DChart from '../../Pie3DChart'
 import { formatNumber } from '../../overview'
-import { formatCount, loadRegions } from '../../constants'
+import { formatCount, displayValue, loadRegions } from '../../constants'
 import { getMileageOverview } from '@/api/facilityManager/facilityOverview'
 import { buildPortOverview, buildChannelGrades, buildPortTop5 } from './portMileage'
 
@@ -111,6 +111,7 @@ export default {
     methods: {
         formatNumber,
         formatCount,
+        displayValue,
         fetchOverview() {
             Promise.all([
                 loadRegions(),

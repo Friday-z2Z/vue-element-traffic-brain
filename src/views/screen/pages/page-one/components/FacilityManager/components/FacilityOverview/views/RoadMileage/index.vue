@@ -35,8 +35,8 @@
                     <li v-for="item in routeData" :key="item.name" class="road-mileage__legend-item">
                         <i class="road-mileage__dot" :style="{ backgroundColor: item.color }" />
                         <span class="road-mileage__name">{{ item.name }}</span>
-                        <span class="road-mileage__value">{{ formatNumber(item.value) }}</span>
-                        <span class="road-mileage__percent">{{ item.percent }}%</span>
+                        <span class="road-mileage__value">{{ formatCount(item.value) }}</span>
+                        <span class="road-mileage__percent">{{ item.percent === '' || item.percent == null ? '-' : `${item.percent}%` }}</span>
                     </li>
                 </ul>
             </div>
@@ -45,7 +45,7 @@
         <section class="road-mileage__section">
             <div class="road-mileage__head">
                 <span class="road-mileage__title">
-                    <i class="road-mileage__diamond" />区县道路里程占比
+                    <i class="road-mileage__diamond" />全市区县道路里程占比
                     <small>里程km · 占比%</small>
                 </span>
                 <ScreenSegmenter
@@ -64,19 +64,19 @@
                     <div v-if="districtChartType === 'pie'" class="road-mileage__chart">
                         <Pie3DChart :data="districtData" />
                         <div class="road-mileage__center">
-                            <strong>{{ formatCount(totalMileage) }}</strong>
+                            <strong>{{ formatCount(districtTotal) }}</strong>
                             <span>总里程(km)</span>
                         </div>
                     </div>
                     <DistrictBar v-else class="road-mileage__chart" :items="districtData" />
-                    <p v-if="districtChartType === 'pie'" class="road-mileage__note">项目数（个） · 占比（%）</p>
+                    <p v-if="districtChartType === 'pie'" class="road-mileage__note">里程（km） · 占比（%）</p>
                 </div>
                 <ul class="road-mileage__legend">
                     <li v-for="item in districtData" :key="item.name" class="road-mileage__legend-item">
                         <i class="road-mileage__dot" :style="{ backgroundColor: item.color }" />
                         <span class="road-mileage__name">{{ item.name }}</span>
-                        <span class="road-mileage__value">{{ formatNumber(item.value) }}</span>
-                        <span class="road-mileage__percent">{{ item.percent }}%</span>
+                        <span class="road-mileage__value">{{ formatCount(item.value) }}</span>
+                        <span class="road-mileage__percent">{{ item.percent === '' || item.percent == null ? '-' : `${item.percent}%` }}</span>
                     </li>
                 </ul>
             </div>
@@ -130,7 +130,9 @@ export default {
             ],
             technicalData: [],
             administrativeData: [],
-            districtData: []
+            districtData: [],
+            districtTotal: '',
+            requestVersion: 0
         }
     },
     computed: {
@@ -150,17 +152,23 @@ export default {
         formatNumber,
         formatCount,
         fetchOverview() {
+            const version = ++this.requestVersion
+            const regionCode = this.regionCode || undefined
             Promise.all([
                 loadRegions(),
-                getMileageOverview({ domain: 'road', regionCode: this.regionCode || undefined })
-            ]).then(([regions, res]) => {
+                getMileageOverview({ domain: 'road', regionCode }),
+                regionCode ? getMileageOverview({ domain: 'road' }) : Promise.resolve(null)
+            ]).then(([regions, res, cityRes]) => {
+                if (version !== this.requestVersion) return
                 this.regionNames = regions.nameMap
                 const data = res.data || {}
                 this.totalMileage = data.overview ? data.overview.length : ''
                 const dist = data.distribution || {}
                 this.technicalData = this.mapGradeDistribution(dist.technicalGrade, technicalGradeLabels)
                 this.administrativeData = this.mapGradeDistribution(dist.administrativeGrade, administrativeGradeLabels)
-                this.districtData = this.mapDistrictDistribution(dist.regionCode)
+                const city = cityRes ? (cityRes.data || {}) : data
+                this.districtTotal = city.overview ? city.overview.length : ''
+                this.districtData = this.mapDistrictDistribution((city.distribution || {}).regionCode)
             }).catch(() => {})
         },
         mapGradeDistribution(items, labels) {

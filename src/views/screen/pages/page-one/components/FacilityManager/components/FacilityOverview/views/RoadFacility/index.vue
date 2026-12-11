@@ -30,13 +30,13 @@
                 <span class="road-facility__title">
                     <i class="road-facility__diamond" />设备在线情况分析
                 </span>
-                <span class="road-facility__chip">平均在线率 {{ onlineRate }}%</span>
+                <span class="road-facility__chip">平均在线率 {{ displayValue(onlineRate) }}{{ onlineRate === '' || onlineRate == null ? '' : '%' }}</span>
             </div>
             <div class="road-facility__online-body">
                 <div class="road-facility__online-chart">
                     <Pie3DChart :data="onlinePie" />
                     <div class="road-facility__online-center">
-                        <strong>{{ onlineRate }}%</strong>
+                        <strong>{{ displayValue(onlineRate) }}{{ onlineRate === '' || onlineRate == null ? '' : '%' }}</strong>
                         <span>平均在线率</span>
                     </div>
                 </div>
@@ -72,7 +72,7 @@
                 <span class="road-facility__title">
                     <i class="road-facility__diamond" />设备分布
                 </span>
-                <span class="road-facility__chip">按区县/市</span>
+                <span class="road-facility__chip">全市各区县</span>
             </div>
             <div class="road-facility__district-grid">
                 <div
@@ -111,7 +111,7 @@
 import DeviceListDialog from './DeviceListDialog'
 import Pie3DChart from '../../Pie3DChart'
 import { formatNumber } from '../../overview'
-import { formatCount, loadRegions } from '../../constants'
+import { formatCount, displayValue, loadRegions } from '../../constants'
 import statBg from '@/assets/page-one/bg-pre-stat.png'
 import districtIcon from '@/assets/page-one/icon-device-layer.png'
 import { getDevicesOverview } from '@/api/facilityManager/facilityOverview'
@@ -145,6 +145,7 @@ export default {
             onlinePie: [],
             onlineStates: buildOnlineData({}).onlineStates,
             deviceDistribution: [],
+            requestVersion: 0,
             offlineCount: '',
             deviceListVisible: false,
             deviceListKey: 'total'
@@ -152,6 +153,9 @@ export default {
     },
     watch: {
         regionCode() {
+            this.fetchOverview()
+        },
+        category() {
             this.fetchOverview()
         }
     },
@@ -161,11 +165,17 @@ export default {
     methods: {
         formatNumber,
         formatCount,
+        displayValue,
         fetchOverview() {
+            const version = ++this.requestVersion
+            const domain = this.category
+            const regionCode = this.regionCode || undefined
             Promise.all([
                 loadRegions(),
-                getDevicesOverview({ domain: this.category, regionCode: this.regionCode || undefined })
-            ]).then(([regions, res]) => {
+                getDevicesOverview({ domain, regionCode }),
+                regionCode ? getDevicesOverview({ domain }) : Promise.resolve(null)
+            ]).then(([regions, res, cityRes]) => {
+                if (version !== this.requestVersion) return
                 const data = res.data || {}
                 const overview = data.overview || {}
                 const dist = data.distribution || {}
@@ -175,7 +185,8 @@ export default {
                 this.onlineRate = online.onlineRate
                 this.onlineStates = online.onlineStates
                 this.onlinePie = online.onlinePie
-                this.deviceDistribution = buildDeviceDistribution(dist.regionCode, regions.nameMap)
+                const cityDist = cityRes ? ((cityRes.data || {}).distribution || {}) : dist
+                this.deviceDistribution = buildDeviceDistribution(cityDist.regionCode, regions.nameMap)
             }).catch(() => {})
         },
         openDeviceList(key) {

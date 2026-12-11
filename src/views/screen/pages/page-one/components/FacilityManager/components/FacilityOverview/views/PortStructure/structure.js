@@ -6,8 +6,8 @@ const pick = value => (value == null ? '' : value)
 
 // 船闸与待泊区概览：船闸数取 locks.overview.lockCount（缺失回退 total）
 export function buildStructureOverview(locks, waitingAreas) {
-    const locksOverview = (locks && locks.overview) || {}
-    const waitingOverview = (waitingAreas && waitingAreas.overview) || {}
+    const locksOverview = (locks && locks.dataState !== 'NO_DATA' && locks.overview) || {}
+    const waitingOverview = (waitingAreas && waitingAreas.dataState !== 'NO_DATA' && waitingAreas.overview) || {}
     return [
         {
             key: 'lock',

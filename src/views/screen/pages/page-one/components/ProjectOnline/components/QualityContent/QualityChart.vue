@@ -1,7 +1,7 @@
 <template>
     <div class="quality-chart">
         <div ref="chart" class="quality-chart__canvas" />
-        <span class="quality-chart__rate">{{ report.rate }}%</span>
+        <span class="quality-chart__rate">{{ report.rate == null ? '-' : `${report.rate}%` }}</span>
     </div>
 </template>
 
@@ -63,7 +63,8 @@ export default {
             const lastIdx = months.length - 1
             const lastVal = values[lastIdx]
             const maxY = Math.max(...values, 0)
-            const yAxisMax = Math.max(80, Math.ceil(maxY / 80) * 80)
+            const step = Math.max(1, Math.ceil(maxY / 4))
+            const yAxisMax = step * 4
 
             return {
                 animationDuration: 700,
@@ -78,7 +79,7 @@ export default {
                 yAxis: valueAxis({
                     min: 0,
                     max: yAxisMax,
-                    interval: 80,
+                    interval: step,
                     axisLabel: { color: '#4a5b7d', fontSize: 11 }
                 }),
                 series: [

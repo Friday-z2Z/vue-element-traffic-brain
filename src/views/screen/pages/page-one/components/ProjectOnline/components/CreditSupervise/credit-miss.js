@@ -73,6 +73,26 @@ export function unwrapCreditPage(res) {
     }
 }
 
+// 用接口分页上限读取完整统计，并固定首次响应的发布批次。
+export async function getAllCreditPages(fetcher, params) {
+    const first = await fetcher({ ...params, page: 1, pageSize: 100 })
+    const page = unwrapCreditPage(first)
+    if (!page.hasData || page.total == null) return first
+    const pages = Math.ceil(page.total / 100)
+    if (pages > 100) throw new Error('信用记录超过分页统计上限')
+    const version = first.meta && first.meta.dataVersion
+    const list = [...page.list]
+    for (let index = 2; index <= pages; index++) {
+        const res = await fetcher({ ...params, page: index, pageSize: 100, ...(version ? { dataVersion: version } : {}) })
+        if (version && (!res.meta || res.meta.dataVersion !== version)) throw new Error('信用记录发布批次不一致')
+        const next = unwrapCreditPage(res)
+        if (!next.hasData) throw new Error('信用记录分页缺失')
+        list.push(...next.list)
+    }
+    if (list.length !== page.total) throw new Error('信用记录分页不完整')
+    return { ...first, data: { ...first.data, list }}
+}
+
 // ============ 数值 / 时间格式化 ============
 
 // 字段缺失判定：null / undefined / 空串视为缺失（真实值含 0 不算缺失）
@@ -183,7 +203,7 @@ export function buildCreditLevels(counts, nameMap) {
         code: GRADE_CODES[key],
         name: nameMap[key],
         value: counts ? toNum(counts[key]) : null,
-        unit: '家',
+        unit: '条',
         theme: key
     }))
 }
@@ -192,7 +212,7 @@ export function buildCreditLevels(counts, nameMap) {
 // / 扣分总额（口径：两类扣分记录 scoreChange 求和）；来源缺失 → value 置 null（组件显示 '-'）
 export function buildCreditStats(overviewData, orgCount, staffCount, deductionTotal) {
     return [
-        { key: 'enterprise', label: '参评企业', value: formatOrMissing(overviewData && overviewData.participatingEnterprises, formatNumber), unit: '家', theme: 'primary' },
+        { key: 'enterprise', label: '参评企业', value: formatOrMissing(overviewData && overviewData.overview && overviewData.overview.participatingEnterprises, formatNumber), unit: '家', theme: 'primary' },
         { key: 'detail', label: '扣分明细', value: formatOrMissing(sumOrMissing(orgCount, staffCount), formatNumber), unit: '条', theme: 'primary' },
         { key: 'total', label: '扣分总额', value: formatOrMissing(deductionTotal, formatScoreTotal), unit: '分', theme: 'danger' }
     ]
@@ -212,7 +232,7 @@ export function buildCreditDeductions(orgCount, staffCount, bonusTotal) {
 // / 扣分总数（两类扣分记录 scoreChange 求和）；来源缺失 → value 置 null（组件显示 '-'）
 export function buildSuperviseStats(overviewData, bonusEnterpriseCount, deductionTotal) {
     return [
-        { label: '参评企业', value: formatOrMissing(overviewData && overviewData.participatingEnterprises, formatNumber), unit: '家', theme: 'primary' },
+        { label: '参评企业', value: formatOrMissing(overviewData && overviewData.overview && overviewData.overview.participatingEnterprises, formatNumber), unit: '家', theme: 'primary' },
         { label: '加分审定', value: formatOrMissing(bonusEnterpriseCount, formatNumber), unit: '家', theme: 'primary' },
         { label: '扣分总数', value: formatOrMissing(deductionTotal, formatScoreTotal), unit: '分', theme: 'danger' }
     ]

@@ -4,7 +4,7 @@
         <section class="road-structure__section road-structure__section--overview">
             <div class="road-structure__head">
                 <span class="road-structure__title">
-                    <i class="road-structure__diamond" />重点结构物概况
+                    <i class="road-structure__diamond" />结构物概况
                 </span>
             </div>
             <div class="road-structure__overview-grid">
@@ -15,11 +15,11 @@
                     @click="handleOverviewClick(item.key)"
                 >
                     <div class="road-structure__overview-value">
-                        {{ item.value }}<em>{{ item.unit }}</em>
+                        {{ displayValue(item.value) }}<em v-if="item.value !== '' && item.value != null">{{ item.unit }}</em>
                     </div>
                     <span class="road-structure__overview-label">{{ item.label }}</span>
                     <span class="road-structure__overview-focus">
-                        <img v-if="item.focus" :src="item.icon" alt="">{{ item.focus }}
+                        <img v-if="item.focus !== ''" :src="item.icon" alt=""><template v-if="item.focus !== ''">重点 {{ item.focus }}</template>
                     </span>
                 </div>
             </div>
@@ -40,13 +40,13 @@
             >
                 <div class="road-structure__grade-head">
                     <span class="road-structure__grade-name">{{ section.title }}</span>
-                    <span class="road-structure__grade-total">共 {{ section.total }} {{ section.unit }}</span>
+                    <span class="road-structure__grade-total">共 {{ displayValue(section.total) }} {{ section.unit }}</span>
                 </div>
                 <div class="road-structure__grade-body">
                     <div class="road-structure__chart">
-                        <Pie3DChart :data="section.data" :distance="110" />
+                        <Pie3DChart v-if="section.data.length" :data="section.data" :distance="110" />
                         <div class="road-structure__chart-center">
-                            <strong>{{ section.total }}</strong>
+                            <strong>{{ displayValue(section.total) }}</strong>
                             <span>{{ section.unit }}</span>
                         </div>
                     </div>
@@ -81,6 +81,7 @@
 import StructureListDialog from './StructureListDialog'
 import Pie3DChart from '../../Pie3DChart'
 import { getStructuresOverview } from '@/api/facilityManager/facilityOverview'
+import { displayValue } from '../../constants'
 import { buildStructureOverview, buildStructureSections } from './structure'
 
 // 接口 GET /v1/link/structures/overview?domain=road
@@ -102,6 +103,7 @@ export default {
             // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
             structureOverview: buildStructureOverview({}),
             structureSections: buildStructureSections({}),
+            requestVersion: 0,
             structureListVisible: false,
             structureType: 'tunnel'
         }
@@ -115,25 +117,31 @@ export default {
         this.fetchOverview()
     },
     methods: {
+        displayValue,
         fetchOverview() {
+            const version = ++this.requestVersion
             const params = { domain: 'road', regionCode: this.regionCode || undefined }
-            // 重点数量无独立汇总字段：按 facilityType 分别请求 keyStructure=yes 的 overview.total
             const focusTypes = ['bridge', 'tunnel', 'slope']
             Promise.all([
                 getStructuresOverview(params),
                 ...focusTypes.map(type => getStructuresOverview({
                     ...params,
-                    keyStructure: 'yes',
                     facilityType: type
-                }).then(res => ((res.data || {}).overview || {}).total).catch(() => null))
-            ]).then(([res, ...focusTotals]) => {
+                }).then(res => res.data || {}).catch(() => null))
+            ]).then(([res, ...details]) => {
+                if (version !== this.requestVersion) return
                 const dist = ((res.data || {}).distribution) || {}
                 const focusMap = focusTypes.reduce((acc, type, index) => {
-                    acc[type] = focusTotals[index]
+                    const overview = details[index] && details[index].overview
+                    acc[type] = overview && overview.keyStructureCount
+                    return acc
+                }, {})
+                const detailMap = focusTypes.reduce((acc, type, index) => {
+                    acc[type] = details[index]
                     return acc
                 }, {})
                 this.structureOverview = buildStructureOverview(dist, focusMap)
-                this.structureSections = buildStructureSections(dist)
+                this.structureSections = buildStructureSections(dist, detailMap)
             }).catch(() => {})
         },
         handleOverviewClick(key) {

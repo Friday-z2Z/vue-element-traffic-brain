@@ -31,10 +31,17 @@ export function buildStructureOverview(dist, focusTotals) {
     })
 }
 
-// 技术状况等级分布：接口未承诺 conditionGrade 维度，等级饼图与需处治统计置空，仅展示总量
-export function buildStructureSections(dist) {
+// 按结构物类型分别使用接口返回的技术状况等级分组。
+export function buildStructureSections(dist, details = {}) {
+    const colors = ['#2b7cf3', '#22c7a5', '#f7a23c', '#e94663', '#8d7bf0']
     return typeOrder.map((key) => {
         const found = findByType(dist, key)
+        const detail = details[key] || {}
+        const groups = (detail.distribution && detail.distribution.conditionGrade) || []
+        const data = groups.filter(item => item.dimension && Number(item.total) > 0).map((item, index) => ({
+            name: `${item.dimension}级`, value: item.total, percent: item.share == null ? '' : item.share,
+            color: colors[index % colors.length]
+        }))
         return {
             key,
             title: facilityTypeLabels[key],
@@ -43,7 +50,7 @@ export function buildStructureSections(dist) {
             gradeLabel: '',
             gradeValue: '',
             gradePercent: '',
-            data: []
+            data
         }
     })
 }

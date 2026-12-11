@@ -12,7 +12,7 @@
                         <em v-if="stat.aside">{{ stat.aside }}</em>
                     </div>
                     <div class="device-list__stat-value">
-                        {{ stat.value }}<i>{{ stat.unit }}</i>
+                        {{ displayValue(stat.value) }}<i v-if="stat.value !== '' && stat.value != null">{{ stat.unit }}</i>
                     </div>
                 </div>
             </div>
@@ -84,18 +84,18 @@
                         v-else-if="column.key === 'name'"
                         class="device-list__text is-left"
                         :title="row.name"
-                    >{{ row.name }}</span>
+                    >{{ displayValue(row.name) }}</span>
                     <span
                         v-else-if="column.key === 'network' || column.key === 'status'"
                         :class="['device-list__status', row.online ? 'is-online' : 'is-offline']"
-                    >{{ row[column.key] }}</span>
+                    >{{ displayValue(row[column.key]) }}</span>
                     <button
                         v-else-if="column.key === 'action'"
                         type="button"
                         class="device-list__detail"
                         @click="openDetail(row)"
                     >详情</button>
-                    <span v-else class="device-list__text" :title="row[column.key]">{{ row[column.key] }}</span>
+                    <span v-else class="device-list__text" :title="row[column.key]">{{ displayValue(row[column.key]) }}</span>
                 </template>
             </ScreenTable>
 
@@ -123,7 +123,7 @@
                 <dl v-if="detailRow" class="device-list__detail-panel">
                     <div v-for="item in detailItems" :key="item.key">
                         <dt>{{ item.label }}</dt>
-                        <dd>{{ detailRow[item.key] }}</dd>
+                        <dd>{{ displayValue(detailRow[item.key]) }}</dd>
                     </div>
                 </dl>
             </ScreenDialog>
@@ -135,7 +135,7 @@
 import { ScreenDialog, ScreenFilterBar, ScreenTable } from '@/views/screen/components'
 import Pagination from '@/components/Pagination'
 import { formatNumber } from '../../overview'
-import { loadRegions } from '../../constants'
+import { loadRegions, displayValue } from '../../constants'
 import { getDevicesList, getDevicesOverview, getDeviceDetail } from '@/api/facilityManager/facilityOverview'
 import {
     scopeOptions,
@@ -230,6 +230,7 @@ export default {
         this.fetchRegions()
     },
     methods: {
+        displayValue,
         formatNumber,
         fetchRegions() {
             loadRegions().then(({ options }) => {

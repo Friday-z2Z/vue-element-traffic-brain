@@ -9,7 +9,7 @@
                     :class="['port-structure__overview-item', { 'is-red': item.tone === 'red' }]"
                 >
                     <div class="port-structure__overview-value">
-                        {{ formatCount(item.value) }}<em>{{ item.unit }}</em>
+                        {{ formatCount(item.value) }}<em v-if="item.value !== '' && item.value != null">{{ item.unit }}</em>
                     </div>
                     <span class="port-structure__overview-label">{{ item.label }}</span>
                 </div>
@@ -25,17 +25,18 @@
                 <span class="port-structure__chip">杭甬运河宁波段</span>
             </div>
             <el-scrollbar class="port-structure__lock-list" wrap-class="scrollbar-wrapper">
+                <div v-if="locksLoaded && !shipLocks.length" class="port-structure__empty">当前区县暂无船闸数据</div>
                 <div v-for="lock in shipLocks" :key="lock.code" class="port-structure__lock-item">
                     <div class="port-structure__lock-main">
-                        <span class="port-structure__lock-name">{{ lock.name }}</span>
-                        <em class="port-structure__lock-grade">{{ lock.grade }}</em>
-                        <span class="port-structure__lock-status"><i />{{ lock.status }}</span>
+                        <span class="port-structure__lock-name">{{ displayValue(lock.name) }}</span>
+                        <em class="port-structure__lock-grade">{{ displayValue(lock.grade) }}</em>
+                        <span class="port-structure__lock-status"><i />{{ displayValue(lock.status) }}</span>
                     </div>
-                    <div class="port-structure__lock-location">{{ lock.location }}</div>
+                    <div class="port-structure__lock-location">{{ displayValue(lock.location) }}</div>
                     <div class="port-structure__lock-meta">
-                        <span>闸室尺度m:<em>{{ lock.chamber }}</em></span>
-                        <span>建成年份:<em>{{ lock.builtYear }}</em></span>
-                        <span>最近检修:<em>{{ lock.lastRepair }}</em></span>
+                        <span>闸室尺度m:<em>{{ displayValue(lock.chamber) }}</em></span>
+                        <span>建成年份:<em>{{ displayValue(lock.builtYear) }}</em></span>
+                        <span>最近检修:<em>{{ displayValue(lock.lastRepair) }}</em></span>
                     </div>
                 </div>
             </el-scrollbar>
@@ -50,7 +51,8 @@
                 <span class="port-structure__chip">点击区县查看清单</span>
             </div>
             <div class="port-structure__berth-body">
-                <div class="port-structure__chart">
+                <div v-if="waitingLoaded && !berthAreas.length" class="port-structure__empty">当前区县暂无待泊区数据</div>
+                <div v-if="berthAreas.length" class="port-structure__chart">
                     <Pie3DChart :data="berthAreas" :distance="145" unit="" />
                     <div class="port-structure__chart-center">
                         <strong>{{ formatCount(waitingTotal) }}<em>处</em></strong>
@@ -75,7 +77,7 @@
 <script>
 import Pie3DChart from '../../Pie3DChart'
 import { formatNumber } from '../../overview'
-import { formatCount } from '../../constants'
+import { formatCount, displayValue } from '../../constants'
 import { getPortStructuresOverview, getShipLocksList, getWaitingAreasList } from '@/api/facilityManager/facilityOverview'
 import { buildStructureOverview, buildShipLocks, buildBerthAreas } from './structure'
 
@@ -99,7 +101,10 @@ export default {
             overview: buildStructureOverview(null, null),
             shipLocks: [],
             berthAreas: [],
-            waitingTotal: ''
+            waitingTotal: '',
+            locksLoaded: false,
+            waitingLoaded: false,
+            requestVersion: 0
         }
     },
     watch: {
@@ -113,9 +118,18 @@ export default {
     methods: {
         formatNumber,
         formatCount,
+        displayValue,
         fetchData() {
+            const version = ++this.requestVersion
             const regionCode = this.regionCode || undefined
+            this.locksLoaded = false
+            this.waitingLoaded = false
+            this.shipLocks = []
+            this.berthAreas = []
+            this.overview = buildStructureOverview(null, null)
+            this.waitingTotal = ''
             getPortStructuresOverview({ regionCode }).then((res) => {
+                if (version !== this.requestVersion) return
                 const data = res.data || {}
                 this.overview = buildStructureOverview(data.locks, data.waitingAreas)
                 this.waitingTotal = data.waitingAreas && data.waitingAreas.overview
@@ -123,12 +137,16 @@ export default {
                     : ''
             }).catch(() => {})
             getShipLocksList({ page: 1, pageSize: 100, regionCode }).then((res) => {
+                if (version !== this.requestVersion) return
                 const data = res.data || {}
                 this.shipLocks = buildShipLocks(data.list)
+                this.locksLoaded = true
             }).catch(() => {})
             getWaitingAreasList({ page: 1, pageSize: 100, regionCode }).then((res) => {
+                if (version !== this.requestVersion) return
                 const data = res.data || {}
                 this.berthAreas = buildBerthAreas(data.list)
+                this.waitingLoaded = true
             }).catch(() => {})
         }
     }
