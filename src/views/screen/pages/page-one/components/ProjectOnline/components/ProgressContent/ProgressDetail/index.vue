@@ -60,7 +60,7 @@ export default {
         }
     },
     computed: {
-        // —— 三个下拉框仅控制本弹窗内数据 ——
+        // -— 三个下拉框仅控制本弹窗内数据 -—
         stageModel: {
             get() {
                 return STAGE_MAP[this.category] || '全部阶段'

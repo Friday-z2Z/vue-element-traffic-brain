@@ -30,7 +30,8 @@
         <!-- 近 12 个月日均停车辆趋势 -->
         <section class="parking-detail__card">
             <div class="parking-detail__card-title">近 12 个月日均停车辆（辆次）</div>
-            <div ref="chart" class="parking-detail__chart" />
+            <div v-if="monthly.length || !loaded" ref="chart" class="parking-detail__chart" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 今日分时段车位使用 -->
@@ -46,6 +47,7 @@
                 <div v-for="rowItem in slotsRows" :key="rowItem[0]" class="parking-detail__row" :style="gridStyle(slotsColumns)">
                     <span v-for="(cell, index) in rowItem" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="loaded && !slotsRows.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -59,6 +61,7 @@
                 <div v-for="rowItem in recentRows" :key="rowItem[0]" class="parking-detail__row" :style="gridStyle(recentColumns)">
                     <span v-for="(cell, index) in rowItem" :key="index">{{ cell }}</span>
                 </div>
+                <Empty v-if="loaded && !recentRows.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -66,10 +69,12 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import Empty from '@/components/Empty'
 import { loadFacilityData, displayValue, displayTime, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 export default {
     name: 'ParkingDetail',
+    components: { Empty },
     mixins: [EChartMixin],
     props: {
         // 停车场明细列表点击行：name / regionName / capacity / reservationCount 为真实接口值
@@ -110,7 +115,9 @@ export default {
             slotsRows: [],
             monthly: [],
             recentColumns: ['日期', '进场车次', '出场车次', '峰值占用', '周转率'],
-            recentRows: []
+            recentRows: [],
+            // 数据加载完成标记：加载中图表区保持骨架，完成后无数据显示暂无数据
+            loaded: false
         }
     },
     mounted() {
@@ -127,6 +134,9 @@ export default {
             this.slotsRows = slots.map(r => [displayValue(r.periodLabel), displayValue(r.inCount), displayValue(r.outCount), displayValue(r.occupied), rate(r.occupied, r.capacity)])
             this.recentRows = data.observations.filter(r => r.periodType === 'day').sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).slice(0, 6).map(r => [r.recordDate, displayValue(r.inCount), displayValue(r.outCount), rate(r.peakOccupied, r.capacity), displayValue(r.turnoverRate)])
             this.monthly = data.observations.filter(r => r.periodType === 'month' && r.averageOccupied != null).sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate)))
+            this.loaded = true
+            // 空数据时图表容器被 Empty 占位替换，释放已挂载的实例避免对脱离节点的渲染
+            if (!this.monthly.length && this.destroyChart) this.destroyChart()
             this.renderChart()
         },
         gridStyle(columns) {

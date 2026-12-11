@@ -11,7 +11,7 @@
  *   而 codes/overview 与 profiles 都支持该参数，且 codes/overview 的数据集
  *   同样是 enterprise-profiles（当前档案快照），因此统揽页改用
  *   codes/overview?industryCode=xx 作为「按行业筛选后」的面板数据源。
- *   资质齐全率来自 qualifications（无行业维度），按行业筛选时显示 —。
+ *   资质齐全率来自 qualifications（无行业维度），按行业筛选时显示 -。
  *
  * 全部失败（没有后端）时返回 null，页面显示空态。
  */
@@ -144,7 +144,7 @@ function buildOverview(panel, qualifications, profileList, asOfDate, dataState, 
  *   条线取值分散在两个维度，由 industry.js 的 query 给出——
  *   公路/港航 → industryCode；运输/机动车/交建 → businessType。
  *   overview 本体不接受行业参数，统一用 codes/overview?query（同一 dataset）作筛选后的面板数据源。
- *   qualifications 没有行业维度，按行业筛选时显示 —。
+ *   qualifications 没有行业维度，按行业筛选时显示 -。
  *
  * @param {Object} params 通用筛选（year/month/asOfDate/regionCode…）与 industryCode / businessType
  * @returns {Promise<Object|null>} null 表示接口不可用
@@ -197,7 +197,7 @@ export async function loadOverviewView(params = {}) {
 
     const overviewPanel = useIndustry ? industryPanel : profilePanel
     const overviewProfileList = useIndustry ? industryProfileList : profileList
-    // qualifications 没有行业维度，按行业筛选时资质齐全率显示 —
+    // qualifications 没有行业维度，按行业筛选时资质齐全率显示 -
     const overviewQualifications = useIndustry ? null : qualPanel
     const overviewDataState = useIndustry
         ? (metaOf(industryOverviewRes, 'dataState') || 'NO_DATA')

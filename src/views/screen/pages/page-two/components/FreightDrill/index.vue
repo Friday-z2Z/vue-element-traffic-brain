@@ -60,7 +60,7 @@
                             <span v-for="column in columns" :key="column.key" :title="display(row[column.key], column.key)">{{ display(row[column.key], column.key) }}</span>
                         </div>
                     </div>
-                    <Empty v-else auto />
+                    <Empty v-else icon-hide auto />
                 </div>
                 <el-pagination v-if="paged && total > pageSize" class="freight-drill__pagination" layout="prev, pager, next" :current-page="page" :page-size="pageSize" :total="total" @current-change="changePage" />
             </template>
@@ -196,7 +196,7 @@ export default {
             if (this.topic === 'parking') return this.parkingLots
             // yard 主题已改用 YardFacility 专用组件，不走通用图表
             if (this.topic === 'parkingDistrict' || this.topic === 'yardDistrict') {
-                return this.rows.map(row => ({ name: this.display(row.name, 'name'), value: Number(row.total) || 0 }))
+                return this.rows.filter(row => row.total != null && row.total !== '' && Number.isFinite(Number(row.total))).map(row => ({ name: this.display(row.name, 'name'), value: Number(row.total) }))
             }
             if (this.topic === 'bills') return (this.responseData.trend || []).filter(row => row.declarationCompletionRate != null).map(row => ({ name: row.dimension, value: Number(row.declarationCompletionRate) }))
             if (this.topic === 'portCapacity') return (this.responseData.dailyVolumes || []).filter(row => row.cargoWeight != null).map(row => ({ name: row.date, value: Number(row.cargoWeight) }))
@@ -273,9 +273,9 @@ export default {
                 }
                 this.responseData = data
                 this.rows = definition.rows(data).map(row => ({ ...row, dataVersion: res.meta && res.meta.dataVersion, asOfDate: res.meta && res.meta.asOfDate, enterpriseName: row.enterpriseName || row.enterpriseId }))
-                this.total = definition.paged ? (data.total || 0) : (data.details && data.details.total != null ? data.details.total : this.rows.length)
+                this.total = definition.paged ? (data.total == null ? null : data.total) : (data.details && data.details.total != null ? data.details.total : this.rows.length)
             }).catch(err => {
-                if (id === this.requestId) { this.rows = []; this.total = 0 }
+                if (id === this.requestId) { this.rows = []; this.total = null }
                 console.warn('[物畅其流] 下钻接口请求失败', err)
             }).finally(() => { if (id === this.requestId) this.loading = false })
         }

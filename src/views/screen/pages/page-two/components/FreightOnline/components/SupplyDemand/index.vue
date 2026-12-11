@@ -20,7 +20,7 @@
         <div v-loading="loading" class="supply-demand__loading" @click="$emit('drill')">
             <div class="supply-demand__chart">
                 <BarChart v-if="rows.length" :rows="rows" />
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
 
             <div class="supply-demand__foot">{{ footText }}</div>
@@ -86,11 +86,11 @@ export default {
                             name: hasValue(item.name) ? item.name : '-',
                             value: toNum(item.dailyVolume)
                         }))
-                    const total = this.rows.reduce((sum, item) => sum + item.value, 0)
-                    // TODO 运量单位 volumeUnit 待与后端确认，缺省按万吨展示
-                    const volumeUnit = data.volumeUnit || '万吨/日'
+                    const allVolumesPresent = (data.districts || []).every(item => hasValue(item.dailyVolume) && Number.isFinite(Number(item.dailyVolume)))
+                    const total = allVolumesPresent ? this.rows.reduce((sum, item) => sum + item.value, 0).toFixed(1) : '-'
+                    const volumeUnit = hasValue(data.volumeUnit) ? data.volumeUnit : '-'
                     this.footText = this.rows.length
-                        ? `${this.rows.length} 个区县合计 ${total.toFixed(1)} ${volumeUnit} · 运价指数以 ${data.baseYear || '-'} 年 = 100`
+                        ? `${this.rows.length} 个区县合计 ${total} ${volumeUnit} · 运价指数以 ${data.baseYear || '-'} 年 = 100`
                         : '-'
                 })
                 .catch(err => {

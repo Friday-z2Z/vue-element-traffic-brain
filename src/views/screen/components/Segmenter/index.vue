@@ -145,7 +145,7 @@ export default {
             }
         },
 
-        // —— flat 皮肤可配样式（写入 CSS 变量，不影响 screen/classic 默认外观）——
+        // -— flat 皮肤可配样式（写入 CSS 变量，不影响 screen/classic 默认外观）——
         // 容器背景 / 内边距 / 圆角 / 边框
         trackBg: { type: String, default: '' },
         trackPadding: { type: String, default: '' },
