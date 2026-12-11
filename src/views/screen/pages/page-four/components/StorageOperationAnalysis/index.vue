@@ -1,17 +1,19 @@
 <template>
     <ScreenModule hide-icon title="操作量统计分析" fill class="storage-operation-analysis">
         <template #extra>
-            <ScreenSegmenter
-                v-model="activePeriod"
-                variant="flat"
-                size="small"
-                track-bg="#fff"
-                track-border="1px solid #bcdaff"
-                track-radius="4px"
-                track-padding="2px"
-                item-radius="3px"
-                :options="periodOptions"
-            />
+            <DrillMore title="操作量统计分析" subtitle="设施与企业" :tabs="drillTabs">
+                <ScreenSegmenter
+                    v-model="activePeriod"
+                    variant="flat"
+                    size="small"
+                    track-bg="#fff"
+                    track-border="1px solid #bcdaff"
+                    track-radius="4px"
+                    track-padding="2px"
+                    item-radius="3px"
+                    :options="periodOptions"
+                />
+            </DrillMore>
         </template>
         <div class="storage-operation-analysis__chart">
             <EnterpriseCylinderBar
@@ -33,19 +35,23 @@
 import industryRecords from '../../industry/records'
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EnterpriseCylinderBar from '../EnterpriseCylinderBar'
+import DrillMore from '../industryWidgets/DrillMore'
 import { periodOptions, chartData } from './data'
+import { drillTabs } from '../StorageOperationStats/data'
 
 export default {
     name: 'StorageOperationAnalysis',
     components: {
         ScreenModule,
         ScreenSegmenter,
-        EnterpriseCylinderBar
+        EnterpriseCylinderBar,
+        DrillMore
     },
     mixins: [industryRecords],
     data() {
         return {
             periodOptions,
+            drillTabs,
             activePeriod: 'year'
         }
     },

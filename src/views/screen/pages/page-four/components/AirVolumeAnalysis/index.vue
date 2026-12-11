@@ -50,7 +50,8 @@ export default {
     },
     computed: {
         stats() {
-            return this.shell(statsByMetric[this.activeMetric] || statsByMetric.cargo)
+            const source = statsByMetric[this.activeMetric] || statsByMetric.cargo
+            return this.shapedStats(source)
         }
     }
 }
