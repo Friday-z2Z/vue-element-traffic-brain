@@ -31,7 +31,7 @@
         <section class="booking-detail__card">
             <div class="booking-detail__card-title">近 12 个月该场预约量（单）</div>
             <div v-if="trendMonths.length || !loaded" ref="chart" class="booking-detail__chart" />
-            <Empty v-else auto description="暂无数据" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 该场预约记录 -->
@@ -50,7 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
-                <Empty v-if="loaded && !records.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !records.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -67,7 +67,7 @@
                 <div v-for="period in periods" :key="period[0]" class="booking-detail__row" :style="gridStyleOf(periodColumns.length)">
                     <span v-for="(cell, index) in period" :key="index">{{ cell }}</span>
                 </div>
-                <Empty v-if="loaded && !periods.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !periods.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>

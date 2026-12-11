@@ -31,7 +31,7 @@
         <section class="saturation-detail__card">
             <div class="saturation-detail__card-title">今日 24 小时车位利用率（%）</div>
             <div v-if="slotObservations.length || !loaded" ref="chart" class="saturation-detail__chart" />
-            <Empty v-else auto description="暂无数据" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 今日分时段饱和度 -->
@@ -50,7 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
-                <Empty v-if="loaded && !periods.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !periods.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -67,7 +67,7 @@
                 <div v-for="recent in recents" :key="recent[0]" class="saturation-detail__row" :style="gridStyleOf(recentColumns.length)">
                     <span v-for="(cell, index) in recent" :key="index">{{ cell }}</span>
                 </div>
-                <Empty v-if="loaded && !recents.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !recents.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>

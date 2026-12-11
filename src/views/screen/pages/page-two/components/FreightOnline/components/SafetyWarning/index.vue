@@ -48,7 +48,7 @@
                         </li>
                     </ul>
                 </div>
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </section>
         </div>
     </ScreenPanel>
@@ -134,7 +134,7 @@ export default {
                             // value 为 3D 饼图绘制数值（缺失按 0）；text 为图例展示（缺失 '-'）
                             value: count,
                             text: hasValue(value) ? count : '-',
-                            percent: hasValue(typeTotalRaw) && typeTotal
+                            percent: hasValue(value) && hasValue(typeTotalRaw) && typeTotal
                                 ? `${toRate((count / typeTotal) * 100).toFixed(1)}%`
                                 : '-',
                             color: TYPE_COLORS[index % TYPE_COLORS.length]

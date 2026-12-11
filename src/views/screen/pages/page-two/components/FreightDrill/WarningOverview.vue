@@ -8,7 +8,7 @@
                         <div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
                         <div class="fields"><div v-for="item in detailFields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
                     </section>
-                    <section><h4>近 12 个月该类预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>近 12 个月该类预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
                     <section v-for="table in detailTables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip /></el-table></section>
                 </div>
             </template>
@@ -18,7 +18,7 @@
                     <section v-for="panel in panels" :key="panel.title"><h4>{{ panel.title }}</h4>
                         <div v-if="panel.rows && panel.rows.length" class="bars"><div v-for="item in panel.rows" :key="item.name" class="bar-row"><span>{{ item.name }}</span><div class="bar-track"><i :style="{ width: (item.value / panel.max * 100) + '%' }" /></div><strong>{{ item.value }}</strong></div></div>
                         <div v-else-if="panel.chart && trend.length" ref="overviewChart" class="chart" />
-                        <Empty v-else auto description="暂无数据" />
+                        <Empty v-else icon-hide auto description="暂无数据" />
                     </section>
                 </div>
                 <section><h4>安全与合规事件清单</h4><el-table :data="warningRows" height="280" size="mini" class="warning-table" @row-click="openDetail"><el-table-column prop="name" label="预警名称" min-width="180" show-overflow-tooltip /><el-table-column prop="typeName" label="预警类型" width="110" /><el-table-column prop="levelText" label="预警等级" width="90" /><el-table-column prop="regionName" label="发生区县" min-width="110" show-overflow-tooltip /><el-table-column prop="recordDate" label="发生日期" width="110" /><el-table-column label="处置状态" width="110"><template slot-scope="scope"><span class="badge" :class="{ overdue: ['已逾期', '待处置', '处理中'].includes(scope.row.statusText) }">{{ scope.row.statusText }}</span></template></el-table-column></el-table></section>
@@ -60,6 +60,9 @@ export default {
         warningRows() {
             return [...this.clues].sort((a, b) => String(b.recordDate || '').localeCompare(String(a.recordDate || ''))).map(row => ({
                 ...row,
+                name: hasValue(row.name) ? row.name : '-',
+                regionName: hasValue(row.regionName) ? row.regionName : '-',
+                recordDate: hasValue(row.recordDate) ? row.recordDate : '-',
                 typeName: TYPE_NAMES[row.type] || (hasValue(row.type) ? row.type : '-'),
                 levelText: LEVEL_NAMES[row.level] || (hasValue(row.level) ? row.level : '-'),
                 statusText: STATUS_NAMES[row.status] || (hasValue(row.status) ? row.status : '-')
@@ -69,7 +72,7 @@ export default {
             const overview = this.overview || {}
             const total = toNum(overview.total, 0)
             const handled = toNum(overview.handledCount, 0)
-            const rate = total ? (handled / total * 100).toFixed(1) : '-'
+            const rate = hasValue(overview.handledCount) && hasValue(overview.total) && total ? (handled / total * 100).toFixed(1) : '-'
             return [
                 { label: '预警总数', value: formatNumberOrDash(overview.total), unit: '起' },
                 { label: '经营资质预警', value: formatNumberOrDash(overview.qualificationCount), unit: '起' },

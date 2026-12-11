@@ -5,13 +5,13 @@
             <div :key="selected ? 'detail' : 'overview'" class="scroll-body">
                 <template v-if="selected">
                     <section><h4>区县供需运行 <small>货运市场监测 + 货运预警线索 日更新</small></h4><div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div><div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div></section>
-                    <section><h4>近 12 个月该区县预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>近 12 个月该区县预警（起）</h4><div v-if="detailTrend.length" ref="detailChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
                     <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" height="240" size="mini"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '状态'" class="badge" :class="{ warn: scope.row[i] === '重点关注' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
                 </template>
                 <template v-else>
                     <div class="stats"><div v-for="item in overviewStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
-                    <section><h4>各区县日均货运量（{{ volumeUnit }}）</h4><div v-if="rows.length" ref="rankChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
-                    <section><h4>{{ selected ? '该区县预警类别构成（起）' : '全市预警类别构成（起）' }}</h4><div v-if="composition.length" class="bars"><div v-for="item in composition" :key="item.name" class="bar-row"><span>{{ item.name }}</span><div class="bar-track"><i :style="{ width: (item.value / compositionMax * 100) + '%' }" /></div><strong>{{ item.value }}</strong></div></div><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>各区县日均货运量（{{ volumeUnit }}）</h4><div v-if="rows.length" ref="rankChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
+                    <section><h4>{{ selected ? '该区县预警类别构成（起）' : '全市预警类别构成（起）' }}</h4><div v-if="composition.length" class="bars"><div v-for="item in composition" :key="item.name" class="bar-row"><span>{{ item.name }}</span><div class="bar-track"><i :style="{ width: (item.value / compositionMax * 100) + '%' }" /></div><strong>{{ item.value }}</strong></div></div><Empty v-else icon-hide auto description="暂无数据" /></section>
                     <section><h4>各区县供需运行明细（{{ rows.length }} 个区县）</h4><el-table :data="rows" size="mini" height="280" class="clickable" @row-click="openDetail"><el-table-column prop="name" label="区县" min-width="160" /><el-table-column prop="dailyVolumeText" label="日均货运量（吨）" min-width="130" /><el-table-column prop="share" label="占比" min-width="100" /><el-table-column prop="cumulative" label="累计占比" min-width="120" /><el-table-column label="预警事件数" min-width="120"><template slot-scope="scope"><span class="badge" :class="{ warn: scope.row.warnCount > 0 }">{{ scope.row.warnText }}</span></template></el-table-column></el-table></section>
                 </template>
             </div>
@@ -46,17 +46,19 @@ export default {
         volumeUnit() { return (this.supply && hasValue(this.supply.volumeUnit) && String(this.supply.volumeUnit).toUpperCase() === 'T') ? '吨' : ((this.supply && this.supply.volumeUnit) || '-') },
         // 各区县供需运行明细：日均货运量占比/累计占比 + 注册地预警事件数
         rows() {
-            const totalVolume = this.districts.reduce((sum, item) => sum + toNum(item.dailyVolume, 0), 0)
+            const complete = this.districts.length > 0 && this.districts.every(item => hasValue(item.dailyVolume) && Number.isFinite(Number(item.dailyVolume)))
+            const totalVolume = complete ? this.districts.reduce((sum, item) => sum + Number(item.dailyVolume), 0) : null
             let accumulated = 0
             return this.districts.map((item, index) => {
-                const volume = toNum(item.dailyVolume, 0)
-                accumulated += volume
+                const volume = hasValue(item.dailyVolume) && Number.isFinite(Number(item.dailyVolume)) ? Number(item.dailyVolume) : null
+                if (volume !== null) accumulated += volume
                 const warnCount = this.regionWarnCounts[item.code]
                 return {
                     ...item,
+                    name: hasValue(item.name) ? item.name : '-',
                     dailyVolumeText: formatNumberOrDash(item.dailyVolume),
-                    share: totalVolume ? (volume / totalVolume * 100).toFixed(1) + '%' : '-',
-                    cumulative: totalVolume ? (accumulated / totalVolume * 100).toFixed(1) + '%' : '-',
+                    share: totalVolume && volume !== null ? (volume / totalVolume * 100).toFixed(1) + '%' : '-',
+                    cumulative: totalVolume && volume !== null ? (accumulated / totalVolume * 100).toFixed(1) + '%' : '-',
                     rank: index + 1,
                     warnCount: hasValue(warnCount) ? toNum(warnCount, 0) : null,
                     warnText: hasValue(warnCount) ? formatNumberOrDash(warnCount) : '-'
@@ -104,13 +106,13 @@ export default {
             const s = this.selected
             const supply = this.supply || {}
             return [
-                { label: '区县', value: s.name },
+                { label: '区县', value: hasValue(s.name) ? s.name : '-' },
                 { label: '日均货运量', value: formatNumberOrDash(s.dailyVolume) + (this.volumeUnit === '-' ? '' : ' ' + this.volumeUnit) },
                 { label: '占全市日均货运量', value: s.share },
                 { label: '累计占比', value: s.cumulative },
                 { label: '预警事件数', value: s.warnText === '-' ? '-' : s.warnText + ' 起' },
                 { label: '运价指数（全市）', value: formatNumberOrDash(supply.priceIndex) },
-                { label: '空载率（全市）', value: formatNumberOrDash(supply.emptyRate) + '%' },
+                { label: '空载率（全市）', value: hasValue(supply.emptyRate) ? formatNumberOrDash(supply.emptyRate) + '%' : '-' },
                 { label: '月均周转量（全市）', value: formatNumberOrDash(supply.monthlyTurnovers) },
                 { label: '基准年', value: supply.baseYear || '-' },
                 { label: '数据来源', value: '货运市场监测 + 货运预警线索' }
@@ -159,7 +161,7 @@ export default {
                     this.chart.setOption({ grid: { left: 50, right: 20, top: 20, bottom: 30 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'category', boundaryGap: false, data: this.detailTrend.map(([month]) => month.slice(2)) }, yAxis: { type: 'value', scale: true }, series: [{ type: 'line', data: this.detailTrend.map(([, value]) => value), itemStyle: { color: '#3287ff' }, areaStyle: { color: 'rgba(50,135,255,.18)' }}] })
                     return
                 }
-                this.chart.setOption({ grid: { left: 90, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rows.map(row => row.name) }, series: [{ type: 'bar', barMaxWidth: 12, data: this.rows.map(row => row.dailyVolume), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
+                this.chart.setOption({ grid: { left: 90, right: 45, top: 10, bottom: 25 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'value' }, yAxis: { type: 'category', inverse: true, data: this.rows.map(row => row.name || '-') }, series: [{ type: 'bar', barMaxWidth: 12, data: this.rows.map(row => hasValue(row.dailyVolume) ? row.dailyVolume : null), itemStyle: { color: '#3287ff' }, label: { show: true, position: 'right' }}] })
                 this.chart.on('click', params => { const row = this.rows[params.dataIndex]; if (row) this.openDetail(row) })
             })
         },

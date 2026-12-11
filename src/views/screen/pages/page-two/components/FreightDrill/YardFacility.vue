@@ -8,7 +8,7 @@
                     <span v-for="tag in panel.tags" :key="tag" class="yard-facility__tag" :class="{ 'yard-facility__tag--day': tag === '日更新' }">{{ tag }}</span>
                 </div>
                 <div v-if="panel.names.length || !loaded" :ref="panel.ref" class="yard-facility__chart" />
-                <Empty v-else auto description="暂无数据" />
+                <Empty v-else icon-hide auto description="暂无数据" />
             </section>
         </div>
 

@@ -31,7 +31,7 @@
         <section class="waybill-detail__card">
             <div class="waybill-detail__card-title">本单各环节耗时（分钟）</div>
             <div v-if="stages.length || !loaded" ref="chart" class="waybill-detail__chart" />
-            <Empty v-else auto description="暂无数据" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 运单节点轨迹 -->
@@ -50,7 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
-                <Empty v-if="loaded && !tracks.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !tracks.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -70,7 +70,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
-                <Empty v-if="loaded && !docs.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !docs.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -81,6 +81,7 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import Empty from '@/components/Empty'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { getPortRecords } from '@/api/screen/freight'
+import { displayValue } from './facilityData'
 
 const STATUS_COLORS = { 已完成: '#14a06e', 进行中: '#e6822a', 待执行: '#e6822a' }
 const WAYBILL_STATUS = { pending: '待处理', in_transit: '运输中', unloaded: '已卸货', completed: '已完成', cancelled: '已取消' }
@@ -138,9 +139,9 @@ export default {
                 { label: '托运方', value: r.shipperName || '-' },
                 { label: '承运企业', value: r.carrierName || '-' },
                 { label: '车牌号', value: r.plateNo || '-' },
-                { label: '驾驶员 / 电话', value: [r.driverName, r.driverPhone].filter(Boolean).join(' / ') || '-' },
+                { label: '驾驶员 / 电话', value: `${displayValue(r.driverName)} / ${displayValue(r.driverPhone)}` },
                 { label: '货物名称', value: r.cargoName || '-' },
-                { label: '箱号 / 箱型', value: [r.boxNo, r.boxType].filter(Boolean).join(' / ') || '-' },
+                { label: '箱号 / 箱型', value: `${displayValue(r.boxNo)} / ${displayValue(r.boxType)}` },
                 { label: '箱量', value: r.boxCount == null ? '-' : r.boxCount },
                 { label: '货重', value: r.cargoWeight == null ? '-' : r.cargoWeight + ' 吨' },
                 { label: '起运地', value: r.origin || '-' },

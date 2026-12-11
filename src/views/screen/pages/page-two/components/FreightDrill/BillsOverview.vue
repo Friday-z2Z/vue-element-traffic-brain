@@ -14,7 +14,7 @@
                         <span v-for="tag in panel.tags" :key="tag" class="bills-overview__tag" :class="{ 'bills-overview__tag--day': tag === '日/月/年更新' }">{{ tag }}</span>
                     </div>
                     <div v-if="!loaded || panelHasData(panel.ref)" :ref="panel.ref" class="bills-overview__chart" />
-                    <Empty v-else auto description="暂无数据" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
             </div>
 
@@ -26,7 +26,7 @@
                     <span class="bills-overview__tag">运输</span>
                 </div>
                 <div v-if="!loaded || panelHasData('topRef')" ref="topRef" class="bills-overview__chart bills-overview__chart--top" />
-                <Empty v-else auto description="暂无数据" />
+                <Empty v-else icon-hide auto description="暂无数据" />
             </section>
 
             <section class="bills-overview__card">
@@ -60,7 +60,7 @@
                         <span class="bills-overview__tag">卡口+卫星定位+易港通</span>
                     </div>
                     <div v-if="!loaded || panelHasData(flow.ref)" :ref="flow.ref" class="bills-overview__chart bills-overview__chart--source" />
-                    <Empty v-else auto description="暂无数据" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
             </div>
         </div>
@@ -127,8 +127,8 @@ export default {
                 if (!item.recordDate) return
                 if (!byDate[item.recordDate]) byDate[item.recordDate] = { date: item.recordDate, inbound: 0, outbound: 0, count: 0, yoy: null }
                 const group = byDate[item.recordDate]
-                group.inbound += Number(item.inboundTrips || 0)
-                group.outbound += Number(item.outboundTrips || 0)
+                group.inbound = group.inbound == null || item.inboundTrips == null || item.inboundTrips === '' ? null : group.inbound + Number(item.inboundTrips)
+                group.outbound = group.outbound == null || item.outboundTrips == null || item.outboundTrips === '' ? null : group.outbound + Number(item.outboundTrips)
                 group.count++
                 group.yoy = item.yearOnYear == null ? null : Number(item.yearOnYear)
             })
@@ -297,8 +297,8 @@ export default {
                         valueAxis({ axisLabel: axisLabel({ fontSize: 10 }), splitLine: { show: false }})
                     ],
                     series: [
-                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound / 10000) },
-                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound / 10000) },
+                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound == null ? null : item.inbound / 10000) },
+                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound == null ? null : item.outbound / 10000) },
                         { name: '同比', type: 'line', yAxisIndex: 1, symbol: 'circle', symbolSize: 6, itemStyle: { color: '#FF9D5C' }, lineStyle: { color: '#FF9D5C', width: 2 }, data: this.gateSeries.map(item => item.count === 1 ? item.yoy : null) }
                     ]
                 }, true)

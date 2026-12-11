@@ -8,13 +8,13 @@
                         <div class="stats"><div v-for="item in detailStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
                         <div class="fields"><div v-for="item in fields" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
                     </section>
-                    <section><h4>近 12 个月该企业预警（起）</h4><Empty auto description="暂无数据" /></section>
+                    <section><h4>近 12 个月该企业预警（起）</h4><Empty auto icon-hide description="暂无数据" /></section>
                     <section v-for="table in tables" :key="table.title"><div class="section-head"><h4>{{ table.title }}</h4><el-button size="mini" type="primary" plain @click="exportTable(table)">导出</el-button></div><el-table :data="table.rows" size="mini" height="240"><el-table-column v-for="(col, i) in table.columns" :key="col" :label="col" :prop="String(i)" show-overflow-tooltip><template slot-scope="scope"><span v-if="col === '处置状态' || col === '结果'" class="badge" :class="{ warn: ['处置中', '整改中'].includes(scope.row[i]), bad: scope.row[i] === '已逾期' }">{{ scope.row[i] }}</span><template v-else>{{ scope.row[i] }}</template></template></el-table-column></el-table></section>
                 </template>
                 <template v-else>
                     <div class="stats"><div v-for="item in overviewStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ item.unit }}</small></strong></div></div>
-                    <section><h4>企业预警数量排名（TOP8，起）</h4><div v-if="rankRows.length" ref="rankChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
-                    <section><h4>预警类型构成（起）</h4><div v-if="typeRows.length" ref="typeChart" class="chart" /><Empty v-else auto description="暂无数据" /></section>
+                    <section><h4>企业预警数量排名（TOP8，起）</h4><div v-if="rankRows.length" ref="rankChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
+                    <section><h4>预警类型构成（起）</h4><div v-if="typeRows.length" ref="typeChart" class="chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
                     <section><h4>企业信用与事故明细（低分优先）</h4><el-table :data="rows" size="mini" height="280" class="clickable" @row-click="openDetail"><el-table-column prop="name" label="企业名称" min-width="220" show-overflow-tooltip /><el-table-column prop="scoreText" label="信用评分" width="100" /><el-table-column label="信用等级" width="100"><template slot-scope="scope"><span class="badge" :class="{ warn: ['C', 'D'].includes(scope.row.grade) }">{{ scope.row.grade }}</span></template></el-table-column><el-table-column prop="warnText" label="预警数" width="100" /><el-table-column prop="accidentText" label="事故数" width="100" /></el-table></section>
                 </template>
             </div>
@@ -49,6 +49,8 @@ export default {
                 const warn = toNum(this.warnCounts[item.enterpriseId], 0)
                 return {
                     ...item,
+                    name: hasValue(item.name) ? item.name : '-',
+                    grade: hasValue(item.grade) ? item.grade : '-',
                     scoreText: formatNumberOrDash(item.score),
                     warnText: item.enterpriseId && hasValue(this.warnCounts[item.enterpriseId]) ? warn : '-',
                     accidentText: formatNumberOrDash(item.accidentCount)

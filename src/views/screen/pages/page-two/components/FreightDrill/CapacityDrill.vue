@@ -18,21 +18,21 @@
                 <section v-if="chartTitles.stats" class="wide">
                     <h4>{{ chartTitles.stats }} <small>共 {{ dash(formatNumber(statsTotal)) }} {{ unit }}</small></h4>
                     <div v-if="statsItems.length" class="stats"><div v-for="item in statsItems" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}<small>{{ unit }}</small></strong></div></div>
-                    <Empty v-else auto description="暂无数据" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
                 <section v-if="chartTitles.pie" class="wide">
                     <h4>{{ chartTitles.pie }}</h4>
                     <div v-if="pieItems.length" class="enterprise-pie">
                         <div ref="pie" class="chart enterprise-pie__chart" />
-                        <div class="enterprise-pie__legend"><div v-for="(item, i) in pieItems" :key="item.name"><i :style="{ background: pieColors[i % pieColors.length] }" /><span>{{ item.name }}</span><strong>{{ Number(item.value).toLocaleString() }}</strong><em>{{ percent(item.value) }}%</em></div></div>
+                        <div class="enterprise-pie__legend"><div v-for="(item, i) in pieItems" :key="item.name"><i :style="{ background: pieColors[i % pieColors.length] }" /><span>{{ item.name }}</span><strong>{{ formatNumber(item.value) }}</strong><em>{{ percent(item.value) }}</em></div></div>
                     </div>
-                    <Empty v-else auto description="暂无数据" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
                 <!-- 柱状图为该主题唯一图表区块时占满整行，避免右半留白；无数据显示暂无数据 -->
                 <section v-if="chartTitles.bar" class="wide">
                     <h4>{{ chartTitles.bar }}</h4>
                     <div v-if="barItems.length" ref="bar" class="chart" />
-                    <Empty v-else auto description="暂无数据" />
+                    <Empty v-else icon-hide auto description="暂无数据" />
                 </section>
             </div>
             <div class="table-heading"><h4>{{ headingTitle }} <small>共 {{ total == null ? '-' : total }} 条</small></h4><el-button v-if="filteredRows.length" size="mini" type="primary" plain @click="exportRows">导出</el-button></div>
@@ -199,8 +199,9 @@ export default {
             return 'busy'
         },
         percent(value) {
-            const total = this.pieItems.reduce((sum, item) => sum + Number(item.value), 0)
-            return total ? (Number(value) / total * 100).toFixed(1) : '0.0'
+            if (value == null || this.pieItems.some(item => item.value == null)) return '-'
+            const total = this.pieItems.reduce((sum, item) => sum + item.value, 0)
+            return total ? (value / total * 100).toFixed(1) + '%' : '-'
         },
         filterOptions(filter) {
             const list = filter.source === 'regions'
@@ -269,8 +270,8 @@ export default {
                 const items = (industries && industries.items) || []
                 this.statsItems = (this.chartTitles.stats ? items : []).map(item => ({ label: dash(item.name), value: formatNumber(item.value) }))
                 this.statsTotal = industries && industries.total
-                this.pieItems = (this.chartTitles.pie ? items : []).map(item => ({ name: dash(item.name), value: Number(item.value) || 0 }))
-                this.barItems = ((districts && districts.items) || []).map(item => ({ name: dash(item.name), value: Number(item.value) || 0 }))
+                this.pieItems = (this.chartTitles.pie ? items : []).map(item => ({ name: dash(item.name), value: item.value != null && item.value !== '' && Number.isFinite(Number(item.value)) ? Number(item.value) : null }))
+                this.barItems = ((districts && districts.items) || []).filter(item => item.value != null && item.value !== '' && Number.isFinite(Number(item.value))).map(item => ({ name: dash(item.name), value: Number(item.value) }))
                 this.barTotal = districts && districts.total
                 this.regionOptions = ((districts && districts.items) || []).filter(item => item.code)
             }).finally(() => { this.loading = false; this.drawCharts() })
@@ -301,13 +302,13 @@ export default {
         drawCharts() {
             this.$nextTick(() => {
                 this.disposeCharts()
-                const total = this.pieItems.reduce((sum, item) => sum + Number(item.value), 0)
+                const total = this.pieItems.some(item => item.value == null) ? null : this.pieItems.reduce((sum, item) => sum + item.value, 0)
                 if (this.$refs.pie && this.pieItems.length) {
                     const pie = echarts.init(this.$refs.pie)
                     this.charts.push(pie)
                     pie.setOption({
                         color: this.pieColors,
-                        title: { text: total ? total.toLocaleString() : '', subtext: '合计', left: 'center', top: '40%', textStyle: { color: '#15243d', fontSize: 22 }, subtextStyle: { color: '#8ca0bb' }, itemGap: 4 },
+                        title: { text: total == null ? '-' : total.toLocaleString(), subtext: '合计', left: 'center', top: '40%', textStyle: { color: '#15243d', fontSize: 22 }, subtextStyle: { color: '#8ca0bb' }, itemGap: 4 },
                         tooltip: { trigger: 'item' },
                         series: [{ type: 'pie', radius: ['55%', '78%'], label: { show: false }, labelLine: { show: false }, data: this.pieItems }]
                     })

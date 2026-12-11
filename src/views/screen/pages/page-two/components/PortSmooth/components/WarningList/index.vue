@@ -22,7 +22,7 @@
                         </span>
                     </div>
                 </template>
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
         </div>
     </ScreenPanel>

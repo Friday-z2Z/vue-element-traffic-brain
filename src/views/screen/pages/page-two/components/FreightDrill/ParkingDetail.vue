@@ -31,7 +31,7 @@
         <section class="parking-detail__card">
             <div class="parking-detail__card-title">近 12 个月日均停车辆（辆次）</div>
             <div v-if="monthly.length || !loaded" ref="chart" class="parking-detail__chart" />
-            <Empty v-else auto description="暂无数据" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 今日分时段车位使用 -->
@@ -47,7 +47,7 @@
                 <div v-for="rowItem in slotsRows" :key="rowItem[0]" class="parking-detail__row" :style="gridStyle(slotsColumns)">
                     <span v-for="(cell, index) in rowItem" :key="index">{{ cell }}</span>
                 </div>
-                <Empty v-if="loaded && !slotsRows.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !slotsRows.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -61,7 +61,7 @@
                 <div v-for="rowItem in recentRows" :key="rowItem[0]" class="parking-detail__row" :style="gridStyle(recentColumns)">
                     <span v-for="(cell, index) in rowItem" :key="index">{{ cell }}</span>
                 </div>
-                <Empty v-if="loaded && !recentRows.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !recentRows.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>

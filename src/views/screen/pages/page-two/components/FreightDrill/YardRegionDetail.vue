@@ -31,7 +31,7 @@
         <section class="yard-region-detail__card">
             <div class="yard-region-detail__card-title">近 12 个月本区县堆场预约（单）</div>
             <div v-if="reservationMonths.length || !loaded" ref="chart" class="yard-region-detail__chart" />
-            <Empty v-else auto description="暂无数据" />
+            <Empty v-else icon-hide auto description="暂无数据" />
         </section>
 
         <!-- 本区县堆场清单 -->
@@ -50,7 +50,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
-                <Empty v-if="!yards.length" auto description="暂无数据" />
+                <Empty v-if="!yards.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
 
@@ -67,7 +67,7 @@
                 <div v-for="region in regions" :key="region[0]" class="yard-region-detail__row" :style="gridStyleOf(regionColumns.length)">
                     <span v-for="(cell, index) in region" :key="index">{{ cell }}</span>
                 </div>
-                <Empty v-if="!regions.length" auto description="暂无数据" />
+                <Empty v-if="!regions.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
@@ -94,7 +94,7 @@ export default {
     data() {
         const records = this.row.records || []
         const region = records.filter(item => item.regionCode && item.regionCode === this.row.regionCode)
-        const sum = (rows, field) => rows.reduce((total, item) => total + Number(item[field] || 0), 0)
+        const sum = (rows, field) => rows.length && rows.every(item => item[field] != null && item[field] !== '' && Number.isFinite(Number(item[field]))) ? rows.reduce((total, item) => total + Number(item[field]), 0) : null
         const capacity = sum(region, 'capacity')
         const occupied = sum(region, 'occupied')
         const emptyBoxes = region.every(item => item.emptyBoxCount != null) ? sum(region, 'emptyBoxCount') : null
@@ -114,18 +114,18 @@ export default {
             loaded: false,
             kpis: [
                 { label: '本区县堆场数', value: region.length, unit: ' 个' },
-                { label: '箱区容量', value: (capacity / 10000).toFixed(2), unit: ' 万TEU' },
-                { label: '今日预约', value: reservation.toLocaleString(), unit: ' 单' },
+                { label: '箱区容量', value: capacity == null ? '-' : (capacity / 10000).toFixed(2), unit: ' 万TEU' },
+                { label: '今日预约', value: reservation == null ? '-' : reservation.toLocaleString(), unit: ' 单' },
                 { label: '平均空箱率', value: rate, unit: '' }
             ],
             kvList: [
                 { label: '堆场', value: this.row.name || '-' },
                 { label: '堆场数', value: `${region.length} 个` },
                 { label: '所在区县', value: this.row.regionName || '-' },
-                { label: '箱区容量', value: `${(capacity / 10000).toFixed(2)} 万TEU` },
-                { label: '当前在场', value: `${(occupied / 10000).toFixed(2)} 万TEU` },
+                { label: '箱区容量', value: capacity == null ? '-' : `${(capacity / 10000).toFixed(2)} 万TEU` },
+                { label: '当前在场', value: occupied == null ? '-' : `${(occupied / 10000).toFixed(2)} 万TEU` },
                 { label: '平均空箱率', value: rate },
-                { label: '今日预约', value: `${reservation.toLocaleString()} 单` },
+                { label: '今日预约', value: reservation == null ? '-' : `${reservation.toLocaleString()} 单` },
                 { label: '占全市堆场', value: share },
                 { label: '统计时间', value: this.row.recordDate || '-' },
                 { label: '数据来源', value: '易港通 · 堆场备案库' }
@@ -136,7 +136,8 @@ export default {
             regions: Object.values(groups).map(items => {
                 const c = sum(items, 'capacity')
                 const count = sum(items, 'occupied')
-                return [items[0].regionName || '-', items.length, (c / 10000).toFixed(2), items.every(item => item.emptyBoxCount != null) && count > 0 ? (sum(items, 'emptyBoxCount') / count * 100).toFixed(1) + '%' : '-']
+                const empty = sum(items, 'emptyBoxCount')
+                return [items[0].regionName || '-', items.length, c == null ? '-' : (c / 10000).toFixed(2), empty != null && count > 0 ? (empty / count * 100).toFixed(1) + '%' : '-']
             })
         }
     },

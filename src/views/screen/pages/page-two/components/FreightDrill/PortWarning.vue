@@ -7,7 +7,7 @@
                 <div class="warning-drill__stats"><div v-for="item in stats" :key="item[0]"><span>{{ item[0] }}</span><strong>{{ item[1] }}</strong></div></div>
                 <div class="warning-drill__fields"><div v-for="item in fields" :key="item[0]" :class="{ 'warning-drill__field--wide': item[2] }"><span>{{ item[0] }}</span><b>{{ item[1] }}</b></div></div>
             </section>
-            <section class="warning-drill__card"><h4>近 7 日聚集预警（次）</h4><div v-if="detailCounts.length || !detailLoaded" ref="chart" class="warning-drill__chart" /><Empty v-else auto description="暂无数据" /></section>
+            <section class="warning-drill__card"><h4>近 7 日聚集预警（次）</h4><div v-if="detailCounts.length || !detailLoaded" ref="chart" class="warning-drill__chart" /><Empty v-else icon-hide auto description="暂无数据" /></section>
         </template>
         <section v-for="section in sections" :key="section.title" class="warning-drill__card">
             <h4>{{ section.title }} <small v-if="!selected">{{ section.source }}</small><small v-if="!selected">共 {{ section.kind === 'warning' ? (total == null ? '-' : total) : visibleRows(section).length }} 条</small><button class="warning-drill__export" type="button" @click="exportRows(section)">导出</button></h4>

@@ -35,7 +35,7 @@
 
             <div class="bill-analysis__chart">
                 <BarChart v-if="currentRows.length" :rows="currentRows" />
-                <Empty v-else auto />
+                <Empty v-else icon-hide auto />
             </div>
         </div>
     </ScreenPanel>

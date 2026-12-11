@@ -13,12 +13,12 @@
             <section class="yard-district__card">
                 <div class="yard-district__card-title">区县月接入堆场分布 · 近 12 个月</div>
                 <div v-if="months.length || !loaded" :ref="'trendRef'" class="yard-district__chart" />
-                <Empty v-else auto description="暂无数据" />
+                <Empty v-else icon-hide auto description="暂无数据" />
             </section>
             <section class="yard-district__card">
                 <div class="yard-district__card-title">区县堆场对比</div>
                 <div v-if="districts.length || !loaded" :ref="'compareRef'" class="yard-district__chart" />
-                <Empty v-else auto description="暂无数据" />
+                <Empty v-else icon-hide auto description="暂无数据" />
             </section>
         </div>
 
@@ -38,7 +38,7 @@
                         <span v-else :key="index">{{ cell }}</span>
                     </template>
                 </div>
-                <Empty v-if="loaded && !rows.length" auto description="暂无数据" />
+                <Empty v-if="loaded && !rows.length" icon-hide auto description="暂无数据" />
             </div>
         </section>
     </div>
