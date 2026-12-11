@@ -142,7 +142,12 @@ export const transportConfigs = {
         right: {
             rows: 'repeat(2, minmax(0, 1fr))',
             modules: [
-                { title: '维修 · 驾培 · 检测', selfContained: true, component: OtherServiceOverview },
+                {
+                    title: '维修 · 驾培 · 检测',
+                    selfContained: true,
+                    component: OtherServiceOverview,
+                    chartTitles: ['维修企业区县占比', '驾培机构区县占比', '检测机构区县占比']
+                },
                 { title: '投资数据分析', selfContained: true, component: OtherInvestmentAnalysis, panelCode: 'industry.other.a441bbf5ef' }
             ]
         }

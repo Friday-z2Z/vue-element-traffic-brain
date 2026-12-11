@@ -1,28 +1,22 @@
 <template>
     <div class="revenue-added-value-ratio">
-        <div v-for="item in viewGroups" :key="item.label" class="revenue-added-value-ratio__group">
-            <div class="revenue-added-value-ratio__group-title">{{ item.label + '占比' }}</div>
-            <div class="revenue-added-value-ratio__group-body">
-                <div class="revenue-added-value-ratio__chart-wrap">
-                    <Pie3DChart :data="item.pie" :distance="130" unit="" />
-                    <div class="revenue-added-value-ratio__chart-center">
-                        <strong>{{ item.total }}<em>{{ item.unit }}</em></strong>
-                        <span>{{ item.label }}</span>
-                    </div>
-                </div>
-
-                <div class="revenue-added-value-ratio__legend">
-                    <div v-for="row in item.pie" :key="row.name + row.percent" class="revenue-added-value-ratio__legend-item">
-                        <i :style="{ background: row.color }" />
-                        <span>{{ row.name }}</span>
-                        <strong>{{ row.percent }}</strong>
-                    </div>
-                </div>
+        <div class="revenue-added-value-ratio__chart-wrap">
+            <Pie3DChart :data="view.pie" :distance="176" unit="" />
+            <div class="revenue-added-value-ratio__chart-center">
+                <strong>{{ view.total }}<em>{{ view.unit }}</em></strong>
+                <span>{{ view.label }}</span>
+            </div>
+        </div>
+        <div class="revenue-added-value-ratio__legend">
+            <div v-for="(row, index) in view.pie" :key="row.name + index" class="revenue-added-value-ratio__legend-item">
+                <i :style="{ background: row.color }" />
+                <span>{{ row.name }}</span>
+                <strong>{{ row.percent }}</strong>
             </div>
         </div>
         <IndustryDrill
             :visible.sync="drillVisible"
-            title="营收与增加值占比"
+            :title="title"
             subtitle="排名与区域对比"
             :tabs="drillTabs"
         />
@@ -39,7 +33,9 @@ export default {
     name: 'RevenueAddedValueRatio',
     components: { Pie3DChart, IndustryDrill },
     props: {
-        groups: { type: Array, default: null }
+        groups: { type: Array, default: null },
+        kind: { type: String, default: '营收' },
+        title: { type: String, default: '营收占比' }
     },
     data() {
         return {
@@ -48,9 +44,13 @@ export default {
         }
     },
     computed: {
-        viewGroups() {
-            if (Array.isArray(this.groups) && this.groups.length) return this.groups
-            return clearValues([revenueRatio, addedValueRatio])
+        view() {
+            const list = Array.isArray(this.groups) ? this.groups : []
+            const hit = list.find(item => item && item.label === this.kind) ||
+                (this.kind === '增加值' ? list[1] : list[0])
+            if (hit && Array.isArray(hit.pie) && hit.pie.length) return hit
+            const fallback = this.kind === '增加值' ? addedValueRatio : revenueRatio
+            return clearValues(fallback)
         }
     },
     methods: {

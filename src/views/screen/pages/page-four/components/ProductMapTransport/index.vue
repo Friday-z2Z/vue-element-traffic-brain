@@ -108,6 +108,9 @@ export default {
         moduleBind(module) {
             const props = Object.assign({}, module.props || (module.title ? { title: module.title } : {}))
             props.records = this.panelRows(module.title, module.panelCode)
+            if (Array.isArray(module.chartTitles) && module.chartTitles.length) {
+                props.chartRecords = module.chartTitles.reduce((rows, title) => rows.concat(this.panelRows(title)), [])
+            }
             return props
         },
         moduleHasDrill(module) {

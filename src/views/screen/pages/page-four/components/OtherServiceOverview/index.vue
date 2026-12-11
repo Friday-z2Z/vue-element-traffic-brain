@@ -25,6 +25,7 @@
 
 <script>
 import industryRecords from '../../industry/records'
+import { liveChart } from '../../industry/present'
 import { ScreenModule } from '@/views/screen/components'
 import DrillMore from '../industryWidgets/DrillMore'
 import BarPanel from './BarPanel'
@@ -39,6 +40,9 @@ export default {
         BarPanel
     },
     mixins: [industryRecords],
+    props: {
+        chartRecords: { type: Array, default: null }
+    },
     data() {
         return { drillTabs }
     },
@@ -47,7 +51,8 @@ export default {
             return this.shapedStats(demoStats)
         },
         chartView() {
-            return this.shapedChart(districts, demoSeries)
+            const rows = Array.isArray(this.chartRecords) ? this.chartRecords : this.records
+            return liveChart(rows, districts, demoSeries)
         },
         districts() {
             return this.chartView.names

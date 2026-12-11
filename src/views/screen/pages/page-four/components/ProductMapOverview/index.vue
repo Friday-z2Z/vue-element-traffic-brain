@@ -12,12 +12,34 @@
                         </ScreenModule>
                     </div>
                     <div class="product-map-overview__item">
-                        <ScreenModule hide-icon title="营收与增加值占比" fill>
-                            <template #extra>
-                                <button type="button" class="industry-more" @click="$refs.revenueRatio.openDrill()">更多 ›</button>
-                            </template>
-                            <RevenueAddedValueRatio ref="revenueRatio" :groups="revenueGroups" />
-                        </ScreenModule>
+                        <div class="product-map-overview__ratio">
+                            <div class="product-map-overview__ratio-item">
+                                <ScreenModule hide-icon title="营收占比" fill>
+                                    <template #extra>
+                                        <button type="button" class="industry-more" @click="$refs.revenueRatio.openDrill()">更多 ›</button>
+                                    </template>
+                                    <RevenueAddedValueRatio
+                                        ref="revenueRatio"
+                                        title="营收占比"
+                                        kind="营收"
+                                        :groups="revenueGroups"
+                                    />
+                                </ScreenModule>
+                            </div>
+                            <div class="product-map-overview__ratio-item">
+                                <ScreenModule hide-icon title="增加值占比" fill>
+                                    <template #extra>
+                                        <button type="button" class="industry-more" @click="$refs.addedRatio.openDrill()">更多 ›</button>
+                                    </template>
+                                    <RevenueAddedValueRatio
+                                        ref="addedRatio"
+                                        title="增加值占比"
+                                        kind="增加值"
+                                        :groups="revenueGroups"
+                                    />
+                                </ScreenModule>
+                            </div>
+                        </div>
                     </div>
                     <div class="product-map-overview__item">
                         <ScreenModule hide-icon title="区域经济占比" fill>
@@ -57,6 +79,7 @@
                         <span class="product-map-overview__extra">区县 · 企业数 / 同比</span>
                     </template>
                     <EnterpriseCylinderBar
+                        rate-axis
                         :names="enterpriseDistrictView.names"
                         :series="enterpriseDistrictView.series"
                         :max="enterpriseDistrictView.max"
@@ -70,6 +93,7 @@
                         <span class="product-map-overview__extra">{{ rangeText(enterpriseYearView.names, '2016—2021') }}</span>
                     </template>
                     <EnterpriseCylinderBar
+                        rate-axis
                         :names="enterpriseYearView.names"
                         :series="enterpriseYearView.series"
                         :max="enterpriseYearView.max"
@@ -131,10 +155,16 @@ import { personnelTypes } from '../PersonnelTypeDistribution/data'
 import { regionNames, regionSeries } from '../RegionalEconomicRatio/data'
 import { trendSeries, trendYears } from '../EconomicDevelopmentTrend/data'
 import industryPage from '../../industry/mixin'
-import { chartModelFrom, clearValues, pieGroupsFrom, typeModelFrom } from '../../industry/present'
+import { chartModelFrom, clearValues, pieGroupsFrom, typeModelFrom, yearChartFrom } from '../../industry/present'
 import { revenueRatio, addedValueRatio } from '../RevenueAddedValueRatio/data'
 
 const staticChart = (names, series, max, interval) => ({ names, series, max, interval })
+
+function toWan(text) {
+    const num = Number(String(text).replace(/,/g, ''))
+    if (Number.isNaN(num)) return text
+    return (num / 10000).toFixed(2)
+}
 
 export default {
     name: 'ProductMapOverview',
@@ -178,24 +208,29 @@ export default {
             return typeModelFrom(this.panelRows('企业类型分布'), enterpriseTypes) || { total: '0', types: clearValues(enterpriseTypes) }
         },
         personnelTypeView() {
-            return typeModelFrom(this.panelRows('从业人员类型分布'), personnelTypes) || { total: '0', types: clearValues(personnelTypes) }
+            const live = typeModelFrom(this.panelRows('从业人员类型分布'), personnelTypes)
+            if (!live) return { total: '0', types: clearValues(personnelTypes) }
+            return {
+                total: toWan(live.total),
+                types: live.types.map(item => Object.assign({}, item, { value: toWan(item.value) }))
+            }
         },
         trendView() {
-            return chartModelFrom(this.panelRows('经济发展趋势'), trendYears, trendSeries) || { names: trendYears, series: clearValues(trendSeries) }
+            return yearChartFrom(this.panelRows('经济发展趋势'), trendSeries) || { names: trendYears, series: clearValues(trendSeries) }
         },
         enterpriseDistrictView() {
             const live = chartModelFrom(this.panelRows('企业区县分布'), enterpriseDistrictNames, enterpriseDistrictSeries)
             return live ? { ...live, max: 0, interval: 0 } : staticChart(enterpriseDistrictNames, clearValues(enterpriseDistrictSeries), 800, 200)
         },
         enterpriseYearView() {
-            const live = chartModelFrom(this.panelRows('企业年度增长趋势'), enterpriseYearNames, enterpriseYearSeries)
+            const live = yearChartFrom(this.panelRows('企业年度增长趋势'), enterpriseYearSeries)
             return live ? { ...live, max: 0, interval: 0 } : staticChart(enterpriseYearNames, clearValues(enterpriseYearSeries), 8000, 2000)
         },
         personnelDistrictView() {
             return chartModelFrom(this.panelRows('人员类型分布'), personnelDistrictNames, personnelDistrictSeries) || staticChart(personnelDistrictNames, clearValues(personnelDistrictSeries))
         },
         personnelYearView() {
-            return chartModelFrom(this.panelRows('人员年度增长趋势'), personnelYearNames, personnelYearSeries) || staticChart(personnelYearNames, clearValues(personnelYearSeries))
+            return yearChartFrom(this.panelRows('人员年度增长趋势'), personnelYearSeries) || staticChart(personnelYearNames, clearValues(personnelYearSeries))
         }
     },
     methods: {

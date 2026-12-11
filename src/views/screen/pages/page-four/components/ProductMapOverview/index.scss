@@ -49,6 +49,22 @@
     height: 200px;
 }
 
+.product-map-overview__ratio {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.product-map-overview__ratio-item {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+}
+
 .product-map-overview__right > .product-map-overview__item {
     flex: 1 1 0;
     height: 0;
