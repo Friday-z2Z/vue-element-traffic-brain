@@ -109,9 +109,9 @@ export function monthOf(value) {
 }
 
 export function countText(value) {
-    if (value === null || value === undefined || value === '') return '—'
+    if (value === null || value === undefined || value === '') return '-'
     const num = Number(value)
-    if (Number.isNaN(num)) return '—'
+    if (Number.isNaN(num)) return '-'
     return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
@@ -143,7 +143,7 @@ function rememberRegion(code, name) {
 
 export function regionLabel(code, fallback) {
     if (fallback) return fallback
-    if (!code) return '—'
+    if (!code) return '-'
     return regionNames[String(code)] || String(code)
 }
 
@@ -176,7 +176,7 @@ function stock(row) {
 
 function percentText(value) {
     const num = plainNumber(value)
-    if (num === null) return '—'
+    if (num === null) return '-'
     return num.toFixed(2)
 }
 
@@ -230,9 +230,9 @@ export async function loadStationOverview(year) {
 export function stationRowsFrom(list) {
     return (list || []).map(row => ({
         id: row.id,
-        name: row.name || '—',
+        name: row.name || '-',
         type: row.type || '',
-        typeLabel: STATION_LABEL[row.type] || row.type || '—',
+        typeLabel: STATION_LABEL[row.type] || row.type || '-',
         district: row.regionName || regionLabel(row.regionCode),
         longitude: row.longitude,
         latitude: row.latitude,
@@ -256,19 +256,19 @@ export async function loadBusArrivals(routeId) {
     const rows = await fetchPages(getBusArrivals, { routeId }).catch(() => [])
     return rows.map((row, index) => ({
         key: row.id || index,
-        plate: row.name || row.assetId || '—',
-        direction: row.direction === 'inbound' ? '下行' : (row.direction === 'outbound' ? '上行' : (row.direction || '—')),
-        current: row.stopId || '—',
-        speed: '—',
-        next: '—',
+        plate: row.name || row.assetId || '-',
+        direction: row.direction === 'inbound' ? '下行' : (row.direction === 'outbound' ? '上行' : (row.direction || '-')),
+        current: row.stopId || '-',
+        speed: '-',
+        next: '-',
         distance: plainNumber(row.expectedMinutes) === null
-            ? (plainNumber(row.remainingStops) === null ? '—' : `剩余${row.remainingStops}站`)
+            ? (plainNumber(row.remainingStops) === null ? '-' : `剩余${row.remainingStops}站`)
             : `${row.expectedMinutes}分钟`
     }))
 }
 
 function gradeLabel(code) {
-    if (!code) return '—'
+    if (!code) return '-'
     return GRADE_LABEL[code] || String(code)
 }
 
@@ -296,15 +296,15 @@ export async function loadDrivingSchool(year) {
 
 function schoolRecord(row) {
     return {
-        name: row.name || '—',
+        name: row.name || '-',
         district: row.regionName || regionLabel(row.regionCode),
         level: gradeLabel(row.grade),
         cars: plainNumber(row.vehicleCount),
         coaches: plainNumber(row.coachCount),
         students: plainNumber(row.studentCount),
-        status: row.status === 'inactive' ? '停业' : (row.status === 'normal' ? '正常' : (row.status || '—')),
-        creditCode: row.recordCode || '—',
-        address: '—',
+        status: row.status === 'inactive' ? '停业' : (row.status === 'normal' ? '正常' : (row.status || '-')),
+        creditCode: row.recordCode || '-',
+        address: '-',
         fields: [],
         vehicles: [],
         teachers: [],
@@ -318,20 +318,20 @@ function schoolRecord(row) {
 export function evaluationCompany(row) {
     const grade = row.evaluationGrade
     const tone = grade === 'yellow' ? 'orange' : (grade || 'blue')
-    const code = grade === 'blue' ? '蓝码' : (grade === 'green' ? '绿码' : (grade === 'yellow' ? '黄码' : (grade || '—')))
+    const code = grade === 'blue' ? '蓝码' : (grade === 'green' ? '绿码' : (grade === 'yellow' ? '黄码' : (grade || '-')))
     return {
-        name: row.name || '—',
+        name: row.name || '-',
         district: row.regionName || regionLabel(row.regionCode),
         level: code,
         code,
         tone,
         rate: plainNumber(row.passRate),
-        creditCode: row.recordCode || '—',
-        address: '—',
-        students: '—',
-        coaches: '—',
-        cars: '—',
-        status: '—',
+        creditCode: row.recordCode || '-',
+        address: '-',
+        students: '-',
+        coaches: '-',
+        cars: '-',
+        status: '-',
         fields: [],
         vehicles: [],
         teachers: [],
@@ -396,7 +396,7 @@ export async function loadRepairEnterprises(year) {
     }))
     const trend = (board && board.trend) || []
     const wasteTypes = dist(wasteBoard, 'wasteType').map((item, index) => ({
-        name: item.dimension || '—',
+        name: item.dimension || '-',
         value: plainNumber(item.quantity),
         unit: '吨',
         color: colorAt(index)
@@ -409,30 +409,30 @@ export async function loadRepairEnterprises(year) {
         trendLabels: trend.map(item => String(item.dimension || '')),
         wasteTypes,
         companies: details(board).map(row => ({
-            name: row.name || '—',
+            name: row.name || '-',
             district: row.regionName || regionLabel(row.regionCode),
             level: gradeLabel(row.grade),
-            scope: '—',
-            platform: '—',
-            status: row.status === 'normal' ? '正常' : (row.status === 'inactive' ? '停业' : (row.status || '—')),
+            scope: '-',
+            platform: '-',
+            status: row.status === 'normal' ? '正常' : (row.status === 'inactive' ? '停业' : (row.status || '-')),
             staff: plainNumber(row.employeeCount),
-            creditCode: row.recordCode || '—',
-            licenseNo: '—',
-            companyType: '—',
-            legalPerson: '—',
-            newEnergy: '—',
-            sample: row.modelShop ? '样板店' : '—',
-            address: '—',
-            owner: '—',
-            phone: '—',
-            yearlyVolume: '—',
-            updatedAt: row.recordDate || '—',
-            score: '—',
-            ratedAt: '—',
-            audit: '—',
+            creditCode: row.recordCode || '-',
+            licenseNo: '-',
+            companyType: '-',
+            legalPerson: '-',
+            newEnergy: '-',
+            sample: row.modelShop ? '样板店' : '-',
+            address: '-',
+            owner: '-',
+            phone: '-',
+            yearlyVolume: '-',
+            updatedAt: row.recordDate || '-',
+            score: '-',
+            ratedAt: '-',
+            audit: '-',
             pass: null,
             credit: gradeLabel(row.grade),
-            recordDate: row.recordDate || '—',
+            recordDate: row.recordDate || '-',
             lng: row.longitude,
             lat: row.latitude,
             code: row.id
@@ -469,7 +469,7 @@ export async function loadRepairStaff(month) {
         trend: trend.map(item => plainNumber(item.personnelCount != null ? item.personnelCount : item.total)).filter(item => item !== null),
         labels: trend.map(item => String(item.dimension || '')),
         types: dist(board, 'type').map((item, index) => ({
-            name: STAFF_TYPE[item.dimension] || item.dimension || '—',
+            name: STAFF_TYPE[item.dimension] || item.dimension || '-',
             value: plainNumber(item.personnelCount != null ? item.personnelCount : item.total) || 0,
             unit: '人',
             color: colorAt(index)
@@ -480,7 +480,7 @@ export async function loadRepairStaff(month) {
 function capacityCategories(board) {
     return dist(board, 'industryCode').map((item, index) => ({
         key: item.dimension,
-        name: INDUSTRY_LABEL[item.dimension] || item.dimension || '—',
+        name: INDUSTRY_LABEL[item.dimension] || item.dimension || '-',
         color: colorAt(index)
     }))
 }
@@ -493,7 +493,7 @@ function formatSlices(board) {
             ? item.shares.normalCount
             : item.share
         return {
-            name: INDUSTRY_LABEL[item.dimension] || item.dimension || '—',
+            name: INDUSTRY_LABEL[item.dimension] || item.dimension || '-',
             value: value || 0,
             color: colorAt(index),
             percent: percentText(share)
@@ -507,7 +507,7 @@ export async function loadCapacitySubject(key, year) {
     const board = pickBoard(await getTravelCapacityOverview(params).catch(() => null))
     if (!board) {
         return {
-            total: '—',
+            total: '-',
             unit: meta.unit,
             label: meta.label,
             format: [],
@@ -564,7 +564,7 @@ export async function loadCapacitySubject(key, year) {
 }
 
 function textOrDash(value) {
-    if (value === null || value === undefined || value === '') return '—'
+    if (value === null || value === undefined || value === '') return '-'
     return String(value)
 }
 
@@ -576,7 +576,7 @@ function industryCodeOf(modeKey, modeName) {
 
 function tripText(value) {
     const num = plainNumber(value)
-    return num === null ? '—' : `${num} 班/日`
+    return num === null ? '-' : `${num} 班/日`
 }
 
 function capacityRow(row, dimension) {
@@ -590,7 +590,7 @@ function capacityRow(row, dimension) {
         vehicleType: textOrDash(row.vehicleType),
         cert: textOrDash(row.certificateName),
         expire: textOrDash(row.validUntil),
-        status: QUALIFICATION[row.qualificationStatus] || '—',
+        status: QUALIFICATION[row.qualificationStatus] || '-',
         district: textOrDash(row.regionName),
         scope: textOrDash(row.businessScope),
         origin: textOrDash(row.originDestination),
@@ -627,8 +627,8 @@ export async function loadCapacitySubjectRows({ dimension, modeName, year } = {}
         year: yearOf(year)
     })).catch(() => [])
     return rows.map(row => {
-        const operating = OPERATING_LABEL[row.operatingStatus] || QUALIFICATION[row.qualificationStatus] || '—'
-        const gender = GENDER_LABEL[row.gender] || '—'
+        const operating = OPERATING_LABEL[row.operatingStatus] || QUALIFICATION[row.qualificationStatus] || '-'
+        const gender = GENDER_LABEL[row.gender] || '-'
         if (dimension === 'vehicle') {
             return [textOrDash(row.plateNo), textOrDash(row.vehicleType), textOrDash(row.enterpriseName), textOrDash(row.licenseNo), operating]
         }
@@ -643,7 +643,7 @@ export async function loadCapacitySubjectRows({ dimension, modeName, year } = {}
 }
 
 function warningTime(value) {
-    if (!value) return '—'
+    if (!value) return '-'
     return String(value).replace('T', ' ').replace(/\.\d+(Z)?$/, '').replace(/Z$/, '')
 }
 
@@ -659,12 +659,12 @@ export async function loadWarnings(period) {
     const events = await fetchPages(getTravelWarnings, params).catch(() => [])
     events.forEach(row => rememberRegion(row.regionCode, row.regionName))
     const types = dist(board, 'type').map((item, index) => ({
-        name: WARNING_TYPE[item.dimension] || item.dimension || '—',
+        name: WARNING_TYPE[item.dimension] || item.dimension || '-',
         value: plainNumber(item.total) || 0,
         color: colorAt(index)
     }))
     const rankings = ((board && board.enterpriseRankings) || []).map(item => ({
-        name: item.enterpriseName || '—',
+        name: item.enterpriseName || '-',
         enterpriseId: item.dimension,
         value: plainNumber(item.total) || 0,
         percent: percentText(item.share),
@@ -690,9 +690,9 @@ export async function loadWarnings(period) {
             enterpriseId: row.enterpriseId || '',
             district: regionLabel(row.registrationRegionCode, row.regionName),
             regionCode: row.registrationRegionCode || '',
-            type: WARNING_TYPE[row.type] || row.type || row.name || '—',
+            type: WARNING_TYPE[row.type] || row.type || row.name || '-',
             time: warningTime(row.triggeredAt || row.recordDate),
-            status: WARNING_STATUS[row.status] || row.status || '—',
+            status: WARNING_STATUS[row.status] || row.status || '-',
             dueDate: row.dueDate || '',
             overdue: row.overdue === true
         }))
@@ -714,7 +714,7 @@ export async function loadMapFeatures() {
 
 function modeRows(board) {
     return dist(board, 'transportMode').map(item => {
-        const meta = PASSENGER_MODE[item.dimension] || { name: item.dimension || '—', dot: '#7FA9F5' }
+        const meta = PASSENGER_MODE[item.dimension] || { name: item.dimension || '-', dot: '#7FA9F5' }
         return {
             name: meta.name,
             dot: meta.dot,
@@ -779,19 +779,19 @@ export function intercityView(payload) {
     const board = payload && payload.board
     const overview = (payload && payload.overview) || {}
     const rows = dist(board, 'transportMode').map(item => {
-        const meta = INTERCITY_MODE[item.dimension] || { name: item.dimension || '—', color: '#7FA9F5' }
+        const meta = INTERCITY_MODE[item.dimension] || { name: item.dimension || '-', color: '#7FA9F5' }
         return {
             name: meta.name,
             color: meta.color,
             value: plainNumber(item.passengerVolume) || 0,
             percent: percentText(item.share),
-            yoyText: '—'
+            yoyText: '-'
         }
     })
     const yoy = payload && payload.yoy
     return {
         totalWan: countText(board ? overview.passengerVolume : null),
-        totalYoyText: yoy === null || yoy === undefined ? '—' : `${yoy > 0 ? '+' : ''}${yoy}%`,
+        totalYoyText: yoy === null || yoy === undefined ? '-' : `${yoy > 0 ? '+' : ''}${yoy}%`,
         rows
     }
 }
@@ -878,7 +878,7 @@ export async function loadHolidayFlow(holidayId) {
     const dayMap = {}
     const modeTotals = {}
     matched.forEach(row => {
-        const day = row.recordDate || '—'
+        const day = row.recordDate || '-'
         const mode = row.transportMode || 'road'
         if (!dayMap[day]) dayMap[day] = {}
         dayMap[day][mode] = (dayMap[day][mode] || 0) + (plainNumber(row.passengerVolume) || 0)
@@ -906,9 +906,9 @@ export async function loadHolidayFlow(holidayId) {
 
 export function emptyCapacityBundle() {
     return {
-        staff: { total: '—', unit: '人', label: '从业人员', format: [], districts: [], categories: [], trend: [] },
-        vehicle: { total: '—', unit: '辆', label: '备案车辆', format: [], districts: [], categories: [], trend: [] },
-        company: { total: '—', unit: '个', label: '营运公司', format: [], districts: [], categories: [], trend: [] },
-        line: { total: '—', unit: '条', label: '线路数', format: [], districts: [], categories: [], trend: [] }
+        staff: { total: '-', unit: '人', label: '从业人员', format: [], districts: [], categories: [], trend: [] },
+        vehicle: { total: '-', unit: '辆', label: '备案车辆', format: [], districts: [], categories: [], trend: [] },
+        company: { total: '-', unit: '个', label: '营运公司', format: [], districts: [], categories: [], trend: [] },
+        line: { total: '-', unit: '条', label: '线路数', format: [], districts: [], categories: [], trend: [] }
     }
 }

@@ -31,9 +31,9 @@
             <div v-else-if="detailError" class="brand-matrix__empty">品牌详情加载失败 <button type="button" @click="clearDetail">返回列表</button></div>
             <div v-else-if="detail" class="brand-matrix__frame">
                 <button type="button" class="brand-matrix__back" @click="clearDetail">返回列表</button>
-                <div class="brand-matrix__name">{{ detail.name || '—' }}</div>
+                <div class="brand-matrix__name">{{ detail.name || '-' }}</div>
                 <img class="brand-matrix__divider" src="@/assets/page-six/brand-dialog-divider.png" alt="">
-                <div class="brand-matrix__org">{{ detail.ownerName || '—' }}</div>
+                <div class="brand-matrix__org">{{ detail.ownerName || '-' }}</div>
                 <div class="brand-matrix__desc">{{ detail.description || '暂无品牌说明' }}</div>
             </div>
             <div v-else-if="!currentItems.length" class="brand-matrix__empty">暂无数据</div>
@@ -59,7 +59,7 @@
                     <div class="brand-matrix__unit-content">
                         <div class="brand-matrix__unit-title">{{ item.name }}</div>
                         <div class="brand-matrix__unit-org">{{ organizationName(item) }}</div>
-                        <div class="brand-matrix__unit-org">{{ item.ownerName || '—' }}</div>
+                        <div class="brand-matrix__unit-org">{{ item.ownerName || '-' }}</div>
                     </div>
                 </div>
             </div>
@@ -95,7 +95,7 @@ export default {
                 { key: 'main', badge: '1', label: '总品牌' },
                 { key: 'unit', badge: 'N', label: '局属单位品牌' },
                 { key: 'branch', badge: 'X', label: '支部品牌' }
-            ].map(tab => ({ ...tab, count: this.loading || this.loadError ? '—' : this.records.filter(item => item.type === tab.key).length }))
+            ].map(tab => ({ ...tab, count: this.loading || this.loadError ? '-' : this.records.filter(item => item.type === tab.key).length }))
         },
         currentItems() { return this.records.filter(item => item.type === this.currentKey) }
     },
@@ -107,7 +107,7 @@ export default {
         currentKey() { this.clearDetail() }
     },
     methods: {
-        organizationName(item) { return this.organizationNames[String(item.partyOrgId)] || '—' },
+        organizationName(item) { return this.organizationNames[String(item.partyOrgId)] || '-' },
         clearDetail() { this.requestId++; this.detail = null; this.detailLoading = false; this.detailError = false },
         async openDetail(item) {
             if (item.id == null) return

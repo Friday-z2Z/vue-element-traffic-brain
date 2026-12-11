@@ -10,13 +10,13 @@ const reportTones = { reported: 'reported', unreported: 'pending', returned: 're
 const durationColors = { withinOneMonth: '#2B6CF6', oneToThreeMonths: '#FF9500', overThreeMonths: '#FF3D6E', unknown: '#9AA7BE' }
 const levelColors = { high: '#FF3D6E', medium: '#FF9500', low: '#22C7A5' }
 
-export const displayValue = value => value === null || value === undefined || value === '' ? '—' : value
+export const displayValue = value => value === null || value === undefined || value === '' ? '-' : value
 
 function adaptDistribution(items, labels, colors) {
     return (Array.isArray(items) ? items : []).map(item => ({
         name: labels[item.dimension] || displayValue(item.dimension),
         value: item.total == null ? null : Number(item.total),
-        percent: item.share == null ? '—' : `${Number(item.share).toFixed(1).replace(/\.0$/, '')}%`,
+        percent: item.share == null ? '-' : `${Number(item.share).toFixed(1).replace(/\.0$/, '')}%`,
         color: colors[item.dimension] || '#9AA7BE'
     }))
 }
@@ -55,7 +55,7 @@ export function adaptTask(row) {
         source: sourceLabels[row.source] || displayValue(row.source),
         leader: displayValue(row.leaderName),
         dept: displayValue(row.orgName),
-        coop: Array.isArray(row.cooperatingOrgNames) && row.cooperatingOrgNames.length ? row.cooperatingOrgNames.join('、') : '—',
+        coop: Array.isArray(row.cooperatingOrgNames) && row.cooperatingOrgNames.length ? row.cooperatingOrgNames.join('、') : '-',
         period: durationLabels[row.plannedDurationBucket] || displayValue(row.plannedDurationBucket),
         deadline: row.dueDate ? `（${row.dueDate}）` : '',
         level: levelLabels[row.level] || displayValue(row.level),

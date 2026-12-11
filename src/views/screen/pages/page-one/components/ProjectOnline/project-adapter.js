@@ -31,9 +31,9 @@ export const nullableNumber = value => {
     const parsed = Number(value)
     return Number.isFinite(parsed) ? parsed : null
 }
-const text = (value, fallback = '—') => value === null || value === undefined || value === '' ? fallback : String(value)
+const text = (value, fallback = '-') => value === null || value === undefined || value === '' ? fallback : String(value)
 const date = value => value ? String(value).slice(0, 10) : ''
-const percent = value => nullableNumber(value) === null ? '—' : `${nullableNumber(value)}%`
+const percent = value => nullableNumber(value) === null ? '-' : `${nullableNumber(value)}%`
 const wanFromCny = value => nullableNumber(value) === null ? null : nullableNumber(value) / 10000
 
 // /v1/link/projects 金额均为 CNY；现有页面统一使用万元，展示为亿元时再除 10000。
@@ -62,7 +62,7 @@ export function adaptProject(item, index = 0, organizationMap = {}) {
         seq: String(index + 1),
         name: text(item.name, ''),
         region,
-        planDuration: plannedStart && plannedFinish ? `${plannedStart} 至 ${plannedFinish}` : '—',
+        planDuration: plannedStart && plannedFinish ? `${plannedStart} 至 ${plannedFinish}` : '-',
         routeLength: nullableNumber(item.routeLength),
         totalInvest,
         remainingInvest: totalInvest === null || totalInvested === null ? null : Math.max(totalInvest - totalInvested, 0),
@@ -85,7 +85,7 @@ export function adaptProject(item, index = 0, organizationMap = {}) {
         octCable: '',
         unit: text(organizationMap[item.ownerOrgId] || item.ownerOrgName || item.ownerOrgId),
         light: item.light || 'green',
-        lightLabel: LIGHT_LABEL[item.light] || '—',
+        lightLabel: LIGHT_LABEL[item.light] || '-',
         problems: text(item.problem, ''),
         suggestions: text(item.suggestion, ''),
         code: text(item.recordCode || item.code, item.id),
@@ -97,11 +97,11 @@ export function adaptProject(item, index = 0, organizationMap = {}) {
         lat: nullableNumber(item.latitude),
         tags,
         ptype: INDUSTRY_LABELS[item.industryCode] || text(item.industryCode),
-        invest: totalInvest === null ? '—' : `${totalInvest.toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`,
+        invest: totalInvest === null ? '-' : `${totalInvest.toLocaleString('zh-CN', { maximumFractionDigits: 2 })} 万元`,
         area: text(item.regionName),
         place: text(item.regionName),
-        start: plannedStart.slice(0, 7) || '—',
-        end: plannedFinish.slice(0, 7) || '—',
+        start: plannedStart.slice(0, 7) || '-',
+        end: plannedFinish.slice(0, 7) || '-',
         desc: text(item.description)
     }
 }

@@ -160,10 +160,10 @@ export default {
             this.$emit('update:type', payload.value)
         },
         format(value) {
-            return value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US')
+            return value === null || value === undefined ? '-' : Number(value).toLocaleString('en-US')
         },
         formatRate(value) {
-            return value === null || value === undefined ? '—' : `${value}%`
+            return value === null || value === undefined ? '-' : `${value}%`
         },
         // 进度条按当前最高完成率归一，最高月份占满整条
         barWidth(row) {

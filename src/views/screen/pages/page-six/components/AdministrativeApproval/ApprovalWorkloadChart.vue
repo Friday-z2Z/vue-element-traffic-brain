@@ -7,6 +7,17 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { bar3DSeries } from '@/views/screen/utils/bar3d'
 
+// 类目数超过该值视为密集模式（如执法主体 24 家机构），标签/柱宽按带宽自适应
+const DENSE_NAME_LIMIT = 6
+// 密集模式下标签截短长度：先去掉「宁波市」前缀与全角括号备注再截断加省略号
+const SHORT_NAME_LENGTH = 8
+const shortenOrgName = (name) => {
+    const text = String(name)
+        .replace(/^宁波市/, '')
+        .replace(/（[^）]*）$/, '')
+    return text.length > SHORT_NAME_LENGTH ? `${text.slice(0, SHORT_NAME_LENGTH)}…` : text
+}
+
 export default {
     name: 'ApprovalWorkloadChart',
     mixins: [EChartMixin],
@@ -32,6 +43,9 @@ export default {
                 interval,
                 unit = '件'
             } = this.config
+            // 密集类目下固定 20px 柱宽会互相重叠、全部标签强制显示会糊成一片：
+            // 柱宽改按类目带宽自适应，标签截短 + 重叠自动隐藏（完整名称在 tooltip 中）
+            const dense = names.length > DENSE_NAME_LIMIT
             this.chart.setOption({
                 animationDuration: 800,
                 tooltip: tooltip({
@@ -45,7 +59,15 @@ export default {
                 grid: grid({ left: 4, right: 8, top: 16, bottom: 0, containLabel: true }),
                 xAxis: categoryAxis(names, {
                     axisLine: { lineStyle: { color: '#a9c6ee' }},
-                    axisLabel: axisLabel({ fontSize: 10, interval: 0, rotate: 40 })
+                    axisLabel: axisLabel(dense ? {
+                        fontSize: 9,
+                        interval: 0,
+                        rotate: 45,
+                        width: 64,
+                        overflow: 'truncate',
+                        hideOverlap: true,
+                        formatter: shortenOrgName
+                    } : { fontSize: 10, interval: 0, rotate: 40 })
                 }),
                 yAxis: valueAxis({
                     min: 0,
@@ -59,8 +81,8 @@ export default {
                         name: '处罚量分布情况',
                         data: values,
                         color,
-                        barWidth: 20,
-                        label: { color }
+                        barWidth: dense ? '65%' : 20,
+                        label: dense ? false : { color }
                     })
                 ]
             }, true)

@@ -70,7 +70,7 @@
                             :inner-radius="0.75"
                             unit=""
                         />
-                        <div class="inspect-one-thing__gauge-percent">{{ item.percent == null ? '—' : item.percent + '%' }}</div>
+                        <div class="inspect-one-thing__gauge-percent">{{ item.percent == null ? '-' : item.percent + '%' }}</div>
                     </div>
                     <div class="inspect-one-thing__gauge-label">{{ item.label }}</div>
                     <div class="inspect-one-thing__gauge-ratio">
@@ -116,10 +116,10 @@ export default {
     components: { ScreenPanel, ScreenModule, ScreenFilterBar, Pie3DChart },
     data() {
         return {
-            center: { value: '—', unit: '件', label: '检查总数' },
-            summary: { offices: '—', targets: '—' },
-            cards: inspectCards.map(x => ({ ...x, value: '—' })),
-            results: inspectResults.map(x => ({ ...x, percent: null, current: '—', total: '—' })),
+            center: { value: '-', unit: '件', label: '检查总数' },
+            summary: { offices: '-', targets: '-' },
+            cards: inspectCards.map(x => ({ ...x, value: '-' })),
+            results: inspectResults.map(x => ({ ...x, percent: null, current: '-', total: '-' })),
             details: [],
             requestId: 0,
             dateRange: [],
@@ -139,15 +139,15 @@ export default {
             try {
                 const { data = {}} = await getInspections(params)
                 if (id !== this.requestId) return
-                const o = data.overview || {}; const fmt = n => n == null ? '—' : Number(n).toLocaleString()
+                const o = data.overview || {}; const fmt = n => n == null ? '-' : Number(n).toLocaleString()
                 this.center = { value: fmt(o.total), unit: '件', label: '检查总数' }
                 this.summary = { offices: fmt(o.coverageOrgCount), targets: fmt(o.distinctInspectedEnterpriseCount) }
                 this.percentage = o.caseCompletionRate == null ? 0 : o.caseCompletionRate
                 this.cards = inspectCards.map((x, i) => ({ ...x, value: fmt(o[['pendingCount', 'feedbackStatusCount', 'pendingReviewCount'][i]]) }))
                 const fields = [['passRate', 'passedCount', 'sampleCount'], ['feedbackRate', 'feedbackCount', 'rectificationCount'], ['reviewPassRate', 'reviewPassedCount', 'reviewCount']]
                 this.results = inspectResults.map((x, i) => ({ ...x, percent: o[fields[i][0]] == null ? null : o[fields[i][0]], current: fmt(o[fields[i][1]]), total: fmt(o[fields[i][2]]) }))
-                const row = (x, key, name, total) => ({ key, name, checked: fmt(x.total), pending: fmt(x.pendingCount), review: fmt(x.pendingReviewCount), rate: x.caseCompletionRate == null ? '—' : `${x.caseCompletionRate}%`, total })
-                this.details = ((data.distribution || {}).orgId || []).map((x, i) => row(x, x.dimension || i, x.orgName || x.dimension || '—', false)).concat([row(o, 'total', '合计', true)])
+                const row = (x, key, name, total) => ({ key, name, checked: fmt(x.total), pending: fmt(x.pendingCount), review: fmt(x.pendingReviewCount), rate: x.caseCompletionRate == null ? '-' : `${x.caseCompletionRate}%`, total })
+                this.details = ((data.distribution || {}).orgId || []).map((x, i) => row(x, x.dimension || i, x.orgName || x.dimension || '-', false)).concat([row(o, 'total', '合计', true)])
             } catch (e) {
                 // 请求错误由统一拦截器提示。
             }

@@ -584,7 +584,7 @@ export default {
             return this.codingDistrict ? fullDistrict(this.codingDistrict) : '全市'
         },
         codingCount() {
-            return this.activeCodingMeta ? this.activeCodingMeta.count : '—'
+            return this.activeCodingMeta ? this.activeCodingMeta.count : '-'
         },
         /* ---------------- 地图数据源 ---------------- */
         // 地图填色、标注、悬浮提示取哪套数字：预警模式用预警数，统揽/赋码用企业数
@@ -1282,13 +1282,13 @@ export default {
 
             if (this.isWarningMapMode) {
                 // 提示值一律来自接口，缺数据显「—」，不再回落到演示数据
-                const tip = { warnings: '—', enterprises: '—', industry: '—' }
+                const tip = { warnings: '-', enterprises: '-', industry: '-' }
                 const hasApi = !!this.districtEnterpriseMap
                 const industryMap = this.districtIndustryMap
                 if (current !== undefined) tip.warnings = current
                 if (hasApi) {
                     const enterprises = this.districtEnterpriseMap[key]
-                    tip.enterprises = enterprises === undefined ? '—' : enterprises
+                    tip.enterprises = enterprises === undefined ? '-' : enterprises
                 }
                 // 产业企业：接口模式下取 industryEnterpriseCount（后端 A39），无值时该行不展示
                 const industryValue = industryMap ? industryMap[key] : undefined
@@ -1307,9 +1307,9 @@ export default {
                 const item = (this.districtTipMapOf || {})[key]
                 const enterprises = item ? item.enterprises : current
                 rows = [
-                    `<div class="map-mini-tip__row"><span>企业数</span><b>${enterprises === undefined ? '—' : enterprises}</b></div>`,
+                    `<div class="map-mini-tip__row"><span>企业数</span><b>${enterprises === undefined ? '-' : enterprises}</b></div>`,
                     `<div class="map-mini-tip__row"><span>产业企业</span><b>—</b></div>`,
-                    `<div class="map-mini-tip__row"><span>预警数</span><b>${item ? item.warnings : '—'}</b></div>`
+                    `<div class="map-mini-tip__row"><span>预警数</span><b>${item ? item.warnings : '-'}</b></div>`
                 ].join('')
             }
 
@@ -1392,18 +1392,18 @@ export default {
             const rows = this.districtRenderMode === 'coding'
                 ? [
                     ['赋码', point.code],
-                    ['停留', point.dwell ? `${point.dwell} 天` : '—'],
+                    ['停留', point.dwell ? `${point.dwell} 天` : '-'],
                     ['区县', point.district]
                 ]
                 : [
                     ['类型', point.typeLabel],
                     ['区县', point.district],
                     ['赋码', point.code],
-                    ['人员', point.staff ? `${point.staff}人` : '—']
+                    ['人员', point.staff ? `${point.staff}人` : '-']
                 ]
             const html = `<div class="map-mini-tip__title">${point.name}</div>` +
                 rows.map(([label, value]) =>
-                    `<div class="map-mini-tip__row"><span>${label}</span><b>${value || '—'}</b></div>`
+                    `<div class="map-mini-tip__row"><span>${label}</span><b>${value || '-'}</b></div>`
                 ).join('')
             mapService.showPoiFloat(
                 {

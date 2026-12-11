@@ -299,7 +299,7 @@ export function mapInvestSummary(data) {
         },
         {
             key: 'month',
-            label: `${monthNum || '—'}月计划/完成`,
+            label: `${monthNum || '-'}月计划/完成`,
             plan: monthPlanYi,
             done: monthActualYi,
             rate: monthPlanYi == null ? null : `${monthPlanYi ? ((monthActualYi || 0) / monthPlanYi * 100).toFixed(1) : '0.0'}%`

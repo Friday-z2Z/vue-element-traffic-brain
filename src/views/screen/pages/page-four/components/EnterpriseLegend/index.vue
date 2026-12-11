@@ -50,7 +50,7 @@ export default {
     },
     computed: {
         maxDistrictValue() {
-            if (this.maxValue === '' || this.maxValue === null || this.maxValue === undefined) return '—'
+            if (this.maxValue === '' || this.maxValue === null || this.maxValue === undefined) return '-'
             return Number(this.maxValue).toLocaleString('en-US')
         },
         legendStyle() {

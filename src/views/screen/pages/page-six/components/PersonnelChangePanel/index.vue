@@ -104,8 +104,8 @@ export default {
     components: { ScreenPanel, ScreenModule, ScreenTable, ScreenFilterBar, ScreenDatePicker, DonutChart },
     data() {
         return {
-            stats: personnelStats.map(x => ({ ...x, value: '—' })), types: [],
-            rate: { value: '—', label: '办结率', chartData: [] }, total: { value: '—', label: '变动总数' },
+            stats: personnelStats.map(x => ({ ...x, value: '-' })), types: [],
+            rate: { value: '-', label: '办结率', chartData: [] }, total: { value: '-', label: '变动总数' },
             rows: [], totalRows: 0, year: getCurrentYear(), typeFilter: 'all', page: 1, pageSize: 10,
             overviewRequest: 0, listRequest: 0,
             columns: [
@@ -127,12 +127,12 @@ export default {
             try {
                 const { data = {}} = await getPersonnelOverview({ year: Number(this.year) })
                 if (id !== this.overviewRequest) return
-                const o = data.overview || {}; const fmt = n => n == null ? '—' : Number(n).toLocaleString()
+                const o = data.overview || {}; const fmt = n => n == null ? '-' : Number(n).toLocaleString()
                 this.stats = personnelStats.map((x, i) => ({ ...x, value: fmt(o[['total', 'processingCount', 'automaticallyArchivedCount'][i]]) }))
                 this.total = { value: fmt(o.total), label: '变动总数' }
                 const v = o.finishedOrArchivedRate
-                this.rate = { value: v == null ? '—' : `${v}%`, label: '办结率', chartData: v == null ? [] : [{ name: '已办结', value: v, color: '#5B8FF9' }, { name: '未办结', value: 100 - v, color: '#E8F1FE' }] }
-                this.types = ((data.distribution || {}).type || []).map((x, i) => ({ name: (typeMap[x.dimension] || [x.dimension || '—'])[0], value: x.total == null ? 0 : x.total, text: fmt(x.total), percent: x.share == null ? '—' : `${x.share}%`, color: changeTypes[i % changeTypes.length].color }))
+                this.rate = { value: v == null ? '-' : `${v}%`, label: '办结率', chartData: v == null ? [] : [{ name: '已办结', value: v, color: '#5B8FF9' }, { name: '未办结', value: 100 - v, color: '#E8F1FE' }] }
+                this.types = ((data.distribution || {}).type || []).map((x, i) => ({ name: (typeMap[x.dimension] || [x.dimension || '-'])[0], value: x.total == null ? 0 : x.total, text: fmt(x.total), percent: x.share == null ? '-' : `${x.share}%`, color: changeTypes[i % changeTypes.length].color }))
             } catch (e) {
                 // 请求错误由统一拦截器提示。
             }
@@ -145,8 +145,8 @@ export default {
                 if (id !== this.listRequest) return
                 this.totalRows = data.total || 0
                 this.rows = (data.list || []).map(x => {
-                    const t = typeMap[x.type] || [x.type || '—', 'blue']; const st = statusMap[x.status] || [x.status || '—', 'doing']
-                    return { key: x.id, name: x.staffName || '—', type: t[0], typeTone: t[1], time: x.applicationDate || '—', status: st[0], statusTone: st[1] }
+                    const t = typeMap[x.type] || [x.type || '-', 'blue']; const st = statusMap[x.status] || [x.status || '-', 'doing']
+                    return { key: x.id, name: x.staffName || '-', type: t[0], typeTone: t[1], time: x.applicationDate || '-', status: st[0], statusTone: st[1] }
                 })
             } catch (e) {
                 // 请求错误由统一拦截器提示。

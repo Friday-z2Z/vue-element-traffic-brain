@@ -45,7 +45,7 @@ export default {
     },
     computed: {
         maxValueText() {
-            if (this.maxValue === '' || this.maxValue === null || this.maxValue === undefined) return '—'
+            if (this.maxValue === '' || this.maxValue === null || this.maxValue === undefined) return '-'
             return `${Number(this.maxValue)} 条`
         },
         legendStyle() {

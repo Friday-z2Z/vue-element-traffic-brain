@@ -70,8 +70,8 @@ export function drivingCompanies() {
                 model: 'C1',
                 status: ['已审核', '待审核', '不通过'][row % 3],
                 sendDate: `2026-10-${pad(10 + row)}`,
-                auditDate: row % 3 === 1 ? '—' : `2026-10-${pad(12 + row)}`,
-                result: ['通过', '—', '材料不全，退回'][row % 3]
+                auditDate: row % 3 === 1 ? '-' : `2026-10-${pad(12 + row)}`,
+                result: ['通过', '-', '材料不全，退回'][row % 3]
             }))
         }
     })
@@ -98,7 +98,7 @@ export function repairCompanies() {
             licenseNo: `330282${701800 + index}`,
             recordDate: `2026-10-${pad(10 + (index % 10))}`,
             companyType: ['个体经营', '有限责任公司', '个人独资'][index % 3],
-            legalPerson: index % 3 === 0 ? '—' : '李某某',
+            legalPerson: index % 3 === 0 ? '-' : '李某某',
             newEnergy: index % 4 === 0 ? '是' : '否',
             address,
             owner: NAMES[index % NAMES.length],

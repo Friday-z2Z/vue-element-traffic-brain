@@ -14,17 +14,21 @@ export const WARNING_TYPE_LABELS = {
     virtualLocation: '虚拟点位预警'
 }
 
-// 应急事件类型（/v1/emergency/events type 枚举）
+// 应急事件类型（/v1/emergency/events type 枚举，字典 event_type 共 9 项，key 以 dictValue 为准）
 export const EVENT_TYPE_LABELS = {
-    collapse: '路面塌陷',
-    bridge: '桥梁异常',
     accident: '交通事故',
-    fire: '车辆火灾',
     closure: '道路封闭',
-    device: '设备故障'
+    vehicleBreakdown: '车辆抛锚',
+    fallenTree: '树木倒伏',
+    guardrailDamage: '护栏损坏',
+    collapse: '边坡塌方',
+    bridge: '桥梁损毁',
+    fire: '火灾',
+    device: '设备异常'
 }
 
-// 风险类型（/v1/emergency/risks type 枚举）
+// 风险类型（/v1/emergency/port/risks/overview distribution.type 枚举）
+// 原型饼图固定 5 类：weather/water/device 由前端归并成「其他」
 export const RISK_TYPE_LABELS = {
     tank: '储罐罐区',
     fall: '高处坠落',
@@ -32,7 +36,8 @@ export const RISK_TYPE_LABELS = {
     warehouse: '危险品仓库',
     weather: '气象风险',
     water: '水旱风险',
-    device: '设备风险'
+    device: '设备风险',
+    other: '其他'
 }
 
 // 风险类型饼图配色
@@ -40,12 +45,9 @@ export const RISK_TYPE_COLORS = {
     tank: '#2f7ef5',
     fall: '#18b57a',
     yard: '#8bb8ff',
-    warehouse: '#ff9f2e',
-    weather: '#f5c62e',
-    water: '#2d87ff',
-    device: '#9b6bff'
+    warehouse: '#ff9f2e'
 }
-export const RISK_TYPE_FALLBACK_COLOR = '#f5483b'
+export const RISK_TYPE_OTHER_COLOR = '#f5c62e'
 
 // 应急资源类型（/v1/emergency/resources type 枚举）
 export const RESOURCE_TYPE_LABELS = {
@@ -80,16 +82,4 @@ export function formatValue(value) {
 export function formatTimeHM(time) {
     if (!time || typeof time !== 'string') return ''
     return time.slice(11, 16)
-}
-
-// 应急力量数值：资源明细分按 type 汇总 totalQuantity，缺失时按记录数兜底
-export function sumResourceByType(list) {
-    const result = {}
-    ;(list || []).forEach(item => {
-        const key = item.type
-        if (!key) return
-        const quantity = item.totalQuantity === null || item.totalQuantity === undefined ? 1 : Number(item.totalQuantity)
-        result[key] = (result[key] || 0) + quantity
-    })
-    return result
 }

@@ -65,7 +65,7 @@ export default {
             const total = this.staffTypes.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
             return this.staffTypes.map(item => ({
                 ...item,
-                percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '—'
+                percent: total ? `${((Number(item.value) || 0) / total * 100).toFixed(1)}%` : '-'
             }))
         }
     },

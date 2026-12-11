@@ -16,8 +16,8 @@
             class="district-bar-panel__chart"
             :names="districts"
             :series="series"
-            :max="max"
-            :interval="interval"
+            :max="axis.max"
+            :interval="axis.step"
             :show-legend="false"
             :show-label="true"
         />
@@ -25,10 +25,11 @@
             v-else
             class="district-bar-panel__chart"
             :name="title"
-            :values="values"
+            :values="monthlyValues"
+            :labels="monthlyLabels"
             :color="color"
-            :max="max"
-            :interval="interval"
+            :max="axis.max"
+            :interval="axis.step"
         />
     </ScreenPanel>
 </template>
@@ -45,11 +46,16 @@ export default {
     components: { ScreenPanel, EnterpriseCylinderBar, DistrictTrendChart },
     props: {
         title: { type: String, required: true },
+        // 区县分布数值（顺序与 districts 一致）
         values: { type: Array, required: true },
         color: { type: String, default: '#2D7CFF' },
         topColor: { type: String, default: '#4a9bff' },
-        max: { type: Number, default: 57 },
-        interval: { type: Number, default: 14.25 }
+        // max/interval 为 0 时按数据自适应（4 等分向上取整）
+        max: { type: Number, default: 0 },
+        interval: { type: Number, default: 0 },
+        // 月份趋势数据
+        monthlyLabels: { type: Array, default: () => [] },
+        monthlyValues: { type: Array, default: () => [] }
     },
     data() {
         return { dimension: 'district', districts }
@@ -57,6 +63,14 @@ export default {
     computed: {
         series() {
             return [{ name: this.title, color: this.color, topColor: this.topColor, data: this.values }]
+        },
+        axis() {
+            if (this.max > 0 && this.interval > 0) {
+                return { max: this.max, step: this.interval }
+            }
+            const peak = Math.max(...this.values, ...this.monthlyValues, 0)
+            const step = Math.max(Math.ceil(peak / 4), 1)
+            return { max: step * 4, step }
         }
     }
 }

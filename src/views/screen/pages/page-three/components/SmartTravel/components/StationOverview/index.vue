@@ -24,7 +24,7 @@ export default {
     name: 'StationOverview',
     data() {
         return {
-            stats: stationStats.map(item => ({ ...item, value: '—' }))
+            stats: stationStats.map(item => ({ ...item, value: '-' }))
         }
     },
     created() {
@@ -37,7 +37,7 @@ export default {
             values.forEach(item => { byKey[item.key] = item.value })
             this.stats = stationStats.map(item => ({
                 ...item,
-                value: byKey[item.key] || '—'
+                value: byKey[item.key] || '-'
             }))
         }
     }

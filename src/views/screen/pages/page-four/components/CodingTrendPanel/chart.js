@@ -19,7 +19,7 @@ export function buildOption(data) {
             trigger: 'axis',
             formatter: params => params.map(item =>
                 // 断点（无历史快照的日期）显「—」
-                `${item.marker}${item.seriesName}：${item.value == null ? '—' : `${item.value}家`}`
+                `${item.marker}${item.seriesName}：${item.value == null ? '-' : `${item.value}家`}`
             ).join('<br/>')
         }),
         xAxis: categoryAxis(data.dates, {

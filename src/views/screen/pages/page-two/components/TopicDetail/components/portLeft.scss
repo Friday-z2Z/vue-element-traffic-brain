@@ -1,0 +1,219 @@
+// 涉港集卡专题·左侧：统计卡 + 区县柱图 / 3D 环图 三段布局（结构对齐危险运输左列）
+.port-left {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: auto;
+
+    // ── 统计卡行：3 卡 bg3 背景 ──────────────────────────────
+    &__cards {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 10px;
+
+        &--3 .port-left__card {
+            background-image: url('~@/assets/page-two/bg3.png');
+        }
+    }
+
+    &__card {
+        box-sizing: border-box;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 8px;
+        min-width: 0;
+        background: url('~@/assets/page-two/bg2.png') no-repeat center / 100% 100%;
+    }
+
+    // 渐变方形底块 + 内嵌图标（图片图标或 Element 字体图标）
+    &__card-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #4d95ff 0%, #2f6fe0 100%);
+        box-shadow: 0 3px 8px -2px rgba(43, 124, 243, 0.55);
+
+        // 浅蓝渐变底块（船代企业/新能源/场地作业）
+        &.is-sky {
+            background: linear-gradient(168deg, #4db6ff 0%, #1c91ea 100%);
+            box-shadow: 0 3px 8px -2px rgba(28, 145, 234, 0.55);
+        }
+
+        img {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
+
+        i {
+            font-size: 18px;
+            color: #fff;
+        }
+    }
+
+    &__card-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__card-label {
+        font-size: 13px;
+        color: #5b7295;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__card-value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        color: $screen-blue;
+        white-space: nowrap;
+
+        em {
+            margin-left: 2px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            color: #5b7295;
+        }
+
+        // 与浅蓝图标同色系（船代企业/新能源/场地作业）
+        &.is-sky {
+            color: #2c87ff;
+        }
+    }
+
+    // ── 小标题行：蓝色小竖条 + 加粗文字 ──────────────────────
+    &__subtitle {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-size: 14px;
+        font-weight: 700;
+        color: $screen-title-color;
+    }
+
+    &__subtitle-bullet {
+        flex: 0 0 auto;
+        width: 4px;
+        height: 13px;
+        border-radius: 2px;
+        background: $screen-blue;
+    }
+
+    // 柱图：吃掉面板剩余高度
+    &__chart {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    // ── 从业人员环图：左图右图例 ──────────────────────────────
+    &__pie {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    &__pie-wrap {
+        position: relative;
+        flex: 0 0 46%;
+        height: 100%;
+        min-width: 0;
+    }
+
+    &__pie-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, calc(-50% - 20px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        pointer-events: none;
+
+        strong {
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1;
+            color: $screen-value-color;
+        }
+
+        span {
+            font-size: 12px;
+            color: $screen-text-muted;
+        }
+    }
+
+    &__pie-legend {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: $screen-title-color;
+            white-space: nowrap;
+        }
+
+        em {
+            margin-left: auto;
+            font-style: normal;
+            font-weight: 700;
+            color: $screen-value-color;
+        }
+    }
+
+    &__dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    &__legend-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__legend-percent {
+        flex: 0 0 44px;
+        text-align: right;
+        font-weight: 700;
+        color: $screen-blue;
+    }
+
+    // 模块整体可点击进入一级下钻弹窗
+    &__drill {
+        cursor: pointer;
+    }
+}

@@ -114,7 +114,7 @@ export default {
         firmRows() {
             if (this.activeIndustry) return firms[this.activeIndustry] || []
             return this.types.map(item => {
-                const finance = industryFinance[item.name] || { revenue: '—', margin: '—' }
+                const finance = industryFinance[item.name] || { revenue: '-', margin: '-' }
                 return [item.name, `${item.value} 家`, finance.revenue, finance.margin, this.percentText(item)]
             })
         },
@@ -123,7 +123,7 @@ export default {
             const current = this.types.find(item => item.name === this.activeIndustry)
             const finance = industryFinance[this.activeIndustry]
             return current
-                ? `${current.value} 家 · 营收 ${finance ? finance.revenue : '—'} 万元`
+                ? `${current.value} 家 · 营收 ${finance ? finance.revenue : '-'} 万元`
                 : ''
         }
     },
@@ -137,9 +137,9 @@ export default {
     },
     methods: {
         percentText(item) {
-            if (item.percent == null || item.percent === '') return '—'
+            if (item.percent == null || item.percent === '') return '-'
             const num = Number(item.percent)
-            if (Number.isNaN(num)) return '—'
+            if (Number.isNaN(num)) return '-'
             return `${num.toFixed(1)}%`
         },
         pieSlices() {

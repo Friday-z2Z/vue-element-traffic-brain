@@ -1,54 +1,54 @@
 <template>
     <div>
         <ScreenDialog :visible.sync="currentVisible" :title="title" :subtitle="subtitle" :width="1080">
-        <div class="rx-dialog">
-            <div class="rx-dialog__bar">
-                <label class="rx-dialog__label">
-                    预警类型
-                    <el-select v-model="type" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown">
-                        <el-option v-for="item in types" :key="item" :label="item" :value="item" />
-                    </el-select>
-                </label>
-                <label class="rx-dialog__label">
-                    状态
-                    <el-select v-model="status" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown">
-                        <el-option v-for="item in statuses" :key="item" :label="item" :value="item" />
-                    </el-select>
-                </label>
-                <label class="rx-dialog__label">
-                    车牌号
-                    <el-input v-model="plate" size="mini" clearable placeholder="车牌号" class="rx-dialog__input" />
-                </label>
-                <el-button size="mini" type="primary" @click="page = 1">查询</el-button>
-                <el-button size="mini" @click="resetFilters">重置</el-button>
-            </div>
-            <table class="rx-dialog__table">
-                <thead>
-                    <tr>
-                        <th>序号</th><th>车牌号</th><th>所属企业</th><th>车辆注册地</th><th>预警类型</th><th>预警时间</th><th>状态</th><th v-if="showDetail">操作</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="(row, index) in pageRows" :key="row.plate + row.time + index">
-                        <td>{{ (page - 1) * pageSize + index + 1 }}</td>
-                        <td class="is-name">{{ row.plate }}</td>
-                        <td>{{ row.company }}</td>
-                        <td>{{ row.district }}</td>
-                        <td>{{ row.type }}</td>
-                        <td>{{ row.time }}</td>
-                        <td>
-                            <span :class="['rx-dialog__tag', { 'is-warn': row.status !== '已处置' }]">{{ row.status }}</span>
-                        </td>
-                        <td v-if="showDetail"><span class="rx-dialog__link" @click.stop="openDetail(row)">详情</span></td>
-                    </tr>
-                    <tr v-if="!pageRows.length"><td :colspan="showDetail ? 8 : 7">暂无符合条件的记录</td></tr>
-                </tbody>
-            </table>
-            <div class="rx-dialog__pager">
-                <span>共 {{ filtered.length }} 条 · {{ page }}/{{ pageCount }} 页</span>
-                <button type="button" class="rx-dialog__page" :disabled="page <= 1" @click="page -= 1">上一页</button>
-                <button type="button" class="rx-dialog__page" :disabled="page >= pageCount" @click="page += 1">下一页</button>
-            </div>
+            <div class="rx-dialog">
+                <div class="rx-dialog__bar">
+                    <label class="rx-dialog__label">
+                        预警类型
+                        <el-select v-model="type" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown">
+                            <el-option v-for="item in types" :key="item" :label="item" :value="item" />
+                        </el-select>
+                    </label>
+                    <label class="rx-dialog__label">
+                        状态
+                        <el-select v-model="status" size="mini" clearable placeholder="全部" class="rx-dialog__select" popper-class="screen-select-dropdown">
+                            <el-option v-for="item in statuses" :key="item" :label="item" :value="item" />
+                        </el-select>
+                    </label>
+                    <label class="rx-dialog__label">
+                        车牌号
+                        <el-input v-model="plate" size="mini" clearable placeholder="车牌号" class="rx-dialog__input" />
+                    </label>
+                    <el-button size="mini" type="primary" @click="page = 1">查询</el-button>
+                    <el-button size="mini" @click="resetFilters">重置</el-button>
+                </div>
+                <table class="rx-dialog__table">
+                    <thead>
+                        <tr>
+                            <th>序号</th><th>车牌号</th><th>所属企业</th><th>车辆注册地</th><th>预警类型</th><th>预警时间</th><th>状态</th><th v-if="showDetail">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(row, index) in pageRows" :key="row.plate + row.time + index">
+                            <td>{{ (page - 1) * pageSize + index + 1 }}</td>
+                            <td class="is-name">{{ row.plate }}</td>
+                            <td>{{ row.company }}</td>
+                            <td>{{ row.district }}</td>
+                            <td>{{ row.type }}</td>
+                            <td>{{ row.time }}</td>
+                            <td>
+                                <span :class="['rx-dialog__tag', { 'is-warn': row.status !== '已处置' }]">{{ row.status }}</span>
+                            </td>
+                            <td v-if="showDetail"><span class="rx-dialog__link" @click.stop="openDetail(row)">详情</span></td>
+                        </tr>
+                        <tr v-if="!pageRows.length"><td :colspan="showDetail ? 8 : 7">暂无符合条件的记录</td></tr>
+                    </tbody>
+                </table>
+                <div class="rx-dialog__pager">
+                    <span>共 {{ filtered.length }} 条 · {{ page }}/{{ pageCount }} 页</span>
+                    <button type="button" class="rx-dialog__page" :disabled="page <= 1" @click="page -= 1">上一页</button>
+                    <button type="button" class="rx-dialog__page" :disabled="page >= pageCount" @click="page += 1">下一页</button>
+                </div>
             </div>
         </ScreenDialog>
 
@@ -77,7 +77,7 @@
 import { ScreenDialog } from '@/views/screen/components'
 import { warningStatusOptions } from './warningData'
 
-const pick = (data, fields, fallback = '—') => {
+const pick = (data, fields, fallback = '-') => {
     for (let index = 0; index < fields.length; index++) {
         const value = data && data[fields[index]]
         if (value !== undefined && value !== null && value !== '') return value

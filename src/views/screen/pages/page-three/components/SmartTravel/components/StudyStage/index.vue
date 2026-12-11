@@ -32,7 +32,7 @@ export default {
     components: { ScreenDatePicker, ScreenModule, ScreenTable },
     data() {
         return {
-            total: '—',
+            total: '-',
             rows: [],
             month: getCurrentMonth(),
             columns: [
@@ -55,7 +55,7 @@ export default {
     methods: {
         async load() {
             const data = await loadStudyStage(this.month).catch(() => null)
-            this.total = data ? data.total : '—'
+            this.total = data ? data.total : '-'
             this.rows = data ? data.rows : []
         },
         cellClass(key) {

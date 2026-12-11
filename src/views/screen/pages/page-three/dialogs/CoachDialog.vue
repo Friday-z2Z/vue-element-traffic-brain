@@ -44,7 +44,7 @@ const row = (leftLabel, leftValue, rightLabel, rightValue) => ({
     left: cell(leftLabel, leftValue),
     right: cell(rightLabel, rightValue)
 })
-const pick = (data, fields, fallback = '—') => {
+const pick = (data, fields, fallback = '-') => {
     for (let index = 0; index < fields.length; index++) {
         const value = data && data[fields[index]]
         if (value !== undefined && value !== null && value !== '') return display(value)

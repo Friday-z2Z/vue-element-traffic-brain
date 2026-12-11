@@ -27,7 +27,7 @@
             <table class="rx-dialog__table rx-dialog__kv">
                 <tbody>
                     <tr><td>服务质量评分</td><td>{{ company.score }} 分</td><td>评价时间</td><td>{{ company.ratedAt }}</td></tr>
-                    <tr><td>审核状态</td><td>{{ company.audit }}</td><td>达标标记</td><td>{{ company.pass == null ? '—' : (company.pass ? '达标' : '未达标') }}</td></tr>
+                    <tr><td>审核状态</td><td>{{ company.audit }}</td><td>达标标记</td><td>{{ company.pass == null ? '-' : (company.pass ? '达标' : '未达标') }}</td></tr>
                     <tr><td>信用等级评价</td><td>{{ company.credit }}</td><td>评价时间</td><td>{{ company.ratedAt }}</td></tr>
                 </tbody>
             </table>

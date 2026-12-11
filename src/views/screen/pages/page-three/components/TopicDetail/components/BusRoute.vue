@@ -128,7 +128,7 @@ export default {
             return (topicState.bus.lines || [])[0] || {}
         },
         routeName() {
-            return this.currentLine.name || this.currentLine.lineName || this.currentLine.routeName || '—'
+            return this.currentLine.name || this.currentLine.lineName || this.currentLine.routeName || '-'
         },
         overview() {
             const line = this.currentLine

@@ -52,7 +52,7 @@ export default {
     name: 'WarningOverview',
     components: { Pie3DChart },
     props: {
-        warningTotal: { type: String, default: '—' },
+        warningTotal: { type: String, default: '-' },
         warningStats: { type: Array, default: () => [] },
         warningTypes: { type: Array, default: () => [] }
     },

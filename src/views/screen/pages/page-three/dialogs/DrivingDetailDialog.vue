@@ -36,7 +36,7 @@
                     <tr v-for="item in company.fields || []" :key="item.code" class="rx-dialog__row" @click="$emit('field', item)">
                         <td>{{ item.code }}</td>
                         <td class="is-name">{{ item.name }}</td>
-                        <td>{{ item.area == null ? '—' : Number(item.area).toLocaleString() }}</td>
+                        <td>{{ item.area == null ? '-' : Number(item.area).toLocaleString() }}</td>
                         <td>{{ item.main ? '是' : '否' }}</td>
                         <td>{{ item.status === '正常' ? '已备案' : item.status }}</td>
                         <td><span class="rx-dialog__link" @click.stop="$emit('locate', item)">定位</span></td>

@@ -87,7 +87,7 @@ export function monthlySummary(type, source) {
 
 const BAR_OFFSET = 8
 const BAR_WIDTH = 12
-const displayValue = value => value === null || value === undefined ? '—' : value
+const displayValue = value => value === null || value === undefined ? '-' : value
 
 export function buildOption(data) {
     const word = data.eventType === 'finish' ? '完工' : '开工'

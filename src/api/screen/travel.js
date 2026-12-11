@@ -184,3 +184,97 @@ export function getBusVehicle(id, params) {
 export function getBusVehiclesOverview(params) {
     return get('/v1/travel/bus/vehicles/overview', params)
 }
+
+// 轨道交通专题
+export function getRailCapacity(params) {
+    return get('/v1/travel/rail/capacity', params)
+}
+
+export function getRailOperation(params) {
+    return get('/v1/travel/rail/operation', params)
+}
+
+export function getRailLineFlow(routeId, params) {
+    return get(`/v1/travel/rail/lines/${routeId}/flow`, params)
+}
+
+export function getRailStationFlow(stationId, params) {
+    return get(`/v1/travel/rail/stations/${stationId}/flow`, params)
+}
+
+export function getRailStationProfile(stationId, params) {
+    return get(`/v1/travel/rail/stations/${stationId}/profile`, params)
+}
+
+export function getRailTransferStations(params) {
+    return get('/v1/travel/rail/transfer-stations', params)
+}
+
+export function getRailOd(params) {
+    return get('/v1/travel/rail/od', params)
+}
+
+export function getRailTripDistributions(stationId, params) {
+    return get(`/v1/travel/rail/stations/${stationId}/trip-distributions`, params)
+}
+
+export function getRailSourceStations(params) {
+    return get('/v1/travel/rail/source-stations', params)
+}
+
+export function getRailTransferPoints(stationId, params) {
+    return get(`/v1/travel/rail/stations/${stationId}/transfer-points`, params)
+}
+
+export function getRailEnterprises(params) {
+    return get('/v1/travel/rail/enterprises', params)
+}
+
+export function getRailEnterprise(id, params) {
+    return get(`/v1/travel/rail/enterprises/${id}`, params)
+}
+
+export function getRailRouteStops(id, params) {
+    return get(`/v1/travel/rail/routes/${id}/stops`, params)
+}
+
+// 客运船舶专题
+export function getShipCapacity(params) {
+    return get('/v1/travel/ships/capacity', params)
+}
+
+export function getShipEnterprises(params) {
+    return get('/v1/travel/ships/enterprises', params)
+}
+
+export function getShipEnterprise(id, params) {
+    return get(`/v1/travel/ships/enterprises/${id}`, params)
+}
+
+export function getShipRoutes(params) {
+    return get('/v1/travel/ships/routes', params)
+}
+
+export function getShipRoute(id, params) {
+    return get(`/v1/travel/ships/routes/${id}`, params)
+}
+
+export function getShipRouteStatus(params) {
+    return get('/v1/travel/ships/route-status', params)
+}
+
+export function getShipFlowOverview(params) {
+    return get('/v1/travel/ships/flow-overview', params)
+}
+
+export function getShipRouteRanking(params) {
+    return get('/v1/travel/ships/routes/ranking', params)
+}
+
+export function getShipVehicles(params) {
+    return get('/v1/travel/ships/vehicles', params)
+}
+
+export function getShipRouteStops(id, params) {
+    return get(`/v1/travel/ships/routes/${id}/stops`, params)
+}

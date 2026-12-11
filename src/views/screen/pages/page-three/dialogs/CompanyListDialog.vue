@@ -168,7 +168,7 @@ export default {
             const data = await loadDrivingSchool(year).catch(() => null)
             this.apiRows = data ? data.companies.map(item => ({
                 ...item,
-                cars: item.cars == null ? '—' : item.cars
+                cars: item.cars == null ? '-' : item.cars
             })) : []
         },
         reset() {

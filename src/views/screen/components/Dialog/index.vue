@@ -22,6 +22,9 @@
                                     <slot name="subtitle">{{ subtitle }}</slot>
                                 </div>
                             </div>
+                            <div v-if="hasSlot('header-extra')" class="screen-dialog__extra">
+                                <slot name="header-extra" />
+                            </div>
                             <button v-if="showClose" type="button" class="screen-dialog__close" aria-label="关闭" @click="close">
                                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                     <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
@@ -61,6 +64,7 @@
  *
  * slots
  *   icon / title / subtitle  头部各区域自定义
+ *   header-extra             头部右侧扩展区（位于关闭按钮左侧，如返回上级按钮）
  *   default                  正文内容
  *   footer                   底部说明栏（不传则不渲染）
  *

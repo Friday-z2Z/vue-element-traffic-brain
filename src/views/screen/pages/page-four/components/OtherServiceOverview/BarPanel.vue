@@ -105,8 +105,7 @@ export default {
                 }),
                 yAxis: valueAxis({
                     min: 0,
-                    max: 100,
-                    interval: 20,
+                    scale: true,
                     axisLabel: axisLabel({ color: '#7f97bd', fontSize: 12, formatter: value => `${value}%` }),
                     splitLine: splitLine('rgba(214,229,247,0.9)')
                 }),
