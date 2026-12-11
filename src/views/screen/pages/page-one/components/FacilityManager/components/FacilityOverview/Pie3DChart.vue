@@ -67,7 +67,9 @@ export default {
                 this.prevColors.length === colors.length &&
                 this.prevColors.every((color, index) => color === colors[index])
             this.chart.setOption(option, !(sameLength && sameColors))
-            addPie3DListener(this.chart, option)
+            addPie3DListener(this.chart, option, {
+                click: pieData => this.$emit('click', pieData)
+            })
             this.prevData = this.data.map(item => ({ value: Number(item.value) || 0 }))
             this.prevColors = colors.slice()
             // 入场动画（从中心展开）只在首次绘制时播；之后切换分类/数据时不再整张重画，

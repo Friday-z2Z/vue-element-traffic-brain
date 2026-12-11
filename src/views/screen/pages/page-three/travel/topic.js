@@ -11,6 +11,7 @@ import {
     getBusVehicle,
     getBusVehicles,
     getBusVehiclesOverview,
+    getCoachLine,
     getCoachLines,
     getCoachOverview,
     getCoachPassengersOverview,
@@ -181,6 +182,11 @@ export async function loadCoachSafetyDetail(id) {
     return board(await safeRequest(() => getCoachSafetyCode(id)))
 }
 
+export async function loadCoachLineDetail(id) {
+    if (!id) return null
+    return board(await safeRequest(() => getCoachLine(id)))
+}
+
 export function display(value, fallback = '—') {
     if (value === null || value === undefined || value === '') return fallback
     const num = Number(value)
@@ -267,6 +273,48 @@ export function busStationPoints() {
             tooltip: `<b>${name}</b>`
         }
     }).filter(Boolean)
+}
+
+const COACH_DIMENSION_TYPE = {
+    staff: 'practitioner',
+    practitioner: 'practitioner',
+    vehicle: 'vehicle',
+    vehicles: 'vehicle',
+    company: 'enterprise',
+    enterprise: 'enterprise',
+    line: 'route',
+    route: 'route'
+}
+
+function coachModeOf(row) {
+    const value = String(row.lineType || row.serviceType || row.businessType || row.vehicleType || row.mode || row.type || '').toLowerCase()
+    if (['charter', 'lkp', '包车', '包车客运', '旅游包车'].indexOf(value) >= 0) return 'charter'
+    if (['scheduled', 'lkb', 'bus', '班车', '班车客运', '班线客运'].indexOf(value) >= 0) return 'scheduled'
+    return 'all'
+}
+
+export function coachSubjectRows(dimension, mode = 'all') {
+    const type = COACH_DIMENSION_TYPE[dimension] || dimension
+    const source = type === 'route' ? (topicState.coach.lines || []) : (topicState.coach.subjects || [])
+    return source.filter(row => {
+        const rowType = String(row.subjectType || row.type || '').toLowerCase()
+        const matchesType = type === 'route' || rowType === type ||
+            (type === 'practitioner' && ['staff', 'practitioner'].indexOf(rowType) >= 0)
+        const matchesMode = !mode || mode === 'all' || coachModeOf(row) === mode
+        return matchesType && matchesMode
+    }).map((row, index) => ({
+        ...row,
+        index: index + 1,
+        id: row.id || row.subjectId || row.lineId || row.vehicleId || row.code,
+        name: row.name || row.enterpriseName || row.driverName || row.plateNo || row.lineName || row.routeName || '—',
+        licenseNo: row.licenseNo || row.certificateNo || row.plateNo || row.signNo || '—',
+        scope: row.businessScope || row.scope || row.lineTypeLabel || row.lineType || '—',
+        district: row.districtName || row.regionName || row.district || row.regionCode || '—',
+        validUntil: row.validUntil || row.licenseValidUntil || row.expireDate || '—',
+        status: row.status || row.operatingStatus || '—',
+        safetyCode: row.safetyCode || row.safetyCodeLabel || '—',
+        mode: coachModeOf(row)
+    }))
 }
 
 // 两客车辆定位接口尚未在清单中给出，保留空数组占位，后续补接口时在此接入。

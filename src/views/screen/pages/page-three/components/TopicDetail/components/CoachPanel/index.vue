@@ -9,7 +9,7 @@
                     </ScreenFilterBar>
                 </template>
                 <div class="coach-panel__overview">
-                    <div v-for="item in capacityBigStats" :key="item.key" class="coach-panel__overview-item">
+                    <div v-for="item in capacityBigStats" :key="item.key" class="coach-panel__overview-item" @click="openCoachList(item.key)">
                         <span class="coach-panel__overview-icon">
                             <img :src="item.icon" alt="">
                         </span>
@@ -19,12 +19,12 @@
                 </div>
                 <!-- 班车 / 包车组行：彩色标签块 + 居中统计列 -->
                 <div v-for="card in coachCards" :key="card.key" class="coach-panel__group">
-                    <div :class="['coach-panel__group-label', `is-${card.tone}`]">
+                    <div :class="['coach-panel__group-label', `is-${card.tone}`]" @click="openCoachList('company', coachMode(card.key))">
                         <i :class="card.icon" />
                         <span>{{ card.name }}</span>
                     </div>
                     <div class="coach-panel__group-stats">
-                        <div v-for="item in card.items" :key="item.label" class="coach-panel__stat">
+                        <div v-for="item in card.items" :key="item.label" class="coach-panel__stat" @click="openCoachList(statDimension(item.label), coachMode(card.key))">
                             <span class="coach-panel__stat-label">{{ item.label }}</span>
                             <span :class="['coach-panel__stat-value', `is-${card.tone}`]">{{ item.value }}<em>{{ item.unit }}</em></span>
                         </div>
@@ -116,6 +116,7 @@
                         v-for="item in lineStats"
                         :key="item.key"
                         :class="['coach-panel__line-stat', `is-${item.tone}`]"
+                        @click="openLineList(item.key)"
                     >
                         <div class="coach-panel__line-stat-icon">
                             <i :class="item.icon" />
@@ -159,7 +160,7 @@
                 </template>
                 <div class="coach-panel__pie-row">
                     <div class="coach-panel__chart">
-                        <Pie3DChart :data="coachWarningTypes" :distance="120" unit="" />
+                        <Pie3DChart :data="coachWarningTypes" :distance="120" unit="" @click="openWarningList" />
                         <div class="coach-panel__chart-center">
                             <strong>{{ coachWarningTotal }}</strong>
                             <span>预警事件</span>
@@ -167,7 +168,7 @@
                     </div>
                     <el-scrollbar class="coach-panel__legend-scroll" wrap-class="scrollbar-wrapper">
                         <ul class="coach-panel__legend">
-                            <li v-for="item in coachWarningTypes" :key="item.name">
+                            <li v-for="item in coachWarningTypes" :key="item.name" @click="openWarningList(item)">
                                 <i :style="{ backgroundColor: item.color }" />
                                 <span class="coach-panel__legend-name">{{ item.name }}</span>
                                 <em>{{ item.value }}</em>
@@ -200,6 +201,26 @@
                 </div>
             </ScreenPanel>
         </template>
+
+        <CoachListDialog
+            :visible.sync="listVisible"
+            :dimension="listQuery.dimension"
+            :mode="listQuery.mode"
+            :mode-name="listQuery.modeName"
+            @detail="openCoachDetail"
+        />
+        <CoachDetailDialog
+            :visible.sync="detailVisible"
+            :record="detailRow"
+            :dimension="detailQuery.dimension"
+            :mode="detailQuery.mode"
+        />
+        <WarningEventDialog
+            :visible.sync="warningVisible"
+            :query="warningQuery"
+            :records="warningRecords"
+            show-detail
+        />
     </div>
 </template>
 
@@ -222,6 +243,9 @@ import {
     volumeTrend as volumeTrendShape
 } from './data'
 import { display, distributionOf, listOf, loadTopicData, numeric, topicState } from '../../../../travel/topic'
+import CoachListDialog from '../../../../dialogs/CoachListDialog'
+import CoachDetailDialog from '../../../../dialogs/CoachDetailDialog'
+import WarningEventDialog from '../../../../dialogs/WarningEventDialog'
 
 const CODE_COLOR = {
     blue: '#22C4A3',
@@ -254,7 +278,7 @@ function sumField(rows, field) {
 
 export default {
     name: 'CoachPanel',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar, CoachListDialog, CoachDetailDialog, WarningEventDialog },
     mixins: [EChartMixin],
     props: {
         side: { type: String, default: 'left' }
@@ -283,12 +307,35 @@ export default {
             typeOptions: [
                 { value: 'bus', label: '班车' },
                 { value: 'charter', label: '包车' }
-            ]
+            ],
+            listVisible: false,
+            listQuery: { dimension: 'company', mode: 'all', modeName: '' },
+            detailVisible: false,
+            detailRow: null,
+            detailQuery: { dimension: 'company', mode: 'all' },
+            warningVisible: false,
+            warningQuery: {}
         }
     },
     computed: {
         coachData() {
             return topicState.coach
+        },
+        warningRecords() {
+            return listOf(this.coachData.reminders, 'details').map(row => {
+                const type = rowValue(row, ['warningType', 'type', 'title', 'name'])
+                return {
+                    ...row,
+                    plate: rowValue(row, ['plateNo', 'vehicleNo', 'plate', 'name']),
+                    company: rowValue(row, ['enterpriseName', 'companyName', 'company']),
+                    district: rowValue(row, ['districtName', 'regionName', 'district']),
+                    type,
+                    warningType: type,
+                    time: rowValue(row, ['warningTime', 'time', 'createTime']),
+                    status: rowValue(row, ['status', 'handleStatus']),
+                    description: rowValue(row, ['description', 'content', 'warningContent'])
+                }
+            })
         },
         capacityBigStats() {
             const data = this.coachData.overview || {}
@@ -458,6 +505,44 @@ export default {
         this.disposeOwnChart('volume')
     },
     methods: {
+        coachMode(cardKey) {
+            return cardKey === 'bus' ? 'scheduled' : 'charter'
+        },
+        statDimension(label) {
+            if (label.indexOf('人员') >= 0) return 'staff'
+            if (label.indexOf('车辆') >= 0) return 'vehicle'
+            if (label.indexOf('公司') >= 0) return 'company'
+            return 'line'
+        },
+        openCoachList(dimension, mode = 'all') {
+            this.listQuery = {
+                dimension: dimension === 'vehicles' ? 'vehicle' : dimension,
+                mode,
+                modeName: mode === 'scheduled' ? '班车' : mode === 'charter' ? '包车' : ''
+            }
+            this.detailVisible = false
+            this.listVisible = true
+        },
+        openCoachDetail(row) {
+            this.detailRow = row
+            this.detailQuery = { dimension: this.listQuery.dimension, mode: this.listQuery.mode }
+            this.detailVisible = true
+        },
+        openLineList(key) {
+            const mode = key === 'charter' ? 'charter' : 'scheduled'
+            this.listQuery = { dimension: 'line', mode, modeName: mode === 'charter' ? '包车' : '班车' }
+            this.detailVisible = false
+            this.listVisible = true
+        },
+        openWarningList(item) {
+            const name = (item && item.name) || '预警事件'
+            this.warningQuery = {
+                title: name,
+                type: name,
+                scope: `当前筛选：预警类型：${name}　时间范围：${this.warningPeriod === 'week' ? '近7天' : '近30天'}`
+            }
+            this.warningVisible = true
+        },
         // 为单个容器维护独立图表实例并自行挂 resize 监听；容器暂无尺寸时分帧等待
         initOwnChart(el, key, render) {
             if (!el || this[`_${key}`]) return

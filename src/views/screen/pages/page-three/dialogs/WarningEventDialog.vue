@@ -1,5 +1,6 @@
 <template>
-    <ScreenDialog :visible.sync="currentVisible" :title="title" :subtitle="subtitle" :width="1080">
+    <div>
+        <ScreenDialog :visible.sync="currentVisible" :title="title" :subtitle="subtitle" :width="1080">
         <div class="rx-dialog">
             <div class="rx-dialog__bar">
                 <label class="rx-dialog__label">
@@ -24,7 +25,7 @@
             <table class="rx-dialog__table">
                 <thead>
                     <tr>
-                        <th>序号</th><th>车牌号</th><th>所属企业</th><th>车辆注册地</th><th>预警类型</th><th>预警时间</th><th>状态</th>
+                        <th>序号</th><th>车牌号</th><th>所属企业</th><th>车辆注册地</th><th>预警类型</th><th>预警时间</th><th>状态</th><th v-if="showDetail">操作</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,8 +39,9 @@
                         <td>
                             <span :class="['rx-dialog__tag', { 'is-warn': row.status !== '已处置' }]">{{ row.status }}</span>
                         </td>
+                        <td v-if="showDetail"><span class="rx-dialog__link" @click.stop="openDetail(row)">详情</span></td>
                     </tr>
-                    <tr v-if="!pageRows.length"><td colspan="7">暂无符合条件的记录</td></tr>
+                    <tr v-if="!pageRows.length"><td :colspan="showDetail ? 8 : 7">暂无符合条件的记录</td></tr>
                 </tbody>
             </table>
             <div class="rx-dialog__pager">
@@ -47,13 +49,41 @@
                 <button type="button" class="rx-dialog__page" :disabled="page <= 1" @click="page -= 1">上一页</button>
                 <button type="button" class="rx-dialog__page" :disabled="page >= pageCount" @click="page += 1">下一页</button>
             </div>
-        </div>
-    </ScreenDialog>
+            </div>
+        </ScreenDialog>
+
+        <ScreenDialog :visible.sync="detailVisible" title="预警详情" :width="720">
+            <div v-if="activeRow" class="warning-detail">
+                <div class="warning-detail__section">基本信息</div>
+                <div class="warning-detail__grid">
+                    <template v-for="item in basicRows">
+                        <span :key="`${item[0]}-label`" class="warning-detail__label">{{ item[0] }}</span>
+                        <span :key="`${item[0]}-value`" class="warning-detail__value">{{ item[1] }}</span>
+                    </template>
+                </div>
+                <div class="warning-detail__section">预警信息</div>
+                <div class="warning-detail__grid">
+                    <template v-for="item in warningRows">
+                        <span :key="`${item[0]}-label`" class="warning-detail__label">{{ item[0] }}</span>
+                        <span :key="`${item[0]}-value`" class="warning-detail__value">{{ item[1] }}</span>
+                    </template>
+                </div>
+            </div>
+        </ScreenDialog>
+    </div>
 </template>
 
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 import { warningStatusOptions } from './warningData'
+
+const pick = (data, fields, fallback = '—') => {
+    for (let index = 0; index < fields.length; index++) {
+        const value = data && data[fields[index]]
+        if (value !== undefined && value !== null && value !== '') return value
+    }
+    return fallback
+}
 
 export default {
     name: 'WarningEventDialog',
@@ -61,7 +91,8 @@ export default {
     props: {
         visible: { type: Boolean, default: false },
         query: { type: Object, default: () => ({}) },
-        records: { type: Array, default: () => [] }
+        records: { type: Array, default: () => [] },
+        showDetail: { type: Boolean, default: false }
     },
     data() {
         return {
@@ -71,7 +102,9 @@ export default {
             page: 1,
             pageSize: 8,
             statuses: warningStatusOptions,
-            rows: []
+            rows: [],
+            detailVisible: false,
+            activeRow: null
         }
     },
     computed: {
@@ -113,6 +146,30 @@ export default {
         pageRows() {
             const start = (this.page - 1) * this.pageSize
             return this.filtered.slice(start, start + this.pageSize)
+        },
+        basicRows() {
+            const row = this.activeRow || {}
+            return [
+                ['车牌号', pick(row, ['plate', 'plateNo', 'vehicleNo'])],
+                ['注册地址', pick(row, ['registerAddress', 'address', 'district'])],
+                ['车辆公司', pick(row, ['company', 'enterpriseName', 'companyName'])],
+                ['车辆类型', pick(row, ['vehicleType', 'vehicleTypeName'], '两客车辆')]
+            ]
+        },
+        warningRows() {
+            const row = this.activeRow || {}
+            return [
+                ['预警时间', pick(row, ['time', 'warningTime', 'warningDate'])],
+                ['预警类型', pick(row, ['type', 'warningType', 'warningTypeName'])],
+                ['预警描述', pick(row, ['description', 'content', 'warningContent'])],
+                ['预警状态', pick(row, ['status', 'warningStatus'])],
+                ['处置时间', pick(row, ['handleTime', 'disposeTime'])],
+                ['处置部门', pick(row, ['handleDepartment', 'disposeDepartment'])],
+                ['处置人', pick(row, ['handler', 'handlePerson'])],
+                ['处置方式', pick(row, ['handleMethod', 'disposeMethod'])],
+                ['详细描述', pick(row, ['detail', 'detailDescription'])],
+                ['附件', pick(row, ['attachment', 'attachments', 'files'])]
+            ]
         }
     },
     watch: {
@@ -144,6 +201,10 @@ export default {
             this.status = query.status || ''
             this.plate = ''
             this.page = 1
+        },
+        openDetail(row) {
+            this.activeRow = row
+            this.detailVisible = true
         }
     }
 }
@@ -155,5 +216,46 @@ export default {
 ::v-deep .el-input__inner {
     height: 28px;
     line-height: 28px;
+}
+
+.warning-detail {
+    color: #243352;
+    font-size: 13px;
+}
+
+.warning-detail__section {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-left: 3px solid #2d87ff;
+    background: #f0f6ff;
+    color: #1b3a63;
+    font-weight: 600;
+}
+
+.warning-detail__grid {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    border: 1px solid #dce9f8;
+    border-bottom: none;
+    margin-bottom: 16px;
+}
+
+.warning-detail__label,
+.warning-detail__value {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-bottom: 1px solid #dce9f8;
+}
+
+.warning-detail__label {
+    color: #6b7c99;
+    background: #f7faff;
+    border-right: 1px solid #dce9f8;
+}
+
+.warning-detail__value {
+    color: #1b3a63;
 }
 </style>
