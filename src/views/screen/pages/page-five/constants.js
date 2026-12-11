@@ -78,6 +78,14 @@ export function formatValue(value) {
     return value === null || value === undefined ? '' : value
 }
 
+// 接口分组结果以 dimension 标识类别；成功返回但缺少的类别按零显示。
+export function distributionValues(rows, field = 'total') {
+    return (Array.isArray(rows) ? rows : []).reduce((values, row) => {
+        if (row && row.dimension != null) values[row.dimension] = row[field]
+        return values
+    }, {})
+}
+
 // 接口时间按服务时区 UTC 返回，截取 HH:mm 用于列表展示
 export function formatTimeHM(time) {
     if (!time || typeof time !== 'string') return ''

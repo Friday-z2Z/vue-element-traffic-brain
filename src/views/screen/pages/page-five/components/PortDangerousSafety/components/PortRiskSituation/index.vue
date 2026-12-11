@@ -43,7 +43,7 @@
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import { riskStats } from './data'
 import { getPortRisksOverview } from '@/api/screen/emergency'
-import { RISK_TYPE_LABELS, RISK_TYPE_COLORS, RISK_TYPE_OTHER_COLOR, formatValue } from '../../../../constants'
+import { RISK_TYPE_LABELS, RISK_TYPE_COLORS, RISK_TYPE_OTHER_COLOR, formatValue, distributionValues } from '../../../../constants'
 
 export default {
     name: 'PortRiskSituation',
@@ -87,7 +87,7 @@ export default {
             getPortRisksOverview().then(res => {
                 const data = res.data || {}
                 this.statValues = {
-                    company: formatValue(data.highRiskEnterpriseCount),
+                    company: formatValue(data.overview && data.overview.highRiskEnterpriseCount),
                     source: formatValue(data.majorHazardCount),
                     transport: formatValue(data.dangerousGoodsEnterpriseCount)
                 }
@@ -99,7 +99,7 @@ export default {
             }).catch(() => {})
         },
         mapRiskDistribution(data) {
-            const typeDist = (data.distribution && data.distribution.type) || {}
+            const typeDist = distributionValues(data.distribution && data.distribution.type)
             const otherValue = ['weather', 'water', 'device'].reduce((sum, key) => sum + (Number(typeDist[key]) || 0), 0)
             const entries = ['tank', 'fall', 'yard', 'warehouse'].map(key => ({
                 key,

@@ -26,7 +26,7 @@
 <script>
 import { riskStats } from './data'
 import { getEmergencyWarnings } from '@/api/screen/emergency'
-import { WARNING_TYPE_LABELS, LEVEL_COLORS, formatValue, formatTimeHM } from '../../../../constants'
+import { WARNING_TYPE_LABELS, LEVEL_COLORS, formatValue, formatTimeHM, distributionValues } from '../../../../constants'
 
 export default {
     name: 'RoadRiskWarning',
@@ -64,12 +64,12 @@ export default {
     methods: {
         mapRiskValues() {
             const risks = this.overview.risks || {}
-            const typeDist = (risks.distribution && risks.distribution.type) || {}
+            const typeDist = distributionValues(risks.distribution && risks.distribution.type)
             this.riskValues = {
                 point: formatValue((risks.overview && risks.overview.total)),
-                weather: formatValue(typeDist.weather),
-                drought: formatValue(typeDist.water),
-                device: formatValue(typeDist.device)
+                weather: formatValue(typeDist.weather == null && risks.dataState === 'AVAILABLE' ? 0 : typeDist.weather),
+                drought: formatValue(typeDist.water == null && risks.dataState === 'AVAILABLE' ? 0 : typeDist.water),
+                device: formatValue(typeDist.device == null && risks.dataState === 'AVAILABLE' ? 0 : typeDist.device)
             }
         },
         fetchWarnings() {
