@@ -66,16 +66,8 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import { loadFacilityData, displayValue, displayTime, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
-
-// 停车场详情二级页：接口未就绪，先用基于入场行派生的确定性假数据搭建页面（原型 PDRILLS.park）
-const SLOTS = ['06:00-08:00', '08:00-10:00', '10:00-12:00', '14:00-16:00', '16:00-18:00', '18:00-20:00']
-const COMPANIES = ['宁波顺通运输有限公司', '宁波港城物流有限公司', '宁波舟山港集团运输有限公司', '宁波北仑集运物流有限公司']
-const PERSONS = ['李立新', '王建国', '陈志伟', '郑海涛']
-const OPEN_TIMES = ['00:00 - 24:00', '06:00 - 23:00', '07:00 - 22:00']
-const STREETS = ['新碶街道', '霞浦街道', '招宝山街道', '大碶街道', '白峰街道']
-
 export default {
     name: 'ParkingDetail',
     mixins: [EChartMixin],
@@ -87,88 +79,64 @@ export default {
         }
     },
     data() {
-        const capacity = Number(this.row.capacity) || 0
-        const reservation = Number(this.row.reservationCount) || 0
-        const random = seededRandom(this.row.name)
-        // 当前在停 72%~84% 车位，空置率随之确定
-        const occupied = Math.round(capacity * (0.72 + random() * 0.12))
-        const vacancy = capacity ? ((capacity - occupied) / capacity * 100).toFixed(1) + '%' : '-'
-        const pick = list => list[Math.floor(random() * list.length)]
+        const format = value => value == null ? '-' : Number(value).toLocaleString()
+        const capacity = format(this.row.capacity)
+        const occupied = format(this.row.occupied)
+        const reservation = format(this.row.reservationCount)
+        const vacancy = this.row.available != null && Number(this.row.capacity) > 0 ? (Number(this.row.available) / Number(this.row.capacity) * 100).toFixed(1) + '%' : '-'
         return {
             kpis: [
-                { label: '泊位总数', value: capacity.toLocaleString(), unit: ' 个' },
-                { label: '今日预约', value: reservation.toLocaleString(), unit: ' 单' },
-                { label: '当前在停', value: occupied.toLocaleString(), unit: ' 辆' },
+                { label: '泊位总数', value: capacity, unit: ' 个' },
+                { label: '当日预约', value: reservation, unit: ' 单' },
+                { label: '当前在停', value: occupied, unit: ' 辆' },
                 { label: '车位空置率', value: vacancy, unit: '' }
             ],
             kvList: [
                 { label: '停车场名称', value: this.row.name || '-' },
-                { label: '停车场编码', value: `NB-PK-${4000 + Math.floor(random() * 1000)}` },
+                { label: '停车场编码', value: this.row.recordCode || '-' },
                 { label: '所在区县', value: this.row.regionName || '-' },
-                { label: '停车场类型', value: random() < 0.4 ? '港内停车场' : '外部停车场' },
-                { label: '泊位总数', value: `${capacity.toLocaleString()} 个` },
-                { label: '当前在停', value: `${occupied.toLocaleString()} 辆` },
-                { label: '详细地址', value: `${this.row.regionName || ''}${pick(STREETS)}${Math.floor(random() * 700 + 100)}号`, span: 2 },
-                { label: '运营单位', value: pick(COMPANIES) },
-                { label: '开放时间', value: pick(OPEN_TIMES) },
-                { label: '预约方式', value: '易港通 App · 预约进场' },
-                { label: '联系人 / 电话', value: `${pick(PERSONS)} 0574-${80000000 + Math.floor(random() * 9999999)}` },
-                { label: '接入时间', value: `202${Math.floor(random() * 3) + 2}-0${Math.floor(random() * 9) + 1}-18` },
-                { label: '数据更新', value: '2026-11-11 08:00' }
+                { label: '停车场类型', value: '-' },
+                { label: '泊位总数', value: capacity },
+                { label: '当前在停', value: occupied },
+                { label: '详细地址', value: '-', span: 2 },
+                { label: '运营单位', value: '-' },
+                { label: '开放时间', value: '-' },
+                { label: '预约方式', value: '-' },
+                { label: '联系人 / 电话', value: '-' },
+                { label: '接入时间', value: '-' },
+                { label: '更新时间', value: '-' }
             ],
             slotsColumns: ['时段', '进场车次', '出场车次', '在停车辆', '占用率'],
-            // 分时段在停数从早到晚爬坡（44% 起），与原型口径一致
-            slotsRows: this.buildSlotsRows(capacity, occupied, random),
+            slotsRows: [],
+            monthly: [],
             recentColumns: ['日期', '进场车次', '出场车次', '峰值占用', '周转率'],
-            recentRows: this.buildRecentRows(capacity, random)
+            recentRows: []
         }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadData()
     },
     methods: {
+        async loadData() {
+            const data = await loadFacilityData(this.row, 'parking')
+            const profile = data.profile || {}
+            const labels = { '停车场类型': ({ inside: '港内停车场', external: '外部停车场' })[profile.locationType], '详细地址': profile.address, '运营单位': profile.operatorName, '开放时间': profile.openingHours, '预约方式': profile.bookingMethod, '联系人 / 电话': [profile.contactName, profile.contactPhone].filter(Boolean).join(' / '), '接入时间': profile.joinedOn, '更新时间': displayTime(profile.updatedAt) }
+            this.kvList = this.kvList.map(item => Object.prototype.hasOwnProperty.call(labels, item.label) ? { ...item, value: displayValue(labels[item.label]) } : item)
+            const slots = data.observations.filter(r => r.periodType === 'slot' && r.recordDate === this.row.recordDate).sort((a, b) => String(a.periodLabel).localeCompare(String(b.periodLabel)))
+            this.slotsRows = slots.map(r => [displayValue(r.periodLabel), displayValue(r.inCount), displayValue(r.outCount), displayValue(r.occupied), rate(r.occupied, r.capacity)])
+            this.recentRows = data.observations.filter(r => r.periodType === 'day').sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).slice(0, 6).map(r => [r.recordDate, displayValue(r.inCount), displayValue(r.outCount), rate(r.peakOccupied, r.capacity), displayValue(r.turnoverRate)])
+            this.monthly = data.observations.filter(r => r.periodType === 'month' && r.averageOccupied != null).sort((a, b) => String(a.recordDate).localeCompare(String(b.recordDate)))
+            this.renderChart()
+        },
         gridStyle(columns) {
             // 首列时段/日期更宽，其余等分
             return { gridTemplateColumns: `minmax(96px, 1.4fr) repeat(${columns.length - 1}, minmax(0, 1fr))` }
         },
-        buildSlotsRows(capacity, occupied, random) {
-            const start = Math.round(occupied * 0.44)
-            const step = (occupied - start) / (SLOTS.length - 1)
-            return SLOTS.map((slot, index) => {
-                const current = Math.round(start + step * index)
-                const previous = index ? Math.round(start + step * (index - 1)) : start
-                const out = Math.round(30 + random() * 90)
-                const into = Math.max(1, current - previous + out)
-                const rate = capacity ? (current / capacity * 100).toFixed(1) + '%' : '-'
-                return [slot, into.toLocaleString(), out.toLocaleString(), current.toLocaleString(), rate]
-            })
-        },
-        buildRecentRows(capacity, random) {
-            const rows = []
-            const today = new Date('2026-11-11')
-            for (let i = 0; i < 6; i++) {
-                const date = new Date(today)
-                date.setDate(date.getDate() - i)
-                const label = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-                const into = Math.round(capacity * (1.1 + random() * 1.3))
-                const out = Math.round(into * (0.92 + random() * 0.07))
-                const peak = (55 + random() * 34).toFixed(1) + '%'
-                const turnover = capacity ? (into / capacity).toFixed(1) : '-'
-                rows.push([label, into.toLocaleString(), out.toLocaleString(), peak, turnover])
-            }
-            return rows
-        },
         renderChart() {
             if (!this.chart) return
-            const capacity = Number(this.row.capacity) || 0
-            const months = []
-            const base = new Date()
-            for (let i = 11; i >= 0; i--) {
-                const date = new Date(base.getFullYear(), base.getMonth() - i, 1)
-                months.push(`${String(date.getFullYear()).slice(2)}-${String(date.getMonth() + 1).padStart(2, '0')}`)
-            }
-            // 日均停车辆 ≈ 泊位数 68% 上下浮动，与原型口径一致
-            const values = months.map((month, index) => Math.round(capacity * 0.68 * (0.86 + seededRandom(this.row.name + 'p' + index)() * 0.26)))
+            const months = this.monthly.map(item => String(item.recordDate).slice(0, 7))
+            const values = this.monthly.map(item => item.averageOccupied)
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({

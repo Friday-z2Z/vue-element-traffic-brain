@@ -16,15 +16,15 @@
             </template>
             <template v-else-if="topic === 'parkingDistrict'">
                 <SaturationDetail v-if="saturationRow" :row="saturationRow" @back="saturationRow = null" />
-                <ParkingSaturation v-else :overview="responseData.overview" @detail="saturationRow = $event" />
+                <ParkingSaturation v-else :overview="responseData.overview" :region-code="regionCode" @detail="saturationRow = $event" />
             </template>
             <template v-else-if="topic === 'yard'">
                 <YardDetail v-if="yardRow" :row="yardRow" @back="yardRow = null" />
-                <YardFacility v-else @detail="yardRow = $event" />
+                <YardFacility v-else :region-code="regionCode" @detail="yardRow = $event" />
             </template>
             <template v-else-if="topic === 'yardDistrict'">
                 <YardRegionDetail v-if="yardDistrictRow" :row="yardDistrictRow" @back="yardDistrictRow = null" />
-                <YardDistrictDetail v-else @detail="yardDistrictRow = $event" />
+                <YardDistrictDetail v-else :region-code="regionCode" @detail="yardDistrictRow = $event" />
             </template>
             <template v-else-if="topic === 'portWarning'">
                 <PortWarning v-if="visible" @detail-change="warningDetail = $event" />
@@ -87,27 +87,13 @@ import PortCapacity from './PortCapacity'
 import PortWarning from './PortWarning'
 import CapacityDrill from './CapacityDrill'
 import request from '@/utils/request'
+import { getFacilitySnapshots, getPortRecords } from '@/api/screen/freight'
 import { getRegions } from '@/api/projectOnline'
-import { getBusinessYear, getBusinessMonth, seededRandom } from '../../utils'
+import { getBusinessYear, getBusinessMonth } from '../../utils'
 
 const col = (key, label) => ({ key, label })
 const facilities = [col('name', '设施名称'), col('regionName', '所在区县'), col('capacity', '容量'), col('occupied', '已占用'), col('available', '可用'), col('reservationCount', '预约数')]
 const details = data => (data.details && data.details.list) || []
-// 预约记录假数据：接口明细行暂无 车牌/箱型/预约时段 字段，先用记录编码做种子的假数据补齐原型列（后端补字段后改回 details）
-const PLATE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
-const BOOK_SLOTS = ['06:00-23:00', '08:00-23:00', '09:00-22:00', '10:00-23:00', '11:00-23:00', '15:00-21:00', '15:00-22:00', '16:00-23:00', '17:00-21:00', '19:00-23:00']
-const BOX_TYPES = ['45HQ', '40HQ', '40GP', '20GP']
-const reservationDetails = data => details(data).map(row => {
-    const random = seededRandom(row.recordCode || row.id || row.name)
-    let plateNo = '浙B'
-    for (let i = 0; i < 5; i++) plateNo += PLATE_CHARS[Math.floor(random() * PLATE_CHARS.length)]
-    return {
-        ...row,
-        plateNo,
-        boxType: BOX_TYPES[Math.floor(random() * BOX_TYPES.length)],
-        slot: BOOK_SLOTS[Math.floor(random() * BOOK_SLOTS.length)]
-    }
-})
 const regionRows = data => (((data.distribution || {}).regionCode) || []).map(row => ({ ...row, name: row.dimension }))
 const list = data => data.list || []
 const DEFINITIONS = {
@@ -123,8 +109,8 @@ const DEFINITIONS = {
     yard: { title: '设施情况（堆场）', url: '/v1/freight/yards/overview', period: 'month', columns: facilities, rows: details },
     parkingDistrict: { title: '县市区占比情况（停车场）', url: '/v1/freight/parking/overview', period: 'month', columns: [col('name', '区县'), col('total', '设施数量'), col('capacity', '停车位数'), col('utilizationRate', '利用率（%）'), col('vacancyRate', '空置率（%）')], rows: regionRows },
     yardDistrict: { title: '县市区占比情况（堆场）', url: '/v1/freight/yards/overview', period: 'month', columns: [col('name', '区县'), col('total', '堆场数量'), col('capacity', '容量'), col('emptyRate', '空箱率（%）')], rows: regionRows },
-    parkingReservation: { title: '预约情况（停车场）', listTitle: '集卡停车场预约记录', keywordLabel: '车牌号', url: '/v1/freight/reservations/overview', period: 'month', filters: { type: 'parking' }, columns: [col('name', '停车场名称'), col('plateNo', '车牌'), col('slot', '预约时段')], rows: reservationDetails },
-    yardReservation: { title: '预约情况（堆场）', listTitle: '堆场预约记录', keywordLabel: '车牌号', url: '/v1/freight/reservations/overview', period: 'month', filters: { type: 'yard' }, columns: [col('name', '堆场名称'), col('plateNo', '车牌'), col('boxType', '箱型'), col('slot', '预约时段')], rows: reservationDetails },
+    parkingReservation: { title: '预约情况（停车场）', listTitle: '集卡停车场预约记录', keywordLabel: '车牌号', url: '/v1/freight/reservations/records', period: 'month', filters: { type: 'parking' }, columns: [col('name', '停车场名称'), col('plateNo', '车牌'), col('slot', '预约时段')], rows: list, paged: true },
+    yardReservation: { title: '预约情况（堆场）', listTitle: '堆场预约记录', keywordLabel: '车牌号', url: '/v1/freight/reservations/records', period: 'month', filters: { type: 'yard' }, columns: [col('name', '堆场名称'), col('plateNo', '车牌'), col('boxType', '箱型'), col('slot', '预约时段')], rows: list, paged: true },
     // 弹窗已改为 BillsOverview 专用组件（原型 rightCards[0]），title 供弹窗头使用，url 保留待接口对接
     bills: { title: '进口电子货运单情况分析', url: '/v1/freight/port/bills/overview', period: 'month', columns: [col('name', '记录名称'), col('regionName', '区县'), col('recordDate', '日期'), col('status', '状态'), col('declaredCount', '申报量'), col('tripCount', '趟次')], rows: details },
     portFlows: { title: '港口流量流向', url: '/v1/freight/port/flows', period: 'month', columns: [col('name', '记录名称'), col('origin', '起点'), col('destination', '目的地'), col('volume', '货运量（吨）'), col('trips', '运输趟次')], rows: details },
@@ -181,7 +167,6 @@ export default {
             return { parking: '停车位空置率对比（港内/外部）', yard: '各区县堆场空箱率', parkingDistrict: '各区县接入停车场分布', yardDistrict: '各区县接入堆场分布', bills: '提箱单申报完成率分析', portCapacity: '港口运输量统计' }[this.topic] || ''
         },
         // 停车场港内/外部空置率对比：优先按明细行 type 分类（后端字段就绪即生效）；
-        // 字段未就绪时用与原型一致的假数据兜底渲染（同一场数据固定）
         parkingLots() {
             const records = (this.responseData.details && this.responseData.details.list) || []
             const kindOf = type => {
@@ -205,11 +190,7 @@ export default {
             })
             const parsed = order.map(name => lots[name]).filter(lot => lot.inside != null || lot.external != null)
             if (parsed.length) return parsed
-            // 假数据兜底：港内 18%~34%、外部 36%~48%（原型取值区间），后端补 type 字段后可删除此分支
-            return [...new Set(records.map(row => row.name).filter(Boolean))].slice(0, 6).map(name => {
-                const random = seededRandom(name)
-                return { name, inside: Math.round(18 + random() * 16), external: Math.round(36 + random() * 12) }
-            })
+            return []
         },
         chartRows() {
             if (this.topic === 'parking') return this.parkingLots
@@ -268,15 +249,30 @@ export default {
             this.responseData = {}
             const params = { ...(definition.filters || {}) }
             if (this.regionCode) params.regionCode = this.regionCode
-            if (this.appliedParkingKeyword) params.keyword = this.appliedParkingKeyword
+            if (this.appliedParkingKeyword) params[definition.url === '/v1/freight/reservations/records' ? 'plateNo' : 'keyword'] = this.appliedParkingKeyword
             if (definition.period) params.year = getBusinessYear()
             if (definition.period === 'month') params.month = getBusinessMonth()
             if (definition.paged) { params.page = this.page; params.pageSize = this.pageSize }
-            request({ url: definition.url, method: 'get', params }).then(res => {
+            request({ url: definition.url, method: 'get', params }).then(async res => {
                 if (id !== this.requestId) return
                 const data = (res && res.data) || {}
+                if (this.topic === 'parking') {
+                    const filters = { year: params.year, month: params.month, dataVersion: res.meta && res.meta.dataVersion }
+                    if (params.regionCode) filters.regionCode = params.regionCode
+                    if (params.keyword) filters.keyword = params.keyword
+                    const records = await getFacilitySnapshots('parking', filters)
+                    const profileFilters = { year: params.year, month: params.month, type: 'parking', dataVersion: filters.dataVersion }
+                    if (params.regionCode) profileFilters.regionCode = params.regionCode
+                    const profiles = await getPortRecords('/v1/freight/port/facility-profiles', profileFilters).catch(() => ({ records: [] }))
+                    if (id !== this.requestId) return
+                    const rows = records.map(row => {
+                        const matches = profiles.records.filter(profile => profile.facilityId === row.facilityId)
+                        return { ...row, type: matches.length === 1 ? matches[0].locationType : null }
+                    })
+                    data.details = { list: rows, total: rows.length }
+                }
                 this.responseData = data
-                this.rows = definition.rows(data).map(row => ({ ...row, enterpriseName: row.enterpriseName || row.enterpriseId }))
+                this.rows = definition.rows(data).map(row => ({ ...row, dataVersion: res.meta && res.meta.dataVersion, asOfDate: res.meta && res.meta.asOfDate, enterpriseName: row.enterpriseName || row.enterpriseId }))
                 this.total = definition.paged ? (data.total || 0) : (data.details && data.details.total != null ? data.details.total : this.rows.length)
             }).catch(err => {
                 if (id === this.requestId) { this.rows = []; this.total = 0 }

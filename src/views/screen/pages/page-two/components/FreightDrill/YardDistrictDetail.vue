@@ -1,6 +1,6 @@
 <template>
     <div class="yard-district">
-        <!-- 3 KPI：覆盖区县取真实分布，周转率/环比为原型假数据 -->
+        <!-- 覆盖区县从堆场快照计算；无来源的指标留空 -->
         <div class="yard-district__kpis">
             <div v-for="kpi in kpis" :key="kpi.label" class="yard-district__kpi">
                 <div class="yard-district__kpi-label">{{ kpi.label }}</div>
@@ -30,7 +30,7 @@
                 <div class="yard-district__row yard-district__row--head" :style="gridStyleOf(columns.length)">
                     <span v-for="column in columns" :key="column">{{ column }}</span>
                 </div>
-                <div v-for="row in rows" :key="row[0]" class="yard-district__row yard-district__row--clickable" :style="gridStyleOf(columns.length)" @click="emitDetail(row)">
+                <div v-for="row in rows" :key="row.record.id" class="yard-district__row yard-district__row--clickable" :style="gridStyleOf(columns.length)" @click="emitDetail(row)">
                     <template v-for="(cell, index) in row">
                         <span v-if="index === row.length - 1" :key="index + '-status'" :style="statusStyle(cell)">{{ cell }}</span>
                         <span v-else :key="index">{{ cell }}</span>
@@ -43,20 +43,9 @@
 
 <script>
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
+import { getFacilitySnapshots, getPortRecords } from '@/api/screen/freight'
+import { getBusinessYear, getBusinessMonth } from '../../utils'
 
-// 县市区占比情况（堆场）弹窗：接口未就绪，按新版原型用假数据搭建（KPI + 双图 + 明细清单）
-const DISTRICT_BARS = [['北仑区', 145], ['鄞州区', 151], ['慈溪市', 111], ['海曙区', 114], ['镇海区', 81], ['江北区', 75]]
-const LIST_ROWS = [
-    ['北仑三期集装箱堆场', '北仑区', '160', '紧张'],
-    ['梅山保税港区堆场', '鄞州区', '148', '正常'],
-    ['甬舟联运堆场', '鄞州区', '138', '充裕'],
-    ['镇海石化区堆场', '镇海区', '128', '紧张'],
-    ['大榭中油燃料堆场', '象山县', '119', '充裕'],
-    ['北仑第二集装箱堆场', '宁海县', '104', '充裕'],
-    ['宁波梅山保税堆场', '奉化区', '93', '正常'],
-    ['宁海强蛟港区堆场', '江北区', '82', '正常']
-]
 const STATUS_COLORS = { 紧张: '#d84545', 正常: '#e6822a', 充裕: '#14a06e' }
 
 const BAR_STYLE = {
@@ -76,36 +65,65 @@ const BAR_STYLE = {
 
 export default {
     name: 'YardDistrictDetail',
-    props: {
-        // /v1/freight/yards/overview 返回：distribution.regionCode 用于真实覆盖区县数
-        overviewData: {
-            type: Object,
-            default: null
-        }
-    },
+    props: { regionCode: { type: String, default: '' }},
     data() {
         return {
             columns: ['堆场名称', '所在区县', '堆场容量(TEU)', '状态'],
-            rows: LIST_ROWS,
+            records: [],
+            profiles: [],
+            efficiency: null,
+            observations: [],
             chartMap: {}
         }
     },
     computed: {
+        mergedRecords() {
+            return this.records.map(record => {
+                const matches = this.observations.filter(item => item.facilityId === record.facilityId && item.recordDate === record.recordDate)
+                return { ...record, saturationLevel: matches.length === 1 ? matches[0].saturationLevel : null }
+            })
+        },
+        rows() {
+            return this.mergedRecords.map(record => {
+                const row = [record.name || '-', record.regionName || '-', record.capacity == null ? '-' : Number(record.capacity).toLocaleString(), ({ high: '紧张', medium: '正常', low: '充裕' })[record.saturationLevel] || '-']
+                row.record = record
+                return row
+            })
+        },
+        districts() {
+            const counts = {}
+            this.records.forEach(record => {
+                if (record.regionCode) {
+                    const key = record.regionCode
+                    if (!counts[key]) counts[key] = { name: record.regionName || key, count: 0 }
+                    counts[key].count++
+                }
+            })
+            return Object.values(counts).sort((a, b) => b.count - a.count)
+        },
         kpis() {
-            const regions = (this.overviewData && this.overviewData.distribution && this.overviewData.distribution.regionCode) || []
             return [
-                { label: '覆盖区县', value: regions.length || '10', unit: ' 个', style: {}},
-                { label: '堆场平均周转率', value: '4.2', unit: ' 次/月', style: {}},
-                { label: '环比', value: '+6.6', unit: ' %', style: { color: '#14a06e' }}
+                { label: '覆盖区县', value: this.records.length ? this.districts.length : '-', unit: ' 个', style: {}},
+                { label: '堆场平均周转率', value: this.efficiency && this.efficiency.yardMonthlyTurnover != null ? this.efficiency.yardMonthlyTurnover : '-', unit: ' 次/月', style: {}},
+                { label: '环比', value: this.efficiency && this.efficiency.yardTurnoverMoM != null ? this.efficiency.yardTurnoverMoM : '-', unit: ' %', style: {}}
             ]
         },
         months() {
-            const list = []
-            for (let i = 1; i <= 12; i++) list.push(`${i}月`)
-            return list
+            if (!this.profiles.length || this.profiles.some(item => !item.joinedOn) || !this.records.length || !this.records[0].asOfDate) return []
+            const asOf = new Date(this.records[0].asOfDate + 'T00:00:00Z')
+            return Array.from({ length: 12 }, (_, index) => new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - 11 + index, 1)).toISOString().slice(0, 7))
+        }
+    },
+    watch: {
+        records() {
+            Object.keys(this.chartMap).forEach(key => this.renderChart(this.chartMap[key], key))
+        },
+        profiles() {
+            Object.keys(this.chartMap).forEach(key => this.renderChart(this.chartMap[key], key))
         }
     },
     mounted() {
+        this.loadRecords()
         this.$nextTick(() => {
             this.initChart('trendRef')
             this.initChart('compareRef')
@@ -116,9 +134,29 @@ export default {
         this.chartMap = {}
     },
     methods: {
+        async loadRecords() {
+            try {
+                const filters = { year: getBusinessYear(), month: getBusinessMonth() }
+                if (this.regionCode) filters.regionCode = this.regionCode
+                this.records = await getFacilitySnapshots('yard', filters)
+                if (this.records.length) {
+                    const result = await getPortRecords('/v1/freight/port/facility-profiles', { ...filters, type: 'yard', dataVersion: this.records[0].dataVersion })
+                    this.profiles = result.records
+                    const efficiency = await getPortRecords('/v1/freight/port/efficiency-statistics', { ...filters, dataVersion: this.records[0].dataVersion })
+                    const dates = efficiency.records.map(row => row.recordDate).filter(Boolean).sort()
+                    const latest = efficiency.records.filter(row => row.recordDate === dates[dates.length - 1])
+                    this.efficiency = latest.length === 1 ? latest[0] : null
+                    const observed = await getPortRecords('/v1/freight/port/facility-observations', { ...filters, type: 'yard', periodType: 'day', dataVersion: this.records[0].dataVersion })
+                    this.observations = observed.records
+                }
+            } catch (err) {
+                this.records = []
+                console.warn('[甬港畅通] 堆场区县查询失败', err)
+            }
+        },
         // 行点击 → 上抛区县详情数据
         emitDetail(row) {
-            this.$emit('detail', { name: row[0], regionName: row[1], capacity: row[2], level: row[3] })
+            this.$emit('detail', { ...row.record, records: this.mergedRecords, isRegionScoped: !!this.regionCode })
         },
         gridStyleOf(count) {
             return { gridTemplateColumns: '2.2fr 1fr 1.2fr 0.8fr' }
@@ -136,8 +174,7 @@ export default {
         },
         renderChart(chart, refName) {
             if (refName === 'trendRef') {
-                // 月接入堆场数 1~4 个
-                const values = this.months.map((month, index) => 1 + Math.floor(seededRandom('yardTrend' + index)() * 4))
+                const values = this.months.map(month => this.profiles.filter(item => String(item.joinedOn).startsWith(month)).length)
                 chart.setOption({
                     animationDuration: 600,
                     tooltip: tooltip({
@@ -148,8 +185,6 @@ export default {
                     xAxis: categoryAxis(this.months, { axisLabel: axisLabel({ fontSize: 10, interval: 1 }) }),
                     yAxis: valueAxis({
                         min: 0,
-                        max: 5,
-                        interval: 1,
                         axisLabel: axisLabel({ fontSize: 10 }),
                         splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                     }),
@@ -180,8 +215,8 @@ export default {
                 return
             }
             // 区县堆场对比：横向条形，值在条尾
-            const names = DISTRICT_BARS.map(item => item[0]).reverse()
-            const values = DISTRICT_BARS.map(item => item[1]).reverse()
+            const names = this.districts.map(item => item.name).reverse()
+            const values = this.districts.map(item => item.count).reverse()
             chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -190,7 +225,6 @@ export default {
                 }),
                 grid: grid({ left: 2, right: 30, top: 10, bottom: 0 }),
                 xAxis: valueAxis({
-                    max: 170,
                     axisLabel: axisLabel({ fontSize: 10 }),
                     splitLine: splitLine('rgba(148, 180, 220, 0.3)')
                 }),

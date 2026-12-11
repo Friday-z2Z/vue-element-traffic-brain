@@ -72,15 +72,8 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import { loadFacilityData, displayValue, rate } from './facilityData'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
-
-// 停车场饱和详情二级页：接口未就绪，用入场行（饱和度清单行）派生的确定性假数据搭建页面（原型 FRT_CONF.parkSat）
-const DAY_CATS = ['0-4', '4-8', '8-12', '12-16', '16-20', '20-24']
-const DAY_BASES = [8, 34, 88, 62, 92, 26]
-const HALF_DAYS = ['00:00-04:00', '04:00-08:00', '08:00-12:00', '12:00-16:00', '16:00-20:00', '20:00-24:00']
-const HALF_LEVELS = ['低', '中', '高', '中', '高', '低']
-const PEAK_SLOTS = ['08:00-10:00', '14:00-16:00', '16:00-18:00']
 const LEVEL_COLORS = { 高: '#d84545', 中: '#e6822a', 低: '#14a06e' }
 
 export default {
@@ -94,65 +87,50 @@ export default {
         }
     },
     data() {
-        const random = seededRandom(this.row.name + 'sat')
-        const pick = list => list[Math.floor(random() * list.length)]
-        const capacity = 240 + Math.floor(random() * 740)
-        const occupied = Math.round(capacity * (Number(parseFloat(this.row.utilization)) / 100 || 0.72))
-        const levelColor = LEVEL_COLORS[this.row.level] || '#2d4066'
-        const peak = pick(PEAK_SLOTS)
-        // 分时段在停/可用泊位与利用率（原型公式），饱和等级按 [低,中,高,中,高,低] 固定节奏
-        const periods = HALF_DAYS.map((slot, index) => {
-            const parked = 120 + Math.floor(random() * 780)
-            const idle = 20 + Math.floor(random() * 460)
-            return [
-                slot,
-                parked.toLocaleString(),
-                idle.toLocaleString(),
-                (parked / (parked + idle) * 100).toFixed(1) + '%',
-                HALF_LEVELS[index]
-            ]
-        })
-        // 近 6 日：日期 2026-11-05 起递增
-        const recents = []
-        for (let i = 0; i < 6; i++) {
-            recents.push([
-                `2026-11-${String(i + 5).padStart(2, '0')}`,
-                (200 + Math.floor(random() * 660)).toLocaleString(),
-                (240 + Math.floor(random() * 700)).toLocaleString(),
-                (52 + random() * 42).toFixed(1) + '%',
-                (6 + random() * 42).toFixed(1) + '%'
-            ])
-        }
+        const format = value => value == null ? '-' : Number(value).toLocaleString()
         return {
             kpis: [
                 { label: '停车位利用率', value: this.row.utilization || '-', unit: '', style: {}},
                 { label: '空置率', value: this.row.vacancy || '-', unit: '', style: {}},
-                { label: '饱和等级', value: this.row.level || '-', unit: '', style: { color: levelColor }},
-                { label: '高峰时段', value: peak, unit: '', style: {}}
+                { label: '饱和等级', value: this.row.level || '-', unit: '', style: {}},
+                { label: '高峰时段', value: '-', unit: '', style: {}}
             ],
             kvList: [
                 { label: '停车场名称', value: this.row.name || '-' },
                 { label: '所在区县', value: this.row.regionName || '-' },
-                { label: '泊位总数', value: `${capacity.toLocaleString()} 个` },
-                { label: '当前在停', value: `${occupied.toLocaleString()} 辆` },
+                { label: '泊位总数', value: format(this.row.capacity) },
+                { label: '当前在停', value: format(this.row.occupied) },
                 { label: '停车位利用率', value: this.row.utilization || '-' },
                 { label: '空置率', value: this.row.vacancy || '-' },
-                { label: '饱和等级', value: this.row.level || '-', style: { color: levelColor }},
-                { label: '高峰时段', value: peak },
-                { label: '日均周转', value: (1.2 + random() * 2.4).toFixed(1) + ' 次/泊位' },
-                { label: '统计时间', value: '2026-11-11 08:00' },
+                { label: '饱和等级', value: this.row.level || '-' },
+                { label: '高峰时段', value: '-' },
+                { label: '日均周转', value: '-' },
+                { label: '统计时间', value: this.row.recordDate || '-' },
                 { label: '数据来源', value: '易港通 · 停车场闸口' }
             ],
             periodColumns: ['时段', '在停车辆', '可用泊位', '利用率', '饱和等级'],
-            periods,
+            periods: [],
+            slotObservations: [],
             recentColumns: ['日期', '日均在停', '峰值在停', '利用率', '空置率'],
-            recents
+            recents: []
         }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadData()
     },
     methods: {
+        async loadData() {
+            const data = await loadFacilityData(this.row, 'parking')
+            this.slotObservations = data.observations.filter(r => r.periodType === 'slot' && r.recordDate === this.row.recordDate).sort((a, b) => String(a.periodLabel).localeCompare(String(b.periodLabel)))
+            this.periods = this.slotObservations.map(r => [displayValue(r.periodLabel), displayValue(r.occupied), displayValue(r.available), rate(r.occupied, r.capacity), ({ high: '高', medium: '中', low: '低' })[r.saturationLevel] || '-'])
+            const peak = this.slotObservations.filter(r => r.occupied != null && Number(r.capacity) > 0).sort((a, b) => Number(b.occupied) / Number(b.capacity) - Number(a.occupied) / Number(a.capacity))[0]
+            this.kpis = this.kpis.map(item => item.label === '高峰时段' ? { ...item, value: peak ? displayValue(peak.periodLabel) : '-' } : item)
+            const today = data.observations.filter(r => r.periodType === 'day' && r.recordDate === this.row.recordDate)
+            this.kvList = this.kvList.map(item => item.label === '高峰时段' ? { ...item, value: peak ? displayValue(peak.periodLabel) : '-' } : item.label === '日均周转' ? { ...item, value: today.length === 1 ? displayValue(today[0].turnoverRate) : '-' } : item)
+            this.recents = data.observations.filter(r => r.periodType === 'day').sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate))).slice(0, 6).map(r => [r.recordDate, displayValue(r.averageOccupied), displayValue(r.peakOccupied), rate(r.averageOccupied, r.capacity), rate(r.available, r.capacity)])
+            this.renderChart()
+        },
         gridStyleOf(count) {
             return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
         },
@@ -161,8 +139,7 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            const random = seededRandom(this.row.name + 'day')
-            const values = DAY_BASES.map((base, index) => Math.max(4, Math.round(base * (0.86 + random() * 0.24))))
+            const values = this.slotObservations.map(item => item.occupied != null && Number(item.capacity) > 0 ? Number((Number(item.occupied) / Number(item.capacity) * 100).toFixed(1)) : null)
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({
@@ -170,7 +147,7 @@ export default {
                     formatter: params => `${params[0].axisValue} 时段<br />${params[0].marker}车位利用率 ${params[0].value}%`
                 }),
                 grid: grid({ left: 2, right: 6, top: 24, bottom: 0 }),
-                xAxis: categoryAxis(DAY_CATS, { axisLabel: axisLabel({ fontSize: 11, interval: 0 }) }),
+                xAxis: categoryAxis(this.slotObservations.map(item => item.periodLabel), { axisLabel: axisLabel({ fontSize: 11, interval: 0 }) }),
                 yAxis: valueAxis({
                     max: 100,
                     interval: 20,

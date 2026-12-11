@@ -72,13 +72,9 @@
 
 <script>
 import EChartMixin from '@/views/screen/mixins/echarts'
+import { getReservationRecords } from '@/api/screen/freight'
 import { axisLabel, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
-import { seededRandom } from '../../utils'
-
-// 堆场县市区占比详情二级页：接口未就绪，用明细清单点击行派生的确定性假数据搭建页面
 const LEVEL_COLORS = { 高: '#d84545', 中: '#e6822a', 低: '#14a06e' }
-const LEVEL_POOL = ['高', '中', '低']
-const YARD_POOL = ['北仑三期集装箱堆场', '梅山保税港区堆场', '甬舟联运堆场', '镇海石化堆场', '大榭中油燃料堆场', '北仑第二集装箱堆场', '宁波梅山保税堆场', '宁海强蛟港区堆场']
 
 export default {
     name: 'YardRegionDetail',
@@ -91,64 +87,77 @@ export default {
         }
     },
     data() {
-        const random = seededRandom(this.row.regionName + 'yd')
-        // 区县口径假数据：堆场数 3~8、箱区容量 20~60 万TEU、平均空箱率 38%~55%
-        const yardCount = 3 + Math.floor(random() * 6)
-        const capacityWan = (20 + random() * 40).toFixed(0)
-        const emptyRate = (38 + random() * 17).toFixed(1) + '%'
-        const reservation = 80 + Math.floor(random() * 240)
-        const occupiedWan = (Number(capacityWan) * (1 - parseFloat(emptyRate) / 100)).toFixed(0)
-        const share = (8 + random() * 10).toFixed(1) + '%'
-        // 本区县堆场清单：点击行置顶，其余从堆场池取（同区县）
-        const names = [this.row.name, ...YARD_POOL.filter(name => name !== this.row.name).slice(0, 5)]
-        const yards = names.map((name, index) => {
-            const capacity = 2000 + Math.floor(random() * 10000)
-            return [
-                name,
-                this.row.regionName || '-',
-                capacity.toLocaleString(),
-                (80 + Math.floor(random() * 240)).toLocaleString(),
-                (35 + random() * 30).toFixed(1) + '%',
-                index === 0 && LEVEL_POOL.includes(this.row.level) ? this.row.level : LEVEL_POOL[Math.floor(random() * 3)]
-            ]
+        const records = this.row.records || []
+        const region = records.filter(item => item.regionCode && item.regionCode === this.row.regionCode)
+        const sum = (rows, field) => rows.reduce((total, item) => total + Number(item[field] || 0), 0)
+        const capacity = sum(region, 'capacity')
+        const occupied = sum(region, 'occupied')
+        const emptyBoxes = region.every(item => item.emptyBoxCount != null) ? sum(region, 'emptyBoxCount') : null
+        const reservation = sum(region, 'reservationCount')
+        const rate = emptyBoxes != null && occupied > 0 ? (emptyBoxes / occupied * 100).toFixed(1) + '%' : '-'
+        const share = records.length && !this.row.isRegionScoped ? (region.length / records.length * 100).toFixed(1) + '%' : '-'
+        const groups = {}
+        records.forEach(item => {
+            if (!item.regionCode) return
+            if (!groups[item.regionCode]) groups[item.regionCode] = []
+            groups[item.regionCode].push(item)
         })
         return {
+            reservationMonths: [],
+            reservationValues: [],
             kpis: [
-                { label: '本区县堆场数', value: String(yardCount), unit: ' 个' },
-                { label: '箱区容量', value: capacityWan, unit: ' 万TEU' },
+                { label: '本区县堆场数', value: region.length, unit: ' 个' },
+                { label: '箱区容量', value: (capacity / 10000).toFixed(2), unit: ' 万TEU' },
                 { label: '今日预约', value: reservation.toLocaleString(), unit: ' 单' },
-                { label: '平均空箱率', value: emptyRate, unit: '' }
+                { label: '平均空箱率', value: rate, unit: '' }
             ],
             kvList: [
                 { label: '堆场', value: this.row.name || '-' },
-                { label: '堆场数', value: `${yardCount} 个` },
+                { label: '堆场数', value: `${region.length} 个` },
                 { label: '所在区县', value: this.row.regionName || '-' },
-                { label: '箱区容量', value: `${capacityWan} 万TEU` },
-                { label: '当前在场', value: `${occupiedWan} 万TEU` },
-                { label: '平均空箱率', value: emptyRate },
+                { label: '箱区容量', value: `${(capacity / 10000).toFixed(2)} 万TEU` },
+                { label: '当前在场', value: `${(occupied / 10000).toFixed(2)} 万TEU` },
+                { label: '平均空箱率', value: rate },
                 { label: '今日预约', value: `${reservation.toLocaleString()} 单` },
                 { label: '占全市堆场', value: share },
-                { label: '统计时间', value: '2026-11-11 08:00' },
+                { label: '统计时间', value: this.row.recordDate || '-' },
                 { label: '数据来源', value: '易港通 · 堆场备案库' }
             ],
             columns: ['堆场名称', '所在区县', '箱区容量(TEU)', '今日预约', '空箱率', '饱和等级'],
-            yards,
+            yards: region.map(item => [item.name || '-', item.regionName || '-', item.capacity == null ? '-' : Number(item.capacity).toLocaleString(), item.reservationCount == null ? '-' : Number(item.reservationCount).toLocaleString(), Number(item.occupied) > 0 && item.emptyBoxCount != null ? (Number(item.emptyBoxCount) / Number(item.occupied) * 100).toFixed(1) + '%' : '-', ({ high: '高', medium: '中', low: '低' })[item.saturationLevel] || '-']),
             regionColumns: ['区县', '堆场数', '箱区容量(万TEU)', '平均空箱率'],
-            // 各区县预约与空箱率：原型同款假数据
-            regions: [
-                ['海曙区', '6', '11.1', '54.0%'],
-                ['江北区', '7', '3.7', '55.3%'],
-                ['北仑区', '3', '0.3', '44.7%'],
-                ['鄞州区', '5', '12.9', '47.1%'],
-                ['慈溪市', '11', '4.8', '57.8%'],
-                ['奉化区', '2', '9.4', '40.5%']
-            ]
+            regions: Object.values(groups).map(items => {
+                const c = sum(items, 'capacity')
+                const count = sum(items, 'occupied')
+                return [items[0].regionName || '-', items.length, (c / 10000).toFixed(2), items.every(item => item.emptyBoxCount != null) && count > 0 ? (sum(items, 'emptyBoxCount') / count * 100).toFixed(1) + '%' : '-']
+            })
         }
     },
     mounted() {
         this.initChartScheduled(this.$refs.chart, () => this.renderChart())
+        this.loadReservationTrend()
     },
     methods: {
+        async loadReservationTrend() {
+            if (!this.row.regionCode || !this.row.recordDate) return
+            const end = new Date(this.row.recordDate + 'T00:00:00Z')
+            const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1))
+            end.setUTCDate(end.getUTCDate() + 1)
+            try {
+                const rows = await getReservationRecords({ type: 'yard', regionCode: this.row.regionCode, dataVersion: this.row.dataVersion, dateFrom: start.toISOString().slice(0, 10), dateTo: end.toISOString().slice(0, 10) })
+                if (!rows.length) return
+                const counts = {}
+                rows.forEach(item => {
+                    if (item.recordDate) {
+                        const month = String(item.recordDate).slice(0, 7)
+                        counts[month] = (counts[month] || 0) + 1
+                    }
+                })
+                this.reservationMonths = Object.keys(counts).sort()
+                this.reservationValues = this.reservationMonths.map(month => counts[month])
+                this.renderChart()
+            } catch (err) { console.warn('[甬港畅通] 区县预约趋势查询失败', err) }
+        },
         gridStyleOf(count) {
             return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
         },
@@ -157,15 +166,8 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            const random = seededRandom(this.row.regionName + 'month')
-            const months = []
-            const base = new Date()
-            for (let i = 11; i >= 0; i--) {
-                const date = new Date(base.getFullYear(), base.getMonth() - i, 1)
-                months.push(`${String(date.getFullYear()).slice(2)}-${String(date.getMonth() + 1).padStart(2, '0')}`)
-            }
-            // 月预约量 1,000~1,500 单区间波动
-            const values = months.map((month, index) => 1000 + Math.floor(seededRandom(this.row.regionName + 'm' + index)() * 500))
+            const months = this.reservationMonths
+            const values = this.reservationValues
             this.chart.setOption({
                 animationDuration: 600,
                 tooltip: tooltip({
