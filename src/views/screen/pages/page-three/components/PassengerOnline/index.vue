@@ -77,7 +77,7 @@
             :active-key="activeTopic"
             @select="handleTopicSelect"
         />
-        <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" />
+        <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" show-detail />
         <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :year="capacityYear" />
         <BikeEnterpriseDialog ref="bikeEnterprises" />
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" />

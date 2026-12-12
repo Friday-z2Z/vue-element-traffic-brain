@@ -982,6 +982,7 @@ export async function loadWarnings(month) {
         rankings,
         registration,
         events: events.map(row => ({
+            ...row,
             plate: textOrDash(row.plate),
             company: textOrDash(row.enterpriseName),
             enterpriseId: row.enterpriseId || '',

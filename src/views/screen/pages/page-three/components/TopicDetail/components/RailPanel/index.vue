@@ -11,8 +11,8 @@
                     <div
                         v-for="tab in baseTabs"
                         :key="tab.key"
-                        :class="['rail-panel__stat', { 'is-active': baseTab === tab.key }]"
-                        @click="baseTab = tab.key"
+                        :class="['rail-panel__stat', { 'is-active': baseTab === tab.key, 'is-static': tab.key === 'company' }]"
+                        @click="tab.key !== 'company' && (baseTab = tab.key)"
                     >
                         <span class="rail-panel__stat-label">{{ tab.label }}</span>
                         <div class="rail-panel__stat-value">
@@ -118,7 +118,7 @@
                             {{ metricView.value }}<em>{{ metricView.unit }}</em>
                         </div>
                     </div>
-                    <div class="rail-panel__metric-deltas">
+                    <div v-if="metricTab !== 'length'" class="rail-panel__metric-deltas">
                         <span :class="{ 'is-down': !metricView.momUp }">环比 <b>{{ metricView.mom }}</b></span>
                         <span :class="{ 'is-down': !metricView.yoyUp }">同比 <b>{{ metricView.yoy }}</b></span>
                     </div>
@@ -387,7 +387,7 @@ export default {
         return {
             MONTH_LABELS,
             topicState,
-            baseTab: 'company',
+            baseTab: 'train',
             baseMonth: currentMonth(),
             metricTab: 'volume',
             metricMonth: currentMonth(),
@@ -465,7 +465,7 @@ export default {
         baseTabs() {
             const cap = this.capacity || {}
             return [
-                { key: 'company', label: '企业数', value: fmt(cap.enterpriseCount, ''), unit: '家' },
+                { key: 'company', label: '企业数', value: 1, unit: '家' },
                 { key: 'train', label: '列车数', value: fmt(cap.trainCount, ''), unit: '列' },
                 { key: 'staff', label: '从业人员', value: fmt(cap.staff && cap.staff.totalCount, ''), unit: '人' },
                 { key: 'line', label: '线路条数', value: fmt(cap.lineCount, ''), unit: '条' }
@@ -533,22 +533,22 @@ export default {
             const month = (op.month || this.metricMonth || '').slice(0, 7)
             const year = month.slice(0, 4)
             const series = this.monthSeries[year] || {}
-            const metric = op[this.metricTab] || {}
+            const metric = (this.metricTab === 'volume' ? op.passengerVolume : op[this.metricTab]) || {}
             const pick = (index, tab) => {
                 const key = `${year}-${String(index + 1).padStart(2, '0')}`
                 const row = series[key]
-                return row && row[tab] ? num(row[tab].value) : null
+                return row && row[tab] ? num(tab === 'length' ? row[tab].totalLengthKm : row[tab].value) : null
             }
             const pickRatio = (index, tab) => {
                 const key = `${year}-${String(index + 1).padStart(2, '0')}`
                 const row = series[key]
                 return row && row[tab] ? num(row[tab].chainRatio) : null
             }
-            const bar = MONTH_LABELS.map((_, index) => pick(index, this.metricTab)).map((v) => (v === null ? 0 : v))
-            const line = MONTH_LABELS.map((_, index) => pickRatio(index, this.metricTab)).map((v) => (v === null ? 0 : v))
+            const bar = MONTH_LABELS.map((_, index) => pick(index, this.metricTab))
+            const line = MONTH_LABELS.map((_, index) => pickRatio(index, this.metricTab))
             return {
                 label: metric.name || { volume: '客运量', intensity: '客流强度', length: '线路长度' }[this.metricTab],
-                value: fmt(metric.value),
+                value: fmt(this.metricTab === 'length' ? metric.totalLengthKm : metric.value),
                 unit: metric.unit || (this.metricTab === 'length' ? 'km' : ''),
                 mom: pct(metric.chainRatio),
                 yoy: pct(metric.yearOnYear),
@@ -706,7 +706,7 @@ export default {
                 if (!res || !res.month) return
                 const key = String(res.month).slice(0, 7)
                 series[key] = {
-                    volume: res.volume || null,
+                    volume: res.passengerVolume || null,
                     intensity: res.intensity || null,
                     length: res.length || null
                 }
