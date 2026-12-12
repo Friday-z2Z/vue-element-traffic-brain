@@ -338,6 +338,13 @@ function gradeLabel(code) {
 export async function loadDrivingSchool(year) {
     const board = pickBoard(await getDrivingSchoolsOverview(clean({ year: yearOf(year) })).catch(() => null))
     const overview = (board && board.overview) || {}
+    const rows = details(board)
+    rows.forEach(row => rememberRegion(row.regionCode, row.regionName))
+    // 区县名称优先取本批次明细里的 regionName，避免兜底显示成地区代码
+    const namesByCode = {}
+    rows.forEach(row => {
+        if (row.regionCode && row.regionName) namesByCode[String(row.regionCode)] = row.regionName
+    })
     const levels = dist(board, 'grade').map(item => ({
         key: item.dimension,
         label: gradeLabel(item.dimension),
@@ -347,14 +354,42 @@ export async function loadDrivingSchool(year) {
     return {
         total: countText(board ? overview.total : null),
         levels,
+        regions: dist(board, 'regionCode').map(item => ({
+            name: item.dimensionLabel || namesByCode[String(item.dimension)] || regionLabel(item.dimension),
+            value: plainNumber(item.total) || 0
+        })).filter(item => item.value > 0),
+        // 区县学员数：regionCode 分组行里同样带了 studentCount 合计
+        regionStudents: dist(board, 'regionCode').map(item => ({
+            name: item.dimensionLabel || namesByCode[String(item.dimension)] || regionLabel(item.dimension),
+            value: plainNumber(item.studentCount) || 0
+        })).filter(item => item.value > 0),
         indicators: {
             coach: countText(board ? overview.coachCount : null),
             car: countText(board ? overview.vehicleCount : null),
             site: countText(board ? overview.siteCount : null),
             student: countText(board ? overview.studentCount : null)
         },
-        companies: details(board).map(schoolRecord)
+        companies: rows.map(schoolRecord)
     }
+}
+
+// 驾培学员变化趋势：SNAPSHOT 口径每年一期批次，按年份逐次查询后拼成
+// 近七年（endYear-6 ~ endYear）学员总数序列，只保留有数据的年份。
+export async function loadDrivingStudentTrend(endYear) {
+    const end = yearOf(endYear) || new Date().getFullYear()
+    const years = []
+    for (let year = end - 6; year <= end; year++) years.push(year)
+    const boards = await Promise.all(years.map(year =>
+        getDrivingSchoolsOverview(clean({ year }))
+            .then(res => pickBoard(res))
+            .catch(() => null)
+    ))
+    return years
+        .map((year, index) => {
+            const overview = (boards[index] && boards[index].overview) || {}
+            return { year, value: plainNumber(overview.studentCount) }
+        })
+        .filter(item => item.value !== null)
 }
 
 function schoolRecord(row) {
