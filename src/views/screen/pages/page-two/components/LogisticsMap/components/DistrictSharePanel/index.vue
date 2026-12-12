@@ -1,8 +1,5 @@
 <template>
     <ScreenPanel fill class="district-share" title="各区县场地占比情况" :body-padding="14">
-        <template #extra>
-            <button type="button" class="logistics-drill-entry" @click="$emit('drill', { kind: 'district', initialTab: activeKey })">查看详情&gt;</button>
-        </template>
         <div class="district-share__tabs">
             <button
                 v-for="tab in tabs"
@@ -14,7 +11,7 @@
         </div>
 
         <!-- 遮罩只盖图表区，面板标题与页签保持可见 -->
-        <div v-loading="loading" class="district-share__body">
+        <div v-loading="loading" class="district-share__body logistics-hotspot" role="button" tabindex="0" aria-label="查看区县场站占比详情" @click="$emit('drill', { kind: 'district', initialTab: activeKey })" @keydown.enter.prevent="$emit('drill', { kind: 'district', initialTab: activeKey })" @keydown.space.prevent="$emit('drill', { kind: 'district', initialTab: activeKey })">
             <template v-if="current.items.length">
                 <div class="district-share__chart">
                     <Pie3DChart :data="chartData" :distance="130" unit="" />

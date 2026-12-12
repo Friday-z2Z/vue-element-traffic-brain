@@ -1,12 +1,8 @@
 <template>
     <ScreenPanel fill class="turnover-analysis" title="周转量分析" :body-padding="14">
-        <template #extra>
-            <span class="turnover-analysis__subtitle">公路/水路年度周转量对比</span>
-            <button type="button" class="logistics-drill-entry" @click="$emit('drill', { kind: 'turnover' })">查看分析&gt;</button>
-        </template>
 
         <!-- 遮罩只盖内容区，面板标题与副标题保持可见 -->
-        <div v-loading="loading" class="turnover-analysis__loading">
+        <div v-loading="loading" class="turnover-analysis__loading logistics-hotspot" role="button" tabindex="0" aria-label="查看周转量分析详情" @click="$emit('drill', { kind: 'turnover' })" @keydown.enter.prevent="$emit('drill', { kind: 'turnover' })" @keydown.space.prevent="$emit('drill', { kind: 'turnover' })">
             <div class="turnover-analysis__stats">
                 <div v-for="(item, index) in stats" :key="item.key" class="turnover-analysis__stat">
                     <span :class="['turnover-analysis__icon', { 'is-alt': index === 1 }]">

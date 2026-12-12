@@ -19,6 +19,7 @@
     </ScreenDialog>
 </template>
 <script>
+import { WARNING_TYPE_NAMES as TYPE_NAMES } from '../warningTypeNames'
 import FreightExportButton from './FreightExportButton'
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
@@ -27,7 +28,6 @@ import { getSupplyDemand, getWarningsOverview, getPortRecords } from '@/api/scre
 import { pickData, toNum, formatNumberOrDash, hasValue, getBusinessYear } from '../../utils'
 
 // 预警类型编码 → 中文名（与 WarningOverview 同口径）
-const TYPE_NAMES = { fatigue: '疲劳驾驶', license: '资质预警', speeding: '超速', qualification: '经营许可证到期', operation: '违规营运' }
 const STATUS_NAMES = { pending: '待处置', processing: '处理中', disposed: '已处置', handled: '已处理', overdue: '已逾期' }
 const LEVEL_NAMES = { high: '高', medium: '中', low: '低' }
 

@@ -68,17 +68,12 @@ export default {
     height: 100%;
 }
 
-::v-deep .logistics-drill-entry {
-    flex: 0 0 auto;
-    margin-left: 12px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: $screen-blue;
-    font-size: 13px;
-    white-space: nowrap;
+::v-deep .logistics-hotspot {
     cursor: pointer;
 
-    &:hover { color: #1c91ea; }
+    &:focus-visible {
+        outline: 2px solid #1c91ea;
+        outline-offset: -2px;
+    }
 }
 </style>

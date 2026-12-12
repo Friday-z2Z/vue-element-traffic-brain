@@ -141,7 +141,7 @@ export default {
             roadType: 'expressway',
             roadTypes,
             overviewVersion: 0,
-            excellenceVersion: 0,
+            roadConditionVersion: 0,
             bridgeVersion: 0,
             // 初始骨架：卡片/文案保留，数值置空，接口无数据时模块不消失
             viewData: {
@@ -165,7 +165,7 @@ export default {
         roadType() {
             // maintenance/overview 支持 roadType，会透传给 inspections/roadAssessments/bridgePlans
             this.fetchOverview()
-            this.fetchExcellence()
+            this.fetchRoadCondition()
             this.fetchBridgeRows()
         },
         regionCode() {
@@ -175,7 +175,7 @@ export default {
     },
     created() {
         this.fetchOverview()
-        this.fetchExcellence()
+        this.fetchRoadCondition()
         this.fetchBridgeRows()
     },
     methods: {
@@ -188,7 +188,6 @@ export default {
             }).then((res) => {
                 if (version !== this.overviewVersion) return
                 const data = res.data || {}
-                this.viewData.indicators = buildIndicators(data.overview, data.indexChangePoints)
                 const bridge = this.viewData.bridge
                 bridge.stats = buildBridgeStats(data.bridgePlans)
                 // 周期为查询范围，不代表来源报表的数据周期。
@@ -196,13 +195,18 @@ export default {
                 bridge.updated = (res.meta && res.meta.asOfDate) || ''
             }).catch(() => {})
         },
-        fetchExcellence() {
-            const version = ++this.excellenceVersion
+        fetchRoadCondition() {
+            const version = ++this.roadConditionVersion
             getMaintenanceOverview({ roadType: this.roadType }).then((res) => {
-                if (version !== this.excellenceVersion) return
-                this.viewData.excellence = buildExcellence((res.data || {}).roadAssessments)
+                if (version !== this.roadConditionVersion) return
+                const data = res.data || {}
+                this.viewData.indicators = buildIndicators(data.overview, data.indexChangePoints)
+                this.viewData.excellence = buildExcellence(data.roadAssessments)
             }).catch(() => {
-                if (version === this.excellenceVersion) this.viewData.excellence = buildExcellence(null)
+                if (version === this.roadConditionVersion) {
+                    this.viewData.indicators = buildIndicators(null, null)
+                    this.viewData.excellence = buildExcellence(null)
+                }
             })
         },
         fetchBridgeRows() {
