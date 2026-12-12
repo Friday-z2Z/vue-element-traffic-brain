@@ -16,6 +16,7 @@ import {
     getRepairEnterprisesOverview,
     getRepairEvaluationsOverview,
     getRepairPractitionersOverview,
+    getRepairVehicleTypesOverview,
     getRepairWasteOverview,
     getStations,
     getStationsOverview,
@@ -101,6 +102,11 @@ const STAFF_COLOR = {
     clerk: '#f5a623',
     other: '#8ecae6',
     inspector: '#22c7a5'
+}
+const VEHICLE_TYPE = {
+    accident: { name: '事故车辆', color: '#EF4F6D' },
+    exhaust: { name: '尾气治理', color: '#2D87FF' },
+    other: { name: '其他', color: '#9CCBFF' }
 }
 const HOLIDAY_MODE = {
     road: { name: '公路', color: '#8B5CF6' },
@@ -642,6 +648,34 @@ export async function loadRepairEvaluation(params) {
         trend: trend.map(item => plainNumber(item.score)).filter(item => item !== null),
         labels: trend.map(item => String(item.dimension || ''))
     }
+}
+
+// 维修车辆类型分布：月份口径的事故车辆/尾气治理/其他维修辆次，
+// 供「维修车辆数-维修车辆类型」饼图按月联动查询。
+// 同时返回年内有数据的最新月份（grain=month 趋势的最后一个点），
+// 供页面把默认月份对齐到实际批次月份，避免默认当前月无快照导致整图空白。
+export async function loadRepairVehicleTypes(month) {
+    const year = yearOf(month)
+    const [monthRes, trendRes] = await Promise.all([
+        getRepairVehicleTypesOverview(clean({ year, month: monthOf(month) })).catch(() => null),
+        getRepairVehicleTypesOverview(clean({ year, grain: 'month' })).catch(() => null)
+    ])
+    const board = pickBoard(monthRes)
+    const types = dist(board, 'vehicleType').map((item, index) => {
+        const meta = VEHICLE_TYPE[item.dimension]
+        return {
+            name: meta ? meta.name : item.dimension || '-',
+            value: plainNumber(item.vehicleCount) || 0,
+            unit: '辆次',
+            color: meta ? meta.color : colorAt(index)
+        }
+    }).filter(item => item.value !== null)
+    const latest = ((pickBoard(trendRes) && pickBoard(trendRes).trend) || [])
+        .map(item => String(item.dimension || ''))
+        .filter(dim => /^\d{4}-\d{2}$/.test(dim))
+        .sort()
+        .pop() || null
+    return { types, latest }
 }
 
 export async function loadRepairStaff(month) {

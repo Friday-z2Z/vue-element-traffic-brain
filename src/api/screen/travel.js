@@ -84,6 +84,10 @@ export function getRepairWasteOverview(params) {
     return get('/v1/travel/repair-waste/overview', params)
 }
 
+export function getRepairVehicleTypesOverview(params) {
+    return get('/v1/travel/repair-vehicle-types/overview', params)
+}
+
 export function getTravelCapacityOverview(params) {
     return get('/v1/travel/capacity/overview', params)
 }

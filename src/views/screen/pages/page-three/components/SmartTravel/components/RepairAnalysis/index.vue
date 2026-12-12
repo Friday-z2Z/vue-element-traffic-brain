@@ -5,22 +5,18 @@
                 <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__select">
                     <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="repair-analysis__select" />
+                <ScreenSegmenter
+                    v-model="dataType"
+                    :options="dataTypeOptions"
+                    variant="flat"
+                    track-bg="#fff"
+                    track-border="1px solid #BCDAFF"
+                    track-radius="4px"
+                    track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
+                    class="repair-analysis__data-tabs"
+                />
             </ScreenFilterBar>
         </template>
-
-        <div class="repair-analysis__data-tabs-row">
-            <ScreenSegmenter
-                v-model="dataType"
-                :options="dataTypeOptions"
-                variant="flat"
-                track-bg="#fff"
-                track-border="1px solid #BCDAFF"
-                track-radius="4px"
-                track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
-                class="repair-analysis__data-tabs"
-            />
-        </div>
 
         <div class="repair-analysis__summary">
             <div class="repair-analysis__total is-clickable" @click="$emit('open-list')">
@@ -63,7 +59,16 @@
                 class="repair-analysis__chart-tabs"
             />
             <ScreenFilterBar class="repair-analysis__period-bar">
-                <el-select v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__period">
+                <ScreenDatePicker
+                    v-if="dataType === 'vehicle' && chartType === 'vehicleType'"
+                    v-model="vehicleMonth"
+                    type="month"
+                    format="yyyy年M月"
+                    :clearable="false"
+                    :editable="false"
+                    class="repair-analysis__month"
+                />
+                <el-select v-else v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__period">
                     <el-option label="月度" value="month" />
                     <el-option label="年度" value="year" />
                 </el-select>
@@ -71,7 +76,7 @@
         </div>
 
         <div v-if="chartType === 'trend'" class="repair-analysis__trend">
-            <RepairTrendChart :values="trend" :months="trendLabels" height="100%" />
+            <RepairTrendChart :values="trend" :months="trendLabels" fit-axis :show-label="false" height="100%" />
         </div>
         <div v-else class="repair-analysis__waste">
             <div class="repair-analysis__waste-chart">
@@ -94,13 +99,11 @@ import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
 import {
-    repairVehicleTotal,
-    repairVehicleLevels,
     repairVehicleTrend,
     repairVehicleTypes
 } from './data'
-import { getCurrentYear } from '@/views/screen/utils/date'
-import { loadRepairEnterprises } from '../../../../travel/query'
+import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
+import { loadRepairEnterprises, loadRepairVehicleTypes } from '../../../../travel/query'
 
 export default {
     name: 'RepairAnalysis',
@@ -125,11 +128,9 @@ export default {
                 ]
             },
             vehicleData: {
-                total: repairVehicleTotal,
-                levels: repairVehicleLevels,
                 trend: repairVehicleTrend,
                 pie: repairVehicleTypes,
-                pieUnit: '辆',
+                pieUnit: '辆次',
                 chartOptions: [
                     { value: 'trend', label: '数量趋势图' },
                     { value: 'vehicleType', label: '维修车辆类型' }
@@ -137,7 +138,9 @@ export default {
             },
             chartType: 'trend',
             city: 'all',
-            year: getCurrentYear(),
+            vehicleMonth: getCurrentMonth(),
+            vehicleMonthAligning: false,
+            vehicleMonthAligned: false,
             period: 'month',
             cityOptions: [
                 { label: '全大市', value: 'all' },
@@ -151,17 +154,23 @@ export default {
             return this.dataType === 'vehicle' ? this.vehicleData : this.enterpriseData
         },
         total() {
-            return this.currentData.total
+            // 汇总行固定为维修企业口径（含样板店数），不随「汽修企业数/维修车辆数」页签切换
+            return this.enterpriseData.total
         },
         levels() {
-            return this.currentData.levels
+            return this.enterpriseData.levels
         },
         trend() {
             return this.currentData.trend
         },
         trendLabels() {
             const labels = this.currentData.trendLabels
-            return labels && labels.length ? labels : ['1月', '2月', '3月', '4月', '5月', '6月', '7月']
+            const list = labels && labels.length ? labels : ['1月', '2月', '3月', '4月', '5月', '6月', '7月']
+            // 仿照从业人员月度趋势：批次月份 2026-11 显示为 11月
+            return list.map(label => {
+                const matched = String(label || '').match(/(?:^|-)(0?[1-9]|1[0-2])$/)
+                return matched ? `${Number(matched[1])}月` : String(label)
+            })
         },
         pieData() {
             return this.currentData.pie
@@ -181,11 +190,18 @@ export default {
         }
     },
     watch: {
-        year() {
-            this.load()
-        },
-        dataType() {
+        dataType(value) {
             this.chartType = 'trend'
+            if (value === 'vehicle') this.loadVehiclePie()
+        },
+        chartType(value) {
+            // 维修车辆数-维修车辆类型：联动日期组件为月份选择器，切到该视图时按当前月份加载
+            if (this.dataType === 'vehicle' && value === 'vehicleType') this.loadVehiclePie()
+        },
+        vehicleMonth() {
+            // 程序自动对齐到数据批次月份时不再触发重复请求
+            if (this.vehicleMonthAligning) return
+            this.loadVehiclePie()
         }
     },
     created() {
@@ -193,7 +209,7 @@ export default {
     },
     methods: {
         async load() {
-            const data = await loadRepairEnterprises(this.year).catch(() => null)
+            const data = await loadRepairEnterprises(getCurrentYear()).catch(() => null)
             const total = {
                 label: '维修企业总数',
                 value: data ? data.total : '-',
@@ -209,6 +225,26 @@ export default {
                 trend: data ? data.trend : [],
                 trendLabels: data ? data.trendLabels : [],
                 pie: data ? data.wasteTypes : []
+            }
+        },
+        async loadVehiclePie() {
+            const result = await loadRepairVehicleTypes(this.vehicleMonth).catch(() => null)
+            if (!result) return
+            // 首次进入时默认月份可能没有快照批次，对齐到年内最新有数据的月份
+            // （与学时阶段申报口径一致）；之后用户自选空月份则正常留白。
+            if (!this.vehicleMonthAligned && !result.types.length && result.latest && result.latest !== this.vehicleMonth) {
+                this.vehicleMonthAligned = true
+                this.vehicleMonthAligning = true
+                this.vehicleMonth = result.latest
+                this.$nextTick(() => {
+                    this.vehicleMonthAligning = false
+                })
+                return
+            }
+            this.vehicleMonthAligned = true
+            this.vehicleData = {
+                ...this.vehicleData,
+                pie: result.types
             }
         }
     }

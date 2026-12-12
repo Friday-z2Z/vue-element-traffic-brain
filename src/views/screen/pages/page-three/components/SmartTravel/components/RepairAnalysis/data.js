@@ -21,25 +21,10 @@ export const wasteTypes = [
     { name: '其他', value: 149, unit: '吨', color: '#F5A623' }
 ]
 
-export const repairVehicleTotal = {
-    label: '维修车辆数',
-    value: '5860',
-    unit: '辆',
-    sampleLabel: '新能源',
-    sampleValue: '860',
-    sampleUnit: '辆'
-}
-
-export const repairVehicleLevels = [
-    { key: 'small', label: '小型车', value: 3560, color: '#117BF4' },
-    { key: 'truck', label: '货车', value: 1500, color: '#5AA6FF' },
-    { key: 'bus', label: '大中型客车', value: 800, color: '#9CCBFF' }
-]
-
 export const repairVehicleTrend = [42, 31, 28, 66, 48, 88, 61]
 
 export const repairVehicleTypes = [
-    { name: '小型客车', value: 3560, unit: '辆', color: '#117BF4' },
-    { name: '货车', value: 1500, unit: '辆', color: '#22C7A5' },
-    { name: '大中型客车', value: 800, unit: '辆', color: '#F5A623' }
+    { name: '事故车辆', value: 3207, unit: '辆次', color: '#EF4F6D' },
+    { name: '尾气治理', value: 1866, unit: '辆次', color: '#2D87FF' },
+    { name: '其他', value: 757, unit: '辆次', color: '#9CCBFF' }
 ]
