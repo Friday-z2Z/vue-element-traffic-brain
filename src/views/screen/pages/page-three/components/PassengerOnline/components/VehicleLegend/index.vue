@@ -1,44 +1,50 @@
 <template>
     <div
         class="vehicle-legend"
+        :class="{ 'is-collapsed': !expanded }"
         :style="legendStyle"
         @click.stop
         @mousedown.stop
         @touchstart.stop
         @dblclick.stop
     >
-        <div class="vehicle-legend__title">客运车辆</div>
-        <div class="vehicle-legend__items">
-            <template v-for="item in visibleItems">
-                <div :key="item.key" class="vehicle-legend__item">
-                    <el-checkbox
-                        v-model="item.checked"
-                        :indeterminate="item.indeterminate"
-                        @change="handleParentChange(item)"
-                    />
-                    <!-- 客运船舶模式：圆点 / 三角 (AIS) 图标 -->
-                    <i
-                        v-if="item.shape"
-                        :class="['vehicle-legend__shape', `is-${item.shape}`]"
-                        :style="shapeStyle(item)"
-                    />
-                    <span class="vehicle-legend__label">{{ item.label }}</span>
-                </div>
-                <!-- 树模式：除公交车外带子节点的项均展开（公交车子节点仅公交车 tab 展示） -->
-                <div
-                    v-for="child in visibleChildren(item)"
-                    :key="`${item.key}-${child.key}`"
-                    class="vehicle-legend__item is-child"
-                >
-                    <el-checkbox v-model="child.checked" @change="handleChildChange(item)" />
-                    <span class="vehicle-legend__label">{{ child.label }}</span>
-                </div>
-            </template>
-        </div>
-        <div class="vehicle-legend__search">
-            <el-input v-model="keyword" size="mini" :placeholder="activeKey === 'shared-bike' ? '车辆编号/运营平台' : '请输入车牌号/企业名称'" clearable @keyup.enter.native="handleSearch" />
-            <el-button type="primary" size="mini" :loading="searching" @click="handleSearch">查询</el-button>
-        </div>
+        <button v-if="!expanded" type="button" class="vehicle-legend__trigger" @click="expanded = true"><i class="el-icon-map-location" /><span>图层</span></button>
+        <template v-else>
+            <button type="button" class="vehicle-legend__close" aria-label="收起图层" @click="expanded = false">×</button>
+            <div class="vehicle-legend__title">客运车辆</div>
+            <div class="vehicle-legend__items">
+                <template v-for="item in visibleItems">
+                    <div :key="item.key" class="vehicle-legend__item">
+                        <el-checkbox
+                            v-model="item.checked"
+                            :indeterminate="item.indeterminate"
+                            @change="handleParentChange(item)"
+                        />
+                        <!-- 客运船舶模式：圆点 / 三角 (AIS) 图标 -->
+                        <i
+                            v-if="item.shape"
+                            :class="['vehicle-legend__shape', `is-${item.shape}`]"
+                            :style="shapeStyle(item)"
+                        />
+                        <i v-else class="vehicle-legend__dot" :style="{ backgroundColor: item.color }" />
+                        <span class="vehicle-legend__label">{{ item.label }}</span>
+                    </div>
+                    <!-- 树模式：除公交车外带子节点的项均展开（公交车子节点仅公交车 tab 展示） -->
+                    <div
+                        v-for="child in visibleChildren(item)"
+                        :key="`${item.key}-${child.key}`"
+                        class="vehicle-legend__item is-child"
+                    >
+                        <el-checkbox v-model="child.checked" @change="handleChildChange(item)" />
+                        <span class="vehicle-legend__label">{{ child.label }}</span>
+                    </div>
+                </template>
+            </div>
+            <div class="vehicle-legend__search">
+                <el-input v-model="keyword" size="mini" :placeholder="activeKey === 'shared-bike' ? '车辆编号/运营平台' : '请输入车牌号/企业名称'" clearable @keyup.enter.native="handleSearch" />
+                <el-button type="primary" size="mini" :loading="searching" @click="handleSearch">查询</el-button>
+            </div>
+        </template>
     </div>
 </template>
 
@@ -115,6 +121,7 @@ export default {
         return {
             items: this.buildItems(this.activeKey),
             keyword: '',
+            expanded: false,
             // 查询请求 loading：请求期间查询按钮转圈
             searching: false,
             bikeRequest: 0,

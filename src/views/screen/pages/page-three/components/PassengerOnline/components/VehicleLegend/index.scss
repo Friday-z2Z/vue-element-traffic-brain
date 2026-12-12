@@ -3,8 +3,8 @@
     bottom: 128px;
     z-index: 1000;
     box-sizing: border-box;
-    width: 300px;
-    padding: 14px 16px 12px;
+    width: 260px;
+    padding: 14px 16px;
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
@@ -12,10 +12,46 @@
     transition: left 0.32s ease;
 
     &__title {
-        margin-bottom: 8px;
-        font-size: 18px;
+        margin-bottom: 4px;
+        font-size: 15px;
         font-weight: 700;
         color: #1b2438;
+    }
+
+    &.is-collapsed {
+        width: auto;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    &__trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 17px;
+        background: #fff;
+        box-shadow: 0 4px 10px rgba(36, 60, 96, 0.14);
+        color: #1b2438;
+        font-size: 14px;
+        cursor: pointer;
+
+        i { color: #2f6bff; font-size: 16px; }
+    }
+
+    &__close {
+        position: absolute;
+        top: 6px;
+        right: 10px;
+        border: 0;
+        background: none;
+        color: #8ea2bd;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
     }
 
     &__items {
@@ -26,7 +62,7 @@
     &__item {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         height: 24px;
 
         ::v-deep .el-checkbox {
@@ -66,28 +102,36 @@
 
     &__label {
         font-size: 14px;
-        color: #243c60;
+        color: #1b3a63;
         white-space: nowrap;
     }
 
     &__search {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         margin-top: 12px;
 
         ::v-deep .el-input__inner {
             height: 30px;
             line-height: 30px;
-            border-color: #bcdaff;
+            padding: 0 8px;
+            border-color: #b9d4f5;
+            border-radius: 6px;
+            color: #1b3a63;
             font-size: 12px;
         }
 
+        ::v-deep .el-input { min-width: 0; }
+
         ::v-deep .el-button--primary {
-            flex: 0 0 60px;
+            flex: none;
             height: 30px;
-            padding: 0;
-            font-size: 12px;
+            padding: 0 12px;
+            border-color: #1b6fd0;
+            border-radius: 6px;
+            background: #1b6fd0;
+            font-size: 13px;
         }
     }
 }

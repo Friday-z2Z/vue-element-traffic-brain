@@ -151,19 +151,23 @@
             </template>
         </ScreenDualColumn>
 
-        <div v-if="!activeTopic" class="passenger-perspective-page__stations">
+        <div v-if="!activeTopic" class="passenger-perspective-page__stations" :style="stationLegendStyle" @click.stop @mousedown.stop @touchstart.stop @dblclick.stop>
             <button
+                v-if="!stationOpen"
                 type="button"
                 class="passenger-perspective-page__station-toggle"
-                @click="stationOpen = !stationOpen"
-            >⛴ 客运站点 <i :class="['passenger-perspective-page__station-arrow', { 'is-open': stationOpen }]" /></button>
-            <div v-show="stationOpen" class="passenger-perspective-page__station-list">
+                @click="stationOpen = true"
+            ><i class="el-icon-map-location" />图层</button>
+            <div v-else class="passenger-perspective-page__station-list">
+                <button type="button" class="passenger-perspective-page__station-close" aria-label="收起图层" @click="stationOpen = false">×</button>
+                <div class="passenger-perspective-page__station-title">客运站点</div>
                 <label
                     v-for="station in stationOptions"
                     :key="station.id || station.name"
                     class="passenger-perspective-page__station-item"
                 >
                     <input v-model="selectedStationNames" type="checkbox" :value="station.name" @change="renderStationPoints">
+                    <i class="passenger-perspective-page__station-dot" />
                     <span @click.prevent="openStation(station)">{{ station.name }}</span>
                 </label>
                 <div class="passenger-perspective-page__station-search">
@@ -262,7 +266,10 @@ export default {
             intercityData: { totalWan: '-', totalYoyText: '-', rows: [] },
             analysisData: { mode: 'road', stats: [], rows: [], line: null, chartMax: 1 },
             holidayData: { days: [], items: [], grand: null, unit: '人次' },
-            stationOpen: true,
+            stationOpen: false,
+            stationSideWidth: 500,
+            stationLeftCollapsed: false,
+            stationMapFullscreen: false,
             stationVisible: false,
             currentStation: null,
             stationKeyword: '',
@@ -273,6 +280,10 @@ export default {
         }
     },
     computed: {
+        stationLegendStyle() {
+            const left = this.stationMapFullscreen ? 16 : (this.stationLeftCollapsed ? 56 : this.stationSideWidth + 56)
+            return { left: `${left}px` }
+        },
         selectedDate: {
             get() {
                 return this.period === 'year' ? this.year : this.month
@@ -298,6 +309,10 @@ export default {
         holidayKey() { this.loadHoliday() }
     },
     created() {
+        if (this.$EventBus) {
+            this.$EventBus.$on('screen-right-panel-collapse', this.onStationPanelCollapse)
+            this.$EventBus.$on('screen-map-fullscreen', this.onStationMapFullscreen)
+        }
         this.loadUrban()
         this.loadTrend()
         this.loadIntercity()
@@ -319,8 +334,20 @@ export default {
     beforeDestroy() {
         this._stationPageActive = false
         mapService.clearGroup('passenger-perspective-stations')
+        if (this.$EventBus) {
+            this.$EventBus.$off('screen-right-panel-collapse', this.onStationPanelCollapse)
+            this.$EventBus.$off('screen-map-fullscreen', this.onStationMapFullscreen)
+        }
     },
     methods: {
+        onStationPanelCollapse(payload = {}) {
+            const width = parseFloat(payload.sideWidth)
+            this.stationSideWidth = Number.isFinite(width) ? width : 500
+            this.stationLeftCollapsed = Boolean(payload.leftCollapsed)
+        },
+        onStationMapFullscreen(active) {
+            this.stationMapFullscreen = Boolean(active)
+        },
         transportMode() {
             return this.trendMetric === 'total' ? '' : this.trendMetric
         },

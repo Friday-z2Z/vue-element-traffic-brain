@@ -1,31 +1,36 @@
 <template>
     <div
         class="smart-map-layer"
+        :class="{ 'is-collapsed': !expanded }"
         :style="layerStyle"
         @click.stop
         @mousedown.stop
         @touchstart.stop
         @dblclick.stop
     >
-        <section v-for="group in groups" :key="group.title" class="smart-map-layer__group">
-            <div class="smart-map-layer__title">{{ group.title }}</div>
-            <div v-for="item in group.items" :key="item.key" class="smart-map-layer__item">
-                <el-checkbox v-model="item.checked" @change="emitChange" />
-                <i class="smart-map-layer__swatch" :style="{ background: item.color }" />
-                <span class="smart-map-layer__label">{{ item.label }}</span>
+        <button v-if="!expanded" type="button" class="smart-map-layer__trigger" @click="expanded = true"><i class="el-icon-map-location" /><span>图层</span></button>
+        <template v-else>
+            <button type="button" class="smart-map-layer__close" aria-label="收起图层" @click="expanded = false">×</button>
+            <section v-for="group in groups" :key="group.title" class="smart-map-layer__group">
+                <div class="smart-map-layer__title">{{ group.title }}</div>
+                <div v-for="item in group.items" :key="item.key" class="smart-map-layer__item">
+                    <el-checkbox v-model="item.checked" @change="emitChange" />
+                    <i class="smart-map-layer__swatch" :style="{ background: item.color }" />
+                    <span class="smart-map-layer__label">{{ item.label }}</span>
+                </div>
+            </section>
+            <div class="smart-map-layer__search">
+                <el-input
+                    v-model="keyword"
+                    size="mini"
+                    placeholder="请输入企业名称"
+                    clearable
+                    @clear="handleSearch"
+                    @keyup.enter.native="handleSearch"
+                />
+                <el-button type="primary" size="mini" @click="handleSearch">查询</el-button>
             </div>
-        </section>
-        <div class="smart-map-layer__search">
-            <el-input
-                v-model="keyword"
-                size="mini"
-                placeholder="请输入企业名称"
-                clearable
-                @clear="handleSearch"
-                @keyup.enter.native="handleSearch"
-            />
-            <el-button type="primary" size="mini" @click="handleSearch">查询</el-button>
-        </div>
+        </template>
     </div>
 </template>
 
@@ -67,6 +72,7 @@ export default {
                 items: group.items.map(item => ({ ...item }))
             })),
             keyword: '',
+            expanded: false,
             appliedKeyword: '',
             leftCollapsed: false,
             sideWidth: 500,
