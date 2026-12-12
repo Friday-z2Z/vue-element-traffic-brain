@@ -78,7 +78,6 @@
             @select="handleTopicSelect"
         />
         <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" show-detail />
-        <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :year="capacityYear" />
         <PassengerActivityDialog :visible.sync="activityVisible" :mode="activityMode" :modes="bundles.vehicle.format" />
         <BikeEnterpriseDialog ref="bikeEnterprises" />
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" />
@@ -101,7 +100,6 @@ import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
 import VehicleLegend from './components/VehicleLegend'
 import WarningEventDialog from '../../dialogs/WarningEventDialog'
-import SubjectListDialog from '../../dialogs/SubjectListDialog'
 import PassengerActivityDialog from '../../dialogs/PassengerActivityDialog'
 import { getPassengerActivity } from '@/api/screen/travel'
 import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
@@ -127,7 +125,6 @@ export default {
         TopicDetail,
         VehicleLegend,
         WarningEventDialog,
-        SubjectListDialog,
         PassengerActivityDialog,
         BikeEnterpriseDialog,
         CapacityDrillDialog
@@ -164,8 +161,6 @@ export default {
             registrationNote,
             warningVisible: false,
             warningQuery: {},
-            subjectVisible: false,
-            subjectMode: '',
             activityVisible: false,
             activityMode: '',
             activityCounts: {},
@@ -273,8 +268,7 @@ export default {
             this.openWarning({ title: name, district: name, regionCode: code, scope: '车辆注册地' })
         },
         openSubject(name) {
-            this.subjectMode = name
-            this.subjectVisible = true
+            this.openCapacity({ modeName: name })
         },
         openCapacity(payload) {
             this.capacityQuery = Object.assign({ dimension: this.activeKey, year: this.capacityYear }, payload || {})

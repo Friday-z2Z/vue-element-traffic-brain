@@ -11,7 +11,7 @@
                     </label>
                     <label class="rx-dialog__label">
                         业态
-                        <el-select v-model="mode" size="mini" class="rx-dialog__select" popper-class="screen-select-dropdown" @change="onModeChange">
+                        <el-select v-model="mode" size="mini" class="rx-dialog__select is-mode" popper-class="screen-select-dropdown" @change="onModeChange">
                             <el-option label="全部业态" value="all" />
                             <el-option v-for="item in modes" :key="item.key" :label="item.name" :value="item.key" />
                         </el-select>
@@ -136,7 +136,8 @@ export default {
             if (this.preset.month) parts.push(this.monthLabel(this.preset.month))
             if (this.preset.district) parts.push(this.preset.district)
             if (this.preset.kind) parts.push(kindLabel(this.preset.kind))
-            if (this.preset.modeName && !this.preset.kind) parts.push(this.preset.modeName)
+            const selectedMode = this.modes.find(item => item.key === this.mode)
+            if (selectedMode && !this.preset.kind) parts.push(selectedMode.name)
             if (this.scopeNote) parts.push(this.scopeNote)
             const scope = parts.length ? parts.join(' · ') : '当前数源'
             return `统计口径：${scope} · 数据随上方数源与筛选条件联动`
@@ -222,7 +223,6 @@ export default {
             const query = {
                 dimension: this.dimension,
                 modeKey: this.mode,
-                modeName: this.preset.modeName,
                 district: this.preset.district,
                 status: this.status,
                 year: this.query && this.query.year,
@@ -280,6 +280,10 @@ export default {
 
 .rx-dialog__select.is-wide {
     width: 168px;
+}
+
+.rx-dialog__select.is-mode {
+    width: 180px;
 }
 
 ::v-deep .el-input__inner {

@@ -151,7 +151,7 @@
             </template>
         </ScreenDualColumn>
 
-        <div class="passenger-perspective-page__stations">
+        <div v-if="!activeTopic" class="passenger-perspective-page__stations">
             <button
                 type="button"
                 class="passenger-perspective-page__station-toggle"
@@ -162,10 +162,9 @@
                     v-for="station in stationOptions"
                     :key="station.id || station.name"
                     class="passenger-perspective-page__station-item"
-                    @click="openStation(station)"
                 >
-                    <input type="checkbox" :checked="station.name === (currentStation && currentStation.name)">
-                    <span>{{ station.name }}</span>
+                    <input v-model="selectedStationNames" type="checkbox" :value="station.name" @change="renderStationPoints">
+                    <span @click.prevent="openStation(station)">{{ station.name }}</span>
                 </label>
                 <div class="passenger-perspective-page__station-search">
                     <input
@@ -184,6 +183,7 @@
             :active-key="activeTopic"
             @select="handleTopicSelect"
         />
+        <VehicleLegend v-if="activeTopic" :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
         <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
     </div>
 </template>
@@ -199,6 +199,8 @@ import IntercityOverview from './components/IntercityOverview'
 import IntercityAnalysis from './components/IntercityAnalysis'
 import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
+import VehicleLegend from '../PassengerOnline/components/VehicleLegend'
+import { mapService } from '@/utils/map'
 import TopicDetail from '../TopicDetail'
 import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
 import StationFlowDialog from '../../dialogs/StationFlowDialog'
@@ -234,6 +236,7 @@ export default {
         IntercityAnalysis,
         HolidayPassengerFlow,
         MapDock,
+        VehicleLegend,
         TopicDetail,
         StationFlowDialog
     },
@@ -264,6 +267,8 @@ export default {
             currentStation: null,
             stationKeyword: '',
             stationOptions: [],
+            allStations: [],
+            selectedStationNames: [...stationNames],
             activeTopic: ''
         }
     },
@@ -300,25 +305,60 @@ export default {
         this.loadHolidays()
         this.loadStations()
     },
+    activated() {
+        this._stationPageActive = true
+        if (!this.activeTopic) {
+            this.$emit('legend-visibility', {})
+            this.renderStationPoints()
+        }
+    },
+    deactivated() {
+        this._stationPageActive = false
+        mapService.clearGroup('passenger-perspective-stations')
+    },
+    beforeDestroy() {
+        this._stationPageActive = false
+        mapService.clearGroup('passenger-perspective-stations')
+    },
     methods: {
         transportMode() {
             return this.trendMetric === 'total' ? '' : this.trendMetric
         },
-        async loadStations(keyword) {
-            const rows = await loadCoachStations(keyword).catch(() => [])
+        async loadStations() {
+            const rows = await loadCoachStations().catch(() => [])
+            const visibleRows = rows.filter(station => stationNames.includes(station.name))
             if (rows.length) {
-                this.stationOptions = rows
-            } else if (!keyword) {
+                this.allStations = visibleRows
+            } else {
                 // 接口无数据/异常时回退为原型四站名单（点击弹窗会提示暂无数据）
-                this.stationOptions = stationNames.map(name => ({ id: null, name }))
+                this.allStations = stationNames.map(name => ({ id: null, name }))
             }
+            this.searchStations()
+            this.renderStationPoints()
             if (!this.currentStation && this.stationOptions.length) {
                 this.currentStation = this.stationOptions[0]
             }
         },
         searchStations() {
             const keyword = (this.stationKeyword || '').trim()
-            this.loadStations(keyword)
+            this.stationOptions = this.allStations.filter(station => station.name.includes(keyword))
+        },
+        async renderStationPoints() {
+            if (!this._stationPageActive || this.activeTopic) return
+            try {
+                await mapService.ready()
+            } catch (e) {
+                return
+            }
+            if (!this._stationPageActive || this.activeTopic) return
+            const group = 'passenger-perspective-stations'
+            mapService.clearGroup(group)
+            this.allStations.filter(station => this.selectedStationNames.includes(station.name)).forEach(station => {
+                const lng = Number(station.longitude)
+                const lat = Number(station.latitude)
+                if (!lng || !lat || Math.abs(lng) > 180 || Math.abs(lat) > 90) return
+                mapService.addPoi({ code: `coach-station-${station.id}`, name: station.name, lng, lat, iconShape: 'pin', onClick: () => this.openStation(station) }, {}, group)
+            })
         },
         openStation(station) {
             if (!station) return
@@ -394,9 +434,15 @@ export default {
         },
         handleTopicSelect(key) {
             this.activeTopic = key
+            mapService.clearGroup('passenger-perspective-stations')
+        },
+        onLegendVisibility(visibility) {
+            this.$emit('legend-visibility', visibility)
         },
         resetTopic() {
             this.activeTopic = ''
+            this.$emit('legend-visibility', {})
+            this.renderStationPoints()
         }
     }
 }

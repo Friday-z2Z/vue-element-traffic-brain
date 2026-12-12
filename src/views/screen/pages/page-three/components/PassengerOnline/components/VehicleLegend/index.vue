@@ -161,6 +161,9 @@ export default {
             this.$EventBus.$on('screen-map-fullscreen', this.onMapFullscreen)
         }
     },
+    activated() {
+        this.emitLegendVisibility()
+    },
     beforeDestroy() {
         this.bikeRequest++
         if (this.$EventBus) {
