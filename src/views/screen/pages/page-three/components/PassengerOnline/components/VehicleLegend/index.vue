@@ -93,10 +93,10 @@ const LEGEND_TREE = [
     { key: 'ship', label: '客运船舶', color: '#22C6F0' }
 ]
 
-// 客运船舶 tab 专属图例：圆点客运渡船 / 三角客运船舶(AIS) / 圆点客运航线，默认全部勾选
+// 客运船舶 tab 专属图例（对照原型）：圆点客运停靠站 / 三角在航客船 (AIS) / 圆点客运航线，默认全部勾选
 const SHIP_LEGEND_ITEMS = [
-    { key: 'ship-ferry', label: '客运渡船', color: '#2D87FF', shape: 'dot' },
-    { key: 'ship-ais', label: '客运船舶 (AIS)', color: '#FF8A3D', shape: 'triangle' },
+    { key: 'ship-ferry', label: '客运停靠站', color: '#2D87FF', shape: 'dot' },
+    { key: 'ship-ais', label: '在航客船 (AIS)', color: '#FF8A3D', shape: 'triangle' },
     { key: 'ship-line', label: '客运航线', color: '#2D87FF', shape: 'dot' }
 ]
 

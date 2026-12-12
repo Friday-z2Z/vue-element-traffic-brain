@@ -11,10 +11,6 @@
 
 .coach-panel {
     // 面板列高权重由模板 grow prop 控制；固定内容块不压缩，图表区弹性伸缩
-    &__date {
-        width: 110px;
-    }
-
     &__select {
         width: 84px;
     }

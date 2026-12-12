@@ -3,13 +3,7 @@
         <!-- 客运船舶专题下钻：side=left 渲染左列三区，side=right 渲染流量分析 -->
         <!-- 左列为独立 ScreenPanel（fill + grow 权重分配列高）；右列保持 sub 大面板 + 内嵌模块 -->
         <template v-if="side === 'left'">
-            <ScreenPanel title="基础数据" fill :grow="1.5" class="ship-panel">
-                <template #extra>
-                    <ScreenFilterBar>
-                        <OverviewSegmenter v-model="statPeriod" :options="periodOptions" :block="false" variant="flat" />
-                        <ScreenDatePicker v-model="statMonth" type="month" :clearable="false" :editable="false" class="ship-panel__date" />
-                    </ScreenFilterBar>
-                </template>
+            <ScreenPanel title="基础分析" fill :grow="1.5" class="ship-panel">
                 <!-- 四卡 tab 切换（企业数 / 客船数 / 从业人员 / 航线数） -->
                 <div class="ship-panel__stats">
                     <div
@@ -25,12 +19,17 @@
                     </div>
                 </div>
 
-                <!-- 企业数：企业列表 -->
+                <!-- 企业数：企业列表（点击行打开企业详情弹窗） -->
                 <div v-if="statTab === 'enterprise'" key="enterprise" class="ship-panel__tab-body ship-panel__table">
                     <div class="ship-panel__row ship-panel__row--head">
                         <span v-for="col in enterpriseColumns" :key="col">{{ col }}</span>
                     </div>
-                    <div v-for="row in enterpriseRows" :key="row.name" class="ship-panel__row">
+                    <div
+                        v-for="row in enterpriseRows"
+                        :key="row.id || row.name"
+                        class="ship-panel__row is-clickable"
+                        @click="openEnterprise(row)"
+                    >
                         <span class="is-ellipsis">{{ row.name }}</span>
                         <span>{{ row.type }}</span>
                         <span>{{ row.ships }}</span>
@@ -221,6 +220,12 @@
                 </ScreenModule>
             </ScreenPanel>
         </template>
+
+        <!-- 企业详情弹窗（企业数列表点击行打开，对照原型企业详情） -->
+        <ShipEnterpriseDetailDialog
+            :visible.sync="detailVisible"
+            :enterprise="detailRow"
+        />
     </div>
 </template>
 
@@ -232,7 +237,8 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import { getShipFlowOverview } from '@/api/screen/travel'
-import { loadTopicData, topicState } from '../../../../travel/topic'
+import { loadTopicData, topicState, loadShipEnterpriseDetail } from '../../../../travel/topic'
+import ShipEnterpriseDetailDialog from './ShipEnterpriseDetailDialog'
 
 const PIE_COLORS = ['#2D87FF', '#3ED0C0', '#FFAF63', '#9B7BF0', '#4ED6A1', '#FF7A9A', '#F9D45C', '#63A8FF']
 const STATUS_LABELS = {
@@ -276,7 +282,7 @@ function shiftDays(dateStr, days) {
 
 export default {
     name: 'ShipPanel',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar, ShipEnterpriseDetailDialog },
     mixins: [EChartMixin],
     props: {
         side: { type: String, default: 'left' }
@@ -286,18 +292,14 @@ export default {
         return {
             topicState,
             statTab: 'enterprise',
-            statPeriod: 'month',
-            statMonth: end.slice(0, 7),
             flowStart: shiftDays(end, -6),
             flowEnd: end,
             flowUnit: 'day',
             flowCompany: 'all',
             flowOverview: null,
             ranking: [],
-            periodOptions: [
-                { value: 'month', label: '月度' },
-                { value: 'year', label: '年度' }
-            ],
+            detailVisible: false,
+            detailRow: null,
             flowUnitOptions: [
                 { value: 'day', label: '日' },
                 { value: 'month', label: '月' },
@@ -323,6 +325,7 @@ export default {
         enterpriseRows() {
             const list = this.topicState.ship.enterprises || []
             return list.map((item) => ({
+                id: item.enterpriseId,
                 name: item.enterpriseName || '-',
                 type: item.enterpriseType || '-',
                 ships: fmt(item.shipCount),
@@ -495,6 +498,12 @@ export default {
         this.init()
     },
     methods: {
+        // 企业列表行点击 → 拉取企业详情弹窗（接口失败弹窗内提示）
+        openEnterprise(row) {
+            if (!row || !row.id) return
+            this.detailRow = row
+            this.detailVisible = true
+        },
         async init() {
             await loadTopicData('ship')
             this.flowOverview = this.topicState.ship.flowOverview

@@ -5,7 +5,6 @@
                 <template #extra>
                     <ScreenFilterBar>
                         <OverviewSegmenter v-model="capacityPeriod" :options="periodOptions" :block="false" variant="flat" />
-                        <ScreenDatePicker v-model="capacityMonth" type="month" :clearable="false" :editable="false" class="coach-panel__date" />
                     </ScreenFilterBar>
                 </template>
                 <div class="coach-panel__overview">
@@ -135,8 +134,8 @@
                         class="coach-panel__axis-chart"
                         :names="mileageBars.labels"
                         :series="mileageSeries"
-                        :max="400"
-                        :interval="100"
+                        :max="mileageAxis.max"
+                        :interval="mileageAxis.interval"
                         :show-legend="false"
                         show-label
                     />
@@ -237,7 +236,7 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
+import { ScreenPanel, ScreenModule, ScreenFilterBar } from '@/views/screen/components'
 import OverviewSegmenter from '@/views/screen/pages/page-one/components/ProjectOnline/components/OverviewSegmenter'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EChartMixin from '@/views/screen/mixins/echarts'
@@ -251,7 +250,6 @@ import {
     lineStats as lineStatShape,
     mileageBars as mileageShape,
     coachWarningTypes as warningShape,
-    volumeStats as volumeStatShape,
     volumeTrend as volumeTrendShape
 } from './data'
 import { mapService } from '@/utils/map'
@@ -270,9 +268,42 @@ const CODE_COLOR = {
 }
 const CODE_LABEL = { blue: '绿码', green: '绿码', yellow: '黄码', orange: '橙码', red: '红码' }
 
+// 区县名 → 行政区划代码（接口 regionCode 分组使用代码）
+const DISTRICT_CODES = {
+    海曙区: '330203',
+    江北区: '330205',
+    北仑区: '330206',
+    镇海区: '330211',
+    鄞州区: '330212',
+    奉化区: '330213',
+    余姚市: '330281',
+    慈溪市: '330282',
+    宁海县: '330226',
+    象山县: '330225'
+}
+
+// 预警类型 code → 文案（warnings 明细 type 字段为英文枚举）
+const WARNING_TYPE_LABEL = {
+    device: '设备异常',
+    fatigue: '疲劳驾驶',
+    video: '视频异常',
+    speeding: '超速行驶',
+    overspeed: '超速行驶',
+    overdue: '证照逾期',
+    offline: '车辆离线',
+    illegal: '违规营运'
+}
+
+// 预警状态 code → 文案（与预警事件弹窗的状态筛选项一致）
+const STATUS_LABELS = {
+    pending: '未处置',
+    processing: '处置中',
+    disposed: '已处置'
+}
+
 function findRow(rows, values) {
     const keys = values.filter(value => value !== undefined && value !== null && value !== '').map(value => String(value).toLowerCase())
-    return (rows || []).find(row => [row.lineType, row.name, row.label, row.code, row.regionCode, row.regionName, row.district]
+    return (rows || []).find(row => [row.lineType, row.name, row.label, row.code, row.regionCode, row.regionName, row.district, row.dimension]
         .some(value => keys.indexOf(String(value || '').toLowerCase()) >= 0))
 }
 
@@ -292,7 +323,7 @@ function sumField(rows, field) {
 
 export default {
     name: 'CoachPanel',
-    components: { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar, CoachListDialog, CoachDetailDialog, WarningEventDialog, CoachBoxSelectDialog },
+    components: { ScreenPanel, ScreenModule, ScreenFilterBar, OverviewSegmenter, Pie3DChart, EnterpriseCylinderBar, CoachListDialog, CoachDetailDialog, WarningEventDialog, CoachBoxSelectDialog },
     mixins: [EChartMixin],
     props: {
         side: { type: String, default: 'left' }
@@ -300,7 +331,6 @@ export default {
     data() {
         return {
             capacityPeriod: 'month',
-            capacityMonth: '2026-07',
             safetyTarget: 'driver',
             safetyType: 'bus',
             districtTarget: 'vehicle',
@@ -344,7 +374,9 @@ export default {
         },
         warningRecords() {
             return listOf(this.coachData.reminders, 'details').map(row => {
-                const type = rowValue(row, ['warningType', 'type', 'title', 'name'])
+                const raw = rowValue(row, ['warningType', 'type', 'title', 'name'])
+                // 弹窗筛选/展示统一用中文文案，原始枚举保留在 rawType
+                const type = WARNING_TYPE_LABEL[raw] || raw
                 return {
                     ...row,
                     plate: rowValue(row, ['plateNo', 'vehicleNo', 'plate', 'name']),
@@ -352,14 +384,16 @@ export default {
                     district: rowValue(row, ['districtName', 'regionName', 'district']),
                     type,
                     warningType: type,
-                    time: rowValue(row, ['warningTime', 'time', 'createTime']),
-                    status: rowValue(row, ['status', 'handleStatus']),
+                    rawType: raw,
+                    time: rowValue(row, ['warningTime', 'recordDate', 'triggeredAt', 'createTime']),
+                    status: STATUS_LABELS[rowValue(row, ['status', 'handleStatus'])] || rowValue(row, ['status', 'handleStatus']),
                     description: rowValue(row, ['description', 'content', 'warningContent'])
                 }
             })
         },
         capacityBigStats() {
-            const data = this.coachData.overview || {}
+            // 汇总数在 overview.overview 节点（dataset VO 包一层），不在根节点
+            const data = (this.coachData.overview || {}).overview || {}
             const fields = {
                 staff: ['practitionerCount', 'staffCount'],
                 vehicles: ['vehicleCount'],
@@ -368,9 +402,10 @@ export default {
             return capacityStatsShape.map(item => ({ ...item, value: display(data[fields[item.key][0]]) }))
         },
         coachCards() {
-            const distribution = distributionOf(this.coachData.overview, 'lineType')
+            // 业态分布取 industryCode 组（coach=班车 / charter=包车），四类主体数量齐全
+            const distribution = distributionOf(this.coachData.overview, 'industryCode')
             return coachCardShape.map(card => {
-                const row = findRow(distribution, [card.key === 'bus' ? 'scheduled' : 'charter', card.key, card.name])
+                const row = findRow(distribution, [card.key === 'bus' ? 'coach' : 'charter'])
                 return {
                     ...card,
                     items: card.items.map(item => ({
@@ -381,7 +416,7 @@ export default {
                                 ? ['vehicleCount']
                                 : item.label.indexOf('公司') >= 0
                                     ? ['enterpriseCount', 'companyCount']
-                                    : ['routeCount', 'filingTrips', 'serviceTrips', 'count', 'value'])
+                                    : ['routeCount', 'filingTrips', 'serviceTrips', 'count', 'value'], '0')
                     }))
                 }
             })
@@ -390,7 +425,8 @@ export default {
             return '绿码率'
         },
         safetyRate() {
-            const rate = this.coachData.safetyOverview && this.coachData.safetyOverview.blueRate
+            const overview = (this.coachData.safetyOverview || {}).overview || {}
+            const rate = overview.blueRate
             return rate === null || rate === undefined ? '-' : `${numeric(rate)}%`
         },
         safetyTypes() {
@@ -398,10 +434,11 @@ export default {
             if (!distribution.length) {
                 return safetyTypeShape.map(item => ({ ...item, value: 0, percent: '0%' }))
             }
-            const total = distribution.reduce((sum, row) => sum + numeric(row.count !== undefined ? row.count : row.value), 0) || 1
+            // 分布行数量字段为 total（接口分组统计口径）
+            const total = distribution.reduce((sum, row) => sum + numeric(row.count !== undefined ? row.count : row.total !== undefined ? row.total : row.value), 0) || 1
             return distribution.map((row, index) => {
-                const code = row.code || row.safetyCode || row.name
-                const value = numeric(row.count !== undefined ? row.count : row.value)
+                const code = row.code || row.safetyCode || row.dimension || row.name
+                const value = numeric(row.count !== undefined ? row.count : row.total !== undefined ? row.total : row.value)
                 return {
                     name: CODE_LABEL[code] || row.name || code,
                     value,
@@ -411,12 +448,19 @@ export default {
             })
         },
         districtBars() {
-            const distribution = distributionOf(this.coachData.overview, 'regionCode')
+            // 区县 × 业态明细接口未提供，用两客运力明细（含区县与业态）聚合：
+            // 车辆数 → subjectType=vehicle 计数；趟次数 → subjectType=route 合计 filingTrips
+            const subjects = this.coachData.subjects || []
+            const sum = (districtCode, industry, subjectType) => subjects
+                .filter(row => row.regionCode === districtCode &&
+                    (row.industryCode || row.lineType) === industry &&
+                    row.subjectType === subjectType)
+                .reduce((acc, row) => acc + (subjectType === 'route' ? numeric(row.filingTrips) : 1), 0)
             const districts = districtShape.districts.map(name => {
-                const row = findRow(distribution, [name])
+                const code = DISTRICT_CODES[name]
                 return {
-                    scheduled: numeric(row && (row.scheduledCount !== undefined ? row.scheduledCount : row.busCount !== undefined ? row.busCount : row.count)),
-                    charter: numeric(row && (row.charterCount !== undefined ? row.charterCount : row.count))
+                    scheduled: sum(code, 'coach', this.districtTarget === 'trip' ? 'route' : 'vehicle'),
+                    charter: sum(code, 'charter', this.districtTarget === 'trip' ? 'route' : 'vehicle')
                 }
             })
             return {
@@ -437,8 +481,40 @@ export default {
                     : sumField(scheduled, 'serviceTrips'))
             }))
         },
+        // 备案趟次按里程分布：按线路里程数据均分 4 档（接口无固定分档口径）
         mileageBars() {
-            return { ...mileageShape, values: mileageShape.values.map(() => 0) }
+            const rows = this.coachData.lines || []
+            const seen = {}
+            const points = []
+            rows.forEach(row => {
+                const name = row.name || row.id
+                if (seen[name] && row.direction !== 'outbound') return
+                seen[name] = true
+                const mileage = numeric(row.mileage)
+                if (mileage > 0) points.push({ mileage, trips: numeric(row.filingTrips) })
+            })
+            if (!points.length) {
+                return { ...mileageShape, values: mileageShape.values.map(() => 0) }
+            }
+            const min = Math.min(...points.map(row => row.mileage))
+            const max = Math.max(...points.map(row => row.mileage))
+            const step = (max - min) / 4 || 1
+            const bounds = Array.from({ length: 5 }, (_, index) => min + step * index)
+            const labels = bounds.slice(0, 4).map((bound, index) =>
+                `${Math.round(bound)}-${Math.round(bounds[index + 1])}km`)
+            const values = labels.map((_, index) => points
+                .filter(row => index === 3
+                    ? row.mileage >= bounds[3]
+                    : row.mileage >= bounds[index] && row.mileage < bounds[index + 1])
+                .reduce((sum, row) => sum + row.trips, 0))
+            return { labels, values }
+        },
+        // 纵轴按数据自适应：4 等分向上取整
+        mileageAxis() {
+            const values = this.mileageBars.values
+            const max = Math.max(2, ...values)
+            const interval = Math.max(1, Math.ceil(max / 4))
+            return { max: interval * 4, interval }
         },
         coachWarningTotal() {
             const reminders = this.coachData.reminders || {}
@@ -452,7 +528,8 @@ export default {
             if (!details.length) return warningShape.map(item => ({ ...item, value: 0 }))
             const groups = {}
             details.forEach(row => {
-                const name = row.warningType || row.type || row.title || row.name || '其他预警'
+                const raw = row.warningType || row.type || row.title || row.name || '其他预警'
+                const name = WARNING_TYPE_LABEL[raw] || raw
                 groups[name] = (groups[name] || 0) + 1
             })
             return Object.keys(groups).map((name, index) => ({
@@ -462,22 +539,57 @@ export default {
             }))
         },
         volumeStats() {
+            // passengers/overview：overview 本年累计、trend 逐月、previousPeriod/yearOnYear 同环比
             const data = this.coachData.passengerOverview || {}
-            return volumeStatShape.map(item => ({
-                ...item,
-                value: item.key === 'yearTotal' ? display(data.passengerVolume) : '0',
-                trend: '-'
-            }))
+            const overview = data.overview || {}
+            const yoy = data.yearOnYear || {}
+            const rows = Array.isArray(data.trend) ? data.trend : listOf(data.trend, 'list')
+            const latest = rows.length ? numeric(rows[rows.length - 1].passengerVolume) : 0
+            const prior = rows.length > 1 ? numeric(rows[rows.length - 2].passengerVolume) : 0
+            const wan = value => (value / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 1 })
+            const ratioText = (current, base) => {
+                if (!base) return '环比 -'
+                const ratio = ((current - base) / base) * 100
+                return `环比 ${ratio >= 0 ? '+' : ''}${ratio.toFixed(1)}%`
+            }
+            const yoyText = value => (value === null || value === undefined || value === '' ? '同比 -' : `同比 ${Number(value) >= 0 ? '+' : ''}${Number(value).toFixed(1)}%`)
+            return [
+                {
+                    key: 'monthTotal',
+                    label: '本月客运量',
+                    value: latest ? wan(latest) : '-',
+                    unit: '万人次',
+                    trend: latest ? ratioText(latest, prior) : '环比 -',
+                    up: prior ? latest >= prior : true
+                },
+                {
+                    key: 'yearTotal',
+                    label: '本年累计客运量',
+                    value: overview.passengerVolume ? wan(numeric(overview.passengerVolume)) : '-',
+                    unit: '万人次',
+                    trend: yoyText(yoy.passengerVolume),
+                    up: yoy.passengerVolume === undefined ? true : numeric(yoy.passengerVolume) >= 0
+                },
+                {
+                    key: 'tripCount',
+                    label: '本年备案趟次',
+                    value: overview.tripCount ? display(overview.tripCount) : '-',
+                    unit: '趟',
+                    trend: yoyText(yoy.tripCount),
+                    up: yoy.tripCount === undefined ? true : numeric(yoy.tripCount) >= 0
+                }
+            ]
         },
         volumeTrend() {
-            const trend = (this.coachData.passengerOverview || {}).trend
-            const rows = Array.isArray(trend) ? trend : listOf(trend, 'list')
+            const data = this.coachData.passengerOverview || {}
+            const rows = Array.isArray(data.trend) ? data.trend : listOf(data.trend, 'list')
             if (!rows.length) {
                 return { labels: volumeTrendShape.labels, bus: volumeTrendShape.bus.map(() => 0), charter: volumeTrendShape.charter.map(() => 0) }
             }
             return {
-                labels: rows.map(row => row.label || row.period || row.month || ''),
-                bus: rows.map(row => numeric(row.passengerVolume !== undefined ? row.passengerVolume : row.value)),
+                // trend 行的月份在 dimension 字段；客运量换算为万人次
+                labels: rows.map(row => row.dimension || row.label || row.period || row.month || ''),
+                bus: rows.map(row => numeric(row.passengerVolume) / 10000),
                 charter: rows.map(() => 0)
             }
         },

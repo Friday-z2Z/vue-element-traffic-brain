@@ -348,6 +348,16 @@
         }
     }
 
+    // 企业列表行可点击：悬浮高亮，提示可打开企业详情
+    .is-clickable {
+        cursor: pointer;
+        transition: background 0.15s;
+
+        &:hover {
+            background: rgba(45, 135, 255, 0.15);
+        }
+    }
+
     &__table--routes &__row {
         grid-template-columns: 1.4fr 0.6fr 1.2fr 1.2fr 0.7fr 0.6fr 0.6fr;
     }

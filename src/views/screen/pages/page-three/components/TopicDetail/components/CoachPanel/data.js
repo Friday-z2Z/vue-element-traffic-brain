@@ -77,11 +77,11 @@ export const coachWarningTypes = [
     { name: '普通运营车辆 2-5 日车速不得停驶', value: 8, color: '#2FBF9B' }
 ]
 
-// 客运量与应急提醒
+// 客运量与应急提醒（卡片标签与接口字段对齐，数值由 passengers/overview 提供）
 export const volumeStats = [
-    { key: 'monthBus', label: '本月班车客运量', value: '12.6', unit: '万人次', trend: '环比 +5.2%', up: true },
-    { key: 'monthCharter', label: '本月包车客运量', value: '3.2', unit: '万人次', trend: '环比 +5.2%', up: true, red: true },
-    { key: 'yearTotal', label: '本年累计', value: '98.4', unit: '万人次', trend: '环比 +5.2%', up: true }
+    { key: 'monthTotal', label: '本月客运量', value: '-', unit: '万人次', trend: '环比 -', up: true },
+    { key: 'yearTotal', label: '本年累计客运量', value: '-', unit: '万人次', trend: '同比 -', up: true },
+    { key: 'tripCount', label: '本年备案趟次', value: '-', unit: '趟', trend: '同比 -', up: true }
 ]
 export const volumeTrend = {
     labels: ['12月', '1月', '2月', '3月', '4月', '5月'],

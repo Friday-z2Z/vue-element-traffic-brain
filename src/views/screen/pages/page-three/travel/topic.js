@@ -227,20 +227,24 @@ async function loadTopicDataInternal(key) {
         const [capacity, enterprises, routes, routeStatus, flowOverview, ranking, vehicles] = await Promise.all([
             safeRequest(() => getShipCapacity(), null),
             safeRequest(() => fetchAll(getShipEnterprises, {}), []),
-            safeRequest(() => getShipRoutes(), []),
+            safeRequest(() => getShipRoutes(), null),
             safeRequest(() => getShipRouteStatus(), null),
             safeRequest(() => getShipFlowOverview({ grain: 'day' }), null),
-            safeRequest(() => getShipRouteRanking(), []),
-            safeRequest(() => getShipVehicles(), [])
+            safeRequest(() => getShipRouteRanking(), null),
+            safeRequest(() => getShipVehicles(), null)
         ])
+        // routes/ranking/vehicles 接口的 data 直接是数组，同样要经 board 拆响应包装
+        const routeRows = board(routes)
+        const rankingRows = board(ranking)
+        const vehicleRows = board(vehicles)
         Object.assign(topicState.ship, {
             capacity: board(capacity),
             enterprises,
-            routes: Array.isArray(routes) ? routes : [],
+            routes: Array.isArray(routeRows) ? routeRows : [],
             routeStatus: board(routeStatus),
             flowOverview: board(flowOverview),
-            ranking: Array.isArray(ranking) ? ranking : [],
-            vehicles: Array.isArray(vehicles) ? vehicles : []
+            ranking: Array.isArray(rankingRows) ? rankingRows : [],
+            vehicles: Array.isArray(vehicleRows) ? vehicleRows : []
         })
     }
     loaded[key] = true
@@ -356,13 +360,19 @@ const normalize = value => String(value || '').replace(/\s|%|（.*?）|\(.*?\)/g
 export function indicatorValue(labels, fallback = '-') {
     const keys = labels.map(normalize).filter(Boolean)
     const rows = topicState.bus.indicators || []
-    const row = rows.find(item => {
+    const matched = rows.filter(item => {
         const candidates = [item.indicatorCode, item.indicatorName, item.name, item.label, item.metric]
         return candidates.some(candidate => keys.indexOf(normalize(candidate)) >= 0)
     })
-    return row
-        ? { value: display(row.indicatorValue !== undefined ? row.indicatorValue : row.value), unit: row.unit || '' }
-        : { value: fallback, unit: '' }
+    if (!matched.length) return { value: fallback, unit: '' }
+    // 同一指标存在多区县/多日快照时取算术平均，与全大屏口径一致
+    const first = matched[0]
+    const values = matched
+        .map(row => Number(row.indicatorValue !== undefined ? row.indicatorValue : row.value))
+        .filter(value => !Number.isNaN(value))
+    if (!values.length) return { value: fallback, unit: first.unit || '' }
+    const avg = values.reduce((sum, value) => sum + value, 0) / values.length
+    return { value: display(Math.round(avg * 100) / 100), unit: first.unit || '' }
 }
 
 function coordinate(row) {
