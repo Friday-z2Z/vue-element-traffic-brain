@@ -30,7 +30,7 @@
                         </div>
 
                         <CapacityOverview :points="currentTrend" @year-change="onCapacityYear" @drill="openCapacity" />
-                        <FormatAnalysis :data="currentData" :label="currentTab.label" @select="openSubject" />
+                        <FormatAnalysis :data="currentData" :label="currentTab.label" :is-vehicle="activeKey === 'vehicle'" :active-counts="activityCounts" :activity-error="activityError" @select="openSubject" @active="openActivity" />
                         <DistrictAnalysis class="passenger-online__district" :data="currentData" @pick="openCapacity" />
                     </div>
                 </ScreenPanel>
@@ -79,6 +79,7 @@
         />
         <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" show-detail />
         <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :year="capacityYear" />
+        <PassengerActivityDialog :visible.sync="activityVisible" :mode="activityMode" :modes="bundles.vehicle.format" />
         <BikeEnterpriseDialog ref="bikeEnterprises" />
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" />
 
@@ -101,6 +102,8 @@ import TopicDetail from '../TopicDetail'
 import VehicleLegend from './components/VehicleLegend'
 import WarningEventDialog from '../../dialogs/WarningEventDialog'
 import SubjectListDialog from '../../dialogs/SubjectListDialog'
+import PassengerActivityDialog from '../../dialogs/PassengerActivityDialog'
+import { getPassengerActivity } from '@/api/screen/travel'
 import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
 import CapacityDrillDialog from '../../dialogs/CapacityDrillDialog'
 import { getCurrentYear } from '@/views/screen/utils/date'
@@ -125,6 +128,7 @@ export default {
         VehicleLegend,
         WarningEventDialog,
         SubjectListDialog,
+        PassengerActivityDialog,
         BikeEnterpriseDialog,
         CapacityDrillDialog
     },
@@ -162,6 +166,10 @@ export default {
             warningQuery: {},
             subjectVisible: false,
             subjectMode: '',
+            activityVisible: false,
+            activityMode: '',
+            activityCounts: {},
+            activityError: false,
             capacityVisible: false,
             capacityQuery: {},
             activeTopic: ''
@@ -199,8 +207,23 @@ export default {
     created() {
         this.loadCapacity()
         this.loadWarning()
+        this.loadActivity()
     },
     methods: {
+        async loadActivity() {
+            try {
+                const res = await getPassengerActivity({})
+                this.activityCounts = (res.data && res.data.today) || {}
+                this.activityError = false
+            } catch (error) {
+                this.activityCounts = {}
+                this.activityError = true
+            }
+        },
+        openActivity(item) {
+            this.activityMode = item.key
+            this.activityVisible = true
+        },
         onCapacityYear(value) {
             this.capacityYear = value
         },

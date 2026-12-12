@@ -777,6 +777,7 @@ function formatSlices(board) {
             : item.share
         return {
             name: INDUSTRY_LABEL[item.dimension] || item.dimension || '-',
+            key: item.dimension,
             value: value || 0,
             color: colorAt(index),
             percent: percentText(share)

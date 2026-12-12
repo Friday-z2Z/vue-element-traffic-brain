@@ -1,4 +1,10 @@
 .format-analysis {
+    &__error {
+        color: #c75858;
+        font-size: 11px;
+        text-align: right;
+    }
+
     &__body {
         display: flex;
         align-items: center;
@@ -63,6 +69,38 @@
             font-weight: 700;
             color: $screen-value-color;
         }
+    }
+
+    &__legend.is-vehicle {
+        gap: 4px;
+
+        li {
+            display: grid;
+            grid-template-columns: 7px minmax(0, 1fr) 40px 58px;
+            gap: 4px;
+            font-size: 11px;
+        }
+
+        em { margin-left: 0; text-align: right; color: $screen-blue; }
+
+        .format-analysis__head {
+            grid-template-columns: minmax(0, 1fr) 40px 58px;
+            color: $screen-text-muted;
+            cursor: default;
+
+            span:not(:first-child) { text-align: right; }
+        }
+    }
+
+    &__active {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #1b9e6c;
+        font-size: inherit;
+        font-weight: 700;
+        text-align: right;
+        cursor: pointer;
     }
 
     &__dot {

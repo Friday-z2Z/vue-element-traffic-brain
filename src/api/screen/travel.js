@@ -27,6 +27,10 @@ export function getBusArrivals(params) {
     return get('/v1/travel/bus/arrivals', params)
 }
 
+export function getPassengerActivity(params) {
+    return get('/v1/travel/capacity/activity', params)
+}
+
 export function getBusRoutes(params) {
     return get('/v1/travel/bus/routes', params)
 }
