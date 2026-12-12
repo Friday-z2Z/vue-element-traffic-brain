@@ -58,7 +58,10 @@
                 track-shadow="0 1px 4px rgba(70, 120, 200, 0.08)"
                 class="repair-analysis__chart-tabs"
             />
-            <ScreenFilterBar class="repair-analysis__period-bar">
+            <ScreenFilterBar
+                v-if="chartType === 'trend' || (dataType === 'vehicle' && chartType === 'vehicleType')"
+                class="repair-analysis__period-bar"
+            >
                 <ScreenDatePicker
                     v-if="dataType === 'vehicle' && chartType === 'vehicleType'"
                     v-model="vehicleMonth"
@@ -68,6 +71,7 @@
                     :editable="false"
                     class="repair-analysis__month"
                 />
+                <!-- 仅数量趋势图提供「月度/年度」下拉；危废类型统计为构成饼图，不随周期切换 -->
                 <el-select v-else v-model="period" size="mini" popper-class="screen-select-dropdown" class="repair-analysis__period">
                     <el-option label="月度" value="month" />
                     <el-option label="年度" value="year" />
@@ -99,11 +103,15 @@ import { ScreenFilterBar, ScreenModule, ScreenSegmenter, ScreenDatePicker } from
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import RepairTrendChart from '../RepairTrendChart'
 import {
-    repairVehicleTrend,
     repairVehicleTypes
 } from './data'
 import { getCurrentMonth, getCurrentYear } from '@/views/screen/utils/date'
-import { loadRepairEnterprises, loadRepairVehicleTypes } from '../../../../travel/query'
+import {
+    loadRepairEnterprises,
+    loadRepairEnterpriseTrend,
+    loadRepairVehicleTrend,
+    loadRepairVehicleTypes
+} from '../../../../travel/query'
 
 export default {
     name: 'RepairAnalysis',
@@ -128,7 +136,8 @@ export default {
                 ]
             },
             vehicleData: {
-                trend: repairVehicleTrend,
+                trend: [],
+                trendLabels: [],
                 pie: repairVehicleTypes,
                 pieUnit: '辆次',
                 chartOptions: [
@@ -142,6 +151,7 @@ export default {
             vehicleMonthAligning: false,
             vehicleMonthAligned: false,
             period: 'month',
+            trendRequestId: 0,
             cityOptions: [
                 { label: '全大市', value: 'all' },
                 { label: '海曙区', value: 'haishu' },
@@ -150,6 +160,10 @@ export default {
         }
     },
     computed: {
+        // 页签、图表类型与周期任一变化都视为一次趋势查询口径切换
+        trendQuery() {
+            return `${this.dataType}|${this.chartType}|${this.period}`
+        },
         currentData() {
             return this.dataType === 'vehicle' ? this.vehicleData : this.enterpriseData
         },
@@ -198,6 +212,10 @@ export default {
             // 维修车辆数-维修车辆类型：联动日期组件为月份选择器，切到该视图时按当前月份加载
             if (this.dataType === 'vehicle' && value === 'vehicleType') this.loadVehiclePie()
         },
+        // 仅数量趋势图随「月度/年度」下拉联动；危废类型统计等饼图不随周期切换
+        trendQuery() {
+            if (this.chartType === 'trend') this.loadTrend()
+        },
         vehicleMonth() {
             // 程序自动对齐到数据批次月份时不再触发重复请求
             if (this.vehicleMonthAligning) return
@@ -209,7 +227,7 @@ export default {
     },
     methods: {
         async load() {
-            const data = await loadRepairEnterprises(getCurrentYear()).catch(() => null)
+            const data = await loadRepairEnterprises(getCurrentYear(), this.period).catch(() => null)
             const total = {
                 label: '维修企业总数',
                 value: data ? data.total : '-',
@@ -225,6 +243,19 @@ export default {
                 trend: data ? data.trend : [],
                 trendLabels: data ? data.trendLabels : [],
                 pie: data ? data.wasteTypes : []
+            }
+        },
+        // 数量趋势图单独刷新：月度返回所选年度近几个月，年度返回逐年企业数/维修辆次
+        async loadTrend() {
+            const id = ++this.trendRequestId
+            const loader = this.dataType === 'vehicle' ? loadRepairVehicleTrend : loadRepairEnterpriseTrend
+            const result = await loader(getCurrentYear(), this.period).catch(() => null)
+            if (!result || id !== this.trendRequestId) return
+            const patch = { trend: result.trend, trendLabels: result.trendLabels }
+            if (this.dataType === 'vehicle') {
+                this.vehicleData = { ...this.vehicleData, ...patch }
+            } else {
+                this.enterpriseData = { ...this.enterpriseData, ...patch }
             }
         },
         async loadVehiclePie() {

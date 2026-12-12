@@ -21,8 +21,6 @@ export const wasteTypes = [
     { name: '其他', value: 149, unit: '吨', color: '#F5A623' }
 ]
 
-export const repairVehicleTrend = [42, 31, 28, 66, 48, 88, 61]
-
 export const repairVehicleTypes = [
     { name: '事故车辆', value: 3207, unit: '辆次', color: '#EF4F6D' },
     { name: '尾气治理', value: 1866, unit: '辆次', color: '#2D87FF' },

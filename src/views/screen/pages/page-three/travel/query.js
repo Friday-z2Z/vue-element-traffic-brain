@@ -593,9 +593,9 @@ export async function loadStudyStage(month) {
     }
 }
 
-export async function loadRepairEnterprises(year) {
+export async function loadRepairEnterprises(year, grain) {
     const [enterprise, waste] = await Promise.all([
-        getRepairEnterprisesOverview(clean({ year: yearOf(year) })).catch(() => null),
+        getRepairEnterprisesOverview(clean({ year: yearOf(year), grain: grain || 'month' })).catch(() => null),
         getRepairWasteOverview(clean({ year: yearOf(year) })).catch(() => null)
     ])
     const board = pickBoard(enterprise)
@@ -650,6 +650,33 @@ export async function loadRepairEnterprises(year) {
             lat: row.latitude,
             code: row.id
         }))
+    }
+}
+
+// 汽修企业数-数量趋势图：随「月度/年度」下拉联动。
+// 月度返回所选年度近几个月的期末企业数，年度返回 2020 年起逐年期末企业数。
+export async function loadRepairEnterpriseTrend(year, grain) {
+    const board = pickBoard(await getRepairEnterprisesOverview(clean({
+        year: yearOf(year),
+        grain: grain || 'month'
+    })).catch(() => null))
+    const trend = (board && board.trend) || []
+    return {
+        trend: trend.map(item => plainNumber(item.total)).filter(item => item !== null),
+        trendLabels: trend.map(item => String(item.dimension || ''))
+    }
+}
+
+// 维修车辆数-数量趋势图：按维修车辆类型台账的月度/年度维修辆次联动。
+export async function loadRepairVehicleTrend(year, grain) {
+    const board = pickBoard(await getRepairVehicleTypesOverview(clean({
+        year: yearOf(year),
+        grain: grain || 'month'
+    })).catch(() => null))
+    const trend = (board && board.trend) || []
+    return {
+        trend: trend.map(item => plainNumber(item.vehicleCount)).filter(item => item !== null),
+        trendLabels: trend.map(item => String(item.dimension || ''))
     }
 }
 
