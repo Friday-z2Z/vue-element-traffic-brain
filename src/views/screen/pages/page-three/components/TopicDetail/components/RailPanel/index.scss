@@ -132,6 +132,15 @@
         gap: 8px;
     }
 
+    &__empty {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $screen-text-muted;
+        font-size: 12px;
+    }
+
     // 双统计卡（企业数 / 列车数 / 从业人员分支）
     &__duo {
         flex: 0 0 auto;
@@ -158,14 +167,9 @@
         }
     }
 
-    // 列车数分支双卡：首卡虚线描边浅蓝底、次卡白底实线描边（对照 UI 稿）
+    // 列车数和车辆数保持一致的卡片样式
     &__duo--train &__duo-card {
-        background: #ffffff;
-
-        &:first-child {
-            background: linear-gradient(180deg, #eef4ff 0%, #e2ecff 100%);
-            border-style: dashed;
-        }
+        background: linear-gradient(180deg, #eef4ff 0%, #e2ecff 100%);
     }
 
     &__duo-icon {
@@ -232,6 +236,32 @@
         flex: 1 1 auto;
         height: 100%;
         min-width: 0;
+    }
+
+    &__pie-center {
+        position: absolute;
+        top: calc(50% - 12px);
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        color: $screen-text-muted;
+        font-size: 10px;
+        line-height: 1.2;
+        white-space: nowrap;
+        pointer-events: none;
+
+        strong {
+            color: #22304c;
+            font-size: 14px;
+        }
+
+        small {
+            font-size: 10px;
+            font-weight: 400;
+        }
     }
 
     &__legend {
@@ -384,7 +414,8 @@
     &__metric-tabs {
         flex: 0 0 auto;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
         gap: 8px;
     }
 
