@@ -169,7 +169,7 @@ import {
 import {
     ensureRegions, ensureOrganizations, optionStore
 } from '@/views/screen/pages/page-one/components/ProjectOnline/optionStore'
-import { formatNumberOrDash, getBusinessYear, hasValue, missText, pickData, toNum } from '../../../../utils'
+import { formatNumberOrDash, formatScaledOrDash, getBusinessYear, hasValue, missText, pickData, toNum } from '../../../../utils'
 import DrillChart from './DrillChart'
 import DrillTable from './DrillTable'
 import {
@@ -190,20 +190,28 @@ function display(value, unit = '') {
     return unit ? `${text} ${unit}` : text
 }
 
+// 货运量/周转量的展示换算：接口返回基础单位（吨 / 吨公里），图表与卡片口径为万吨 / 亿吨公里
+const METRIC_SCALE = { volume: { series: 1e4, unit: '万吨', card: 1e8, cardUnit: '亿吨' },
+    turnover: { series: 1e8, unit: '亿吨公里', card: 1e8, cardUnit: '亿吨公里' }}
+
+// 场站总览统计卡的换算：接口基础单位（㎡ / 元 / 件）→ 展示口径
+const STAT_SCALES = { area: 1e4, businessAmount: 1e8, expressVolume: 1e8 }
+
 function annualChart(data, kind) {
     const series = (data && data.series) || {}
     const years = Object.keys(series).sort()
+    const scale = METRIC_SCALE[kind] || { series: 1, unit: '' }
     return {
         kind: 'line',
         title: kind === 'volume' ? '各运输方式年度货运量对比' : '公路/水路年度周转量对比',
         x: years,
-        unit: (data && data.unit) || (kind === 'volume' ? '万吨' : '亿吨公里'),
+        unit: scale.unit,
         series: (ANNUAL_MODES[kind] || []).map(([key, name, color]) => ({
             name,
             color,
             data: years.map(year => {
                 const value = series[year] && hasValue(series[year][key]) ? series[year][key] : series[year] && series[year][name]
-                return hasValue(value) ? toNum(value, null) : null
+                return hasValue(value) ? scaleNum(value, scale.series) : null
             })
         })).filter(item => item.data.some(hasValue))
     }
@@ -241,6 +249,7 @@ function regionYear(source, labels, kind, fallback) {
 
 function metricChart(config, data, kind, year) {
     if (config.source === 'annual') return annualChart(data, kind)
+    const scale = METRIC_SCALE[kind] || { series: 1, unit: '' }
     const isMonthly = config.source === 'monthly'
     const source = (data && data[isMonthly ? 'monthlyTrend' : 'regionSeries']) || {}
     const labels = Object.keys(source).filter(label => isMonthly || label !== '宁波市').sort()
@@ -252,8 +261,12 @@ function metricChart(config, data, kind, year) {
             ? `${config.title}(${seriesYear}年)`
             : config.title,
         x: labels,
-        unit: (data && data.unit) || '',
-        series: transportSeries(source, labels, kind, seriesYear)
+        unit: scale.unit,
+        series: transportSeries(source, labels, kind, seriesYear).map(item => ({
+            ...item,
+            // 接口为基础单位（吨 / 吨公里），图表口径万吨 / 亿吨公里
+            data: item.data.map(value => (hasValue(value) ? scaleNum(value, scale.series) : null))
+        })).filter(item => item.data.some(hasValue))
     }
 }
 
@@ -337,7 +350,9 @@ export default {
                 return {
                     analysis: this.facilityConfig.analysis,
                     stats: this.facilityConfig.stats.map(([key, label, unit]) => ({
-                        label, unit, value: key === 'businessAmount' ? missText(stat[key]) : formatNumberOrDash(stat[key])
+                        label, unit,
+                        // 接口基础单位（㎡ / 元 / 件），卡片口径万㎡ / 亿元 / 亿件
+                        value: formatScaledOrDash(stat[key], STAT_SCALES[key] || 1)
                     })),
                     charts: this.buildFacilityCharts(),
                     tables: []
@@ -351,7 +366,7 @@ export default {
                 return {
                     analysis: config.analysis,
                     stats: [
-                        { label: this.kind === 'volume' ? '年货运总量' : '年周转总量', value: formatNumberOrDash(data.total), unit: data.unit || (this.kind === 'volume' ? '吨' : '吨公里') },
+                        { label: this.kind === 'volume' ? '年货运总量' : '年周转总量', value: formatScaledOrDash(data.total, 1e8), unit: METRIC_SCALE[this.kind].cardUnit },
                         { label: '水路占比', value: hasValue(data.waterShare) ? display(toNum(data.waterShare)) : '-', unit: '%' }
                     ],
                     charts: config.charts.map(item => item.source ? metricChart(item, data, this.kind, this.year) : { ...item, x: [], series: [], data: [] }),
@@ -433,7 +448,8 @@ export default {
             return this.records.map((record, index) => {
                 const enterprise = record.enterpriseName || optionStore.organizationMap[String(record.enterpriseId)] || '-'
                 const cargo = missText(record.mainCargoType)
-                const volume = hasValue(record.annualVolume) ? toNum(record.annualVolume, null) : null
+                // 接口 annualVolume 为基础单位"吨"，明细列口径"万吨"，÷1e4
+                const volume = hasValue(record.annualVolume) ? toNum(record.annualVolume, null) / 1e4 : null
                 return {
                     key: record.id || record.recordCode || index,
                     raw: record,
@@ -999,10 +1015,11 @@ export default {
                     const labels = Object.keys(monthly).sort()
                     const isBusiness = chart.source === 'postalBusinessMonthly'
                     return {
-                        ...chart, x: labels,
+                        // 接口为基础单位（元 / 件），图表口径亿元 / 亿件
+                        ...chart, x: labels, unit: isBusiness ? '亿元' : '亿件',
                         series: [{
                             name: isBusiness ? '邮政业务总量' : '快递业务量',
-                            data: labels.map(label => scaleNum(monthly[label] && monthly[label][isBusiness ? 'businessAmount' : 'expressVolume'], 1))
+                            data: labels.map(label => scaleNum(monthly[label] && monthly[label][isBusiness ? 'businessAmount' : 'expressVolume'], 1e8))
                         }]
                     }
                 }

@@ -24,6 +24,7 @@ export const turnoverSeriesConfig = [
 ]
 
 // 接口 series 结构：{ 年份: { road/water: 数量 } }，兼容早期中文键。
+// 接口返回基础单位"吨公里"，图表纵轴口径为"亿吨公里"，回填时统一 ÷1e8。
 export function buildTurnoverSeries(series = {}) {
     const years = Object.keys(series).sort()
     return {
@@ -34,14 +35,14 @@ export function buildTurnoverSeries(series = {}) {
                 data: years.map(year => {
                     const values = series[year] || {}
                     const value = hasValue(values[config.key]) ? values[config.key] : values[config.name]
-                    return hasValue(value) ? toNum(value, null) : null
+                    return hasValue(value) ? toNum(value, null) / 1e8 : null
                 })
             }))
             .filter(config => config.data.some(hasValue))
     }
 }
 
-// 纵轴上限按数据自适应（步长取整到千）
+// 纵轴上限按数据自适应：取整到 2000 亿吨公里的整数倍，保证 4 等分后步长规整
 export function buildTurnoverAxisMax(seriesData) {
     const values = seriesData.reduce((result, item) => result.concat(item.data), [])
     const max = Math.max(...values, 2000)

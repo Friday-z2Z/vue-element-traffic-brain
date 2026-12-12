@@ -36,6 +36,15 @@ export function formatRateOrDash(value) {
     return hasValue(value) ? String(toRate(value)) : '-'
 }
 
+// 缩放数值展示：缺失 → '-'，有值 → 原值 / scale 后千分位展示
+// 小数部分为 0 时按整数展示，其余最多保留 digits 位小数（尾零不补）
+// 用途：接口返回基础单位（吨 / 吨公里 / ㎡ / 元 / 件），展示层换算为亿吨 / 万㎡ / 亿元等口径
+export function formatScaledOrDash(value, scale = 1, digits = 2) {
+    if (!hasValue(value)) return '-'
+    const num = Number((toNum(value, 0) / scale).toFixed(digits))
+    return num.toLocaleString('zh-CN', { maximumFractionDigits: digits })
+}
+
 // 统一提取接口 data：请求失败（组件 catch 后传 null）或 meta.dataState === 'NO_DATA'
 // 时返回 null，与请求失败同语义：统计卡展示 '-'、列表/图表展示空状态
 export function pickData(res) {

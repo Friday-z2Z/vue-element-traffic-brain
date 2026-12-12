@@ -30,7 +30,7 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { turnoverStats, buildTurnoverSeries, buildTurnoverAxisMax } from './data'
 import { getFreightTurnovers } from '@/api/screen/freight'
-import { formatNumberOrDash, formatRateOrDash, getBusinessYear, pickData } from '../../../../utils'
+import { formatRateOrDash, formatScaledOrDash, getBusinessYear, pickData } from '../../../../utils'
 
 export default {
     name: 'TurnoverAnalysisPanel',
@@ -76,7 +76,8 @@ export default {
                         return
                     }
                     this.stats = [
-                        { key: 'total', label: '年周转总量', value: formatNumberOrDash(data.total), unit: '亿吨公里', icon: turnoverStats[0].icon },
+                        // 接口 total 为基础单位"吨公里"，卡片口径"亿吨公里"，÷1e8
+                        { key: 'total', label: '年周转总量', value: formatScaledOrDash(data.total, 1e8), unit: '亿吨公里', icon: turnoverStats[0].icon },
                         { key: 'water', label: '水路占比', value: formatRateOrDash(data.waterShare), unit: '%', icon: turnoverStats[1].icon }
                     ]
                     const built = buildTurnoverSeries(data.series || {})
@@ -99,9 +100,9 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            // 纵轴上限按数据自适应，6 等分刻度
+            // 纵轴上限按数据自适应，4 等分刻度（数据已换算为亿吨公里）
             const axisMax = buildTurnoverAxisMax(this.seriesConfig)
-            const axisStep = Math.ceil(axisMax / 6000) * 1000
+            const axisStep = axisMax / 4
 
             const series = this.seriesConfig.map(item => ({
                 name: item.name,

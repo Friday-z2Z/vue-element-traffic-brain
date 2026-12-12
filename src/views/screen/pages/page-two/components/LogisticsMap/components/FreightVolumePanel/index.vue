@@ -30,7 +30,7 @@ import EChartMixin from '@/views/screen/mixins/echarts'
 import { categoryAxis, grid, tooltip, valueAxis, valueLabel } from '@/views/screen/utils/chartOption'
 import { volumeStats, buildVolumeSeries, buildVolumeAxisMax } from './data'
 import { getFreightVolumes } from '@/api/screen/freight'
-import { formatNumberOrDash, formatRateOrDash, getBusinessYear, pickData } from '../../../../utils'
+import { formatRateOrDash, formatScaledOrDash, getBusinessYear, pickData } from '../../../../utils'
 
 export default {
     name: 'FreightVolumePanel',
@@ -76,7 +76,8 @@ export default {
                         return
                     }
                     this.stats = [
-                        { key: 'total', label: '年货运总量', value: formatNumberOrDash(data.total), unit: '亿吨', icon: volumeStats[0].icon },
+                        // 接口 total 为基础单位"吨"，卡片口径"亿吨"，÷1e8
+                        { key: 'total', label: '年货运总量', value: formatScaledOrDash(data.total, 1e8), unit: '亿吨', icon: volumeStats[0].icon },
                         { key: 'water', label: '水路占比', value: formatRateOrDash(data.waterShare), unit: '%', icon: volumeStats[1].icon }
                     ]
                     const built = buildVolumeSeries(data.series || {})
@@ -99,9 +100,9 @@ export default {
         },
         renderChart() {
             if (!this.chart) return
-            // 纵轴上限按数据自适应，8 等分刻度
+            // 纵轴上限按数据自适应，8 等分刻度（数据已换算为万吨）
             const axisMax = buildVolumeAxisMax(this.seriesConfig)
-            const axisStep = Math.ceil(axisMax / 8000) * 1000
+            const axisStep = axisMax / 8
 
             const series = this.seriesConfig.map(item => ({
                 name: item.name,

@@ -1,4 +1,4 @@
-import { formatNumberOrDash, missText } from '../../../../utils'
+import { formatScaledOrDash, hasValue } from '../../../../utils'
 import railTotalStations from '@/assets/page-two/rail-total-stations.png'
 import railFreightStations from '@/assets/page-two/rail-freight-stations.png'
 import airCargoThroughput from '@/assets/page-two/air-cargo-throughput.png'
@@ -37,20 +37,23 @@ const SECTION_FIELDS = {
         items: [
             { key: 'cargoMailVolume', label: '年货邮吞吐量', unit: '万吨', icon: airCargoThroughput },
             // TODO "水路占比"标签沿用设计稿文案，实际字段为水路货运量（waterFreightVolume），口径待与后端确认
-            { key: 'waterFreightVolume', label: '水路占比', unit: '万吨', icon: airWaterRatio }
+            { key: 'waterFreightVolume', label: '水路占比', unit: '亿吨', icon: airWaterRatio }
         ]
     },
     postal: {
         title: '邮政快递',
         items: [
             { key: 'businessAmount', label: '邮政业务总量', unit: '亿元', icon: postalTotal },
-            { key: 'expressVolume', label: '快递业务量', unit: '万件', icon: expressVolume }
+            { key: 'expressVolume', label: '快递业务量', unit: '亿件', icon: expressVolume }
         ]
     }
 }
 
 // 组装面板区块：types 为货运场地总览接口返回的 types 对象；
-// 统计值缺失时展示 '-'（真实 0 正常展示）
+// 接口数值为基础单位（㎡ / 元 / 件），展示层按卡片口径换算（万㎡ / 亿元 / 亿件）；
+// waterFreightVolume 接口已预换算为万吨，卡片口径亿吨再 ÷1e4
+const STAT_SCALES = { area: 1e4, businessAmount: 1e8, expressVolume: 1e8, waterFreightVolume: 1e4 }
+
 export function buildSections(types = {}) {
     return Object.keys(SECTION_FIELDS).map(key => {
         const config = SECTION_FIELDS[key]
@@ -60,10 +63,10 @@ export function buildSections(types = {}) {
             title: config.title,
             items: config.items.map(item => ({
                 ...item,
-                // 邮政业务总量接口为字符串，直接展示；其余走数值兜底
-                value: item.key === 'businessAmount'
-                    ? missText(stat[item.key])
-                    : formatNumberOrDash(stat[item.key])
+                // 统计值缺失时展示 '-'（真实 0 正常展示）
+                value: hasValue(stat[item.key])
+                    ? formatScaledOrDash(stat[item.key], STAT_SCALES[item.key] || 1)
+                    : '-'
             }))
         }
     })

@@ -56,7 +56,7 @@ export const FACILITY_CONFIG = {
     postal: {
         title: '邮政快递',
         analysis: '统计邮政业务总量与快递业务量，并分析两项指标的月度变化趋势。',
-        stats: [['businessAmount', '邮政业务总量', '亿元'], ['expressVolume', '快递业务量', '万件']],
+        stats: [['businessAmount', '邮政业务总量', '亿元'], ['expressVolume', '快递业务量', '亿件']],
         charts: [
             { kind: 'line', title: '邮政业务总量月度趋势', source: 'postalBusinessMonthly' },
             { kind: 'line', title: '快递业务量月度趋势', source: 'postalExpressMonthly' }

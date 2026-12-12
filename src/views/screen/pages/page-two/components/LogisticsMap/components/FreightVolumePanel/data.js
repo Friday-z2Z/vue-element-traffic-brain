@@ -37,6 +37,7 @@ export const volumeSeriesConfig = [
 ]
 
 // 接口 series 结构：{ 年份: { road/water/rail/air: 数量 } }，兼容早期中文键。
+// 接口返回基础单位"吨"，图表纵轴口径为"万吨"，回填时统一 ÷1e4。
 export function buildVolumeSeries(series = {}) {
     const years = Object.keys(series).sort()
     return {
@@ -47,16 +48,16 @@ export function buildVolumeSeries(series = {}) {
                 data: years.map(year => {
                     const values = series[year] || {}
                     const value = hasValue(values[config.key]) ? values[config.key] : values[config.name]
-                    return hasValue(value) ? toNum(value, null) : null
+                    return hasValue(value) ? toNum(value, null) / 1e4 : null
                 })
             }))
             .filter(config => config.data.some(hasValue))
     }
 }
 
-// 纵轴上限按数据自适应（步长取整到万）
+// 纵轴上限按数据自适应：取整到 8000 万吨的整数倍，保证 8 等分后步长为整千
 export function buildVolumeAxisMax(seriesData) {
     const values = seriesData.reduce((result, item) => result.concat(item.data), [])
-    const max = Math.max(...values, 10000)
-    return Math.ceil(max / 10000) * 10000
+    const max = Math.max(...values, 8000)
+    return Math.ceil(max / 8000) * 8000
 }
