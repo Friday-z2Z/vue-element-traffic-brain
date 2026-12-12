@@ -118,9 +118,9 @@ const DISTRICTS = ['海曙区', '鄞州区', '镇海区', '江北区', '北仑�
 const buildDistrictValues = records => {
     const map = {}
     records.forEach(item => {
-        if (item.dimension) map[item.dimension] = item.value === null ? 0 : item.value
+        if (item.dimension) map[item.dimension] = item.value
     })
-    return DISTRICTS.map(name => (map[name] === undefined ? 0 : map[name]))
+    return DISTRICTS.map(name => (map[name] === undefined ? null : map[name]))
 }
 
 // monthly series → 月份趋势（recordDate 取月份作为横轴）
@@ -130,7 +130,7 @@ const buildMonthlyTrend = records => {
     pickSeries(records, 'monthly').forEach(item => {
         const matched = String(item.recordDate || '').match(/^\d{4}-(\d{2})/)
         labels.push(matched ? `${parseInt(matched[1], 10)}月` : item.recordDate)
-        values.push(item.value === null ? 0 : item.value)
+        values.push(item.value)
     })
     return { labels, values }
 }
@@ -226,18 +226,9 @@ export default {
             if (this.topicKey === 'coach' || this.topicKey === 'bus') loadTopicData(this.topicKey, true)
         },
         // §15 服务网点数 / §16 桩位数：district 区县分布 + monthly 月份趋势，
-        // 按日查询（dateFrom 当天、dateTo 次日），单接口失败置空
+        // 默认查询最新区县数据及本年度月度趋势，单接口失败置空
         async fetchBikePanels() {
-            const now = new Date()
-            const pad = num => String(num).padStart(2, '0')
-            const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-            const nextDay = new Date(now)
-            nextDay.setDate(nextDay.getDate() + 1)
-            const params = {
-                dateFrom: today,
-                dateTo: `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`,
-                pageSize: 100
-            }
+            const params = { pageSize: 100 }
             const panels = [
                 { key: 'stationsPanel', module: 'stations' },
                 { key: 'docksPanel', module: 'docks' }

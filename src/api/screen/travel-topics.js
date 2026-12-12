@@ -7,8 +7,7 @@ import request from '@/utils/request'
 const get = (url, params) => request({
     url,
     method: 'get',
-    params,
-    silent: true
+    params
 })
 
 // §1 专题对象清单：企业下拉/企业清单传 topic+kind=enterprise；车辆定位 kind=vehicle；网点 kind=station

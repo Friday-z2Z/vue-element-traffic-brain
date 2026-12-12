@@ -19,7 +19,7 @@
                 </el-select>
                 <el-date-picker
                     v-model="timeValue"
-                    :type="dateType"
+                    :type="dateType === 'day' ? 'date' : dateType"
                     :format="timeFormat"
                     :value-format="timeValueFormat"
                     :clearable="false"

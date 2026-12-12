@@ -150,7 +150,7 @@
             </template>
         </ScreenDualColumn>
 
-        <div class="passenger-perspective-page__stations">
+        <div v-if="!activeTopic" class="passenger-perspective-page__stations">
             <button type="button" class="passenger-perspective-page__station-toggle" @click="stationOpen = !stationOpen">
                 客运站点
             </button>

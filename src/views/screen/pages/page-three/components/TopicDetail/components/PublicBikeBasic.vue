@@ -32,8 +32,6 @@ const STAT_DEFS = [
     { key: 'pile', label: '桩位数', unit: '个', icon: pileIcon, series: 'docks' }
 ]
 
-const pad = num => String(num).padStart(2, '0')
-
 export default {
     name: 'PublicBikeBasic',
     data() {
@@ -47,17 +45,10 @@ export default {
         this.fetchStats()
     },
     methods: {
-        // §14 基础分析：按日查询（dateFrom 当天、dateTo 次日开区间），接口失败置空
+        // §14 基础分析：默认查询发布批次最新基础数据，接口失败置空
         async fetchStats() {
-            const now = new Date()
-            const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-            const nextDay = new Date(now)
-            nextDay.setDate(nextDay.getDate() + 1)
-            const tomorrow = `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`
             try {
                 const res = await getTopicPanelOverview('publicBike', 'capacity', {
-                    dateFrom: today,
-                    dateTo: tomorrow,
                     pageSize: 100
                 })
                 const list = (res && res.data && res.data.list) || []
