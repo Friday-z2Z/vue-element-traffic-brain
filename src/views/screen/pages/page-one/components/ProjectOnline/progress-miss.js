@@ -353,7 +353,7 @@ export function mapAdvanceCards(list, category, stagesByProject) {
             light: LIGHT_STYLE[row.light] || null,
             // 接口无「公路/高速公路」二级标签，行业标签取行业编码映射
             tags: [row.industry || MISS_INDUSTRY_LABELS[row.industryCode] || inferIndustry(row.name)].filter(Boolean),
-            stages: stageInfo ? stageInfo.nodes : null,
+            stages: isStarting ? (stageInfo ? stageInfo.nodes : missStageNodes([]).nodes) : null,
             stageFill: stageInfo ? stageInfo.fillPercent : 0,
             targetRate: row.targetProgress == null ? null : toRate(row.targetProgress),
             actualRate: row.physicalProgress == null ? null : toRate(row.physicalProgress),
@@ -364,20 +364,18 @@ export function mapAdvanceCards(list, category, stagesByProject) {
 
 // ── 接口10 批复节点：按项目分组为时间轴节点 ──────────────────
 function missStageNodes(records) {
-    const items = (records || []).map((node, i) => ({
-        key: node.stageCode || `stage-${i}`,
-        label: MISS_STAGE_LABELS[node.stageCode] || node.name || null,
-        shortLabel: MISS_STAGE_LABELS[node.stageCode] || node.name || null,
-        month: missFormatMonth(node.actualDate || node.plannedDate),
-        done: node.status === 'completed'
-    }))
+    const items = Object.keys(MISS_STAGE_LABELS).map(code => {
+        const node = (records || []).find(item => item.stageCode === code) || {}
+        return {
+            key: code,
+            label: MISS_STAGE_LABELS[code],
+            shortLabel: MISS_STAGE_LABELS[code],
+            month: missFormatMonth(node.actualDate || node.plannedDate),
+            done: node.status === 'completed'
+        }
+    })
     let reached = -1
-    items.forEach((node, i) => {
-        if (node.done) reached = i
-    })
-    items.forEach((node, i) => {
-        node.done = i <= reached
-    })
+    while (reached + 1 < items.length && items[reached + 1].done) reached++
     const span = items.length > 1 ? 80 / (items.length - 1) : 0
     return { nodes: items, reached, fillPercent: Math.max(0, reached) * span }
 }
@@ -393,11 +391,7 @@ export function mapStagesByProject(records) {
     })
     const result = {}
     Object.keys(grouped).forEach(id => {
-        // 按计划日期升序排列，保证时间轴顺序
-        const items = grouped[id].slice().sort((a, b) =>
-            String(a.plannedDate || '').localeCompare(String(b.plannedDate || ''))
-        )
-        result[id] = missStageNodes(items)
+        result[id] = missStageNodes(grouped[id])
     })
     return result
 }

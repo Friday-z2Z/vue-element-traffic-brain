@@ -40,6 +40,7 @@
                     </li>
                 </ul>
             </div>
+            <p v-if="unlistedMileage > 0" class="road-mileage__grade-warning">其他等级里程 {{ formatCount(unlistedMileage) }} km，未计入分类图</p>
         </section>
 
         <section class="road-mileage__section">
@@ -130,6 +131,8 @@ export default {
             ],
             technicalData: [],
             administrativeData: [],
+            technicalUnlistedMileage: 0,
+            administrativeUnlistedMileage: 0,
             districtData: [],
             districtTotal: '',
             requestVersion: 0
@@ -138,6 +141,9 @@ export default {
     computed: {
         routeData() {
             return this.routeLevel === 'administrative' ? this.administrativeData : this.technicalData
+        },
+        unlistedMileage() {
+            return this.routeLevel === 'administrative' ? this.administrativeUnlistedMileage : this.technicalUnlistedMileage
         }
     },
     watch: {
@@ -166,18 +172,28 @@ export default {
                 const dist = data.distribution || {}
                 this.technicalData = this.mapGradeDistribution(dist.technicalGrade, technicalGradeLabels)
                 this.administrativeData = this.mapGradeDistribution(dist.administrativeGrade, administrativeGradeLabels)
+                this.technicalUnlistedMileage = this.sumUnlistedMileage(dist.technicalGrade, technicalGradeLabels)
+                this.administrativeUnlistedMileage = this.sumUnlistedMileage(dist.administrativeGrade, administrativeGradeLabels)
                 const city = cityRes ? (cityRes.data || {}) : data
                 this.districtTotal = city.overview ? city.overview.length : ''
                 this.districtData = this.mapDistrictDistribution((city.distribution || {}).regionCode)
             }).catch(() => {})
         },
         mapGradeDistribution(items, labels) {
-            return (items || []).map((item, index) => ({
-                name: labels[item.dimension] || item.dimension,
-                value: Number(item.length) || 0,
-                percent: formatShare(item.shares && item.shares.length),
-                color: chartColors[index % chartColors.length]
-            }))
+            if (!Array.isArray(items)) return []
+            return Object.keys(labels).map((code, index) => {
+                const item = items.find(entry => entry.dimension === code)
+                return {
+                    name: labels[code],
+                    value: item ? (Number(item.length) || 0) : 0,
+                    percent: item ? formatShare(item.shares && item.shares.length) : formatShare(0),
+                    color: chartColors[index % chartColors.length]
+                }
+            })
+        },
+        sumUnlistedMileage(items, labels) {
+            return (items || []).reduce((total, item) =>
+                Object.prototype.hasOwnProperty.call(labels, item.dimension) ? total : total + (Number(item.length) || 0), 0)
         },
         mapDistrictDistribution(items) {
             return (items || []).map((item, index) => ({
