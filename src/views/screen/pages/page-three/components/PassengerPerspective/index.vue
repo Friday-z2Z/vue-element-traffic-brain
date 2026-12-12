@@ -151,26 +151,12 @@
             </template>
         </ScreenDualColumn>
 
-        <div v-if="!activeTopic" class="passenger-perspective-page__stations">
-            <button type="button" class="passenger-perspective-page__station-toggle" @click="stationOpen = !stationOpen">
-                客运站点
-            </button>
-            <div v-show="stationOpen" class="passenger-perspective-page__station-list">
-                <button
-                    v-for="name in stationNames"
-                    :key="name"
-                    type="button"
-                    @click="openStation(name)"
-                >{{ name }}</button>
-            </div>
-        </div>
         <BikeEnterpriseDialog ref="bikeEnterprises" />
         <MapDock
             class="passenger-perspective-page__dock"
             :active-key="activeTopic"
             @select="handleTopicSelect"
         />
-        <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
         <VehicleLegend :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
     </div>
 </template>
@@ -187,10 +173,8 @@ import IntercityAnalysis from './components/IntercityAnalysis'
 import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
-import StationFlowDialog from '../../dialogs/StationFlowDialog'
 import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
 import VehicleLegend from '../PassengerOnline/components/VehicleLegend'
-import { stationNames } from '../../dialogs/stationData'
 import { periodOptions } from './data'
 import { metricOptions } from './trend'
 import { modeOptions, analysisMetricOptions } from './intercityAnalysis'
@@ -222,7 +206,6 @@ export default {
         HolidayPassengerFlow,
         MapDock,
         TopicDetail,
-        StationFlowDialog,
         VehicleLegend
     },
     data() {
@@ -247,10 +230,6 @@ export default {
             intercityData: { totalWan: '-', totalYoyText: '-', rows: [] },
             analysisData: { mode: 'road', stats: [], rows: [], line: null, chartMax: 1 },
             holidayData: { days: [], items: [], grand: null, unit: '人次' },
-            stationNames,
-            stationOpen: false,
-            stationVisible: false,
-            currentStation: stationNames[0],
             activeTopic: ''
         }
     },
@@ -356,10 +335,6 @@ export default {
                 grand: null,
                 unit: '人次'
             }))
-        },
-        openStation(name) {
-            this.currentStation = name
-            this.stationVisible = true
         },
         handleTopicSelect(key) {
             this.activeTopic = key

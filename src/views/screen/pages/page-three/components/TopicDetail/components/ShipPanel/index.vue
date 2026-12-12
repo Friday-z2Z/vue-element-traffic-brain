@@ -243,6 +243,7 @@ import ShipEnterpriseDetailDialog from './ShipEnterpriseDetailDialog'
 const PIE_COLORS = ['#2D87FF', '#3ED0C0', '#FFAF63', '#9B7BF0', '#4ED6A1', '#FF7A9A', '#F9D45C', '#63A8FF']
 const STATUS_LABELS = {
     normal: '正常',
+    operating: '开通',
     suspended: '停航',
     stopped: '停航'
 }

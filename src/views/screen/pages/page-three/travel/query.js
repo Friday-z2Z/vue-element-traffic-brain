@@ -53,17 +53,22 @@ const PASSENGER_MODE = {
     ship: { name: '客运船舶', dot: '#a9c8f5' },
     air: { name: '民航', dot: '#9CCBF7' }
 }
-// 城市客运区县分布的分方式色板（与原型一致），键序即图例与堆叠顺序
+// 城市客运区县分布的分方式色板（与原型一致），键序即图例与堆叠顺序。
+// 注意：城市客运数据的 transportMode 实际为 rail/road/water（同客运量总览表格口径：
+// rail→轨道交通、water→客运船舶），不得沿用城际的「铁路/水路」叫法。
 const URBAN_DISTRICT_MODE = {
     metro: { name: '轨道交通', color: '#1B2438' },
+    rail: { name: '轨道交通', color: '#1B2438' },
     bus: { name: '城市公交', color: '#2C87FF' },
+    road: { name: '公路', color: '#17B5BF' },
     taxi: { name: '巡游出租车', color: '#50CD68' },
     online: { name: '网约出租车', color: '#F97316' },
     lkb: { name: '两客车', color: '#0EA5E9' },
     bike: { name: '互联网租赁自行车(电动车)', color: '#5561A3' },
+    water: { name: '客运船舶', color: '#7BA8D4' },
     ship: { name: '客运船舶', color: '#7BA8D4' }
 }
-const URBAN_DISTRICT_ORDER = ['metro', 'bus', 'taxi', 'online', 'lkb', 'bike', 'ship']
+const URBAN_DISTRICT_ORDER = ['metro', 'rail', 'bus', 'road', 'taxi', 'online', 'lkb', 'bike', 'water', 'ship']
 const INTERCITY_MODE = {
     road: { name: '公路', color: '#2B7BEA' },
     rail: { name: '铁路', color: '#1E5BB8' },
@@ -1074,8 +1079,13 @@ export async function loadPassengerDistricts({ year, month } = {}) {
         .concat(present.filter(key => !URBAN_DISTRICT_ORDER.includes(key)).sort())
     if (!keys.length) return empty
     const categories = keys.map(key => {
-        const meta = URBAN_DISTRICT_MODE[key] || { name: key, color: '#7FA9F5' }
-        return { key, name: names[key] || meta.name, color: meta.color }
+        const meta = URBAN_DISTRICT_MODE[key]
+        // 色板里的名称（总览表格口径）优先，避免后端 modeName 把城市客运的 rail/water 叫成「铁路/水路」
+        return {
+            key,
+            name: (meta && meta.name) || names[key] || key,
+            color: (meta && meta.color) || '#7FA9F5'
+        }
     })
     const districts = regions.map(region => {
         const values = valuesOf[region.regionCode || region.regionName] || {}
