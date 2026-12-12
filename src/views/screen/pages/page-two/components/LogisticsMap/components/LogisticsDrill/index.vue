@@ -339,7 +339,10 @@ export default {
             }
             if (this.kind === 'cargo') {
                 const data = this.metricData || {}
-                const directions = (data.directions || []).filter(item => hasValue(item.dailyTrips))
+                const directions = (data.directions || [])
+                    .filter(item => hasValue(item.dailyTrips))
+                    .sort((a, b) => toNum(b.dailyTrips, 0) - toNum(a.dailyTrips, 0))
+                    .slice(0, 8)
                 const directionChart = {
                     kind: 'hbar', title: '宁波主要对外方向货运流量(日均交通量)',
                     x: directions.map(item => missText(item.name)),

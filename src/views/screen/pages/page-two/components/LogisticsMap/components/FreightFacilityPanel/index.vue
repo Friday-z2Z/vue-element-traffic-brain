@@ -1,11 +1,11 @@
 <template>
-    <ScreenPanel auto-height class="freight-facility" title="公路货运场地" :body-padding="16">
+    <ScreenPanel auto-height class="freight-facility" title="货运场站" :body-padding="16">
         <div v-loading="loading" class="freight-facility__loading">
             <template v-if="sections.length">
                 <section
                     v-for="section in sections"
                     :key="section.key"
-                    :class="['freight-facility__section', `is-${section.layout}`]"
+                    class="freight-facility__section"
                 >
                     <header class="freight-facility__head">
                         <h3 class="freight-facility__title">
@@ -14,36 +14,14 @@
                         <button type="button" class="freight-facility__more" @click="handleMore(section.key)">查看更多&gt;</button>
                     </header>
 
-                    <div v-if="section.layout === 'road'" class="freight-facility__road-grid">
-                        <div v-for="item in section.items" :key="item.label" class="freight-facility__road-item">
-                            <div class="freight-facility__road-icon">
-                                <img :src="item.icon" :alt="item.label">
-                            </div>
-                            <div class="freight-facility__road-info">
-                                <span class="freight-facility__label">{{ item.label }}</span>
-                                <div class="freight-facility__value is-road">
-                                    {{ item.value }}<em>{{ item.unit }}</em>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-else-if="section.layout === 'water'" class="freight-facility__water-grid">
-                        <div v-for="item in section.items" :key="item.label" class="freight-facility__water-card">
-                            <img class="freight-facility__water-icon" :src="item.icon" :alt="item.label">
-                            <div class="freight-facility__card-info">
-                                <span class="freight-facility__label">{{ item.label }}</span>
-                                <div class="freight-facility__value is-water">
-                                    {{ item.value }}<em>{{ item.unit }}</em>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-else class="freight-facility__card-grid">
-                        <div v-for="(item, index) in section.items" :key="item.label" class="freight-facility__card">
-                            <span :class="['freight-facility__card-icon', { 'is-alt': index === 1 }]">
-                                <img :src="item.icon" :alt="item.label">
+                    <div
+                        class="freight-facility__card-grid"
+                        :class="{ 'is-three-column': section.items.length === 3 }"
+                    >
+                        <div v-for="item in section.items" :key="item.key" class="freight-facility__card">
+                            <span class="freight-facility__card-icon" aria-hidden="true">
+                                <img v-if="item.icon" :src="item.icon" alt="">
+                                <i v-else :class="item.iconClass" />
                             </span>
                             <div class="freight-facility__card-info">
                                 <span class="freight-facility__label">{{ item.label }}</span>
@@ -92,7 +70,7 @@ export default {
                     this.sections = buildSections((data && data.types) || {})
                 })
                 .catch(err => {
-                    console.warn('[物畅其流] 货运场地总览接口请求失败', err)
+                    console.warn('[物畅其流] 货运场站总览接口请求失败', err)
                     this.sections = []
                 })
                 .finally(() => {
