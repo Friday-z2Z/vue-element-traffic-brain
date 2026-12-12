@@ -69,7 +69,24 @@ const INTERCITY_MODE = {
     water: { name: '水路', color: '#57B0F5' },
     air: { name: '民航', color: '#9CCBF7' }
 }
-const WARNING_TYPE = { fatigue: '疲劳驾驶', license: '证照预警', speeding: '超速驾驶' }
+const WARNING_TYPE = {
+    license: '证照预警',
+    annualReview: '道路运输证年审逾期',
+    operationCert: '经营许可证逾期',
+    permit: '包车超越许可事项',
+    filingCheck: '备案核查预警',
+    speeding: '超速驾驶',
+    fatigue: '疲劳驾驶',
+    noSatellite: '卫星定位未正常开启',
+    illegalHighway: '违规高速通行',
+    video: '视频异常',
+    hotWork: '动火作业预警',
+    tempPower: '临时用电预警',
+    device: '设备异常',
+    weather: '恶劣天气预警',
+    checkin: '打卡异常',
+    virtualLocation: '虚拟定位预警'
+}
 const WARNING_STATUS = { pending: '未处置', processing: '处置中', disposed: '已处置' }
 const STAFF_TYPE = {
     inspector: '检验员',
