@@ -222,16 +222,38 @@ function transportSeries(source, labels, kind, year) {
     })).filter(item => item.data.some(hasValue))
 }
 
+// 区县年度数据(统计年鉴口径)通常滞后于所选业务年份,钉死所选年份会整图无数据;
+// 取区县数据里最新有值的年份(全市统一口径,便于区县间对比),取不到再回退所选年份
+function regionYear(source, labels, kind, fallback) {
+    const modes = ANNUAL_MODES[kind] || []
+    let latest = ''
+    labels.forEach(label => {
+        const period = source[label] || {}
+        Object.keys(period).forEach(year => {
+            const item = period[year] || {}
+            if (modes.some(([key, name]) => hasValue(item[key]) || hasValue(item[name]))) {
+                if (!latest || Number(year) > Number(latest)) latest = String(year)
+            }
+        })
+    })
+    return latest || fallback
+}
+
 function metricChart(config, data, kind, year) {
     if (config.source === 'annual') return annualChart(data, kind)
     const isMonthly = config.source === 'monthly'
     const source = (data && data[isMonthly ? 'monthlyTrend' : 'regionSeries']) || {}
     const labels = Object.keys(source).filter(label => isMonthly || label !== '宁波市').sort()
+    const seriesYear = isMonthly ? null : regionYear(source, labels, kind, year)
     return {
         ...config,
+        // 数据年份与所选业务年份不一致时,在标题中标注实际统计年份
+        title: !isMonthly && seriesYear && String(seriesYear) !== String(year)
+            ? `${config.title}(${seriesYear}年)`
+            : config.title,
         x: labels,
         unit: (data && data.unit) || '',
-        series: transportSeries(source, labels, kind, isMonthly ? null : year)
+        series: transportSeries(source, labels, kind, seriesYear)
     }
 }
 

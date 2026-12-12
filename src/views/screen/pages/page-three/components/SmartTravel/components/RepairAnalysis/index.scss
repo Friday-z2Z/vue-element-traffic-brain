@@ -176,7 +176,7 @@ $repair-analysis-chart-height: 170px;
     }
 
     &__waste-chart {
-        flex: 0 0 58%;
+        flex: 0 0 52%;
         height: 100%;
         min-width: 0;
     }
@@ -186,7 +186,7 @@ $repair-analysis-chart-height: 170px;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        justify-content: space-evenly;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -198,10 +198,12 @@ $repair-analysis-chart-height: 170px;
             font-size: 13px;
             color: $screen-text-body;
             white-space: nowrap;
+            min-width: 0;
         }
 
         em {
             margin-left: auto;
+            flex: 0 0 auto;
             font-style: normal;
             font-weight: 700;
             color: $screen-value-color;
@@ -226,6 +228,14 @@ $repair-analysis-chart-height: 170px;
         flex: 0 0 48px;
         text-align: right;
         color: $screen-text-muted;
+    }
+
+    // 名称过长时收缩省略，保证数值与百分比不被推出卡片
+    &__waste-name {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     &__period-bar {
