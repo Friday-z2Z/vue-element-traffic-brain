@@ -151,13 +151,40 @@
             </template>
         </ScreenDualColumn>
 
+        <div class="passenger-perspective-page__stations">
+            <button
+                type="button"
+                class="passenger-perspective-page__station-toggle"
+                @click="stationOpen = !stationOpen"
+            >⛴ 客运站点 <i :class="['passenger-perspective-page__station-arrow', { 'is-open': stationOpen }]" /></button>
+            <div v-show="stationOpen" class="passenger-perspective-page__station-list">
+                <label
+                    v-for="station in stationOptions"
+                    :key="station.id || station.name"
+                    class="passenger-perspective-page__station-item"
+                    @click="openStation(station)"
+                >
+                    <input type="checkbox" :checked="station.name === (currentStation && currentStation.name)">
+                    <span>{{ station.name }}</span>
+                </label>
+                <div class="passenger-perspective-page__station-search">
+                    <input
+                        v-model="stationKeyword"
+                        placeholder="请输入客运站点名称"
+                        maxlength="50"
+                        @keyup.enter="searchStations"
+                    >
+                    <button type="button" @click="searchStations">查询</button>
+                </div>
+            </div>
+        </div>
         <BikeEnterpriseDialog ref="bikeEnterprises" />
         <MapDock
             class="passenger-perspective-page__dock"
             :active-key="activeTopic"
             @select="handleTopicSelect"
         />
-        <VehicleLegend :active-key="activeTopic" @legend-visibility="onLegendVisibility" />
+        <StationFlowDialog :visible.sync="stationVisible" :station="currentStation" />
     </div>
 </template>
 
@@ -174,12 +201,14 @@ import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
 import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
-import VehicleLegend from '../PassengerOnline/components/VehicleLegend'
+import StationFlowDialog from '../../dialogs/StationFlowDialog'
+import { stationNames } from '../../dialogs/stationData'
 import { periodOptions } from './data'
 import { metricOptions } from './trend'
 import { modeOptions, analysisMetricOptions } from './intercityAnalysis'
 import {
     intercityView,
+    loadCoachStations,
     loadHolidayFlow,
     loadHolidayOptions,
     loadIntercityAnalysis,
@@ -206,7 +235,7 @@ export default {
         HolidayPassengerFlow,
         MapDock,
         TopicDetail,
-        VehicleLegend
+        StationFlowDialog
     },
     data() {
         return {
@@ -230,6 +259,11 @@ export default {
             intercityData: { totalWan: '-', totalYoyText: '-', rows: [] },
             analysisData: { mode: 'road', stats: [], rows: [], line: null, chartMax: 1 },
             holidayData: { days: [], items: [], grand: null, unit: '人次' },
+            stationOpen: true,
+            stationVisible: false,
+            currentStation: null,
+            stationKeyword: '',
+            stationOptions: [],
             activeTopic: ''
         }
     },
@@ -264,10 +298,32 @@ export default {
         this.loadIntercity()
         this.loadAnalysis()
         this.loadHolidays()
+        this.loadStations()
     },
     methods: {
         transportMode() {
             return this.trendMetric === 'total' ? '' : this.trendMetric
+        },
+        async loadStations(keyword) {
+            const rows = await loadCoachStations(keyword).catch(() => [])
+            if (rows.length) {
+                this.stationOptions = rows
+            } else if (!keyword) {
+                // 接口无数据/异常时回退为原型四站名单（点击弹窗会提示暂无数据）
+                this.stationOptions = stationNames.map(name => ({ id: null, name }))
+            }
+            if (!this.currentStation && this.stationOptions.length) {
+                this.currentStation = this.stationOptions[0]
+            }
+        },
+        searchStations() {
+            const keyword = (this.stationKeyword || '').trim()
+            this.loadStations(keyword)
+        },
+        openStation(station) {
+            if (!station) return
+            this.currentStation = station
+            this.stationVisible = true
         },
         async loadUrban() {
             const payload = await loadPassengerVolume({
@@ -338,9 +394,6 @@ export default {
         },
         handleTopicSelect(key) {
             this.activeTopic = key
-        },
-        onLegendVisibility(visibility) {
-            this.$emit('legend-visibility', visibility)
         },
         resetTopic() {
             this.activeTopic = ''

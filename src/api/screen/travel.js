@@ -117,6 +117,16 @@ export function getPassengerUrbanRegions(params) {
     return get('/v1/travel/passenger/urban/regions', params)
 }
 
+// 客运站点（道路客运站 type=coach，地图点位+名称搜索）
+export function getPassengerStations(params) {
+    return get('/v1/travel/passenger/stations', params)
+}
+
+// 客运站旅客发送量及上年同期（月度/年度两条线）
+export function getStationPassengerTrend(id, params) {
+    return get(`/v1/travel/stations/${id}/passenger-trend`, params)
+}
+
 export function getHolidays(params) {
     return get('/v1/travel/holidays', params)
 }

@@ -12,12 +12,14 @@ import {
     getHolidayRecords,
     getHolidays,
     getPassengerOverview,
+    getPassengerStations,
     getPassengerUrbanRegions,
     getRepairEnterprisesOverview,
     getRepairEvaluationsOverview,
     getRepairPractitionersOverview,
     getRepairVehicleTypesOverview,
     getRepairWasteOverview,
+    getStationPassengerTrend,
     getStations,
     getStationsOverview,
     getTravelCapacityOverview,
@@ -1099,6 +1101,37 @@ export async function loadPassengerDistricts({ year, month } = {}) {
         }
     })
     return { categories, districts, unit: (vo && vo.passengerVolumeUnit) || '人次' }
+}
+
+// 客运站点列表（道路客运站 type=coach）。keyword 走后端名称模糊搜索，接口异常或空结果返回兜底名单。
+export async function loadCoachStations(keyword) {
+    const rows = await fetchPages(getPassengerStations, clean({ type: 'coach', keyword: keyword || '' }))
+    return rows.map(row => ({
+        id: row.id,
+        name: row.name || '-',
+        type: row.type || 'coach',
+        regionName: row.regionName || regionLabel(row.regionCode),
+        longitude: row.longitude,
+        latitude: row.latitude,
+        capacity: row.capacity
+    }))
+}
+
+// 站点旅客发送量趋势（当年 + 上年同期双线）。grain: month | year，接口异常返回 null。
+export async function loadStationTraffic(stationId, { year, grain } = {}) {
+    const res = await getStationPassengerTrend(stationId, clean({ year: yearOf(year), grain: grain || 'month' })).catch(() => null)
+    const vo = pickBoard(res)
+    if (!vo) return null
+    return {
+        stationId: vo.stationId,
+        stationName: vo.stationName || '',
+        year: Number(vo.year) || yearOf(year),
+        grain: vo.grain || grain || 'month',
+        unit: vo.unit || '人次',
+        labels: vo.labels || [],
+        current: vo.current || [],
+        previous: vo.previous || []
+    }
 }
 
 export function trendFromBoard(board) {

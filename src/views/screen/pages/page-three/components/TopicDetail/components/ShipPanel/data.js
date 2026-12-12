@@ -58,10 +58,10 @@ export const routeBars = {
 
 // 重点航线运行状态
 export const keyRoutes = [
-    { name: '东海湖环湖游', status: '开通', classes: '24班' },
-    { name: '石浦—檀头山汽渡', status: '开通', classes: '36班' },
-    { name: '中远江茸观光', status: '开通', classes: '12班' },
-    { name: '白沙环岛观光', status: '开通', classes: '8班' },
+    { name: '东海湖环湖游', status: '开航', classes: '24班' },
+    { name: '石浦—檀头山汽渡', status: '开航', classes: '36班' },
+    { name: '中远江茸观光', status: '开航', classes: '12班' },
+    { name: '白沙环岛观光', status: '开航', classes: '8班' },
     { name: '兰亭公园水上游', status: '停航', classes: '-班' },
     { name: '大目湾水上观光', status: '停航', classes: '-班' }
 ]
