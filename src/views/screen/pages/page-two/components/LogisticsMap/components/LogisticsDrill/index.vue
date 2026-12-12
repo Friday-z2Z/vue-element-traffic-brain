@@ -62,7 +62,6 @@
                                     variant="flat"
                                     block
                                 />
-                                <div v-if="view.analysis" class="logistics-drill__analysis">{{ view.analysis }}</div>
                                 <div v-if="view.stats.length" class="logistics-drill__stats">
                                     <div v-for="item in view.stats" :key="item.label" class="logistics-drill__stat">
                                         <span>{{ item.label }}</span>

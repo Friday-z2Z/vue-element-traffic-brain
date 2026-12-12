@@ -55,6 +55,7 @@
 </template>
 
 <script>
+import { WARNING_TYPE_NAMES as TYPE_NAMES } from '../../../warningTypeNames'
 import { ScreenPanel, ScreenFilterBar } from '@/views/screen/components'
 import Empty from '@/components/Empty'
 import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
@@ -66,12 +67,6 @@ const PERIOD_MAP = { week: '7d', month: '30d', year: 'year' }
 
 // 预警种类颜色（按接口 types 返回顺序分配）
 const TYPE_COLORS = ['#7FB2FF', '#2F6BFF', '#4B8BFF', '#A9C6EE', '#2FBF9B', '#FF9A3D', '#9B7BF0', '#F26D6D']
-// TODO 预警类型编码 → 中文名映射需字典确认；接口 types 的 key 未返回名称，缺失时展示原始 key
-const TYPE_NAMES = {
-    qualification: '经营许可证到期',
-    operation: '违规营运'
-}
-
 // 统计卡初始占位：无数据展示 '-'，接口返回后回填
 const EMPTY_STATS = [
     { key: 'total', label: '预警总数', value: '-', unit: '起', tone: 'total' },

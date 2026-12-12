@@ -5,13 +5,18 @@
                 <section
                     v-for="section in sections"
                     :key="section.key"
-                    class="freight-facility__section"
+                    class="freight-facility__section logistics-hotspot"
+                    role="button"
+                    tabindex="0"
+                    :aria-label="`查看${section.title}详情`"
+                    @click="handleMore(section.key)"
+                    @keydown.enter.prevent="handleMore(section.key)"
+                    @keydown.space.prevent="handleMore(section.key)"
                 >
                     <header class="freight-facility__head">
                         <h3 class="freight-facility__title">
                             <i class="freight-facility__diamond" />{{ section.title }}
                         </h3>
-                        <button type="button" class="freight-facility__more" @click="handleMore(section.key)">查看更多&gt;</button>
                     </header>
 
                     <div

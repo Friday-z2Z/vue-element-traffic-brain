@@ -27,6 +27,7 @@
     </ScreenDialog>
 </template>
 <script>
+import { WARNING_TYPE_NAMES as TYPE_NAMES } from '../warningTypeNames'
 import FreightExportButton from './FreightExportButton'
 import * as echarts from 'echarts'
 import { ScreenDialog } from '@/views/screen/components'
@@ -35,7 +36,6 @@ import { getWarningsOverview, getPortRecords } from '@/api/screen/freight'
 import { pickData, toNum, formatNumberOrDash, hasValue, getBusinessYear } from '../../utils'
 
 // 预警类型编码 → 中文名（接口未返回名称字典，缺失时展示原始 key，与 FreightDrill LABELS 口径一致）
-const TYPE_NAMES = { fatigue: '疲劳驾驶', license: '资质预警', speeding: '超速', qualification: '经营许可证到期', operation: '违规营运' }
 // 处置状态编码 → 中文
 const STATUS_NAMES = { pending: '待处置', processing: '处理中', disposed: '已处置', handled: '已处理', overdue: '已逾期' }
 // 预警等级编码 → 中文
