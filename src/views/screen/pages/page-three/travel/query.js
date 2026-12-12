@@ -12,6 +12,7 @@ import {
     getHolidayRecords,
     getHolidays,
     getPassengerOverview,
+    getPassengerUrbanRegions,
     getRepairEnterprisesOverview,
     getRepairEvaluationsOverview,
     getRepairPractitionersOverview,
@@ -40,12 +41,28 @@ const INDUSTRY_LABEL = {
 }
 const PASSENGER_MODE = {
     rail: { name: '轨道交通', dot: '#1a1a24' },
+    metro: { name: '轨道交通', dot: '#1a1a24' },
     bus: { name: '城市公交', dot: '#2b7bff' },
     taxi: { name: '巡游出租车', dot: '#3cb878' },
+    online: { name: '网约出租车', dot: '#f97316' },
+    lkb: { name: '两客车', dot: '#0ea5e9' },
+    bike: { name: '互联网租赁自行车(电动车)', dot: '#5561a3' },
     road: { name: '公路', dot: '#17b5bf' },
     water: { name: '客运船舶', dot: '#a9c8f5' },
+    ship: { name: '客运船舶', dot: '#a9c8f5' },
     air: { name: '民航', dot: '#9CCBF7' }
 }
+// 城市客运区县分布的分方式色板（与原型一致），键序即图例与堆叠顺序
+const URBAN_DISTRICT_MODE = {
+    metro: { name: '轨道交通', color: '#1B2438' },
+    bus: { name: '城市公交', color: '#2C87FF' },
+    taxi: { name: '巡游出租车', color: '#50CD68' },
+    online: { name: '网约出租车', color: '#F97316' },
+    lkb: { name: '两客车', color: '#0EA5E9' },
+    bike: { name: '互联网租赁自行车(电动车)', color: '#5561A3' },
+    ship: { name: '客运船舶', color: '#7BA8D4' }
+}
+const URBAN_DISTRICT_ORDER = ['metro', 'bus', 'taxi', 'online', 'lkb', 'bike', 'ship']
 const INTERCITY_MODE = {
     road: { name: '公路', color: '#2B7BEA' },
     rail: { name: '铁路', color: '#1E5BB8' },
@@ -888,17 +905,51 @@ export async function loadPassengerVolume({ scope, year, month, transportMode })
     }
 }
 
-export function passengerDistricts(board) {
-    const categories = [{ key: 'volume', name: '客运量', color: '#2D87FF' }]
-    const districts = dist(board, 'regionCode').map(item => {
-        const total = plainNumber(item.passengerVolume) || 0
+/** 城市客运区县分布：区县 × 分方式（后端 /passenger/urban/regions 已按方式拆分）。 */
+export async function loadPassengerDistricts({ year, month } = {}) {
+    const empty = { categories: [], districts: [], unit: '人次' }
+    const res = await getPassengerUrbanRegions(clean({
+        year: yearOf(month || year),
+        month: monthOf(month)
+    })).catch(() => null)
+    const vo = pickBoard(res)
+    const regions = (vo && vo.regions) || []
+    if (!regions.length) return empty
+    // 只把有数值的方式纳入图例与堆叠；出现未知方式时兜底取名补色，排尾
+    const present = []
+    const valuesOf = {}
+    const names = {}
+    regions.forEach(region => {
+        const values = {}
+        ;(region.modes || []).forEach(mode => {
+            const num = plainNumber(mode.passengerVolume)
+            if (num === null) return
+            if (!present.includes(mode.transportMode)) present.push(mode.transportMode)
+            values[mode.transportMode] = num
+            if (mode.modeName) names[mode.transportMode] = mode.modeName
+        })
+        valuesOf[region.regionCode || region.regionName] = values
+    })
+    const keys = URBAN_DISTRICT_ORDER.filter(key => present.includes(key))
+        .concat(present.filter(key => !URBAN_DISTRICT_ORDER.includes(key)).sort())
+    if (!keys.length) return empty
+    const categories = keys.map(key => {
+        const meta = URBAN_DISTRICT_MODE[key] || { name: key, color: '#7FA9F5' }
+        return { key, name: names[key] || meta.name, color: meta.color }
+    })
+    const districts = regions.map(region => {
+        const values = valuesOf[region.regionCode || region.regionName] || {}
         return {
-            name: regionLabel(item.dimension),
-            total,
-            segments: [{ key: 'volume', color: '#2D87FF', value: total }]
+            name: region.regionName || regionLabel(region.regionCode),
+            total: plainNumber(region.passengerVolume) || 0,
+            segments: categories.map(category => ({
+                key: category.key,
+                color: category.color,
+                value: values[category.key] || 0
+            }))
         }
     })
-    return { categories, districts, unit: '人次' }
+    return { categories, districts, unit: (vo && vo.passengerVolumeUnit) || '人次' }
 }
 
 export function trendFromBoard(board) {

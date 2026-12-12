@@ -196,8 +196,8 @@ import {
     loadHolidayFlow,
     loadHolidayOptions,
     loadIntercityAnalysis,
+    loadPassengerDistricts,
     loadPassengerVolume,
-    passengerDistricts,
     trendFromBoard
 } from '../../travel/query'
 
@@ -293,7 +293,11 @@ export default {
                 month: this.period === 'year' ? '' : this.month
             }).catch(() => null)
             this.overviewData = payload ? { summary: payload.summary, rows: payload.rows } : { summary: { volume: '-', mileage: '-' }, rows: [] }
-            this.districtData = passengerDistricts(payload && payload.board)
+            // 区县分布走独立接口：区县 × 分方式，接口异常时返回空结构兜底
+            this.districtData = await loadPassengerDistricts({
+                year: this.period === 'year' ? this.year : this.month,
+                month: this.period === 'year' ? '' : this.month
+            })
             this.loadTrend()
         },
         async loadTrend() {

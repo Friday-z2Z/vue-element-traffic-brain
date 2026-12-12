@@ -108,6 +108,11 @@ export function getPassengerOverview(params) {
     return get('/v1/travel/passenger/overview', params)
 }
 
+// 城市客运量区县分布（含分方式构成）
+export function getPassengerUrbanRegions(params) {
+    return get('/v1/travel/passenger/urban/regions', params)
+}
+
 export function getHolidays(params) {
     return get('/v1/travel/holidays', params)
 }
