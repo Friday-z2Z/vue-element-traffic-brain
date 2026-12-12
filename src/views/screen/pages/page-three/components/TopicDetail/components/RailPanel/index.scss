@@ -76,6 +76,10 @@
         border-radius: 8px;
         cursor: pointer;
 
+        &.is-static {
+            cursor: default;
+        }
+
         &.is-active {
             background: linear-gradient(180deg, #4a9bff 0%, #2d87ff 100%);
             border-color: transparent;

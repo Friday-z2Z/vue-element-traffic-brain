@@ -1,6 +1,6 @@
 <template>
     <div>
-        <ScreenDialog :visible.sync="currentVisible" :title="title" :subtitle="subtitle" :width="1080">
+        <ScreenDialog :visible.sync="currentVisible" :title="title" :subtitle="subtitle" :width="1080" :close-on-esc="!detailVisible">
             <div class="rx-dialog">
                 <div class="rx-dialog__bar">
                     <label class="rx-dialog__label">
@@ -39,7 +39,7 @@
                             <td>
                                 <span :class="['rx-dialog__tag', { 'is-warn': row.status !== '已处置' }]">{{ row.status }}</span>
                             </td>
-                            <td v-if="showDetail"><span class="rx-dialog__link" @click.stop="openDetail(row)">详情</span></td>
+                            <td v-if="showDetail"><button type="button" class="rx-dialog__link warning-detail__link" @click.stop="openDetail(row)">详情</button></td>
                         </tr>
                         <tr v-if="!pageRows.length"><td :colspan="showDetail ? 8 : 7">暂无符合条件的记录</td></tr>
                     </tbody>
@@ -56,17 +56,17 @@
             <div v-if="activeRow" class="warning-detail">
                 <div class="warning-detail__section">基本信息</div>
                 <div class="warning-detail__grid">
-                    <template v-for="item in basicRows">
-                        <span :key="`${item[0]}-label`" class="warning-detail__label">{{ item[0] }}</span>
-                        <span :key="`${item[0]}-value`" class="warning-detail__value">{{ item[1] }}</span>
-                    </template>
+                    <div v-for="item in basicRows" :key="item[0]" class="warning-detail__field">
+                        <span class="warning-detail__label">{{ item[0] }}：</span>
+                        <span class="warning-detail__value">{{ item[1] }}</span>
+                    </div>
                 </div>
                 <div class="warning-detail__section">预警信息</div>
                 <div class="warning-detail__grid">
-                    <template v-for="item in warningRows">
-                        <span :key="`${item[0]}-label`" class="warning-detail__label">{{ item[0] }}</span>
-                        <span :key="`${item[0]}-value`" class="warning-detail__value">{{ item[1] }}</span>
-                    </template>
+                    <div v-for="item in warningRows" :key="item[0]" class="warning-detail__field">
+                        <span class="warning-detail__label">{{ item[0] }}：</span>
+                        <span class="warning-detail__value">{{ item[1] }}</span>
+                    </div>
                 </div>
             </div>
         </ScreenDialog>
@@ -153,7 +153,7 @@ export default {
                 ['车牌号', pick(row, ['plate', 'plateNo', 'vehicleNo'])],
                 ['注册地址', pick(row, ['registerAddress', 'address', 'district'])],
                 ['车辆公司', pick(row, ['company', 'enterpriseName', 'companyName'])],
-                ['车辆类型', pick(row, ['vehicleType', 'vehicleTypeName'], '两客车辆')]
+                ['车辆类型', pick(row, ['vehicleType', 'vehicleTypeName'])]
             ]
         },
         warningRows() {
@@ -166,8 +166,8 @@ export default {
                 ['处置时间', pick(row, ['handleTime', 'disposeTime'])],
                 ['处置部门', pick(row, ['handleDepartment', 'disposeDepartment'])],
                 ['处置人', pick(row, ['handler', 'handlePerson'])],
-                ['处置方式', pick(row, ['handleMethod', 'disposeMethod'])],
                 ['详细描述', pick(row, ['detail', 'detailDescription'])],
+                ['处置方式', pick(row, ['handleMethod', 'disposeMethod'])],
                 ['附件', pick(row, ['attachment', 'attachments', 'files'])]
             ]
         }
@@ -175,6 +175,10 @@ export default {
     watch: {
         visible(value) {
             if (value) this.applyQuery()
+            else {
+                this.detailVisible = false
+                this.activeRow = null
+            }
         },
         query: {
             deep: true,
@@ -218,6 +222,13 @@ export default {
     line-height: 28px;
 }
 
+.warning-detail__link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+}
+
 .warning-detail {
     color: #243352;
     font-size: 13px;
@@ -234,28 +245,32 @@ export default {
 
 .warning-detail__grid {
     display: grid;
-    grid-template-columns: 110px 1fr;
-    border: 1px solid #dce9f8;
-    border-bottom: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 16px;
 }
 
-.warning-detail__label,
-.warning-detail__value {
-    min-height: 32px;
+.warning-detail__field {
+    min-width: 0;
+    min-height: 36px;
     display: flex;
-    align-items: center;
-    padding: 6px 12px;
-    border-bottom: 1px solid #dce9f8;
+    align-items: baseline;
+    padding: 8px 10px;
+    box-sizing: border-box;
+
+    &:nth-child(4n + 3),
+    &:nth-child(4n + 4) {
+        background: #f0f6ff;
+    }
 }
 
 .warning-detail__label {
+    flex: 0 0 76px;
     color: #6b7c99;
-    background: #f7faff;
-    border-right: 1px solid #dce9f8;
 }
 
 .warning-detail__value {
+    min-width: 0;
     color: #1b3a63;
+    overflow-wrap: anywhere;
 }
 </style>
