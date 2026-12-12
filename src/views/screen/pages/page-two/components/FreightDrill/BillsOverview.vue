@@ -290,15 +290,15 @@ export default {
                     animationDuration: 600,
                     legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#5b7295', fontSize: 11 }},
                     tooltip: tooltip({ axisPointer: { type: 'shadow' }}),
-                    grid: grid({ left: 2, right: 2, top: 30, bottom: 0 }),
-                    xAxis: categoryAxis(this.gateSeries.map(item => item.date), { axisLabel: axisLabel({ fontSize: 10, interval: 0 }) }),
+                    grid: grid({ left: 24, right: 24, top: 30, bottom: 0 }),
+                    xAxis: categoryAxis(this.gateSeries.map(item => item.date), { axisLabel: axisLabel({ fontSize: 10, interval: 'auto', hideOverlap: true }) }),
                     yAxis: [
-                        valueAxis({ axisLabel: axisLabel({ fontSize: 10 }), splitLine: splitLine('rgba(148, 180, 220, 0.3)') }),
-                        valueAxis({ axisLabel: axisLabel({ fontSize: 10 }), splitLine: { show: false }})
+                        valueAxis({ name: '万趟', axisLabel: axisLabel({ fontSize: 10 }), splitLine: splitLine('rgba(148, 180, 220, 0.3)') }),
+                        valueAxis({ name: '%', axisLabel: axisLabel({ fontSize: 10 }), splitLine: { show: false }})
                     ],
                     series: [
-                        { name: '进港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound == null ? null : item.inbound / 10000) },
-                        { name: '出港', type: 'bar', stack: 'total', barWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound == null ? null : item.outbound / 10000) },
+                        { name: '进港', type: 'bar', stack: 'total', barMaxWidth: 16, itemStyle: { color: '#14B8A6' }, data: this.gateSeries.map(item => item.inbound == null ? null : item.inbound / 10000) },
+                        { name: '出港', type: 'bar', stack: 'total', barMaxWidth: 16, itemStyle: { color: '#2F6BFF' }, data: this.gateSeries.map(item => item.outbound == null ? null : item.outbound / 10000) },
                         { name: '同比', type: 'line', yAxisIndex: 1, symbol: 'circle', symbolSize: 6, itemStyle: { color: '#FF9D5C' }, lineStyle: { color: '#FF9D5C', width: 2 }, data: this.gateSeries.map(item => item.count === 1 ? item.yoy : null) }
                     ]
                 }, true)

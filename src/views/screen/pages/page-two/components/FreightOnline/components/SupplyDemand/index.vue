@@ -1,11 +1,5 @@
 <template>
     <ScreenPanel title="注册地分析" fill class="supply-demand">
-        <template #extra>
-            <div class="supply-demand__note">
-                <span>按区县日均货运量(万吨)</span>
-                <span>卡口 + 电子运单</span>
-            </div>
-        </template>
 
         <!-- <div class="supply-demand__stats">
             <div v-for="item in stats" :key="item.key" class="supply-demand__stat">

@@ -267,8 +267,9 @@ export default {
                     const profiles = await getPortRecords('/v1/freight/port/facility-profiles', profileFilters).catch(() => ({ records: [] }))
                     if (id !== this.requestId) return
                     const rows = records.map(row => {
-                        const matches = profiles.records.filter(profile => profile.facilityId === row.facilityId)
-                        return { ...row, type: matches.length === 1 ? matches[0].locationType : null }
+                        const matches = profiles.records.filter(profile => String(profile.facilityId) === String(row.facilityId))
+                        const locations = [...new Set(matches.map(profile => profile.locationType).filter(Boolean))]
+                        return { ...row, type: locations.length === 1 ? locations[0] : null }
                     })
                     data.details = { list: rows, total: rows.length }
                 }

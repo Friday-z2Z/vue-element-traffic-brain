@@ -329,7 +329,7 @@ export default {
                 return {
                     analysis: config.analysis,
                     stats: [
-                        { label: this.kind === 'volume' ? '年货运总量' : '年周转总量', value: formatNumberOrDash(data.total), unit: this.kind === 'volume' ? '亿吨' : '亿吨公里' },
+                        { label: this.kind === 'volume' ? '年货运总量' : '年周转总量', value: formatNumberOrDash(data.total), unit: data.unit || (this.kind === 'volume' ? '吨' : '吨公里') },
                         { label: '水路占比', value: hasValue(data.waterShare) ? display(toNum(data.waterShare)) : '-', unit: '%' }
                     ],
                     charts: config.charts.map(item => item.source ? metricChart(item, data, this.kind, this.year) : { ...item, x: [], series: [], data: [] }),

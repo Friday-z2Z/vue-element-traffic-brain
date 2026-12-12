@@ -48,13 +48,15 @@ export default {
                 },
                 tooltip: tooltip({
                     axisPointer: { type: 'shadow' },
-                    formatter: params => params
-                        .filter(item => item.value != null)
-                        .map(item => `${item.marker}${item.seriesName.replace('停车位空置率', '')} ${item.value}%`)
-                        .join('<br />')
+                    formatter: params => {
+                        const name = params[0] ? this.$Echarts.format.encodeHTML(params[0].axisValue) : ''
+                        const details = params.filter(item => item.value != null)
+                            .map(item => `${item.marker}${item.seriesName.replace('停车位空置率', '')} ${item.value}%`)
+                        return [name, ...details].join('<br />')
+                    }
                 }),
-                grid: grid({ left: 2, right: 6, top: 34, bottom: 0 }),
-                xAxis: categoryAxis(names, { axisLabel: axisLabel({ fontSize: 11, interval: 0 }) }),
+                grid: grid({ left: 24, right: 12, top: 34, bottom: 0 }),
+                xAxis: categoryAxis(names, { axisLabel: axisLabel({ fontSize: 10, interval: 'auto', hideOverlap: true, rotate: 25, formatter: value => value.length > 6 ? value.slice(0, 6) + '…' : value }) }),
                 yAxis: valueAxis({
                     min: 0,
                     max: step * 4,
@@ -66,14 +68,14 @@ export default {
                     {
                         name: '港内停车位空置率(%)',
                         type: 'bar',
-                        barWidth: 12,
+                        barMaxWidth: 12,
                         itemStyle: { color: '#2F6BFF', borderRadius: [3, 3, 0, 0] },
                         data: this.lots.map(item => item.inside)
                     },
                     {
                         name: '外部停车位空置率(%)',
                         type: 'bar',
-                        barWidth: 12,
+                        barMaxWidth: 12,
                         itemStyle: { color: '#FF9D5C', borderRadius: [3, 3, 0, 0] },
                         data: this.lots.map(item => item.external)
                     }

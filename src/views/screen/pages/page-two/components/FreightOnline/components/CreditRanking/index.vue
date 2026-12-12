@@ -1,11 +1,5 @@
 <template>
     <ScreenPanel title="企业预警数量分析" fill class="credit-ranking">
-        <template #extra>
-            <div class="credit-ranking__note">
-                <span>{{ note[0] }}</span>
-                <span>{{ note[1] }}</span>
-            </div>
-        </template>
 
         <!-- 遮罩只盖内容区，面板标题保持可见 -->
         <div v-loading="loading" class="credit-ranking__loading" @click="$emit('drill')">
@@ -40,9 +34,6 @@ import { formatNumberOrDash, getBusinessYear, hasValue, toNum, pickData } from '
 // 名次徽标配色顺序（前 3 名高亮，其余默认蓝）
 const TONES = ['orange', 'red', 'green', 'blue']
 
-// 说明文案（静态标签，非接口数据）
-const CREDIT_NOTE = ['信用评分低分优先', '省信用交通 + 执法管理']
-
 export default {
     name: 'CreditRanking',
     components: { ScreenPanel, Empty },
@@ -51,7 +42,6 @@ export default {
         return {
             // 数据加载中：面板遮罩盖在骨架之上，请求结束后按数据情况展示内容或空状态
             loading: true,
-            note: CREDIT_NOTE,
             year: getBusinessYear(),
             rows: []
         }

@@ -1,8 +1,5 @@
 <template>
     <ScreenPanel title="预警清单" fill class="warning-list">
-        <template #extra>
-            <span class="warning-list__chip">定位+所属企业+从业人员关联</span>
-        </template>
 
         <div class="warning-list__table" @click="$emit('drill')">
             <div class="warning-list__head">
