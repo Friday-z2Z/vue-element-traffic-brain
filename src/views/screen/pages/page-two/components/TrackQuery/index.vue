@@ -29,6 +29,11 @@
                 size="mini"
                 label-position="top"
             >
+                <el-form-item v-if="showVehicleCategory" label="车辆类型">
+                    <el-select v-model="form.vehicleCategory" placeholder="请选择车辆类型" clearable popper-class="screen-select-dropdown">
+                        <el-option v-for="item in vehicleCategories" :key="item.value" :label="item.label" :value="item.value" />
+                    </el-select>
+                </el-form-item>
                 <el-form-item label="车牌号码">
                     <el-input
                         v-model="form.plateNo"
@@ -207,6 +212,7 @@ function createDefaultForm() {
         `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ` +
         `${pad(date.getHours())}:${pad(date.getMinutes())}`
     return {
+        vehicleCategory: '',
         plateNo: '',
         plateColor: '黄',
         startTime: format(start),
@@ -260,6 +266,7 @@ export default {
     name: 'TrackQuery',
     components: { Empty },
     props: {
+        showVehicleCategory: { type: Boolean, default: false },
         leftOffset: { type: [Number, String], default: null },
         leftDelta: { type: Number, default: 0 },
         topOffset: { type: [Number, String], default: 64 }
@@ -274,6 +281,12 @@ export default {
             sideWidth: 500,
             isMapFullscreen: false,
             form: createDefaultForm(),
+            vehicleCategories: [
+                { label: '公交', value: 'bus' },
+                { label: '巡游出租车', value: 'taxi' },
+                { label: '网约车', value: 'onlineTaxi' },
+                { label: '两客车', value: 'coach' }
+            ],
             plateNo: '',
             speedIndex: 0,
             activeTab: 'history',

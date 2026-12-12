@@ -316,7 +316,7 @@ export function stationRowsFrom(list) {
 }
 
 export async function loadBusRoutes() {
-    const rows = await fetchPages(getBusRoutes, {}).catch(() => [])
+    const rows = await fetchPages(getBusRoutes, {})
     return rows.map(row => ({
         id: row.id,
         label: row.name || row.id,
@@ -326,18 +326,17 @@ export async function loadBusRoutes() {
     }))
 }
 
-export async function loadBusArrivals(routeId) {
-    const rows = await fetchPages(getBusArrivals, { routeId }).catch(() => [])
+export async function loadBusArrivals(filters) {
+    const rows = await fetchPages(getBusArrivals, filters)
     return rows.map((row, index) => ({
         key: row.id || index,
-        plate: row.name || row.assetId || '-',
+        routeId: row.routeId,
+        plate: row.plateNo || row.assetId || '-',
         direction: row.direction === 'inbound' ? '下行' : (row.direction === 'outbound' ? '上行' : (row.direction || '-')),
-        current: row.stopId || '-',
-        speed: '-',
-        next: '-',
-        distance: plainNumber(row.expectedMinutes) === null
-            ? (plainNumber(row.remainingStops) === null ? '-' : `剩余${row.remainingStops}站`)
-            : `${row.expectedMinutes}分钟`
+        current: row.currentStopName || '-',
+        speed: plainNumber(row.speedKmh) === null ? '-' : String(row.speedKmh),
+        next: row.nextStopName || '-',
+        distance: plainNumber(row.distanceM) === null ? '-' : `${row.distanceM} m`
     }))
 }
 

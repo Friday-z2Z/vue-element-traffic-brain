@@ -35,6 +35,7 @@
                 :values="staffTrend"
                 :months="staffMonths"
                 tone="green"
+                chart-type="bar"
                 fit-axis
                 detail-tip
                 count-label="从业人员"

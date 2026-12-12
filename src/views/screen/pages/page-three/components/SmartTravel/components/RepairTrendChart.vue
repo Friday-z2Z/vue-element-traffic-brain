@@ -26,6 +26,10 @@ export default {
             type: String,
             default: 'blue'
         },
+        chartType: {
+            type: String,
+            default: 'line'
+        },
         fitAxis: {
             type: Boolean,
             default: false
@@ -55,6 +59,9 @@ export default {
             this.renderChart()
         },
         tone() {
+            this.renderChart()
+        },
+        chartType() {
             this.renderChart()
         }
     },
@@ -120,11 +127,17 @@ export default {
                     formatter: params => this.detailFormatter(params)
                 } : {}),
                 xAxis: categoryAxis(this.months, {
-                    boundaryGap: false,
+                    boundaryGap: this.chartType === 'bar',
                     axisLabel: { color: '#4a5b7d', fontSize: 11 }
                 }),
                 yAxis,
-                series: [{
+                series: [this.chartType === 'bar' ? {
+                    type: 'bar',
+                    data,
+                    barMaxWidth: 24,
+                    label: this.showLabel ? valueLabel({ color }) : { show: false },
+                    itemStyle: { color }
+                } : {
                     type: 'line',
                     data,
                     smooth: false,
