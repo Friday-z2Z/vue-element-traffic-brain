@@ -64,7 +64,7 @@ export function buildTrendOption(data) {
         data: data.volume,
         color: BAR_COLOR,
         barWidth: 20,
-        label: { color: '#1b3a63' }
+        label: { color: '#1b3a63', formatter: value => Number(value) >= 10000 ? `${(Number(value) / 10000).toFixed(1)}万` : value }
     })
     const line = {
         name: '同比',
@@ -95,7 +95,8 @@ export function buildTrendOption(data) {
             formatter: params => params.filter(item => ['客运量', '同比'].includes(item.seriesName))
                 .map(item => {
                     const value = Array.isArray(item.value) ? item.value[2] : item.value
-                    return `${item.marker}${item.seriesName}：${value}${item.seriesName === '同比' ? '%' : (data.unit || '人次')}`
+                    const text = value === null || value === undefined || value === '-' ? '-' : `${value}${item.seriesName === '同比' ? '%' : (data.unit || '人次')}`
+                    return `${item.marker}${item.seriesName}：${text}`
                 })
                 .join('<br/>')
         }),

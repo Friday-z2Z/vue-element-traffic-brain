@@ -112,7 +112,7 @@
 
         <template v-else>
             <!-- 统计项卡片：企业数 / 车辆数共用企业数背景 -->
-            <div class="bus-basic__cards">
+            <div v-if="activeTab !== 'enterprise'" class="bus-basic__cards">
                 <div
                     v-for="card in activeCards"
                     :key="card.name"
@@ -131,7 +131,7 @@
                         </svg>
                     </span>
                     <span class="bus-basic__card-info">
-                        <span class="bus-basic__card-name">{{ card.name }}</span>
+                        <span class="bus-basic__card-name" :title="card.name">{{ card.name }}</span>
                         <span class="bus-basic__card-value">{{ card.value }}<em>{{ card.unit }}</em></span>
                     </span>
                     <span v-if="card.district" class="bus-basic__card-district">{{ card.district }}</span>
@@ -139,12 +139,12 @@
             </div>
 
             <!-- 3D 环形图 + 图例 -->
-            <div class="bus-basic__chart">
-                <div class="bus-basic__pie">
+            <div :class="['bus-basic__chart', { 'bus-basic__chart--enterprise': activeTab === 'enterprise' }]">
+                <div :class="['bus-basic__pie', { 'bus-basic__pie--enterprise': activeTab === 'enterprise' }]">
                     <Pie3DChart :data="activePieData" :unit="activePieUnit" :distance="120" />
                     <div class="bus-basic__pie-center">
                         <strong>{{ activeCenterTotal }}</strong>
-                        <span>{{ activeCenterLabel }}</span>
+                        <span v-if="activeTab === 'vehicle'">{{ activeCenterLabel }}</span>
                     </div>
                 </div>
                 <div class="bus-basic__legend">
@@ -314,10 +314,17 @@ export default {
         },
         activePieData() {
             if (this.activeTab === 'vehicle') return this.vehicleCards.map((item, index) => ({ ...VEHICLE_PIE_DATA[index], value: item.value, percent: '0.0' }))
-            return this.enterpriseCards.map((item, index) => ({ ...PIE_DATA[index], value: Number(String(item.value).replace(/,/g, '')) || 0, percent: '0.0' }))
+            const values = this.enterpriseCards.map(item => Number(String(item.value).replace(/,/g, '')) || 0)
+            const total = values.reduce((sum, value) => sum + value, 0)
+            return this.enterpriseCards.map((item, index) => ({
+                ...PIE_DATA[index],
+                name: item.name,
+                value: values[index],
+                percent: total ? (values[index] / total * 100).toFixed(1) : '0.0'
+            }))
         },
         activePieUnit() {
-            return this.activeTab === 'vehicle' ? '辆' : '个'
+            return '辆'
         },
         activeCenterTotal() {
             return display(this.activePieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0))
@@ -579,6 +586,7 @@ export default {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    flex: 1;
 }
 
 .bus-basic__card-name {
@@ -588,6 +596,7 @@ export default {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    padding-right: 48px;
 }
 
 .bus-basic__card-value {
@@ -620,12 +629,33 @@ export default {
     display: flex;
     align-items: stretch;
     gap: 8px;
+
+    &--enterprise {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+
+        .bus-basic__legend {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 18px;
+            row-gap: 8px;
+        }
+    }
 }
 
 .bus-basic__pie {
     flex: 1 1 auto;
     min-width: 0;
     position: relative;
+
+    &--enterprise {
+        flex: 0 1 190px;
+        width: 100%;
+        max-height: 190px;
+    }
 }
 
 .bus-basic__pie-center {

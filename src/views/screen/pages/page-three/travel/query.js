@@ -1005,7 +1005,7 @@ export async function loadPassengerDistricts({ year, month } = {}) {
 }
 
 export function trendFromBoard(board) {
-    const points = (board && board.trend) || []
+    const points = ((board && board.trend) || []).slice().sort((a, b) => String(a.dimension || '').localeCompare(String(b.dimension || ''))).slice(-6)
     const volume = points.map(item => plainNumber(item.passengerVolume) || 0)
     const peak = Math.max(1, ...volume, 1)
     const max = Math.ceil(peak * 1.15)

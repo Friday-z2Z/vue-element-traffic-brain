@@ -69,11 +69,15 @@
             <ScreenPanel title="区县市运力分析" fill :grow="1.1" class="coach-panel">
                 <template #extra>
                     <ScreenFilterBar>
-                        <el-select v-model="districtTarget" size="mini" popper-class="screen-select-dropdown" class="coach-panel__select">
+                        <el-select v-model="districtTarget" size="mini" popper-class="screen-select-dropdown" class="coach-panel__select coach-panel__select--district">
+                            <el-option label="驾驶员数" value="practitioner" />
                             <el-option label="车辆数" value="vehicle" />
-                            <el-option label="趟次数" value="trip" />
+                            <el-option label="企业数" value="enterprise" />
                         </el-select>
-                        <i class="el-icon-info coach-panel__info" />
+                        <el-tooltip placement="bottom" effect="dark">
+                            <div slot="content">驾驶员：按照从业企业统计。<br>车辆：按照道路运输证核发地。<br>企业：按照企业注册地。</div>
+                            <i class="el-icon-info coach-panel__info" tabindex="0" aria-label="查看统计口径说明" />
+                        </el-tooltip>
                     </ScreenFilterBar>
                 </template>
                 <div class="coach-panel__legend-inline">
@@ -449,18 +453,18 @@ export default {
         },
         districtBars() {
             // 区县 × 业态明细接口未提供，用两客运力明细（含区县与业态）聚合：
-            // 车辆数 → subjectType=vehicle 计数；趟次数 → subjectType=route 合计 filingTrips
+            // 按所选主体类型统计明细行数
             const subjects = this.coachData.subjects || []
             const sum = (districtCode, industry, subjectType) => subjects
                 .filter(row => row.regionCode === districtCode &&
                     (row.industryCode || row.lineType) === industry &&
                     row.subjectType === subjectType)
-                .reduce((acc, row) => acc + (subjectType === 'route' ? numeric(row.filingTrips) : 1), 0)
+                .length
             const districts = districtShape.districts.map(name => {
                 const code = DISTRICT_CODES[name]
                 return {
-                    scheduled: sum(code, 'coach', this.districtTarget === 'trip' ? 'route' : 'vehicle'),
-                    charter: sum(code, 'charter', this.districtTarget === 'trip' ? 'route' : 'vehicle')
+                    scheduled: sum(code, 'coach', this.districtTarget),
+                    charter: sum(code, 'charter', this.districtTarget)
                 }
             })
             return {
