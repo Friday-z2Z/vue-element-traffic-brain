@@ -144,7 +144,7 @@
                     <Pie3DChart :data="activePieData" :unit="activePieUnit" :distance="120" />
                     <div class="bus-basic__pie-center">
                         <strong>{{ activeCenterTotal }}</strong>
-                        <span v-if="activeTab === 'vehicle'">{{ activeCenterLabel }}</span>
+                        <span>{{ activeCenterLabel }}</span>
                     </div>
                 </div>
                 <div class="bus-basic__legend">
@@ -330,7 +330,7 @@ export default {
             return display(this.activePieData.reduce((sum, item) => sum + (Number(item.value) || 0), 0))
         },
         activeCenterLabel() {
-            return this.activeTab === 'vehicle' ? '合计' : '客位数/个'
+            return this.activeTab === 'vehicle' ? '合计' : '车辆总数'
         },
         staffFlowData() {
             return STAFF_FLOW_DATA.map(() => 0)
@@ -661,7 +661,7 @@ export default {
 .bus-basic__pie-center {
     position: absolute;
     left: 50%;
-    top: 44%;
+    top: 40%;
     transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
