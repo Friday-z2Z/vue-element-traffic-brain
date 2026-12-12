@@ -2,11 +2,6 @@
     <div class="rail-panel-root">
         <template v-if="side === 'left'">
             <ScreenPanel title="基础分析" fill :grow="1" class="rail-panel">
-                <template #extra>
-                    <ScreenFilterBar>
-                        <ScreenDatePicker v-model="baseMonth" type="month" :clearable="false" :editable="false" class="rail-panel__date" />
-                    </ScreenFilterBar>
-                </template>
                 <div class="rail-panel__stats">
                     <div
                         v-for="tab in baseTabs"
@@ -52,17 +47,22 @@
                     </div>
                     <div v-if="trainLineRows.length" class="rail-panel__pie-row">
                         <div class="rail-panel__chart">
-                            <Pie3DChart :data="trainPieData" :distance="160" :inner-radius="0.55" unit="" />
+                            <Pie3DChart :data="trainPieData" :distance="160" :inner-radius="0.55" unit="km" />
+                            <div class="rail-panel__pie-center">
+                                <span>线路总长度</span>
+                                <strong>{{ trainLineTotal }}<small> km</small></strong>
+                            </div>
                         </div>
                         <ul class="rail-panel__legend">
-                            <li v-for="item in trainLineRows" :key="item.name">
+                            <li v-for="item in trainLineRows" :key="item.key">
                                 <i :style="{ backgroundColor: item.color }" />
-                                <span class="rail-panel__legend-name">{{ item.name }}</span>
+                                <span class="rail-panel__legend-name" :title="item.name">{{ item.name }}</span>
                                 <em>{{ item.text }}</em>
                                 <span class="rail-panel__legend-percent">{{ item.percent }}</span>
                             </li>
                         </ul>
                     </div>
+                    <div v-else class="rail-panel__empty">暂无线路里程数据</div>
                 </div>
 
                 <div v-else-if="baseTab === 'staff'" key="staff" class="rail-panel__tab-body rail-panel__tab-body--flex">
@@ -323,8 +323,8 @@
 
 <script>
 import { ScreenPanel, ScreenModule, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
-import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import CruiseTaxiAreaChart from '../CruiseTaxiAreaChart'
+import Pie3DChart from '@/views/screen/pages/page-one/components/FacilityManager/components/FacilityOverview/Pie3DChart'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 import { getRailOperation } from '@/api/screen/travel'
 import {
@@ -388,7 +388,6 @@ export default {
             MONTH_LABELS,
             topicState,
             baseTab: 'train',
-            baseMonth: currentMonth(),
             metricTab: 'volume',
             metricMonth: currentMonth(),
             rightTab: 'line',
@@ -441,8 +440,8 @@ export default {
             ],
             metricOptions: [
                 { label: '客运量', value: 'volume' },
-                { label: '客流强度', value: 'intensity' },
-                { label: '线路长度', value: 'length' }
+                { label: '客流强度', value: 'intensity' }
+                // { label: '线路长度', value: 'length' } // 暂时隐藏，后续可恢复
             ],
             interchangeColumns: ['并站名称', '并站长度(m)', '并站数', '共线公交站'],
             odColumns: ['出发地', '到达地', '客流量(人次)'],
@@ -486,27 +485,33 @@ export default {
             const cap = this.capacity || {}
             return [
                 { key: 'train', label: '列车数', value: fmt(cap.trainCount, ''), unit: '列', tone: 'blue', icon: 'el-icon-s-cooperation' },
-                { key: 'vehicle', label: '车辆数', value: fmt(cap.vehicleCount, ''), unit: '辆', tone: 'cyan', icon: 'el-icon-truck' }
+                { key: 'vehicle', label: '车辆数', value: fmt(cap.vehicleCount, ''), unit: '辆', tone: 'blue', icon: 'el-icon-truck' }
             ]
         },
-        // 接口未提供逐线路列车数，线路图例改用各线路长度（数据来源 operation.length.lines）
         trainLineRows() {
             const lines = (this.operation && this.operation.length && this.operation.length.lines) || []
-            const rows = lines.filter((item) => num(item.lengthKm) !== null)
+            const rows = lines.filter(item => num(item.lengthKm) !== null && item.lengthKm >= 0)
             const total = rows.reduce((sum, item) => sum + item.lengthKm, 0)
             return rows.map((item, index) => ({
-                name: item.lineName || item.routeId,
+                key: item.routeId || `${item.lineName}-${index}`,
+                name: item.lineName || item.routeId || '-',
                 value: item.lengthKm,
                 color: PIE_COLORS[index % PIE_COLORS.length],
                 text: `${item.lengthKm} km`,
-                percent: total ? `${((item.lengthKm / total) * 100).toFixed(1)}%` : '-'
+                percent: total ? `${(item.lengthKm / total * 100).toFixed(1)}%` : '-'
             }))
+        },
+        trainPieData() {
+            return this.trainLineRows.map(({ name, value, color }) => ({ name, value, color }))
+        },
+        trainLineTotal() {
+            return Number(this.trainLineRows.reduce((sum, item) => sum + item.value, 0).toFixed(2))
         },
         staffCards() {
             const staff = (this.capacity && this.capacity.staff) || {}
             return [
                 { key: 'driver', label: '驾驶员', value: fmt(staff.driverCount), unit: '人', tone: 'blue', icon: 'el-icon-user' },
-                { key: 'other', label: '其他人员', value: fmt(staff.otherCount), unit: '人', tone: 'cyan', icon: 'el-icon-user-solid' }
+                { key: 'other', label: '其他人员', value: fmt(staff.otherCount), unit: '人', tone: 'blue', icon: 'el-icon-user-solid' }
             ]
         },
         staffTrend() {
@@ -581,9 +586,6 @@ export default {
         metricMin() {
             const view = this.metricView
             return Math.floor(Math.min(...view.line, 0) / this.metricInterval) * this.metricInterval
-        },
-        trainPieData() {
-            return this.trainLineRows.map(({ name, value, color }) => ({ name, value, color }))
         },
         lineStats() {
             const flow = this.lineFlow || {}
@@ -683,7 +685,6 @@ export default {
             const month = this.operation && this.operation.month ? String(this.operation.month).slice(0, 7) : ''
             if (month) {
                 this.metricMonth = month
-                this.baseMonth = month
             }
             this.pickDefaultLine()
             this.loadMonthSeries()
