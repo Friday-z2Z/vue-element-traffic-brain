@@ -106,7 +106,7 @@ function formatOrMissing(value, formatter) {
 }
 
 // 多值求和：全部缺失 → null（组件以 missText 显示 '-'）；部分缺失按 0 参与求和
-function sumOrMissing(...values) {
+export function sumOrMissing(...values) {
     if (values.every(isMissing)) return null
     return values.reduce((sum, value) => sum + toNum(value), 0)
 }
@@ -166,19 +166,6 @@ export function sumDeductionScore(orgPage, staffPage) {
     return sumScoreChange(orgPage.list) + sumScoreChange(staffPage.list)
 }
 
-// 加分审定口径：加分记录按企业标识去重计数；记录均无企业标识时退化为按记录条数计数
-export function countBonusEnterprises(records) {
-    const list = records || []
-    if (!list.length) return 0
-    const ids = new Set()
-    list.forEach(record => {
-        if (record && record.enterpriseId !== null && record.enterpriseId !== undefined && record.enterpriseId !== '') {
-            ids.add(String(record.enterpriseId))
-        }
-    })
-    return ids.size || list.length
-}
-
 // 按五档统计信用等级认定记录数量（records 为企业信用等级认定列表接口返回记录）
 export function buildGradeCounts(records) {
     const list = records || []
@@ -203,7 +190,8 @@ export function buildCreditLevels(counts, nameMap) {
         code: GRADE_CODES[key],
         name: nameMap[key],
         value: counts ? toNum(counts[key]) : null,
-        unit: '条',
+        // 原型口径：等级档按“家”计数（一年一认定，一条认定记录对应一家企业）
+        unit: '家',
         theme: key
     }))
 }
@@ -228,13 +216,13 @@ export function buildCreditDeductions(orgCount, staffCount, bonusTotal) {
     ]
 }
 
-// CreditSupervise 宁波信用总览统计卡：参评企业（总览）/ 加分审定（加分记录去重企业数）
-// / 扣分总数（两类扣分记录 scoreChange 求和）；来源缺失 → value 置 null（组件显示 '-'）
-export function buildSuperviseStats(overviewData, bonusEnterpriseCount, deductionTotal) {
+// CreditSupervise 宁波信用总览统计卡：参评企业（总览）/ 扣分明细（口径：单位扣分+人员扣分记录数之和）
+// / 扣分总额（口径：两类扣分记录 scoreChange 求和）；来源缺失 → value 置 null（组件显示 '-'）
+export function buildSuperviseStats(overviewData, detailCount, deductionTotal) {
     return [
         { label: '参评企业', value: formatOrMissing(overviewData && overviewData.overview && overviewData.overview.participatingEnterprises, formatNumber), unit: '家', theme: 'primary' },
-        { label: '加分审定', value: formatOrMissing(bonusEnterpriseCount, formatNumber), unit: '家', theme: 'primary' },
-        { label: '扣分总数', value: formatOrMissing(deductionTotal, formatScoreTotal), unit: '分', theme: 'danger' }
+        { label: '扣分明细', value: formatOrMissing(detailCount, formatNumber), unit: '条', theme: 'primary' },
+        { label: '扣分总额', value: formatOrMissing(deductionTotal, formatScoreTotal), unit: '分', theme: 'danger' }
     ]
 }
 

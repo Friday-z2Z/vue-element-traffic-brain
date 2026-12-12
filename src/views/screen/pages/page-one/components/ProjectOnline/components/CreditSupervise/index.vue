@@ -41,7 +41,7 @@
                         <div class="credit-supervise__card-head">
                             <div class="credit-supervise__card-title">
                                 <i class="credit-supervise__diamond" />
-                                <span>信用等级认定记录</span>
+                                <span>信用等级</span>
                             </div>
                             <a class="credit-supervise__link" @click="openLevel('all')">企业信用等级认定 · 查看列表</a>
                         </div>
@@ -164,10 +164,10 @@ import {
     buildSuperviseStats,
     buildCreditLevels,
     buildGradeCounts,
-    countBonusEnterprises,
     buildAdjustmentRows,
     buildBonusCard,
     sumDeductionScore,
+    sumOrMissing,
     SUPERVISE_LEVEL_NAMES,
     SUBJECT_TYPES,
     ADJUSTMENT_TYPES
@@ -221,14 +221,14 @@ export default {
             this.levelGrade = grade
             this.levelVisible = true
         },
-        // 总览卡统计值：依赖总览 / 企业加分 / 单位+人员扣分三路数据，任一路返回后重算
+        // 总览卡统计值：依赖总览 / 单位+人员扣分两路数据，任一路返回后重算
         // （某路失败时对应入参为 null，统计位显示 '-'，不影响其他路已返回的值）
         applyOverviewStats() {
             this.overview = {
                 ...this.overview,
                 stats: buildSuperviseStats(
                     this.overviewData,
-                    this.bonusPage && this.bonusPage.hasData ? countBonusEnterprises(this.bonusPage.list) : null,
+                    this.orgPage && this.staffPage ? sumOrMissing(this.orgPage.total, this.staffPage.total) : null,
                     this.orgPage && this.staffPage ? sumDeductionScore(this.orgPage, this.staffPage) : null
                 )
             }
@@ -300,7 +300,7 @@ export default {
                 .finally(() => {
                     this.personDeductionLoading = false
                 })
-            // 企业加分记录（卡5；加分审定去重企业数 / 企业附加分合计口径）
+            // 企业加分记录（卡5；企业附加分合计口径）
             getAllCreditPages(getCreditAdjustments, { ...listParams, subjectType: SUBJECT_TYPES.enterprise, adjustmentType: ADJUSTMENT_TYPES.bonus, sortBy: 'recordDate', sortDirection: 'desc' })
                 .then(res => {
                     this.bonusPage = unwrapCreditPage(res)

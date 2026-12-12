@@ -12,9 +12,9 @@
         <div class="credit-content__levels">
             <div class="credit-content__levels-head">
                 <span class="credit-content__levels-title">
-                    <i class="credit-content__levels-dot" />企业信用等级认定记录
+                    <i class="credit-content__levels-dot" />企业信用等级
                 </span>
-                <span class="credit-content__levels-total">合计 {{ missText(levelTotal) }} 条</span>
+                <span class="credit-content__levels-total">合计 {{ missText(levelTotal) }} 家</span>
             </div>
             <div class="credit-content__levels-list">
                 <div v-for="item in levels" :key="item.key" :class="['credit-content__level', `is-${item.theme}`]">
