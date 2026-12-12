@@ -234,6 +234,18 @@ export default {
     },
     methods: {
         missText,
+        async fetchAllPages(fetchPage) {
+            const params = { ...missBaseParams(), ...missPageParams() }
+            const first = await fetchPage(params)
+            const rows = missPickList(first)
+            const data = missPickData(first)
+            const total = data && Number(data.total)
+            if (!Number.isFinite(total) || total <= rows.length) return rows
+            const pages = Math.ceil(total / params.pageSize)
+            const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, index) =>
+                fetchPage({ ...params, page: index + 2 })))
+            return rows.concat(...rest.map(missPickList))
+        },
         // 接口数据过滤：类别 / 所在地 / 行业 / 关键词（请求一次拉全量后本地联动）
         filteredApiRows() {
             const kw = this.keyword.trim()
@@ -259,9 +271,9 @@ export default {
         },
         // 项目列表（接口3，一次拉全量后本地筛选联动）
         fetchProjects() {
-            return getProjects({ ...missBaseParams(), ...missPageParams() })
-                .then(res => {
-                    this.missRows = missPickList(res).map(mapProjectRow)
+            return this.fetchAllPages(getProjects)
+                .then(rows => {
+                    this.missRows = rows.map(mapProjectRow)
                 })
                 .catch(err => {
                     console.warn('[项目进度监管] 项目清单接口请求失败', err)
@@ -270,9 +282,9 @@ export default {
         },
         // 批复节点（接口10，按项目分组供促开工时间轴使用）
         fetchStages() {
-            return getProjectStages({ ...missBaseParams(), ...missPageParams() })
-                .then(res => {
-                    this.stageMap = mapStagesByProject(missPickList(res))
+            return this.fetchAllPages(getProjectStages)
+                .then(rows => {
+                    this.stageMap = mapStagesByProject(rows)
                 })
                 .catch(err => {
                     console.warn('[项目进度监管] 批复节点接口请求失败', err)
