@@ -45,15 +45,7 @@
                 <ScreenPanel v-if="!activeTopic" title="预警总览" fill>
                     <template #extra>
                         <ScreenFilterBar>
-                            <el-select
-                                v-model="period"
-                                size="mini"
-                                popper-class="screen-select-dropdown"
-                                class="passenger-online-page__period"
-                            >
-                                <el-option label="近七天" value="week" />
-                                <el-option label="近三十天" value="month" />
-                            </el-select>
+                            <ScreenDatePicker v-model="warningMonth" type="month" :clearable="false" :editable="false" />
                         </ScreenFilterBar>
                     </template>
                     <WarningOverview
@@ -96,7 +88,7 @@
 </template>
 
 <script>
-import { ScreenPanel, ScreenDualColumn, ScreenSegmenter, ScreenFilterBar } from '@/views/screen/components'
+import { ScreenPanel, ScreenDualColumn, ScreenSegmenter, ScreenFilterBar, ScreenDatePicker } from '@/views/screen/components'
 import CapacityOverview from './components/CapacityOverview'
 import FormatAnalysis from './components/FormatAnalysis'
 import DistrictAnalysis from './components/DistrictAnalysis'
@@ -121,6 +113,7 @@ export default {
         ScreenDualColumn,
         ScreenSegmenter,
         ScreenFilterBar,
+        ScreenDatePicker,
         CapacityOverview,
         FormatAnalysis,
         DistrictAnalysis,
@@ -137,6 +130,9 @@ export default {
     },
     data() {
         const bundle = emptyCapacityBundle()
+        const now = new Date()
+        const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+        const warningMonth = `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`
         return {
             tabs: [
                 { key: 'staff', label: '从业人员', value: '-', unit: '人', icon: 'el-icon-user' },
@@ -147,7 +143,7 @@ export default {
             bundles: bundle,
             capacityYear: getCurrentYear(),
             activeKey: 'staff',
-            period: 'week',
+            warningMonth,
             warningView: {
                 total: '-',
                 stats: [
@@ -160,9 +156,7 @@ export default {
                 registration: [],
                 events: []
             },
-            enterpriseWarningNote: '近七天',
-            // 近七天无客运预警时自动回退近三十天，并在文案里注明口径变化
-            fallbackNote: '',
+            enterpriseWarningNote: warningMonth,
             registrationNote,
             warningVisible: false,
             warningQuery: {},
@@ -195,7 +189,7 @@ export default {
         }
     },
     watch: {
-        period() {
+        warningMonth() {
             this.loadWarning()
         },
         capacityYear() {
@@ -224,22 +218,12 @@ export default {
             })
         },
         async loadWarning() {
-            const period = this.period
-            const data = await loadWarnings(period).catch(() => null)
-            if (this.period !== period || !data) return
-            const isEmpty = data.total === '-' || Number(data.total) === 0
-            if (isEmpty && period === 'week') {
-                // 近七天窗口内暂无客运预警：回退展示近三十天，周期选择器随之切换保持口径一致
-                this.fallbackNote = '近七天暂无客运预警'
-                this.period = 'month'
-                return
-            }
+            const month = this.warningMonth
+            const data = await loadWarnings(month).catch(() => null)
+            if (this.warningMonth !== month || !data) return
             const companyCount = data.rankings.length
             const warningSum = data.rankings.reduce((sum, item) => sum + (Number(item.value) || 0), 0)
-            const periodLabel = this.fallbackNote
-                ? `${this.fallbackNote} · 已展示近三十天`
-                : (period === 'month' ? '近三十天' : '近七天')
-            this.fallbackNote = ''
+            const periodLabel = month
             this.enterpriseWarningNote = companyCount
                 ? `共${companyCount}家企业 · 合计${warningSum.toLocaleString('zh-CN')}起 · ${periodLabel}`
                 : periodLabel

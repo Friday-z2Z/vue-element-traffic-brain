@@ -944,11 +944,11 @@ function warningTime(value) {
     return String(value).replace('T', ' ').replace(/\.\d+(Z)?$/, '').replace(/Z$/, '')
 }
 
-export async function loadWarnings(period) {
+export async function loadWarnings(month) {
     await loadAllStations().catch(() => [])
     const params = clean({
-        period: period === 'month' ? '30d' : '7d',
-        year: yearOf(new Date().getFullYear())
+        year: yearOf(month),
+        month
     })
     const board = pickBoard(await getTravelWarningsOverview(params).catch(() => null))
     const overview = (board && board.overview) || {}
