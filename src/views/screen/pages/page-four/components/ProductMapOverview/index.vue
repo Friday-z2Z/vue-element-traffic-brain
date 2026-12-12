@@ -80,6 +80,7 @@
                     </template>
                     <EnterpriseCylinderBar
                         rate-axis
+                        scroll-categories
                         :names="enterpriseDistrictView.names"
                         :series="enterpriseDistrictView.series"
                         :max="enterpriseDistrictView.max"

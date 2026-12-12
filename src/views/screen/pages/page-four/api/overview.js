@@ -312,7 +312,7 @@ export async function loadCodingView(params = {}) {
             // 近30日趋势：优先 codeTrend（日粒度，null 为断点），旧 trend（月快照）兜底
             trend: toCodingTrend(codeData && (codeData.codeTrend || codeData.trend)),
             redEnterprises: toRedEnterprises(profileList, codeAsOfDate),
-            stayRows: toStayRows(profileList, 6, codeAsOfDate),
+            stayRows: toStayRows(profileList, profileList.length, codeAsOfDate),
             districts: toRedYellowDistricts(codeDistribution, codeOverview, profileList, regionMap),
             districtRows: codingDistrictRows,
             districtValueMap: toDistrictValueMap(codingDistrictRows),

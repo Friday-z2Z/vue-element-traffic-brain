@@ -559,17 +559,14 @@ export default {
         codingTrendData() {
             return this.codingData ? this.codingData.trend : null
         },
-        /**
-         * 红码企业清单 / 停留排行：跟着当前码类切换（原型按 codeKey 过滤）。
-         * 档案里没有 codeType 时无法过滤，退回全部红码企业，避免面板空掉。
-         */
+        /** 红码企业清单 / 停留排行按当前码类过滤。 */
         redEnterpriseRows() {
             const rows = (this.codingData && this.codingData.redEnterprises) || []
             return this.filterByCodeType(rows)
         },
         redStayRows() {
             const rows = (this.codingData && this.codingData.stayRows) || []
-            return this.filterByCodeType(rows)
+            return this.filterByCodeType(rows).slice(0, 6)
         },
         redYellowDistrictRows() {
             return (this.codingData && this.codingData.districts) || []
@@ -1200,11 +1197,10 @@ export default {
             }
             this.$nextTick(this.renderAnalysisDistricts)
         },
-        /** 按当前码类过滤清单行；过滤后为空时退回全部（档案缺 codeType 的情况） */
+        /** 按当前码类过滤清单行，不将其他码类误显示为当前码类。 */
         filterByCodeType(rows) {
             if (!this.activeCoding || !rows.length) return rows
-            const hit = rows.filter(row => row.codeType === this.activeCoding)
-            return hit.length ? hit : rows
+            return rows.filter(row => row.codeType === this.activeCoding)
         },
         /** 红码清单 / 停留排行点击 → 打开企业画像 */
         handleRedRowView(item) {

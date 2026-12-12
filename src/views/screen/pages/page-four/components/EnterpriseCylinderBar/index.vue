@@ -12,11 +12,13 @@
 
 <script>
 import * as echarts from 'echarts/core'
+import { DataZoomSliderComponent } from 'echarts/components'
 import EChartMixin from '@/views/screen/mixins/echarts'
 import { axisLabel, axisLine, categoryAxis, grid, splitLine, tooltip, valueAxis } from '@/views/screen/utils/chartOption'
 import { lighten, normalizeHex } from '@/views/screen/utils/pseudo3D'
 
 const BAR_WIDTH = 16
+echarts.use([DataZoomSliderComponent])
 const OBLIQUE = 4
 const OFFSETS = [-BAR_WIDTH / 2 - 3, BAR_WIDTH / 2 + 3]
 
@@ -211,6 +213,10 @@ export default {
         rateAxis: {
             type: Boolean,
             default: false
+        },
+        scrollCategories: {
+            type: Boolean,
+            default: false
         }
     },
     computed: {
@@ -249,6 +255,9 @@ export default {
         },
         rateAxis() {
             this.renderChart(true)
+        },
+        scrollCategories() {
+            this.renderChart(true)
         }
     },
     mounted() {
@@ -261,6 +270,7 @@ export default {
             this.chart.setOption(this.getOption(), true)
         },
         getOption() {
+            const showCategoryScroll = this.scrollCategories && this.names.length > 8
             // 同比系列：名称含「同比」时挂到右侧百分比轴
             const rateIndex = this.rateAxis
                 ? this.series.findIndex(item => /同比/.test(item.name || ''))
@@ -310,7 +320,18 @@ export default {
                         })].join('<br />')
                     }
                 }),
-                grid: grid({ left: 0, right: 0, top: 24, bottom: 0, containLabel: true }),
+                grid: grid({ left: 0, right: 0, top: 24, bottom: showCategoryScroll ? 20 : 0, containLabel: true }),
+                dataZoom: showCategoryScroll ? [{
+                    type: 'slider',
+                    xAxisIndex: 0,
+                    startValue: 0,
+                    endValue: 7,
+                    height: 12,
+                    bottom: 0,
+                    showDetail: false,
+                    showDataShadow: false,
+                    zoomLock: true
+                }] : [],
                 xAxis: categoryAxis(this.names, {
                     axisLine: axisLine(),
                     axisLabel: axisLabel({ fontSize: 12, interval: 0 })
