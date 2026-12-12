@@ -7,6 +7,7 @@
                     side="left"
                     :topic-key="activeTopic"
                     @back="resetTopic"
+                    @enterprises="$refs.bikeEnterprises.open($event)"
                 />
                 <ScreenPanel v-if="!activeTopic" title="客运量总览" fill>
                     <template #extra>
@@ -163,6 +164,7 @@
                 >{{ name }}</button>
             </div>
         </div>
+        <BikeEnterpriseDialog ref="bikeEnterprises" />
         <MapDock
             class="passenger-perspective-page__dock"
             :active-key="activeTopic"
@@ -186,6 +188,7 @@ import HolidayPassengerFlow from './components/HolidayPassengerFlow'
 import MapDock from '../MapDock'
 import TopicDetail from '../TopicDetail'
 import StationFlowDialog from '../../dialogs/StationFlowDialog'
+import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
 import VehicleLegend from '../PassengerOnline/components/VehicleLegend'
 import { stationNames } from '../../dialogs/stationData'
 import { periodOptions } from './data'
@@ -212,6 +215,7 @@ export default {
         OverviewSegmenter,
         PassengerOverview,
         PassengerTrend,
+        BikeEnterpriseDialog,
         DistrictDistribution,
         IntercityOverview,
         IntercityAnalysis,

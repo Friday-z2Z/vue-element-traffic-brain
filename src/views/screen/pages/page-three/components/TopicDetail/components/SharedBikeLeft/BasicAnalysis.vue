@@ -8,13 +8,13 @@
                 <div
                     v-for="item in overviewItems"
                     :key="item.label"
-                    class="basic-analysis__overview-item"
+                    :class="['basic-analysis__overview-item', { 'is-enterprise': item.enterprise }]"
                     @click.stop="item.enterprise ? $emit('enterprises', item.group) : handleSelect('all')"
                 >
                     <span class="basic-analysis__overview-icon">
                         <img :src="item.icon" alt="">
                     </span>
-                    <span class="basic-analysis__overview-value">{{ item.value }}<em v-if="item.value !== '-'">{{ item.unit }}</em></span>
+                    <span class="basic-analysis__overview-value"><span class="basic-analysis__number">{{ item.value }}</span><em v-if="item.value !== '-'">{{ item.unit }}</em></span>
                     <span class="basic-analysis__overview-label">{{ item.label }}</span>
                 </div>
             </div>
@@ -31,12 +31,12 @@
                     <div
                         v-for="item in singleBikeItems"
                         :key="item.label"
-                        class="basic-analysis__stat"
+                        :class="['basic-analysis__stat', { 'is-enterprise': item.enterprise }]"
                         @click.stop="item.enterprise ? $emit('enterprises', item.group) : handleSelect(item.group)"
                     >
                         <span class="basic-analysis__stat-label">{{ item.label }}</span>
                         <span class="basic-analysis__stat-value basic-analysis__stat-value--blue">
-                            {{ item.value }}<em v-if="item.value !== '-'">{{ item.unit }}</em>
+                            <span class="basic-analysis__number">{{ item.value }}</span><em v-if="item.value !== '-'">{{ item.unit }}</em>
                         </span>
                     </div>
                 </div>
@@ -54,12 +54,12 @@
                     <div
                         v-for="item in electricBikeItems"
                         :key="item.label"
-                        class="basic-analysis__stat"
+                        :class="['basic-analysis__stat', { 'is-enterprise': item.enterprise }]"
                         @click.stop="item.enterprise ? $emit('enterprises', item.group) : handleSelect(item.group)"
                     >
                         <span class="basic-analysis__stat-label">{{ item.label }}</span>
                         <span class="basic-analysis__stat-value basic-analysis__stat-value--orange">
-                            {{ item.value }}<em v-if="item.value !== '-'">{{ item.unit }}</em>
+                            <span class="basic-analysis__number">{{ item.value }}</span><em v-if="item.value !== '-'">{{ item.unit }}</em>
                         </span>
                     </div>
                 </div>

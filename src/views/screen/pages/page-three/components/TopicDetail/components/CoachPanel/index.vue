@@ -2,11 +2,6 @@
     <div class="coach-panel-root">
         <template v-if="side === 'left'">
             <ScreenPanel title="运力规模总览" fill :grow="1.15" class="coach-panel">
-                <template #extra>
-                    <ScreenFilterBar>
-                        <OverviewSegmenter v-model="capacityPeriod" :options="periodOptions" :block="false" variant="flat" />
-                    </ScreenFilterBar>
-                </template>
                 <div class="coach-panel__overview">
                     <div v-for="item in capacityBigStats" :key="item.key" class="coach-panel__overview-item" @click="openCoachList(item.key)">
                         <span class="coach-panel__overview-icon">
@@ -334,7 +329,6 @@ export default {
     },
     data() {
         return {
-            capacityPeriod: 'month',
             safetyTarget: 'driver',
             safetyType: 'bus',
             districtTarget: 'vehicle',
@@ -343,10 +337,6 @@ export default {
             lineWeight: 'all',
             warningType: 'bus',
             warningPeriod: 'week',
-            periodOptions: [
-                { value: 'month', label: '月度' },
-                { value: 'year', label: '年度' }
-            ],
             targetOptions: [
                 { value: 'driver', label: '驾驶员' },
                 { value: 'vehicle', label: '车辆' },

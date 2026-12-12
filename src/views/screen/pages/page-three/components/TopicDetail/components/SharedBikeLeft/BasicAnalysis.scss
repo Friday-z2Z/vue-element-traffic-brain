@@ -176,3 +176,14 @@
         }
     }
 }
+
+// 企业数可下钻，悬浮或按下时使用绿色提示。
+.basic-analysis__overview-item.is-enterprise:hover,
+.basic-analysis__overview-item.is-enterprise:active {
+    .basic-analysis__number { color: #a4f5c4; }
+}
+
+.basic-analysis__stat.is-enterprise:hover,
+.basic-analysis__stat.is-enterprise:active {
+    .basic-analysis__number { color: #15985d; }
+}
