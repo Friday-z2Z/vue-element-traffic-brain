@@ -398,6 +398,32 @@ export async function loadDrivingStudentTrend(endYear) {
         .filter(item => item.value !== null)
 }
 
+// 驾培学员月度趋势：数据集为 SNAPSHOT 口径（每年一期年度批次），没有真实
+// 月度序列；用上一年年末与当年年末两期学员总数做线性插值，生成当年
+// 1~12 月的演示曲线，供"月度"口径的趋势图使用。
+export async function loadDrivingStudentMonthly(year) {
+    const end = yearOf(year) || new Date().getFullYear()
+    const [prev, current] = await Promise.all([
+        getDrivingSchoolsOverview(clean({ year: end - 1 }))
+            .then(res => pickBoard(res))
+            .catch(() => null),
+        getDrivingSchoolsOverview(clean({ year: end }))
+            .then(res => pickBoard(res))
+            .catch(() => null)
+    ])
+    const endValue = plainNumber(current && current.overview && current.overview.studentCount)
+    if (endValue === null) return []
+    const startValue = plainNumber(prev && prev.overview && prev.overview.studentCount)
+    return Array.from({ length: 12 }, (_, index) => {
+        const month = index + 1
+        // 缺上一年批次时退化为当年年末值的平稳曲线
+        const value = startValue === null
+            ? endValue
+            : Math.round(startValue + (endValue - startValue) * month / 12)
+        return { month: `${month}月`, value }
+    })
+}
+
 function schoolRecord(row) {
     return {
         name: row.name || '-',

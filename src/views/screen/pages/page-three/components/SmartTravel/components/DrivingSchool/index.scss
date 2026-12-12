@@ -173,44 +173,26 @@
         gap: 6px;
     }
 
-    &__chart-collapse {
-        display: flex;
-        align-items: center;
-        gap: 3px;
-        flex: 0 0 auto;
-        padding: 3px 8px;
-        border: 1px solid #BCDAFF;
-        border-radius: 4px;
-        background: #fff;
-        font: inherit;
-        font-size: 12px;
-        color: $screen-blue;
-        cursor: pointer;
+    // 学员变化趋势的口径选择（月度/年度），与设计稿一致放在图表切换下拉左侧
+    &__chart-period {
+        flex: 0 0 84px;
+        width: 84px;
 
-        i {
+        ::v-deep .el-input__inner {
+            height: 28px;
+            line-height: 28px;
+            border-color: $screen-card-border-strong;
+            background: rgba(255, 255, 255, 0.9);
+            color: $screen-text-dark;
             font-size: 12px;
         }
     }
 
-    &__chart-year {
-        flex: 0 0 84px;
-        width: 84px;
-
-        // 窄宽度放不下“日历图标 + 年份”，隐藏前缀图标并压缩左右内边距，
-        // 只保留右侧切换箭头，保证“2026”完整显示
-        ::v-deep .el-input__prefix {
-            display: none;
-        }
-
-        ::v-deep .el-input__inner {
-            padding: 0 20px 0 8px;
-        }
-    }
-
     &__chart-type {
-        // 固定窄宽：下拉文字最长 6 个汉字（学员变化趋势），不需要占满整行
-        flex: 0 0 132px;
-        width: 132px;
+        // 占满剩余宽度：与设计稿一致，图表切换下拉拉通到卡片右缘
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
     }
 
     &__chart-body {

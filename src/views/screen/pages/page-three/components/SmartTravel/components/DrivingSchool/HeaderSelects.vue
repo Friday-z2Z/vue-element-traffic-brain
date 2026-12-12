@@ -1,9 +1,22 @@
 <template>
     <ScreenFilterBar>
-        <el-select v-model="city" size="mini" popper-class="screen-select-dropdown" class="driving-school-select">
+        <el-select
+            v-model="city"
+            size="mini"
+            popper-class="screen-select-dropdown"
+            class="driving-school-select"
+            @change="emitChange"
+        >
             <el-option v-for="item in cityOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <ScreenDatePicker v-model="year" type="year" :clearable="false" :editable="false" class="driving-school-select" />
+        <ScreenDatePicker
+            v-model="year"
+            type="year"
+            :clearable="false"
+            :editable="false"
+            class="driving-school-select"
+            @change="emitChange"
+        />
     </ScreenFilterBar>
 </template>
 
@@ -24,6 +37,12 @@ export default {
                 { label: '鄞州', value: 'yinzhou' },
                 { label: '江北', value: 'jiangbei' }
             ]
+        }
+    },
+    methods: {
+        // 向父级同步城市/年份，年份驱动汇总卡片与图表面板
+        emitChange() {
+            this.$emit('change', { city: this.city, year: this.year })
         }
     }
 }

@@ -1,7 +1,7 @@
 <template>
     <ScreenModule title="驾培企业分析" gap="5px">
         <template #extra>
-            <DrivingSchoolSelects />
+            <DrivingSchoolSelects @change="onHeaderChange" />
         </template>
         <div class="driving-school__body">
             <div class="driving-school__summary">
@@ -51,19 +51,15 @@
 
             <div v-if="viewMode === 'chart'" class="driving-school__chart">
                 <div class="driving-school__chart-bar">
-                    <button
-                        type="button"
-                        class="driving-school__chart-collapse"
-                        @click="viewMode = 'indicator'"
-                    >收起图表<i class="el-icon-arrow-down" /></button>
-                    <ScreenDatePicker
-                        v-model="chartYear"
-                        type="year"
-                        :clearable="false"
-                        :editable="false"
-                        :width="84"
-                        class="driving-school__chart-year"
-                    />
+                    <el-select
+                        v-if="chartType === 'studentTrend'"
+                        v-model="chartPeriod"
+                        size="mini"
+                        popper-class="screen-select-dropdown"
+                        class="driving-school__chart-period"
+                    >
+                        <el-option v-for="item in chartPeriodOptions" :key="item.value" :label="item.label" :value="item.value" />
+                    </el-select>
                     <el-select
                         v-model="chartType"
                         size="mini"
@@ -107,7 +103,7 @@
 </template>
 
 <script>
-import { ScreenModule, ScreenDatePicker } from '@/views/screen/components'
+import { ScreenModule } from '@/views/screen/components'
 import DrivingSchoolSelects from './HeaderSelects'
 import RegionBarChart from './RegionBarChart'
 import RepairTrendChart from '../RepairTrendChart'
@@ -116,7 +112,11 @@ import carIcon from '@/assets/page-three/icon-coach-car.png'
 import siteIcon from '@/assets/page-three/icon-coach-site.png'
 import studentIcon from '@/assets/page-three/icon-student.png'
 import { getCurrentYear } from '@/views/screen/utils/date'
-import { loadDrivingSchool, loadDrivingStudentTrend } from '../../../../travel/query'
+import {
+    loadDrivingSchool,
+    loadDrivingStudentTrend,
+    loadDrivingStudentMonthly
+} from '../../../../travel/query'
 
 const indicatorMeta = [
     { key: 'coach', label: '教练员总数', unit: '人', icon: coachIcon },
@@ -131,9 +131,15 @@ const CHART_TYPES = [
     { value: 'studentRegion', label: '学员区县分布' }
 ]
 
+// 学员变化趋势的统计口径：月度（当年 1~12 月）/ 年度（近七年年度序列）
+const CHART_PERIODS = [
+    { value: 'month', label: '月度' },
+    { value: 'year', label: '年度' }
+]
+
 export default {
     name: 'DrivingSchool',
-    components: { ScreenModule, DrivingSchoolSelects, ScreenDatePicker, RegionBarChart, RepairTrendChart },
+    components: { ScreenModule, DrivingSchoolSelects, RegionBarChart, RepairTrendChart },
     data() {
         return {
             // 图表展示 / 指标统计 两个视图，默认与设计稿一致展示指标统计
@@ -141,10 +147,13 @@ export default {
             total: { label: '驾培企业总数', value: '-', unit: '家' },
             levels: [],
             indicators: indicatorMeta.map(item => ({ ...item, value: '-' })),
-            // 图表展示视图：图表切换 / 年度 / 三类图表数据
+            // 模块年份由头部选择器决定，驱动汇总卡片与图表面板
+            headerYear: getCurrentYear(),
+            // 图表展示视图：图表切换 / 统计口径 / 图表数据
             chartType: 'studentTrend',
             chartTypeOptions: CHART_TYPES,
-            chartYear: getCurrentYear(),
+            chartPeriod: 'month',
+            chartPeriodOptions: CHART_PERIODS,
             studentTrend: [],
             trendLabels: [],
             regions: [],
@@ -163,37 +172,61 @@ export default {
         }
     },
     watch: {
-        chartYear() {
-            this.loadChartData()
+        headerYear() {
+            this.load()
+        },
+        chartPeriod() {
+            this.loadTrend()
         }
     },
     created() {
         this.load()
     },
     methods: {
-        async load() {
-            this.loadChartData()
-            const data = await loadDrivingSchool(getCurrentYear()).catch(() => null)
-            if (!data) return
-            this.total = { ...this.total, value: data.total }
-            this.levels = data.levels
-            this.indicators = indicatorMeta.map(item => ({
-                ...item,
-                value: data.indicators[item.key]
-            }))
+        // 头部选择器切换年份：汇总卡片与图表面板一起刷新
+        onHeaderChange({ year }) {
+            this.headerYear = year
         },
-        // 图表数据与指标统计相互独立：年度切换只影响图表面板
-        async loadChartData() {
-            const year = this.chartYear
-            const [trend, school] = await Promise.all([
-                loadDrivingStudentTrend(year),
-                loadDrivingSchool(year).catch(() => null)
+        async load() {
+            const year = this.headerYear
+            const period = this.chartPeriod
+            const [data, trend] = await Promise.all([
+                loadDrivingSchool(year).catch(() => null),
+                this.fetchTrend(year)
             ])
-            if (year !== this.chartYear) return
+            if (year !== this.headerYear) return
+            if (data) {
+                this.total = { ...this.total, value: data.total }
+                this.levels = data.levels
+                this.indicators = indicatorMeta.map(item => ({
+                    ...item,
+                    value: data.indicators[item.key]
+                }))
+                this.regions = data.regions
+                this.regionStudents = data.regionStudents
+            }
+            // 请求期间口径被切换时，趋势序列以 loadTrend 的最新结果为准
+            if (period === this.chartPeriod) {
+                this.studentTrend = trend.map(item => item.value)
+                this.trendLabels = trend.map(item => item.label)
+            }
+        },
+        // 月度/年度口径切换只重查趋势序列，区县分布与汇总卡片不受影响
+        async loadTrend() {
+            const year = this.headerYear
+            const trend = await this.fetchTrend(year)
+            if (year !== this.headerYear) return
             this.studentTrend = trend.map(item => item.value)
-            this.trendLabels = trend.map(item => `${item.year}`)
-            this.regions = school ? school.regions : []
-            this.regionStudents = school ? school.regionStudents : []
+            this.trendLabels = trend.map(item => item.label)
+        },
+        // 月度：当年 1~12 月学员数（年度批次插值）；年度：近七年学员总数序列
+        async fetchTrend(year) {
+            if (this.chartPeriod === 'month') {
+                const monthly = await loadDrivingStudentMonthly(year)
+                return monthly.map(item => ({ label: item.month, value: item.value }))
+            }
+            const yearly = await loadDrivingStudentTrend(year)
+            return yearly.map(item => ({ label: `${item.year}`, value: item.value }))
         }
     }
 }
