@@ -40,7 +40,9 @@
         </div>
 
         <div v-else class="repair-evaluation__trend">
-            <RepairTrendChart :values="serviceTrend" :months="serviceLabels" height="100%" />
+            <!-- 质量评价得分为 800+ 分制，必须 fit-axis 让纵轴随数据缩放，
+                 否则默认 0~100 的固定纵轴会把点和线画到可视区外 -->
+            <RepairTrendChart :values="serviceTrend" :months="serviceLabels" height="100%" fit-axis />
         </div>
     </ScreenModule>
 </template>
@@ -108,7 +110,11 @@ export default {
             // 服务质量评价看趋势，不按月过滤，统计整个发布批次年度
             const result = await loadRepairEvaluation({ evaluationType: 'quality' }).catch(() => null)
             this.serviceTrend = result ? result.trend : []
-            this.serviceLabels = result ? result.labels : []
+            // 批次月份 2026-11 显示为 11月（与维修分析趋势口径一致）
+            this.serviceLabels = (result ? result.labels : []).map(label => {
+                const matched = String(label || '').match(/(?:^|-)(0?[1-9]|1[0-2])$/)
+                return matched ? `${Number(matched[1])}月` : String(label)
+            })
         }
     }
 }
