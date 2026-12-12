@@ -10,8 +10,7 @@
     }
 
     &__section {
-        flex: 1 1 0;
-        min-height: 0;
+        flex: 0 0 auto;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -20,17 +19,6 @@
             margin-top: 14px;
         }
 
-        &.is-road {
-            flex: 0 0 auto;
-        }
-
-        &.is-water {
-            flex: 0 0 auto;
-        }
-
-        &.is-card {
-            flex: 0 0 auto;
-        }
     }
 
     &__head {
@@ -67,70 +55,15 @@
         }
     }
 
-    &__road-grid {
-        flex: 0 0 auto;
+    &__card-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: repeat(2, auto);
-        column-gap: 16px;
-        row-gap: 12px;
-    }
+        gap: 12px 10px;
 
-    &__road-item {
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-    }
-
-    &__road-icon {
-        position: relative;
-        flex: 0 0 62px;
-        height: 62px;
-        background: url('~@/assets/page-two/stat-icon-base.png') no-repeat center bottom / 62px 40px;
-
-        img {
-            position: absolute;
-            top: 0;
-            left: 11px;
-            width: 40px;
-            height: 40px;
-            object-fit: contain;
-        }
-    }
-
-    &__water-grid,
-    &__card-grid {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: grid;
-        gap: 10px;
-    }
-
-    &__water-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: 59px;
-        align-content: start;
-    }
-
-    &__card-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: 58px;
-        align-content: start;
-    }
-
-    &__water-card {
-        box-sizing: border-box;
-        min-width: 0;
-        height: 59px;
-        padding: 0 12px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: url('~@/assets/page-two/bg-warning-stat.png') no-repeat center / 100% 100%;
-
-        .freight-facility__label {
-            font-size: 13px;
+        &.is-three-column {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            --facility-card-padding: 10px;
+            --facility-card-gap: 8px;
         }
     }
 
@@ -138,18 +71,15 @@
         box-sizing: border-box;
         min-width: 0;
         height: 58px;
-        padding: 0 24px 4px;
+        padding: 0 var(--facility-card-padding, 24px) 4px;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: var(--facility-card-gap, 12px);
         background: url('~@/assets/page-two/bg-stat-card.png') no-repeat center / 100% 100%;
-    }
 
-    &__water-icon {
-        flex: 0 0 28px;
-        width: 28px;
-        height: 28px;
-        object-fit: contain;
+        &:nth-child(even) .freight-facility__card-icon {
+            background: linear-gradient(168deg, #4DB6FF 0%, #1C91EA 100%);
+        }
     }
 
     &__card-icon {
@@ -162,9 +92,8 @@
         background: $screen-gradient-primary;
         box-shadow: 0 3px 8px -2px rgba(43, 124, 243, 0.5);
 
-        &.is-alt {
-            background: linear-gradient(168deg, #4DB6FF 0%, #1C91EA 100%);
-        }
+        color: #fff;
+        font-size: 18px;
 
         img {
             width: 18px;
@@ -193,20 +122,9 @@
         color: $screen-blue;
         white-space: nowrap;
 
-        &.is-road {
-            font-size: 22px;
-        }
-
-        &.is-water {
-            color: $screen-value-color;
-
-            em {
-                color: $screen-text-aux;
-            }
-        }
-
         em {
             margin-left: 2px;
+            color: $screen-text-muted;
             font-size: 13px;
             font-style: normal;
             font-weight: 500;

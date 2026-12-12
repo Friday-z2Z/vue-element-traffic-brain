@@ -9,17 +9,20 @@ export const cargoStats = [
 
 export const cargoChartTitle = '宁波主要对外方向货运流量(日均交通量)'
 
-// 各方向柱体配色顺序（按接口 directions 返回顺序分配）
+// 各方向柱体配色顺序（按日均交通量排名分配）
 const DIRECTION_COLORS = ['#f0555f', '#ffb033', '#5aa9f5', '#7cbcf7', '#2fbf9b', '#f26d6d']
 
 // 组装方向柱状数据（数据源：/v1/freight/cargo-flows/overview 的 directions）
 // TODO 接口仅返回单流向日车次（dailyTrips），无去程/回程拆分，当前按单系列渲染；
 // 日车次缺失（null / undefined / 空串）的方向不参与柱状图绘制
 export function buildCargoChart(directions = []) {
-    const valid = directions.filter(item => hasValue(item.dailyTrips))
+    const valid = directions
+        .filter(item => hasValue(item.dailyTrips))
+        .sort((a, b) => toNum(b.dailyTrips) - toNum(a.dailyTrips))
+        .slice(0, 8)
     return {
         directions: valid.map(item => (hasValue(item.name) ? item.name : '-')),
-        seriesConfig: [
+        seriesConfig: valid.length ? [
             {
                 name: '日均交通量',
                 data: valid.map((item, index) => ({
@@ -27,7 +30,7 @@ export function buildCargoChart(directions = []) {
                     color: DIRECTION_COLORS[index % DIRECTION_COLORS.length]
                 }))
             }
-        ]
+        ] : []
     }
 }
 
