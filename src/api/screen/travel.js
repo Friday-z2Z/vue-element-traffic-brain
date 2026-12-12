@@ -308,3 +308,8 @@ export function getShipVehicles(params) {
 export function getShipRouteStops(id, params) {
     return get(`/v1/travel/ships/routes/${id}/stops`, params)
 }
+
+export const getRentalBikeOverview = params => get('/v1/travel/rental-bikes/overview', params)
+export const getRentalBikeMonitors = params => get('/v1/travel/rental-bikes/monitors', params)
+export const getRentalBikeEnterprises = params => get('/v1/travel/rental-bikes/enterprises', params)
+export const getRentalBikeEnterprise = (id, params) => get(`/v1/travel/rental-bikes/enterprises/${encodeURIComponent(id)}`, params)

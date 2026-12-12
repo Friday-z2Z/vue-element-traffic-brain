@@ -53,8 +53,8 @@ const POIS_BY_GROUP = {
     'rail-line': makePois('rail-line', '轨道线', 4, 2),
     'cruise-taxi': makePois('cruise-taxi', '巡游出租车', 4, 3),
     'online-taxi': makePois('online-taxi', '网约车', 4, 4),
-    bike: makePois('bike', '单车点', 4, 5),
-    'e-bike': makePois('e-bike', '电单车点', 4, 6),
+    bike: [],
+    'e-bike': [],
     'public-bike': makePois('public-bike', '公共自行车', 4, 7),
     shuttle: makePois('shuttle', '班车点', 4, 8),
     chartered: makePois('chartered', '包车点', 4, 9),
@@ -62,6 +62,21 @@ const POIS_BY_GROUP = {
     'ship-ferry': makePois('ship-ferry', '客运渡船', 4, 0),
     'ship-ais': makePois('ship-ais', 'AIS船舶', 4, 2),
     'ship-line': makePois('ship-line', '客运航线', 4, 4)
+}
+
+// 只展示有明确车型和有效坐标的客运车辆。示例资产不能作为实际运营位置。
+export function setBikePoints(rows) {
+    POIS_BY_GROUP.bike = []
+    POIS_BY_GROUP['e-bike'] = []
+    rows.forEach(row => {
+        if (row.assetType !== 'bike' || /^DEMO-/i.test(row.recordCode || '')) return
+        const type = { bike: 'bike', 单车: 'bike', electricBike: 'e-bike', 电单车: 'e-bike' }[row.vehicleType]
+        const lng = Number(row.longitude)
+        const lat = Number(row.latitude)
+        if (!type || !lng || !lat || Math.abs(lng) > 180 || Math.abs(lat) > 90) return
+        POIS_BY_GROUP[type].push({ code: row.id, name: row.registrationNo || row.name || '-', lng, lat, record: row })
+    })
+    return POIS_BY_GROUP.bike.length + POIS_BY_GROUP['e-bike'].length
 }
 
 // 公共自行车点位：悬浮时在点位上方展示桩位数

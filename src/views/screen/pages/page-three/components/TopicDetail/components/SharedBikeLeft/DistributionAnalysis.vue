@@ -26,13 +26,14 @@
                 />
             </div>
         </template>
+        <div v-if="!activeSeries[0].data.some(value => value != null)" style="text-align:center; flex:1; padding-top:45px">-</div>
         <EnterpriseCylinderBar
+            v-else
             class="distribution-analysis__chart"
-            :names="districts"
+            :names="names"
             :series="activeSeries"
-            :max="60"
-            :interval="14"
             :show-legend="false"
+            :max="0"
             :show-label="true"
         />
     </ScreenModule>
@@ -42,32 +43,23 @@
 import { ScreenModule, ScreenSegmenter } from '@/views/screen/components'
 import EnterpriseCylinderBar from '@/views/screen/pages/page-four/components/EnterpriseCylinderBar'
 
-const districts = ['海曙区', '鄞州区', '镇海区', '江北区', '北仑区', '奉化区', '余姚市', '慈溪市', '宁海县', '象山县']
 const metricOptions = [
     { label: '备案车辆', value: 'registered' },
     { label: '活跃车辆', value: 'active' }
 ]
 const dimensionOptions = [
     { label: '区县分布', value: 'district' },
-    { label: '企业占比', value: 'enterprise' }
+    { label: '企业占比 (%)', value: 'enterprise' }
 ]
-
-// 基础分析三块（总览/单车/电单车）各自对应一组区县数据
-const DATA_BY_KEY = {
-    all: [22, 21, 14, 12, 9, 6, 5, 5, 3, 3],
-    bike: [35, 30, 24, 20, 18, 15, 12, 10, 8, 6],
-    electric: [28, 25, 20, 16, 14, 11, 9, 7, 5, 4]
-}
 
 export default {
     name: 'DistributionAnalysis',
     components: { ScreenModule, ScreenSegmenter, EnterpriseCylinderBar },
     props: {
-        activeKey: { type: String, default: 'all' }
+        distribution: { type: Object, default: () => ({}) }
     },
     data() {
         return {
-            districts,
             metricOptions,
             dimensionOptions,
             metric: 'registered',
@@ -75,16 +67,14 @@ export default {
         }
     },
     computed: {
+        rows() {
+            if (this.dimension === 'enterprise') return this.distribution.enterpriseShares || []
+            return this.distribution.byRegion || []
+        },
+        names() { return this.rows.map(row => (this.dimension === 'enterprise' ? row.enterpriseName : row.regionName) || '-') },
         activeSeries() {
-            const base = DATA_BY_KEY[this.activeKey] || DATA_BY_KEY.all
-            const metricFactor = this.metric === 'active' ? 0.86 : 1
-            const dimensionFactor = this.dimension === 'enterprise' ? 0.82 : 1
-            return [{
-                name: '数量',
-                color: '#2D7CFF',
-                topColor: '#4a9bff',
-                data: base.map(value => Math.round(value * metricFactor * dimensionFactor))
-            }]
+            const field = this.dimension === 'enterprise' ? (this.metric === 'active' ? 'activeShare' : 'share') : (this.metric === 'active' ? 'activeCount' : 'filedCount')
+            return [{ name: this.dimension === 'enterprise' ? '占比(%)' : '数量', color: '#2D7CFF', topColor: '#4a9bff', data: this.rows.map(row => row[field] == null ? null : Number(row[field])) }]
         }
     }
 }

@@ -9,11 +9,12 @@
                     v-for="item in overviewItems"
                     :key="item.label"
                     class="basic-analysis__overview-item"
+                    @click.stop="item.enterprise ? $emit('enterprises', item.group) : handleSelect('all')"
                 >
                     <span class="basic-analysis__overview-icon">
                         <img :src="item.icon" alt="">
                     </span>
-                    <span class="basic-analysis__overview-value">{{ item.value }}<em>{{ item.unit }}</em></span>
+                    <span class="basic-analysis__overview-value">{{ item.value }}<em v-if="item.value !== '-'">{{ item.unit }}</em></span>
                     <span class="basic-analysis__overview-label">{{ item.label }}</span>
                 </div>
             </div>
@@ -31,18 +32,19 @@
                         v-for="item in singleBikeItems"
                         :key="item.label"
                         class="basic-analysis__stat"
+                        @click.stop="item.enterprise ? $emit('enterprises', item.group) : handleSelect(item.group)"
                     >
                         <span class="basic-analysis__stat-label">{{ item.label }}</span>
                         <span class="basic-analysis__stat-value basic-analysis__stat-value--blue">
-                            {{ item.value }}<em>{{ item.unit }}</em>
+                            {{ item.value }}<em v-if="item.value !== '-'">{{ item.unit }}</em>
                         </span>
                     </div>
                 </div>
             </div>
 
             <div
-                :class="['basic-analysis__group', { 'is-active': activeKey === 'electric' }]"
-                @click="handleSelect('electric')"
+                :class="['basic-analysis__group', { 'is-active': activeKey === 'electricBike' }]"
+                @click="handleSelect('electricBike')"
             >
                 <div class="basic-analysis__group-label basic-analysis__group-label--electric">
                     <img :src="electricBikeIcon" alt="">
@@ -53,10 +55,11 @@
                         v-for="item in electricBikeItems"
                         :key="item.label"
                         class="basic-analysis__stat"
+                        @click.stop="item.enterprise ? $emit('enterprises', item.group) : handleSelect(item.group)"
                     >
                         <span class="basic-analysis__stat-label">{{ item.label }}</span>
                         <span class="basic-analysis__stat-value basic-analysis__stat-value--orange">
-                            {{ item.value }}<em>{{ item.unit }}</em>
+                            {{ item.value }}<em v-if="item.value !== '-'">{{ item.unit }}</em>
                         </span>
                     </div>
                 </div>
@@ -73,43 +76,34 @@ import vehicleIcon from '@/assets/page-three/icon-vehicle.png'
 import singleBikeIcon from '@/assets/page-three/icon-single-bike.png'
 import electricBikeIcon from '@/assets/page-three/icon-electric-bike.png'
 
-const overviewItems = [
-    { label: '企业数', value: '2,000', unit: '人', icon: enterpriseIcon },
-    { label: '运维人员', value: '1,600', unit: '辆', icon: maintainerIcon },
-    { label: '备案车辆', value: '10', unit: '家', icon: vehicleIcon },
-    { label: '活跃车辆', value: '10', unit: '家', icon: vehicleIcon }
-]
-
-const singleBikeItems = [
-    { label: '从业人员', value: '1,200', unit: '人' },
-    { label: '备案车辆', value: '950', unit: '辆' },
-    { label: '营运公司', value: '6', unit: '家' },
-    { label: '活跃车辆', value: '250', unit: '条' }
-]
-
-const electricBikeItems = [
-    { label: '从业人员', value: '800', unit: '人' },
-    { label: '备案车辆', value: '650', unit: '辆' },
-    { label: '营运公司', value: '4', unit: '家' },
-    { label: '活跃车辆', value: '800', unit: '趟' }
-]
-
 export default {
     name: 'BasicAnalysis',
     components: { ScreenModule },
     props: {
-        activeKey: { type: String, default: 'all' }
+        activeKey: { type: String, default: 'all' },
+        capacity: { type: Object, default: () => ({}) }
     },
     data() {
         return {
             singleBikeIcon,
-            electricBikeIcon,
-            overviewItems,
-            singleBikeItems,
-            electricBikeItems
+            electricBikeIcon
         }
     },
+    computed: {
+        overviewItems() { return this.items('total') },
+        singleBikeItems() { return this.items('bike') },
+        electricBikeItems() { return this.items('electricBike') }
+    },
     methods: {
+        items(key) {
+            const v = this.capacity[key] || {}
+            const fmt = x => x === null || x === undefined ? '-' : Number(x).toLocaleString()
+            const icons = [enterpriseIcon, maintainerIcon, vehicleIcon, vehicleIcon]
+            return ['enterpriseCount', 'staffCount', 'filedCount', 'activeCount'].map((field, i) => ({
+                label: (key === 'total' ? ['企业数', '运维人员', '备案车辆', '活跃车辆'] : ['企业数', '运维人员', '备案车辆', '活跃车辆'])[i],
+                value: fmt(v[field]), unit: ['家', '人', '辆', '辆'][i], icon: icons[i], enterprise: i === 0, group: key === 'total' ? 'all' : key
+            }))
+        },
         handleSelect(key) {
             this.$emit('select', key)
         }

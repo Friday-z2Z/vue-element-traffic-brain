@@ -7,6 +7,7 @@
                     side="left"
                     :topic-key="activeTopic"
                     @back="resetTopic"
+                    @enterprises="$refs.bikeEnterprises.open($event)"
                 />
                 <ScreenPanel v-if="!activeTopic" fill>
                     <div class="passenger-online">
@@ -86,6 +87,7 @@
         />
         <WarningEventDialog :visible.sync="warningVisible" :query="warningQuery" :records="warningView.events" />
         <SubjectListDialog :visible.sync="subjectVisible" :dimension="activeKey" :mode-name="subjectMode" :year="capacityYear" />
+        <BikeEnterpriseDialog ref="bikeEnterprises" />
         <CapacityDrillDialog :visible.sync="capacityVisible" :query="capacityQuery" />
 
         <!-- 客运车辆地图图例（与底部 tab 联动：默认平铺仅勾选公交车，选中 tab 后转树结构） -->
@@ -107,6 +109,7 @@ import TopicDetail from '../TopicDetail'
 import VehicleLegend from './components/VehicleLegend'
 import WarningEventDialog from '../../dialogs/WarningEventDialog'
 import SubjectListDialog from '../../dialogs/SubjectListDialog'
+import BikeEnterpriseDialog from '../../dialogs/BikeEnterpriseDialog'
 import CapacityDrillDialog from '../../dialogs/CapacityDrillDialog'
 import { getCurrentYear } from '@/views/screen/utils/date'
 import { emptyCapacityBundle, loadCapacitySubject, loadWarnings } from '../../travel/query'
@@ -129,6 +132,7 @@ export default {
         VehicleLegend,
         WarningEventDialog,
         SubjectListDialog,
+        BikeEnterpriseDialog,
         CapacityDrillDialog
     },
     data() {

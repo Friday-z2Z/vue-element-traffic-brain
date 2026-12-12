@@ -26,29 +26,6 @@
 <script>
 import { ScreenDialog } from '@/views/screen/components'
 
-const DEFAULT_RECORDS = {
-    bike: {
-        vehicleNo: 'BK202748',
-        platform: '喵走',
-        vehicleType: '单车',
-        battery: '-',
-        status: '正常',
-        usageCount: '72 次',
-        location: '镇海区江东北路5号',
-        updateTime: '2026-05-25 09:22:15'
-    },
-    'e-bike': {
-        vehicleNo: 'EB202933',
-        platform: '喵走',
-        vehicleType: '电单车',
-        battery: '73%',
-        status: '正常',
-        usageCount: '137 次',
-        location: '镇海区江东北路10号',
-        updateTime: '2026-05-25 09:37:15'
-    }
-}
-
 export default {
     name: 'BikeDialog',
     components: { ScreenDialog },
@@ -63,7 +40,17 @@ export default {
             set(value) { this.$emit('update:visible', value) }
         },
         bikeData() {
-            return Object.assign({}, DEFAULT_RECORDS[this.type] || DEFAULT_RECORDS.bike, this.record || {})
+            const row = this.record || {}
+            return {
+                vehicleNo: row.registrationNo || '-',
+                platform: row.platformName || '-',
+                vehicleType: this.type === 'e-bike' ? '电单车' : '单车',
+                battery: row.battery == null ? '-' : row.battery + '%',
+                status: row.operatingState || ({ normal: '正常', expired: '已过期' })[row.status] || '-',
+                usageCount: row.usageCount == null ? '-' : row.usageCount,
+                location: row.regionName || '-',
+                updateTime: row.recordDate || '-'
+            }
         },
         rows() {
             const data = this.bikeData
@@ -74,9 +61,9 @@ export default {
                 { key: 'battery', label: '电量', value: data.battery },
                 { key: 'status', label: '当前状态', value: data.status, tag: true, tone: 'green' },
                 { key: 'usageCount', label: '累计使用', value: data.usageCount },
-                { key: 'location', label: '当前位置', value: data.location },
-                { key: 'updateTime', label: '数据更新', value: data.updateTime },
-                { key: 'track', label: '历史轨迹', value: '查询', action: true }
+                { key: 'location', label: '所在区县', value: data.location },
+                { key: 'updateTime', label: '记录日期', value: data.updateTime },
+                { key: 'track', label: '历史轨迹', value: '-' }
             ]
         }
     },

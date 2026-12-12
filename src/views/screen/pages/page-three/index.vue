@@ -153,7 +153,7 @@ export default {
             }
             if (point.group === 'bike' || point.group === 'e-bike') {
                 this.bikeType = point.group === 'e-bike' ? 'e-bike' : 'bike'
-                this.bikeRecord = {}
+                this.bikeRecord = point.record || {}
                 this.bikeVisible = true
                 return
             }

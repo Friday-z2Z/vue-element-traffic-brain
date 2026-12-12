@@ -11,19 +11,29 @@
                 :options="typeOptions"
             />
         </template>
-        <TopicQueryBar class="shared-bike-right__filters" />
-        <OrderTrend class="shared-bike-right__order" :active-type="activeType" />
-        <MileageTrend class="shared-bike-right__mileage" :active-type="activeType" />
-        <MileageDistrict class="shared-bike-right__district" :active-type="activeType" />
+        <ScreenFilterBar class="shared-bike-right__filters">
+            <el-date-picker
+                v-model="dateRange"
+                type="daterange"
+                value-format="yyyy-MM-dd"
+                size="mini"
+                range-separator="至"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                popper-class="screen-date-popper"
+            />
+            <el-button type="primary" size="mini" @click="load">查询</el-button>
+        </ScreenFilterBar>
+        <BikeChart title="订单趋势" kind="order" :rows="overview.trends || []" :active-type="activeType" />
+        <BikeChart title="骑行里程" kind="mileage" :rows="overview.trends || []" :active-type="activeType" />
+        <BikeChart title="里程区县分布" kind="region" :rows="overview.mileageByRegion || []" :active-type="activeType" />
     </ScreenPanel>
 </template>
 
 <script>
-import { ScreenPanel, ScreenSegmenter } from '@/views/screen/components'
-import TopicQueryBar from '../TopicQueryBar'
-import OrderTrend from './components/OrderTrend'
-import MileageTrend from './components/MileageTrend'
-import MileageDistrict from './components/MileageDistrict'
+import { ScreenPanel, ScreenFilterBar, ScreenSegmenter } from '@/views/screen/components'
+import BikeChart from './BikeChart'
+import { getRentalBikeOverview } from '@/api/screen/travel'
 
 const typeOptions = [
     { label: '总数', value: 'total' },
@@ -33,11 +43,29 @@ const typeOptions = [
 
 export default {
     name: 'SharedBikeRight',
-    components: { ScreenPanel, ScreenSegmenter, TopicQueryBar, OrderTrend, MileageTrend, MileageDistrict },
+    components: { ScreenPanel, ScreenFilterBar, ScreenSegmenter, BikeChart },
     data() {
         return {
-            activeType: 'total',
+            activeType: 'total', overview: {}, dateRange: [], requestId: 0,
             typeOptions
+        }
+    },
+    mounted() { this.load() },
+    methods: {
+        async load() {
+            const id = ++this.requestId
+            this.overview = {}
+            const range = this.dateRange || []
+            const params = range.length === 2 ? { dateFrom: range[0], dateTo: range[1] } : {}
+            try {
+                const { data } = await getRentalBikeOverview(params)
+                if (id !== this.requestId || !data || data.dataState === 'NO_DATA') return
+                this.overview = data
+                const trends = data.trends || []
+                if (!range.length && trends.length) this.dateRange = [trends[0].date, trends[trends.length - 1].date]
+            } catch (e) {
+                if (id === this.requestId) this.$message.warning('运行分析加载失败')
+            }
         }
     }
 }

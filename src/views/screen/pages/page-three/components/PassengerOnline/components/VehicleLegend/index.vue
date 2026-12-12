@@ -36,7 +36,7 @@
             </template>
         </div>
         <div class="vehicle-legend__search">
-            <el-input v-model="keyword" size="mini" placeholder="请输入车牌号/企业名称" clearable />
+            <el-input v-model="keyword" size="mini" :placeholder="activeKey === 'shared-bike' ? '车辆编号/运营平台' : '请输入车牌号/企业名称'" clearable @keyup.enter.native="handleSearch" />
             <el-button type="primary" size="mini" :loading="searching" @click="handleSearch">查询</el-button>
         </div>
     </div>
@@ -44,6 +44,8 @@
 
 <script>
 import { getMapFeatures } from '@/api/screen/freight'
+import { getTravelMapFeatures } from '@/api/screen/travel'
+import { setBikePoints } from '../../../../legendMap'
 
 // 与 page-two utils.pickData 同语义：提取接口 data，空数据/请求失败同视为 null
 const pickData = res => (res && res.data && !(res.meta && res.meta.dataState === 'NO_DATA') ? res.data : null)
@@ -115,6 +117,7 @@ export default {
             keyword: '',
             // 查询请求 loading：请求期间查询按钮转圈
             searching: false,
+            bikeRequest: 0,
             leftPanelCollapsed: false,
             sideWidth: 500,
             isMapFullscreen: false
@@ -140,7 +143,14 @@ export default {
         activeKey: {
             immediate: true,
             handler(key) {
+                this.bikeRequest++
+                this.searching = false
                 this.items = this.buildItems(key)
+                if (key === 'shared-bike') {
+                    this.keyword = ''
+                    setBikePoints([])
+                    this.loadBikes()
+                }
                 this.emitLegendVisibility()
             }
         }
@@ -152,6 +162,7 @@ export default {
         }
     },
     beforeDestroy() {
+        this.bikeRequest++
         if (this.$EventBus) {
             this.$EventBus.$off('screen-right-panel-collapse', this.onPanelCollapse)
             this.$EventBus.$off('screen-map-fullscreen', this.onMapFullscreen)
@@ -240,7 +251,36 @@ export default {
             this.sideWidth = Number.isFinite(width) ? width : 500
             this.leftPanelCollapsed = Boolean(payload.leftCollapsed)
         },
+        async loadBikes() {
+            const id = ++this.bikeRequest
+            this.searching = true
+            try {
+                const rows = []
+                const keyword = this.keyword.trim()
+                let page = 1
+                do {
+                    const res = await getTravelMapFeatures({ assetType: 'bike', page, pageSize: 100 })
+                    if (id !== this.bikeRequest) return
+                    const data = pickData(res)
+                    if (!data || !data.list || !data.list.length) break
+                    rows.push(...data.list)
+                    if (rows.length >= data.total || !data.total) break
+                    page++
+                } while (id === this.bikeRequest)
+                const count = setBikePoints(rows.filter(row => !keyword ||
+                    [row.registrationNo, row.platformName, row.name].some(v => v && v.includes(keyword))))
+                if (!count && keyword) this.$message.info('暂无匹配的车辆定位')
+            } catch (e) {
+                if (id === this.bikeRequest) setBikePoints([])
+            } finally {
+                if (id === this.bikeRequest) {
+                    this.searching = false
+                    this.emitLegendVisibility()
+                }
+            }
+        },
         handleSearch() {
+            if (this.activeKey === 'shared-bike') return this.loadBikes()
             this.$emit('search', this.keyword.trim())
             // TODO 地图点位查询预留：已接入地图要素接口（车辆在线视图），返回结果绘制到地图待联调
             const keyword = this.keyword.trim()

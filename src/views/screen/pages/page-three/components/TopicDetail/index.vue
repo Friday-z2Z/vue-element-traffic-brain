@@ -50,7 +50,7 @@
             <OnlineTaxiLeft v-if="side === 'left'" class="topic-detail__body" />
             <OnlineTaxiRight v-else class="topic-detail__body" />
         </template>
-        <SharedBikeLeft v-if="side === 'left' && topicKey === 'shared-bike'" />
+        <SharedBikeLeft v-if="side === 'left' && topicKey === 'shared-bike'" @enterprises="$emit('enterprises', $event)" />
         <SharedBikeRight v-if="side === 'right' && topicKey === 'shared-bike'" />
         <PublicBikeRight v-if="side === 'right' && topicKey === 'public-bike'" />
         <!-- 公交车专题：右侧大面板（顶部线路/站点分析切换） -->
