@@ -29,7 +29,7 @@
             @locate="handleCoachLocate"
             @track="handleCoachTrack"
         />
-        <TrackQuery ref="trackQuery" :left-delta="20" />
+        <TrackQuery ref="trackQuery" :left-delta="20" show-vehicle-category />
     </div>
 </template>
 
